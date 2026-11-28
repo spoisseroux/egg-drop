@@ -214,7 +214,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Angel Wings on the sparkle pick, every copy key the lanes use, and no clock word.
           "RackShop2",
           # Beta (46) notes 11-12: the fruit's cuter eat, its reward popup over the pet and the happy wiggle.
-          "FruitReward"]
+          "FruitReward",
+          # Beta (46) notes 6 and 9: the ground seat (GroundProbe) and the napping egg's reveal on the stage (NestReveal).
+          "GroundProbe", "NestReveal"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -325,7 +327,9 @@ def client_modules():
                     # The Hidden Grove: the ring, its light, and the Aero layer that runs them (its room fixtures).
                     "GroveWorld.lua", "GroveLight.lua", "AeroWorld.lua",
                     # Beta (46) notes 11-12: the fruit's reward popup over the pet.
-                    "FruitPopup.lua"):
+                    "FruitPopup.lua",
+                    # Beta (46) notes 6 and 9: the ground seat and the napping egg's reveal.
+                    "GroundProbe.lua", "NestReveal.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

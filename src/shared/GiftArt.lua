@@ -113,7 +113,11 @@ end
 Art.Ribbon=table.freeze({sash=table.freeze({w=.22,thick=.05,angle=30,margin=.08,lift=.03}),
 	bow=table.freeze({along=.3,loop=.5,loopTall=.28,loopThick=.1,loopAngle=28,knot=.18,tail=.45,tailW=.1,tailThick=.04,
 		tailSpread=18,sway=6,swayPeriod=3}),
-	tag=table.freeze({w=92,h=30,font=16,egg=28,maxDistance=60,below=.62}),
+	-- Beta 46 note 8 ("the free egg world ui badge ... its kinda clipping into the mesh of the egg machine now"): the tag
+	-- hung in the dial's face plane and the green collar bulges in front of it below the dial. `out` brings it .9 studs
+	-- toward the camera side, clear of the collar; it stays depth-tested (AlwaysOnTop false), so the machine still hides it
+	-- from behind, as the other world badges on props do.
+	tag=table.freeze({w=92,h=30,font=16,egg=28,maxDistance=60,below=.62,out=.9}),
 	glint=table.freeze({every=5,seconds=.45,size=.18}),attract=20,
 	untie=table.freeze({bow=.2,slide=.4,fall=1.5}),reducedFade=.15,offFade=.3})
 -- Pure: the ribbon's pieces on a dial `diameter` studs across, in the dial face's own frame (x right, y up, z out of
@@ -134,7 +138,7 @@ function Art.ribbonLayout(diameter)
 		tails[i]={at=bow+hang+Vector3.new(0,0,-R.bow.loopThick/4),angle=R.bow.tailSpread*sign}
 	end
 	return{sash={at=Vector3.new(0,0,z),angle=R.sash.angle,length=length},bow=bow,loops=loops,tails=tails,
-		tag=bow+Vector3.new(0,-R.tag.below,0)}
+		tag=bow+Vector3.new(0,-R.tag.below,R.tag.out)}
 end
 -- Pure: the ribbon at `t` s (its own clock), `untie` s since the first crank tick (nil: tied).
 -- -> {sway (degrees, the tails), glint (0..1 along the sash, or nil), open (0..1 the bow untied), fall (studs down),

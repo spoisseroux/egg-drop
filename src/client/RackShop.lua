@@ -429,16 +429,25 @@ function Rack.sheet(view,options)
 		columns=if options.phone then Rack.Columns.phone else Rack.Columns.desktop,live=if options.phone then Rack.Live.phone else Rack.Live.desktop}
 end
 
--- The pet wearing `itemId` over `appearance` (a preview, never saved): the item's slot keys emptied, then its keys.
+-- The pet wearing `itemId` over `appearance` (a preview, never saved). Beta 46 (Spencer, shot-79: "it can show the
+-- current look but only show the outfit item that we got on it"): the pet's own paint, shine, charm and features stay,
+-- but the item is the only thing worn (every other wearable off) and no toy is held, so the new piece is what you see.
+-- Every reveal (the Outfit Egg, the Outfit gift, the napping egg's hat) and the Today's picks cards use this.
 function Rack.wearing(appearance,petId,itemId)
 	local a=table.clone(type(appearance)=="table"and appearance or {})
 	local item=Rack.item(petId,itemId)
-	local worn=table.clone(type(a.wearables)=="table"and a.wearables or {})
+	local worn={}
 	if item then
-		for _,key in ipairs(Wear.slotKeys(petId,item.slot)or {})do worn[key]=nil end
 		for _,key in ipairs(item.keys or {})do worn[key]=item.id end
 	end
 	a.wearables=worn
+	a.toyId="none"
+	return a
+end
+-- The same look before the item goes on (the reveal's first beat): nothing worn.
+function Rack.without(appearance)
+	local a=table.clone(type(appearance)=="table"and appearance or {})
+	a.wearables={}
 	return a
 end
 

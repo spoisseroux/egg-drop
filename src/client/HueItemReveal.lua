@@ -80,6 +80,7 @@ function Reveal:openStage(recipe,result)
   sticker=if host.sticker then function()return host.sticker(result)end else nil,
   stoneColors=if host.stoneColors then function()return host.stoneColors(result)end else nil,
   ready=function()return c.nativeScene~=nil and c.nativeScene.ready==true end,lid=c.active==true,
+  textDelay=host.textDelay, -- beta 46: a new outfit pops on before the words (GiftStage.WearTextDelay)
   onSkip=function()self:skip()end,onClose=host.close,consumeSkipInput=function()return self:consumeSkipInput()end})
  if not ok then warn("Item reveal stage could not open: "..tostring(stage));return false end
  self.stage=stage;c.borrowedStage=stage

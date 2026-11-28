@@ -1111,7 +1111,18 @@ end
 
 function Stage:currentSample()
  local reduced=self.reducedStart or self:reduced()
- return Stage.sample(self.age,reduced,self.tier)
+ local s=Stage.sample(self.age,reduced,self.tier)
+ local delay=self.options and self.options.textDelay
+ if type(delay)=="number"and delay>0 and not reduced then s=Stage.delayText(s,Stage.sample(self.age-delay,reduced,self.tier))end
+ return s
+end
+-- Beta 46 (shot-79): a new outfit pops onto the pet before the words arrive (GiftStage.WearTextDelay). Pure: the
+-- sample `s` with its text, keys and input lanes taken from `later` (the same clock `delay` s behind); the burst,
+-- camera and well keep their own time.
+Stage.TextLanes=table.freeze({"named","input","settled","againLive","sticker","name","lines","tray","trayAlpha","buttons","buttonsAlpha","pity"})
+function Stage.delayText(s,later)
+ for _,key in ipairs(Stage.TextLanes)do s[key]=later[key]end
+ return s
 end
 -- Integrate the moving patterns over the hatch clock (R1.3: speeds never jump).
 function Stage:integrate(dt,reduced)
