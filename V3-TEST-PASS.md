@@ -91,12 +91,13 @@ Beta (48), 2026-11-28: the terrace face hole closed (your shot-84) and the deck 
 | 82 | **The Deck Egg (60) and Deck style as a closet** | (46) | TEST-PASS-B46 section C (after the Snack gift). Not checked in Studio. | `/rack deck` |
 | 83 | **Angel Wings: the Outfit Egg's 1% Sparkle pick on wings days (28 Nov, 7 Dec, every 9 days), Bear and Bunny, never guaranteed or sold** | (46) | TEST-PASS-B46 section D; the Today's picks card shows the Bear wearing them. | `/rack wings` |
 | 84 | **Beta (46) notes: the deck tour always starts, the Bonus Egg's reveal every time, only the new item then a pop, fruit sound and capped stat boost, grove falls as water, cliff path holes closed, trunk colliders, deck HUD spacing; the grove on by default** (`artifacts/qa-2026-11-28-beta47/TEST-PASS-B47.md`) | (47) | TEST-PASS-B47 A-E. | `/alive grove|fruit|deckglass`, `/onboard teach` |
+| 85 | Deck first round keeps the client-run board on a slow load (note 17, `qa-2026-11-28-beta47/DECK-NET.md`) | (48) | On a phone, join and wait in the garden, then open the deck and tap fast: balls drop on the tap, no round-trip lag | none (server rule) |
+| 86 | **The terrace face closed all round (your shot-84: the lawn's underside through a hole), a rock soffit under the lawn rim** | (48) | From the lawn by the cliff path look up at the terrace: unbroken rock, no green underside; walk both shelves and the stairs' head. | none |
 
 ## Built, not on the beta yet
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
-| 85 | Deck first round keeps the client-run board on a slow load (note 17, `qa-2026-11-28-beta47/DECK-NET.md`) | not yet | On a phone, join and wait in the garden, then open the deck and tap fast: balls drop on the tap, no round-trip lag | none (server rule) |
 
 ## Scoped, not built
 
