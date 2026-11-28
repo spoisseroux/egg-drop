@@ -52,3 +52,9 @@ Shots in this folder:
 | 15 | "theres no indicator showing to click the pocket deck ui icon anymore? ... nvm wait its there its only bc i didnt have the window focused" | Focus (WindowFocus): the ring hides while the window is unfocused |
 | 16 | "the ui looks good, but the margins etc on the side tiles are [in]consistent, this needs to be more coherent" (shot-83) | Deck glass HUD (Fable) |
 | 17 | "still sometimes its like waiting to catch up with the network etc" | Deck netcode (ClientSim) |
+
+## Follow-up (the tester, 2026-11-28)
+
+| # | Note | Lane |
+|---|---|---|
+| 18 | On note 10: "i think it can show the current look but only show the outfit item that we got on it. maybe show the model at first in the preview, and then transition into it on the model?" | Lane N: the reveal keeps the pet's current look and wears only the new item; the pet shows first, then the item pops on. The Today's picks cards follow the same rule |
