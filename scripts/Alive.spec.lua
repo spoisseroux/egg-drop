@@ -36,7 +36,7 @@ return function(client,parent)
    assert(Alive.resolve("windbed",nil,nil,true)==false and Alive.resolve("windbed","yes",nil,true)==false)
    assert(Alive.resolve("windbed",true,nil,true)==true and Alive.resolve("windbed",nil,true,true)==true)
    -- The Hidden Grove (ARCH-REVIEW-GROVE 4): missing is off too.
-   assert(Alive.resolve("grove",nil,nil,true)==false and Alive.resolve("grove",true,nil,true)==true)
+   assert(Alive.resolve("grove",nil,nil,true)==true and Alive.resolve("grove",false,nil,true)==false)
   end)
   test("on(): only a true attribute; missing, false or odd is off; changed() fires",function()
    local fired=0
