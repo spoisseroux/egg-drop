@@ -29,16 +29,16 @@
    "slice": "terrace",
    "role": "fixed",
    "centre": [
-    -60.7552,
-    19.7869,
-    -96.9754
+    -61.2569,
+    8.7327,
+    -98.6501
    ],
    "size": [
-    92.4546,
-    18.5262,
-    82.6724
+    95.2481,
+    40.6347,
+    86.0218
    ],
-   "triangles": 1156,
+   "triangles": 3977,
    "look": {
     "kind": "island",
     "material": "cliff_rock"
@@ -52,16 +52,16 @@
    "slice": "terrace",
    "role": "fixed",
    "centre": [
-    -37.6023,
+    -37.5798,
     26.0521,
     -81.9268
    ],
    "size": [
-    15.2672,
+    15.3124,
     5.1498,
     11.5202
    ],
-   "triangles": 20,
+   "triangles": 22,
    "look": {
     "kind": "island",
     "material": "grass"
@@ -587,13 +587,13 @@
  "hide": [],
  "report": {
   "W7_F_Terrace__grass": 2352,
-  "W7_F_TerraceFace__cliff_rock": 1170,
-  "W7_F_TerraceTongues__grass": 20,
+  "W7_F_TerraceFace__cliff_rock": 3983,
+  "W7_F_TerraceTongues__grass": 22,
   "W7_F_TerraceEarth__dirt_path": 14,
   "W7_F_TerraceRocks__cliff_rock": 1255,
   "W7_F_TerraceSlab__boulder_rock": 40,
   "W7_F_TerraceLog__bark": 36,
   "W7_F_TerraceTrunk__bark": 48,
-  "fixedTotal": 4851
+  "fixedTotal": 7666
  }
 }

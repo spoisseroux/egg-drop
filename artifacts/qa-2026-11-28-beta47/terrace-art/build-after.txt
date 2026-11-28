@@ -1,0 +1,3 @@
+TERRACEFACE columns 160, rows 3 to 19; ends {'slid': 94, 'rim': 570, 'pierce': 98, 'ground': 6, 'floor': 0, 'tuck': 47, 'flight': 6, 'mouth': 3, 'mouth sealed': 3}
+TERRACEFACE faces left out as over the tread: 0
+WORLDFINISH terrace {"W7_F_Terrace__grass": 2352, "W7_F_TerraceFace__cliff_rock": 3983, "W7_F_TerraceTongues__grass": 22, "W7_F_TerraceEarth__dirt_path": 14, "W7_F_TerraceRocks__cliff_rock": 1255, "W7_F_TerraceSlab__boulder_rock": 40, "W7_F_TerraceLog__bark": 36, "W7_F_TerraceTrunk__bark": 48, "fixedTotal": 7666}
