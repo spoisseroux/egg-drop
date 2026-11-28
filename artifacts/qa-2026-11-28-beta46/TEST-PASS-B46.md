@@ -25,7 +25,7 @@ The garden you play on is unchanged. Around it, a deep green hollow replaces the
 | Look toward the sun gap (south-east, mid-morning) | Soft god rays drift down onto the lawn without blowing it out. |
 | Walk the rim and look down at the moat | No gap between the island's cliffs and the moat bank. The rocky underside of the old floating island is gone. |
 | Night: wait for it, or `/hour at 3200` | Lanterns on the ledges and tree houses glow warm and aqua, and the rays turn cool cyan. Stays bright enough to see. |
-| Ride a balloon or watch them | Balloons float under the canopy, never into the crowns. |
+| Watch the balloons drift | Balloons float under the canopy, never into the crowns. |
 | Garden Dash, Sky Falls, the den, the park | Nothing on the island moved. The Sky Falls now lands in the moat. |
 | Phone | Frame rate in the garden with the grove on: 5 rays, no extra waterfall streaks. |
 | `/alive grove off` | The old floating-island sky comes back exactly. |
