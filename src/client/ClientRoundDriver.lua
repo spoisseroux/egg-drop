@@ -38,7 +38,8 @@ local MAX_FRAME_STEPS = 20
 -- Before the server's hello ack, taps play at once while the hello can still reach the server well inside
 -- its no-hello fallback (L.HelloSeconds, on the server's clock from the start it sent): the time since the
 -- server sent the start plus one more trip for the hello (the start's own trip, measured on the synced
--- clock) stays under this.
+-- clock) stays under this. (Beta 47: the server's no-hello clock runs only in Board mode, never faster than
+-- wall time, so this stays the safe side.)
 Driver.EarlyTapSeconds = L.HelloSeconds - 2
 -- A tap the host cannot take yet only for a network reason (its ball's tier not revealed yet, the
 -- hello late, the resend backlog full) is held, not dropped, and plays the frame the reason clears;
@@ -66,7 +67,7 @@ local function newStats()
 		checks = 0, matched = 0, mismatches = 0, skipped = 0, missing = 0, wants = 0, states = 0, restoreBad = {},
 		replays = 0, replaySteps = 0, replayFramesMax = 0, replayStepsFrameMax = 0, rollbacks = 0, abandoned = 0,
 		recoverMs = {}, joins = 0, joinsSent = 0, perturbs = 0, early = 0, held = 0, heldPlayed = 0, heldExpired = 0,
-		heldMsMax = 0 }
+		heldMsMax = 0, heldMsSum = 0, heldWhy = {} }
 end
 local lastStats = newStats()
 
@@ -196,10 +197,12 @@ local function playHeld(state)
 		state.heldTap = nil
 		state.stats.heldPlayed += 1
 		if waited * 1000 > state.stats.heldMsMax then state.stats.heldMsMax = waited * 1000 end
+		state.stats.heldMsSum += waited * 1000
 		playDrop(state, held.aim)
 	elseif waited > Driver.HoldTapSeconds then
 		state.heldTap = nil
 		state.stats.heldExpired += 1
+		state.stats.heldMsSum += waited * 1000
 		refuseLocal(state, "Held" .. held.why)
 	end
 end
@@ -215,6 +218,7 @@ function Driver.drop(aim)
 		if state.heldTap then return refuseLocal(state, "Held") end
 		state.heldTap = { aim = index, at = clock(), why = why }
 		state.stats.held += 1
+		state.stats.heldWhy[why] = (state.stats.heldWhy[why] or 0) + 1
 		return true, "Held"
 	end
 	return playDrop(state, index)

@@ -96,6 +96,7 @@ Beta (47), 2026-11-28: your beta (46) notes (row 84; test doc `artifacts/qa-2026
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| 85 | Deck first round keeps the client-run board on a slow load (note 17, `qa-2026-11-28-beta47/DECK-NET.md`) | not yet | On a phone, join and wait in the garden, then open the deck and tap fast: balls drop on the tap, no round-trip lag | none (server rule) |
 
 ## Scoped, not built
 
