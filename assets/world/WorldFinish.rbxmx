@@ -6,7 +6,7 @@
     <Item class="StringValue" referent="WorldFinishVersion">
       <Properties>
         <string name="Name">Version</string>
-        <string name="Value">cdd4c3712bfc4c96</string>
+        <string name="Value">962d53429a400657</string>
       </Properties>
     </Item>
     <Item class="MeshPart" referent="WFD0">
@@ -444,7 +444,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -464,7 +464,7 @@
     <Item class="MeshPart" referent="WFD16">
       <Properties>
         <string name="Name">W7_F_DenMouth__cliff_rock</string>
-        <Content name="MeshId"><url>rbxassetid://135807272469741</url></Content>
+        <Content name="MeshId"><url>rbxassetid://86872686679939</url></Content>
         <Content name="TextureID"><url /></Content>
         <Vector3 name="Size"><X>62.2707</X><Y>23.3757</Y><Z>25.4728</Z></Vector3>
         <Vector3 name="InitialSize"><X>488.62255859375</X><Y>183.42347717285156</Y><Z>199.87860107421875</Z></Vector3>
@@ -473,7 +473,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -747,10 +747,10 @@
     <Item class="MeshPart" referent="WFP4">
       <Properties>
         <string name="Name">W7_F_PathSteps__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://138031135209263</url></Content>
+        <Content name="MeshId"><url>rbxassetid://122492302769013</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>67.5466</X><Y>24.9251</Y><Z>43.6588</Z></Vector3>
-        <Vector3 name="InitialSize"><X>530.0210571289062</X><Y>195.581298828125</Y><Z>342.5797424316406</Z></Vector3>
+        <Vector3 name="Size"><X>67.9192</X><Y>25.3933</Y><Z>44.3894</Z></Vector3>
+        <Vector3 name="InitialSize"><X>532.94482421875</X><Y>199.25486755371094</Y><Z>348.3120422363281</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -775,17 +775,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP5">
       <Properties>
-        <string name="Name">W7_F_PathRocks__cliff_rock</string>
-        <Content name="MeshId"><url>rbxassetid://113681359411930</url></Content>
+        <string name="Name">W7_F_PathBed__cliff_rock</string>
+        <Content name="MeshId"><url>rbxassetid://83280453589276</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>54.9422</X><Y>28.5289</Y><Z>63.6151</Z></Vector3>
-        <Vector3 name="InitialSize"><X>431.1173095703125</X><Y>223.85934448242188</Y><Z>499.17156982421875</Z></Vector3>
+        <Vector3 name="Size"><X>67.9839</X><Y>24.4</Y><Z>50.4341</Z></Vector3>
+        <Vector3 name="InitialSize"><X>533.4519653320312</X><Y>191.46058654785156</Y><Z>395.74365234375</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
-        <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -804,17 +804,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP6">
       <Properties>
-        <string name="Name">W7_F_Lip1__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://100207273213455</url></Content>
+        <string name="Name">W7_F_PathRocks__cliff_rock</string>
+        <Content name="MeshId"><url>rbxassetid://94425123974181</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>1.9732</X><Y>1.2213</Y><Z>1.4208</Z></Vector3>
-        <Vector3 name="InitialSize"><X>15.483416557312012</X><Y>9.58337116241455</Y><Z>11.148343086242676</Z></Vector3>
+        <Vector3 name="Size"><X>54.9361</X><Y>28.5588</Y><Z>63.6417</Z></Vector3>
+        <Vector3 name="InitialSize"><X>431.0692138671875</X><Y>224.09347534179688</Y><Z>499.3798828125</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
-        <bool name="CastShadow">false</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="CastShadow">true</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -825,7 +825,7 @@
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
-          <Content name="ColorMap"><url>rbxassetid://90819379749460</url></Content>
+          <Content name="ColorMap"><url>rbxassetid://89518320013489</url></Content>
           <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
           <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
         </Properties>
@@ -833,17 +833,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP7">
       <Properties>
-        <string name="Name">W7_F_Lip2__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://132133430570174</url></Content>
+        <string name="Name">W7_F_Lip1__boulder_rock</string>
+        <Content name="MeshId"><url>rbxassetid://100207273213455</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>2.7529</X><Y>1.6641</Y><Z>1.5566</Z></Vector3>
-        <Vector3 name="InitialSize"><X>21.601337432861328</X><Y>13.057778358459473</Y><Z>12.214552879333496</Z></Vector3>
+        <Vector3 name="Size"><X>1.9732</X><Y>1.2213</Y><Z>1.4208</Z></Vector3>
+        <Vector3 name="InitialSize"><X>15.483416557312012</X><Y>9.58337116241455</Y><Z>11.148343086242676</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">false</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -862,17 +862,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP8">
       <Properties>
-        <string name="Name">W7_F_Lip3__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://115703482921956</url></Content>
+        <string name="Name">W7_F_Lip2__boulder_rock</string>
+        <Content name="MeshId"><url>rbxassetid://132133430570174</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>3.4194</X><Y>1.8221</Y><Z>1.5545</Z></Vector3>
-        <Vector3 name="InitialSize"><X>26.830921173095703</X><Y>14.297541618347168</Y><Z>12.198034286499023</Z></Vector3>
+        <Vector3 name="Size"><X>2.7529</X><Y>1.6641</Y><Z>1.5566</Z></Vector3>
+        <Vector3 name="InitialSize"><X>21.601337432861328</X><Y>13.057778358459473</Y><Z>12.214552879333496</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">false</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -891,17 +891,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP9">
       <Properties>
-        <string name="Name">W7_F_Lip4__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://118113249675937</url></Content>
+        <string name="Name">W7_F_Lip3__boulder_rock</string>
+        <Content name="MeshId"><url>rbxassetid://115703482921956</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>4.5023</X><Y>2.2651</Y><Z>1.7345</Z></Vector3>
-        <Vector3 name="InitialSize"><X>35.32865905761719</X><Y>17.773296356201172</Y><Z>13.609835624694824</Z></Vector3>
+        <Vector3 name="Size"><X>3.4194</X><Y>1.8221</Y><Z>1.5545</Z></Vector3>
+        <Vector3 name="InitialSize"><X>26.830921173095703</X><Y>14.297541618347168</Y><Z>12.198034286499023</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">false</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -920,17 +920,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP10">
       <Properties>
-        <string name="Name">W7_F_Lip5__boulder_rock</string>
-        <Content name="MeshId"><url>rbxassetid://137670252146793</url></Content>
+        <string name="Name">W7_F_Lip4__boulder_rock</string>
+        <Content name="MeshId"><url>rbxassetid://118113249675937</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>4.6167</X><Y>2.3373</Y><Z>1.8616</Z></Vector3>
-        <Vector3 name="InitialSize"><X>36.22590637207031</X><Y>18.339824676513672</Y><Z>14.60788345336914</Z></Vector3>
+        <Vector3 name="Size"><X>4.5023</X><Y>2.2651</Y><Z>1.7345</Z></Vector3>
+        <Vector3 name="InitialSize"><X>35.32865905761719</X><Y>17.773296356201172</Y><Z>13.609835624694824</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">false</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -948,6 +948,35 @@
       </Item>
     </Item>
     <Item class="MeshPart" referent="WFP11">
+      <Properties>
+        <string name="Name">W7_F_Lip5__boulder_rock</string>
+        <Content name="MeshId"><url>rbxassetid://137670252146793</url></Content>
+        <Content name="TextureID"><url /></Content>
+        <Vector3 name="Size"><X>4.6167</X><Y>2.3373</Y><Z>1.8616</Z></Vector3>
+        <Vector3 name="InitialSize"><X>36.22590637207031</X><Y>18.339824676513672</Y><Z>14.60788345336914</Z></Vector3>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">false</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="CollisionFidelity">2</token>
+        <token name="RenderFidelity">1</token>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <float name="Transparency">0.0</float>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="WFP11S">
+        <Properties>
+          <string name="Name">MatteFinish</string>
+          <token name="AlphaMode">0</token>
+          <Content name="ColorMap"><url>rbxassetid://90819379749460</url></Content>
+          <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
+          <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="WFP12">
       <Properties>
         <string name="Name">W7_F_Stake__wood</string>
         <Content name="MeshId"><url>rbxassetid://73363056991439</url></Content>
@@ -967,7 +996,7 @@
         <float name="Transparency">0.0</float>
       </Properties>
     </Item>
-    <Item class="MeshPart" referent="WFP12">
+    <Item class="MeshPart" referent="WFP13">
       <Properties>
         <string name="Name">W7_CD_Ground__grass@path</string>
         <Content name="MeshId"><url>rbxassetid://109713961793073</url></Content>
@@ -986,7 +1015,7 @@
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <float name="Transparency">0.0</float>
       </Properties>
-      <Item class="SurfaceAppearance" referent="WFP12S">
+      <Item class="SurfaceAppearance" referent="WFP13S">
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
@@ -996,7 +1025,7 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="MeshPart" referent="WFP13">
+    <Item class="MeshPart" referent="WFP14">
       <Properties>
         <string name="Name">W7_CD_Ground__ground@path</string>
         <Content name="MeshId"><url>rbxassetid://123920119087797</url></Content>
@@ -1016,7 +1045,7 @@
         <float name="Transparency">0.0</float>
       </Properties>
     </Item>
-    <Item class="MeshPart" referent="WFP14">
+    <Item class="MeshPart" referent="WFP15">
       <Properties>
         <string name="Name">W7_CD_Region__cliff_rock@path</string>
         <Content name="MeshId"><url>rbxassetid://82232748247492</url></Content>
@@ -1035,7 +1064,7 @@
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <float name="Transparency">0.0</float>
       </Properties>
-      <Item class="SurfaceAppearance" referent="WFP14S">
+      <Item class="SurfaceAppearance" referent="WFP15S">
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
@@ -1045,7 +1074,7 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="MeshPart" referent="WFP15">
+    <Item class="MeshPart" referent="WFP16">
       <Properties>
         <string name="Name">W7_CD_Region__grass@path</string>
         <Content name="MeshId"><url>rbxassetid://109321364777526</url></Content>
@@ -1064,7 +1093,7 @@
         <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
         <float name="Transparency">0.0</float>
       </Properties>
-      <Item class="SurfaceAppearance" referent="WFP15S">
+      <Item class="SurfaceAppearance" referent="WFP16S">
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
@@ -1074,42 +1103,13 @@
         </Properties>
       </Item>
     </Item>
-    <Item class="MeshPart" referent="WFP16">
+    <Item class="MeshPart" referent="WFP17">
       <Properties>
         <string name="Name">W7_F_PathOverRocks__cliff_rock_1717</string>
         <Content name="MeshId"><url>rbxassetid://73948066134680</url></Content>
         <Content name="TextureID"><url>rbxassetid://89518320013489</url></Content>
         <Vector3 name="Size"><X>39.8269</X><Y>29.8546</Y><Z>35.1567</Z></Vector3>
         <Vector3 name="InitialSize"><X>312.51153564453125</X><Y>234.26156616210938</Y><Z>275.865234375</Z></Vector3>
-        <bool name="Anchored">true</bool>
-        <bool name="CanCollide">false</bool>
-        <bool name="CanQuery">false</bool>
-        <bool name="CanTouch">false</bool>
-        <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">true</bool>
-        <token name="CollisionFidelity">2</token>
-        <token name="RenderFidelity">1</token>
-        <token name="Material">272</token>
-        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
-        <float name="Transparency">0.0</float>
-      </Properties>
-      <Item class="SurfaceAppearance" referent="WFP16S">
-        <Properties>
-          <string name="Name">MatteFinish</string>
-          <token name="AlphaMode">0</token>
-          <Content name="ColorMap"><url>rbxassetid://89518320013489</url></Content>
-          <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
-          <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
-        </Properties>
-      </Item>
-    </Item>
-    <Item class="MeshPart" referent="WFP17">
-      <Properties>
-        <string name="Name">W7_F_PathOverRocks__cliff_rock_1718</string>
-        <Content name="MeshId"><url>rbxassetid://72368792799700</url></Content>
-        <Content name="TextureID"><url>rbxassetid://89518320013489</url></Content>
-        <Vector3 name="Size"><X>36.8508</X><Y>31.6077</Y><Z>31.59</Z></Vector3>
-        <Vector3 name="InitialSize"><X>289.15899658203125</X><Y>248.01759338378906</Y><Z>247.87835693359375</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -1134,11 +1134,11 @@
     </Item>
     <Item class="MeshPart" referent="WFP18">
       <Properties>
-        <string name="Name">W7_F_PathOverRocks__grass_1717</string>
-        <Content name="MeshId"><url>rbxassetid://128528332403021</url></Content>
-        <Content name="TextureID"><url>rbxassetid://109820826774624</url></Content>
-        <Vector3 name="Size"><X>11.0057</X><Y>3.8266</Y><Z>11.8977</Z></Vector3>
-        <Vector3 name="InitialSize"><X>86.35870361328125</X><Y>30.026227951049805</Y><Z>93.35797119140625</Z></Vector3>
+        <string name="Name">W7_F_PathOverRocks__cliff_rock_1718</string>
+        <Content name="MeshId"><url>rbxassetid://72368792799700</url></Content>
+        <Content name="TextureID"><url>rbxassetid://89518320013489</url></Content>
+        <Vector3 name="Size"><X>36.8508</X><Y>31.6077</Y><Z>31.59</Z></Vector3>
+        <Vector3 name="InitialSize"><X>289.15899658203125</X><Y>248.01759338378906</Y><Z>247.87835693359375</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -1155,7 +1155,7 @@
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
-          <Content name="ColorMap"><url>rbxassetid://109820826774624</url></Content>
+          <Content name="ColorMap"><url>rbxassetid://89518320013489</url></Content>
           <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
           <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
         </Properties>
@@ -1163,11 +1163,11 @@
     </Item>
     <Item class="MeshPart" referent="WFP19">
       <Properties>
-        <string name="Name">W7_F_PathOverRocks__grass_1718</string>
-        <Content name="MeshId"><url>rbxassetid://88572583091261</url></Content>
+        <string name="Name">W7_F_PathOverRocks__grass_1717</string>
+        <Content name="MeshId"><url>rbxassetid://128528332403021</url></Content>
         <Content name="TextureID"><url>rbxassetid://109820826774624</url></Content>
-        <Vector3 name="Size"><X>27.7767</X><Y>24.8809</Y><Z>28.3935</Z></Vector3>
-        <Vector3 name="InitialSize"><X>217.9566650390625</X><Y>195.23377990722656</Y><Z>222.79661560058594</Z></Vector3>
+        <Vector3 name="Size"><X>11.0057</X><Y>3.8266</Y><Z>11.8977</Z></Vector3>
+        <Vector3 name="InitialSize"><X>86.35870361328125</X><Y>30.026227951049805</Y><Z>93.35797119140625</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -1192,11 +1192,11 @@
     </Item>
     <Item class="MeshPart" referent="WFP20">
       <Properties>
-        <string name="Name">W7_F_PathOverRocks__cliff_rock_1817</string>
-        <Content name="MeshId"><url>rbxassetid://129261342662553</url></Content>
-        <Content name="TextureID"><url>rbxassetid://89518320013489</url></Content>
-        <Vector3 name="Size"><X>32.3888</X><Y>26.628</Y><Z>37.8019</Z></Vector3>
-        <Vector3 name="InitialSize"><X>254.14682006835938</X><Y>208.94322204589844</Y><Z>296.621826171875</Z></Vector3>
+        <string name="Name">W7_F_PathOverRocks__grass_1718</string>
+        <Content name="MeshId"><url>rbxassetid://88572583091261</url></Content>
+        <Content name="TextureID"><url>rbxassetid://109820826774624</url></Content>
+        <Vector3 name="Size"><X>27.7767</X><Y>24.8809</Y><Z>28.3935</Z></Vector3>
+        <Vector3 name="InitialSize"><X>217.9566650390625</X><Y>195.23377990722656</Y><Z>222.79661560058594</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -1213,7 +1213,7 @@
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>
-          <Content name="ColorMap"><url>rbxassetid://89518320013489</url></Content>
+          <Content name="ColorMap"><url>rbxassetid://109820826774624</url></Content>
           <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
           <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
         </Properties>
@@ -1221,11 +1221,11 @@
     </Item>
     <Item class="MeshPart" referent="WFP21">
       <Properties>
-        <string name="Name">W7_F_PathSkin__cliff_rock</string>
-        <Content name="MeshId"><url>rbxassetid://114229057405007</url></Content>
-        <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>54.149</X><Y>19.0057</Y><Z>36.0554</Z></Vector3>
-        <Vector3 name="InitialSize"><X>424.8929748535156</X><Y>149.13294982910156</Y><Z>282.9177551269531</Z></Vector3>
+        <string name="Name">W7_F_PathOverRocks__cliff_rock_1817</string>
+        <Content name="MeshId"><url>rbxassetid://129261342662553</url></Content>
+        <Content name="TextureID"><url>rbxassetid://89518320013489</url></Content>
+        <Vector3 name="Size"><X>32.3888</X><Y>26.628</Y><Z>37.8019</Z></Vector3>
+        <Vector3 name="InitialSize"><X>254.14682006835938</X><Y>208.94322204589844</Y><Z>296.621826171875</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
@@ -1250,17 +1250,17 @@
     </Item>
     <Item class="MeshPart" referent="WFP22">
       <Properties>
-        <string name="Name">W7_F_PathBacking__cliff_rock</string>
-        <Content name="MeshId"><url>rbxassetid://78703257084136</url></Content>
+        <string name="Name">W7_F_PathSkin__cliff_rock</string>
+        <Content name="MeshId"><url>rbxassetid://114229057405007</url></Content>
         <Content name="TextureID"><url /></Content>
-        <Vector3 name="Size"><X>47.5984</X><Y>20.8176</Y><Z>44.6749</Z></Vector3>
-        <Vector3 name="InitialSize"><X>373.492431640625</X><Y>163.3505096435547</Y><Z>350.5528259277344</Z></Vector3>
+        <Vector3 name="Size"><X>54.149</X><Y>19.0057</Y><Z>36.0554</Z></Vector3>
+        <Vector3 name="InitialSize"><X>424.8929748535156</X><Y>149.13294982910156</Y><Z>282.9177551269531</Z></Vector3>
         <bool name="Anchored">true</bool>
         <bool name="CanCollide">false</bool>
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -1268,6 +1268,35 @@
         <float name="Transparency">0.0</float>
       </Properties>
       <Item class="SurfaceAppearance" referent="WFP22S">
+        <Properties>
+          <string name="Name">MatteFinish</string>
+          <token name="AlphaMode">0</token>
+          <Content name="ColorMap"><url>rbxassetid://89518320013489</url></Content>
+          <Content name="MetalnessMap"><url>rbxassetid://114363080604088</url></Content>
+          <Content name="RoughnessMap"><url>rbxassetid://132217078330162</url></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="WFP23">
+      <Properties>
+        <string name="Name">W7_F_PathBacking__cliff_rock</string>
+        <Content name="MeshId"><url>rbxassetid://110899119475216</url></Content>
+        <Content name="TextureID"><url /></Content>
+        <Vector3 name="Size"><X>49.5536</X><Y>22.8535</Y><Z>44.675</Z></Vector3>
+        <Vector3 name="InitialSize"><X>388.83416748046875</X><Y>179.32565307617188</Y><Z>350.5528869628906</Z></Vector3>
+        <bool name="Anchored">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <bool name="CastShadow">true</bool>
+        <bool name="DoubleSided">true</bool>
+        <token name="CollisionFidelity">2</token>
+        <token name="RenderFidelity">1</token>
+        <token name="Material">272</token>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <float name="Transparency">0.0</float>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="WFP23S">
         <Properties>
           <string name="Name">MatteFinish</string>
           <token name="AlphaMode">0</token>

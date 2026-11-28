@@ -3,17 +3,17 @@
  "den": {
   "model": {
    "file": "world-finish-den.fbx",
-   "sha256": "2d3ce04a015c890ea141270587da588dd170b02096f429f5532229d5ac72e04f",
-   "manifestSha256": "612fd8bd5ac168d5bac7051a361b46e1b0db8083d4e63205c841c924b190d44f",
-   "operation": "2f58f37f-30da-4ce8-a096-e31d7d8d0e92",
-   "assetId": "104220495494857",
+   "sha256": "a2837b005e5262eeda99de242fae3492d4e16676c5d6be40dd3fad5bc9cc0f0d",
+   "manifestSha256": "a99d2390bfdf3bdc990afd2b9a5754935268690dbbba6e8b58de50a59885fa56",
+   "operation": "586060b1-a196-4404-b5de-07d9b82b4ee0",
+   "assetId": "119186523878627",
    "moderation": "Approved",
    "superseded": {
-    "assetId": "103471077073179",
-    "operation": "5fc7640a-dd89-4519-8552-df3bec5f522f",
-    "why": "round 7c, superseded by round 8 (Spencer beta 34: den mouth, stair holes)"
+    "assetId": "104220495494857",
+    "operation": "2f58f37f-30da-4ce8-a096-e31d7d8d0e92",
+    "why": "superseded by round 9 (beta 46 notes 3-5: path slit and wedge, double-sided rocks, foot boulder)"
    },
-   "why": "round 8: the mouth rock tucks the collar's end (arch keep-out, rim masses, lip), the apron's riser on its drawn edge with its own UVs, the floor out to the apron's hole; mesh gate PASS"
+   "why": "round 9 (Fable, beta 46 notes 3-5): no see-through slit or wedge on the cliff path, the path bed, double-sided path rocks, backing, lips and den mouth, lid; the foot boulder resized"
   },
   "images": {
    "den_shell_west_color": {
@@ -79,17 +79,17 @@
  "path": {
   "model": {
    "file": "world-finish-path.fbx",
-   "sha256": "a7dce80115182539557320b24fbb92b7ae2c0340bdd4677c6638bd7dcd9047db",
-   "manifestSha256": "68e15b487e1b967bfa88899813dd9974dc990b7eced77e449825b8a82be7859a",
-   "operation": "c285431f-bedd-420e-b5f3-2b51ced2f34a",
-   "assetId": "96076374381066",
+   "sha256": "5d9b4a5032d1040525a175f2d66716f8bcafc8290f150ec8fdbc9205ae9ce838",
+   "manifestSha256": "49449e3617ca746a52ddb292b327ff7842f06cc694263069dd1d73679d48ad20",
+   "operation": "209e1605-b78f-4af1-8622-0ff26e3f7467",
+   "assetId": "81753139346764",
    "moderation": "Approved",
    "superseded": {
-    "assetId": "106742470660694",
-    "operation": "453f0cb0-cc30-4031-852a-563b37b9f2e2",
-    "why": "superseded by round 9b (the turn's steps fanned apart)"
+    "assetId": "96076374381066",
+    "operation": "c285431f-bedd-420e-b5f3-2b51ced2f34a",
+    "why": "superseded by round 9 (beta 46 notes 3-5: path slit and wedge, double-sided rocks, foot boulder)"
    },
-   "why": "round 9 and 9b (Spencer beta 35, shots 55 and 58): rock cheek masses along the return flight's outer side, a column of rock over the cut wall's open end at the foot; mesh gate and path check PASS; 9b: each step runs on under the next one's riser and its front always laps the step below (no wedges at the turn)"
+   "why": "round 9 (Fable, beta 46 notes 3-5): no see-through slit or wedge on the cliff path, the path bed, double-sided path rocks, backing, lips and den mouth, lid; the foot boulder resized"
   },
   "images": {}
  },
