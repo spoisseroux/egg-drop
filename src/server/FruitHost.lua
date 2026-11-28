@@ -7,7 +7,8 @@
 -- Client to server (GardenFruit, a RemoteEvent):
 --   {kind = "shake", tree = i}           I walked into tree i's trunk (GardenFruit.trees order)
 --   {kind = "eat", tree = i, x, z}       my pet ate a fruit of tree i lying at (x, z)
--- Server to that player only: {kind = "fed", xp} once a claim is saved (xp may be 0); {kind = "refused", reason}.
+-- Server to that player only: {kind = "fed", xp, stat?, statXp?} once a claim is saved (xp may be 0; stat and statXp
+-- when the fruit's training boost added XP, beta 46 note 12); {kind = "refused", reason}.
 -- No counter anywhere: the client only notes it (SnackWhy).
 --
 -- Checks (all on the server's own state; the packet gives only an index and a spot):
@@ -124,7 +125,9 @@ function Host:receive(player,packet)
 		return nil,reason
 	end
 	rec.paidAt=clock
-	table.insert(rec.queue,{petId=petId})
+	-- Beta 46 note 12: the stat this tree's fruit trains (GardenFruit.Boost, from the server's own tree list); the save
+	-- decides whether the pet still has a boost today (FruitState).
+	table.insert(rec.queue,{petId=petId,stat=Fruit.boostStat(self:treesNow()[packet.tree])})
 	self:flush(player,board)
 	return true
 end
@@ -195,7 +198,10 @@ function Host:finish(board,rec)
 	if not flight or not self.d.nursery.fruitCommitted(board.nursery,flight.op)then return false end
 	local receipt=self.d.nursery.fruitReceipt(board.nursery,flight.op)
 	rec.flight,rec.tries,rec.retryAt=nil,nil,nil
-	self:fire(board.player,{kind="fed",xp=if receipt then receipt.xp else 0})
+	-- Beta 46 note 12: the boost rides along when it added XP (the client's FruitPopup shows "+1 Power").
+	self:fire(board.player,{kind="fed",xp=if receipt then receipt.xp else 0,
+		stat=if receipt and(receipt.statXp or 0)>0 then receipt.stat else nil,
+		statXp=if receipt and(receipt.statXp or 0)>0 then receipt.statXp else nil})
 	pcall(self.d.publishNursery,board)
 	if self.d.publishState then pcall(self.d.publishState,board)end
 	return true
@@ -206,10 +212,10 @@ function Host:send(board,rec)
 	if not flight then
 		local claim=table.remove(rec.queue,1)
 		if not claim then return true end
-		flight={petId=claim.petId,op="fruit-"..self.guid()}
+		flight={petId=claim.petId,stat=claim.stat,op="fruit-"..self.guid()}
 		rec.flight=flight
 	end
-	local ok,reason=self.d.nursery.fruitClaim(board.nursery,flight.op,flight.petId)
+	local ok,reason=self.d.nursery.fruitClaim(board.nursery,flight.op,flight.petId,flight.stat)
 	if self:finish(board,rec)then return true end
 	if ok then rec.flight=nil;return true end -- saved, yet no proof to read: never pay it twice
 	if reason=="SessionLost"or board.nursery.status=="SessionLost"then rec.flight,rec.queue=nil,{};return true end
