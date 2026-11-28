@@ -272,6 +272,8 @@ ui.e2.tease.short,Someone's on the way…,,Menu text
 ui.finds.gain,+{count} Smarts,,Menu text; e.g. +3 Smarts
 ui.finds.name,Garden find,,Menu text
 ui.fruit.guide,Shake the tree!,,Menu text
+ui.fruit.popHeart,+{xp} ♥,,Menu text; e.g. +{xp} ♥
+ui.fruit.popStat,+{xp} {stat},,Menu text; e.g. +{xp} {stat}
 ui.fruit.shake,Shake,,Menu text
 ui.fruit.tree,Fruit tree,,Menu text
 ui.hatch.display.charm,A charm for your pet,,Hatch eggs screen
@@ -326,7 +328,7 @@ ui.hatch.look.charmShort,Charm · {each} each,,Hatch eggs screen; e.g. Charm · 
 ui.hatch.look.jar.gloss,Gloss jar,,Hatch eggs screen; also catalog.BookCatalog.Pages.toys.items.7.name
 ui.hatch.look.jar.jelly,Jelly jar,,Hatch eggs screen; also catalog.BookCatalog.Pages.toys.items.9.name
 ui.hatch.look.jar.matte,Matte jar,,Hatch eggs screen; also catalog.BookCatalog.Pages.toys.items.8.name
-ui.hatch.look.later,Later,,"Hatch eggs screen; also ui.onbGift.card.later, ui.rack.reveal.later"
+ui.hatch.look.later,Later,,"Hatch eggs screen; also ui.nestReveal.later, ui.onbGift.card.later, ui.rack.reveal.later"
 ui.hatch.look.missing,Charms are {each} each. Still to find: {shapes}.,,Hatch eggs screen; e.g. Charms are {each} each. Still to find: {shapes}.
 ui.hatch.look.notReady,Customization Eggs are not ready yet.,,Hatch eggs screen; also ui.hatch.look.reason.NotReady
 ui.hatch.look.openSaved.charm,Open saved charm,,Hatch eggs screen
@@ -574,6 +576,21 @@ ui.names.tab.all,All,,Menu text
 ui.names.tab.starter,Starter,,Menu text
 ui.names.title,Name your {pet},,Menu text; e.g. Name your Bear
 ui.names.unlocked,New name piece: {piece},,Menu text; e.g. New name piece: {piece}
+ui.nestReveal.charm.description,A whole week of Bonus Eggs! It's yours to keep.,,Menu text
+ui.nestReveal.charm.ok,Lovely!,,Menu text
+ui.nestReveal.keep,Yours to keep,,Menu text
+ui.nestReveal.plusStars,+{count} Stars too,,Menu text; e.g. +3 Stars too
+ui.nestReveal.stars.description,Your Bonus Egg was full of Stars!,,Menu text
+ui.nestReveal.stars.detail,From the Bonus Egg,,Menu text
+ui.nestReveal.stars.name,+{count} Stars,,Menu text; e.g. +3 Stars; also ui.store.banner.stars
+ui.nestReveal.stars.ok,Yay!,,Menu text
+ui.nestReveal.sticker.gift,From the Bonus Egg!,,Menu text
+ui.nestReveal.sticker.stars,Stars!,,Menu text
+ui.nestReveal.toy.description,A new toy for {pet}!,,Menu text; e.g. A new toy for Bear!
+ui.nestReveal.toy.play,Play!,,"Menu text; also ui.onbGift.card.play, ui.teach.deck"
+ui.nestReveal.wear.description,{pet} is wearing it now!,,Menu text; e.g. Bear is wearing it now!
+ui.nestReveal.wear.ok,So cute!,,Menu text; also ui.rack.gift.cute
+ui.nestReveal.yourPet,your pet,,Menu text; also ui.pet.cuddle.friend
 ui.notice.bond.next,"Keep petting, playing rounds and going on Play dates. The hearts are in Companions.",,Menu text
 ui.notice.bond.title,Bond grew,,Menu text
 ui.notice.bond.what,Hearts show how close you and {pet} are. Each new level unlocks a trick.,,Menu text; e.g. Hearts show how close you and Bear are. Each new level unlocks a trick.
@@ -667,15 +684,15 @@ ui.onb3.nest.chipHours,Egg {hours} h,,"First-session onboarding: pet bubbles, Sl
 ui.onb3.nest.chipMinutes,Egg {minutes} min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 40 min"
 ui.onb3.nest.chipReady,Hatch egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.count,Egg {count} of 7,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 3 of 7"
-ui.onb3.nest.got,{item} from the napping egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Squeaky Bone from the napping egg!"
+ui.onb3.nest.got,{item} from the Bonus Egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Squeaky Bone from the Bonus Egg!"
 ui.onb3.nest.hatch,Hatch,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
 ui.onb3.nest.help.free,It's always free. You never need Stars for it.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.gift,"When it wakes up, come back and hatch it for a gift.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.next,"Hatch it, and a new egg starts its nap.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.time,"It naps for {hours} hours, even when you're not playing.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. It naps for 7 hours, even when you're not playing."
-ui.onb3.nest.help.title,Napping egg,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.nest.title"
+ui.onb3.nest.help.title,Bonus Egg,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.nest.title"
 ui.onb3.nest.help.wait,"Naps can't be hurried. Go play, it will be here.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
-ui.onb3.nest.help.what,Your pet's egg is asleep in the nest.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+ui.onb3.nest.help.what,"A free bonus egg, asleep in the nest. It's not one of the eggs at the machine.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.helpAsk,What is this?,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.hours,Hatches in {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 7 h"
 ui.onb3.nest.how,{pet}'s egg naps for {hours} hours. Come back to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg naps for 7 hours. Come back to hatch a gift."
@@ -735,7 +752,7 @@ ui.onb3.strip.title,Coming up,,"First-session onboarding: pet bubbles, Sleepy Ne
 ui.onb3.strip.wait,"Miss a day, lose nothing.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.tip.companions,Care for {pet} here.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Care for Bear here."
 ui.onb3.tip.hatch,{pet} found the egg machine!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear found the egg machine!"
-ui.onb3.tip.nest,{pet}'s egg is napping. Hatch it later for a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg is napping. Hatch it later for a gift."
+ui.onb3.tip.nest,{pet}'s Bonus Egg is napping. Hatch it later for a free gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's Bonus Egg is napping. Hatch it later for a free gift."
 ui.onb3.tip.park,Pets play together in here.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.tip.style,Dress up your Pocket Deck here.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.week.line,{pet} loves the garden. A new egg naps in the nest after every hatch.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear loves the garden. A new egg naps in the nest after every hatch."
@@ -758,7 +775,6 @@ ui.onbGift.card.free,Free,,"Menu text; also ui.onbGift.shop.price, ui.paint.free
 ui.onbGift.card.from,A gift from {pet}!,,Menu text; e.g. A gift from Bear!; also ui.onbGift.shop.from
 ui.onbGift.card.keep,Keep it,,Menu text
 ui.onbGift.card.paint,Paint {pet}!,,Menu text; e.g. Paint Bear!
-ui.onbGift.card.play,Play!,,Menu text; also ui.teach.deck
 ui.onbGift.card.pot,{name} paint pot,,Menu text; e.g. Pet Park paint pot
 ui.onbGift.card.potOdds,Each colour: 1 in 4,,Menu text
 ui.onbGift.card.snack,A snack for the racer!,,Menu text
@@ -929,7 +945,6 @@ ui.park.throw,Throw,,Pet Park chip
 ui.park.waitIdle,Pets are playing,,Pet Park chip
 ui.pet.capped,{pet}'s had plenty of pets today,,Petting reward; e.g. Bear's had plenty of pets today
 ui.pet.cappedSolo,Plenty of pets today,,Petting reward
-ui.pet.cuddle.friend,your pet,,Petting reward
 ui.pet.cuddle.loves,{pet} loves this!,,Petting reward; e.g. Bear loves this!
 ui.pet.cuddle.rub,Rub {pet}!,,Petting reward; e.g. Rub Bear!
 ui.pet.hello,First hello! +{count} ★,,Petting reward; e.g. First hello! +3 ★
@@ -1099,7 +1114,6 @@ ui.rack.deck.restButton,New picks tomorrow,,Menu text; also ui.rack.restButton
 ui.rack.deck.use,Use it!,,Menu text; also ui.rack.toy.use
 ui.rack.deck.worn,{item} in use!,,Menu text; e.g. Squeaky Bone in use!; also ui.rack.toy.worn
 ui.rack.full,Closet full,,Menu text
-ui.rack.gift.cute,So cute!,,Menu text
 ui.rack.gift.description,It's on! More picks come from the Outfit Egg.,,Menu text
 ui.rack.gift.note,New picks every day!,,Menu text
 ui.rack.gift.per,A gift: 100%,,Menu text
@@ -1303,7 +1317,6 @@ ui.stats.train.power,"Merges and chains on the Pocket Deck. Every merge counts, 
 ui.stats.train.smarts,"Daily and weekly quests, the daily stamp and Collection book finds.",,Menu text
 ui.stats.train.speed,"Throw and fetch, and toy play in the garden.",,Menu text
 ui.store.banner.pass,It's yours!,,Menu text
-ui.store.banner.stars,+{count} Stars,,Menu text; e.g. +3 Stars
 ui.store.best,BEST VALUE,,Menu text
 ui.store.blurb.chest,The big one.,,Menu text
 ui.store.blurb.handful,A little top-up for one more egg.,,Menu text
@@ -1389,6 +1402,8 @@ ui.things.finds.waiting,{count} finds waiting,,Things to do page; e.g. 3 finds w
 ui.things.new,New,,Things to do page
 ui.things.play,Play,,Things to do page
 ui.things.quests.name,Finish quests,,Things to do page
+ui.things.stats.line,"Heart, speed and more",,Things to do page
+ui.things.stats.name,See your pet's stats,,Things to do page
 ui.things.style.name,Change your deck style,,Things to do page
 ui.things.tile.line,Every game in the garden,,Things to do page
 ui.things.tile.short,Things,,Things to do page
