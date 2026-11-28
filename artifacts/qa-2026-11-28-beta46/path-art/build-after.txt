@@ -1,0 +1,12 @@
+ROCKMASS W7_F_PathRocks__cliff_rock pressed: 1454 points moved, 3 torn faces cut and capped, open edges 0
+ROCKMASS W7_F_PathRocks__cliff_rock decimated: 2900 tris, open edges 0
+ROCKMASS W7_F_PathRocks__cliff_rock settled: 2900 tris, open edges 0, deepest point inside the keep-out 0.127 after the decimation, 0.032 now
+ROCKMASS W7_F_PathBacking__cliff_rock pressed: 24 points moved, 0 torn faces cut and capped, open edges 0
+ROCKMASS W7_F_PathBacking__cliff_rock decimated: 1600 tris, open edges 0
+ROCKMASS W7_F_PathBacking__cliff_rock settled: 1600 tris, open edges 0, deepest point inside the keep-out 0.060 after the decimation, 0.060 now
+PATHCHECK step tops vs ramp: max 0.239 (allowed 0.25)
+PATHCHECK PASS
+MESHGATE note den: W7_CD_Ground__ground: 19 shards
+FBX version: 7400
+MESHGATE note path: W7_CD_Ground__ground: 19 shards
+MESHGATE PASS  (den, path)

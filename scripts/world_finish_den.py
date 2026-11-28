@@ -952,12 +952,15 @@ def build_mouth(name, voxel=.28, target_tris=3000, extra=(), per_extra=150):   #
     # keep-out after decimation (exact), then drop faces wholly under the lawn (y < 3.2)
     me = obj.data
     P = _keep_out(np.array([L.rb(v.co) for v in me.vertices]))
-    if extra:
-        # round 7: a backing mass by the path's foot never reaches into the walking corridor
-        import world_finish_path as Pth
-        P = np.array([Pth.corridor_keep_out(tuple(q), Pth.BACKING_CLEAR) for q in P])
     for v, q in zip(me.vertices, P):
         v.co = L.bl(q)
+    if extra:
+        # round 7: a backing mass by the path's foot never reaches into the walking corridor. Beta 46 (Spencer's notes
+        # 3 and 4: these masses stood through the path's cut wall and hung over its foot, sheared into blades where
+        # the old rule stopped): held behind the wall's own section, 0.6 proud at most (world_finish_path.corridor_push)
+        import world_finish_path as Pth
+        obj.data.update()
+        Pth.keep_out_sheet(obj, Pth.BACKING_CLEAR)
     bm = bmesh.new()
     bm.from_mesh(me)
     under = [f for f in bm.faces if all(L.rb(v.co)[1] < 3.2 for v in f.verts)]

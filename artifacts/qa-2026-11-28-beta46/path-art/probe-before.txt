@@ -1,0 +1,39 @@
+HOLEPROBE meshes 232; one-sided: ['W7_F_DenLid__cliff_rock', 'W7_F_DenMouth__cliff_rock', 'W7_F_Den__crystal', 'W7_F_Den__floor', 'W7_F_Den__shellEast', 'W7_F_Den__shellWest', 'W7_F_Lantern__cage', 'W7_F_Lantern__pane', 'W7_F_Lip1__boulder_rock', 'W7_F_Lip2__boulder_rock', 'W7_F_Lip3__boulder_rock', 'W7_F_Lip4__boulder_rock', 'W7_F_Lip5__boulder_rock', 'W7_F_PathBacking__cliff_rock', 'W7_F_PathRocks__cliff_rock', 'W7_F_Stone__flat', 'WF_Boulder0', 'WF_Boulder1', 'WF_Boulder2', 'WF_Boulder3', 'WF_Boulder4', 'WF_Boulder5', 'WF_Boulder6', 'WF_Boulder7', 'WF_Boulder8', 'WF_Lip0', 'WF_Lip1', 'WF_Lip2', 'WF_Lip3', 'WF_Lip4', 'WF_Lip5', 'WF_Lip6', 'WF_Lip7', 'WF_Lip8', 'WF_Lip9', 'WF_TLip0', 'WF_TLip1', 'WF_TLip10', 'WF_TLip2', 'WF_TLip3', 'WF_TLip4', 'WF_TLip5', 'WF_TLip6', 'WF_TLip7', 'WF_TLip8', 'WF_TLip9']
+HOLEPROBE rays 526500
+HOLEPROBE VOID rays 0 in 0 cells (cell, [rays, from d, to d])
+HOLEPROBE THROUGH rays 8360 in 102 cells (cell, [rays, from d, to d])
+HOLEPROBE   THROUGH ('WF_Boulder1', -26, 10, -78) [748, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -22, 8, -84) [648, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -22, 12, -82) [514, 6.0, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -26, 10, -80) [495, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -24, 10, -82) [376, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -24, 12, -82) [323, 6.0, 12.0]
+HOLEPROBE   THROUGH ('W7_F_PathRocks__cliff_rock', -72, 26, -52) [303, 50.3, 87.4]
+HOLEPROBE   THROUGH ('WF_Boulder1', -20, 8, -82) [272, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -20, 10, -82) [254, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -26, 10, -82) [245, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -24, 8, -84) [225, 4.8, 12.0]
+HOLEPROBE   THROUGH ('WF_Boulder1', -26, 8, -82) [209, 4.8, 12.0]
+HOLEPROBE SLIT rays 329 at 16 samples
+HOLEPROBE   SLIT d   4.2: 0.04 studs of the tread's width open, deepest 38.2 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d   4.8: 0.04 studs of the tread's width open, deepest 38.7 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d   5.4: 0.04 studs of the tread's width open, deepest 39.2 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d   6.0: 0.04 studs of the tread's width open, deepest 39.7 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d   6.6: 0.04 studs of the tread's width open, deepest 40.3 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d   7.2: 0.03 studs of the tread's width open, deepest 40.8 under the ramp (W7_Underside__cliff_rock)
+HOLEPROBE   SLIT d  75.5: 0.08 studs of the tread's width open, deepest 8.8 under the ramp (W7_F_PathSkin__cliff_rock)
+HOLEPROBE   SLIT d  76.7: 0.10 studs of the tread's width open, deepest 3.8 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  77.3: 0.14 studs of the tread's width open, deepest 3.2 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  77.9: 0.10 studs of the tread's width open, deepest 3.0 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  78.5: 0.10 studs of the tread's width open, deepest 2.8 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  79.1: 0.10 studs of the tread's width open, deepest 2.8 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  79.7: 0.10 studs of the tread's width open, deepest 2.9 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  80.3: 0.13 studs of the tread's width open, deepest 3.0 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  80.9: 0.10 studs of the tread's width open, deepest 3.0 under the ramp (W7_CD_Ground__ground)
+HOLEPROBE   SLIT d  88.0: 2.11 studs of the tread's width open, deepest 12.5 under the ramp (W7_F_PathOverRocks__cliff_rock_1718)
+HOLEPROBE ENDS rays 71 on 3 lines
+HOLEPROBE   ENDS head a  0.0: 0.35 studs open, deepest 12.4 under the ramp (W7_F_PathOverRocks__cliff_rock_1718)
+HOLEPROBE   ENDS head a  1.0: 1.25 studs open, deepest 12.9 under the ramp (W7_F_PathOverRocks__cliff_rock_1718)
+HOLEPROBE   ENDS head a  2.5: 1.95 studs open, deepest 13.8 under the ramp (W7_F_PathOverRocks__cliff_rock_1718)
+HOLEPROBE STUB covered
+HOLEPROBE FAIL
