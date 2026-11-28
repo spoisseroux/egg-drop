@@ -139,7 +139,7 @@ function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
 	local state = {
 		host = host, spec = spec, view = view, views = {}, live = {},
 		resetId = spec.serial, run = board.runSequence, closed = false, serverDriven = false,
-		hello = false, fallback = fallback,
+		hello = false, fallback = fallback, helloWait = 0,
 		pending = {}, head = 1, tail = 0, lastN = 0, lastTick = 0, reported = 0, queuedDrops = 0,
 		allow = 0, wall = 0, revealed = 0, tokens = L.MessageBurst, tokensAt = now,
 		lastProgressAt = now, lastReportAt = now, stalledAt = nil, ackedN = 0, overHandled = false,
@@ -448,8 +448,14 @@ function Host.advance(board, now, dt, hooks)
 	if not state or board.closing then return false end
 	local host = state.host
 	local hb = host.board
+	-- Beta 47 note 17 (artifacts/qa-2026-11-28-beta47/DECK-NET.md): before the hello, a board in the garden (Room) has
+	-- a client that pauses at tick 0 as soon as it hears the start, or is still loading the place (the session's first
+	-- round is dealt when the save loads). Neither the no-hello clock nor the wall estimate runs there, so a phone that
+	-- loads slowly keeps its lockstep round instead of playing the whole round on the server's round trips.
+	local waiting = not state.hello and board.mode ~= "Board"
+	if not state.hello and not waiting then state.helloWait += dt end
 	if not state.hello and not state.closed and state.fallback and hb.tick == 0 and state.head > state.tail
-		and now - state.stats.startedAt >= L.HelloSeconds then
+		and state.helloWait >= L.HelloSeconds then
 		return fallBack(board, state, now)
 	end
 	-- What publishState shows (fixed length: hb.armed may be nil).
@@ -458,7 +464,7 @@ function Host.advance(board, now, dt, hooks)
 	-- while the host runs). `allow`: what the server may step to, minus the 1 s lead; it follows
 	-- `wall`, never banks more than 3 s past the reports (a stall), and regrows after a stall at
 	-- most 5% faster than wall time. So steps never pass wall + 1 s (the speed-up spec checks it).
-	if not host.paused and not host.over then
+	if not host.paused and not host.over and not waiting then
 		state.wall += dt * TPS
 		state.allow += dt * TPS * L.RateSlack
 		-- B4 server-run: the server's own clock (never banks more than the 1 s lead past its tick).
@@ -467,7 +473,7 @@ function Host.advance(board, now, dt, hooks)
 	state.allow = math.min(state.allow, state.wall, math.max(state.reported, hb.tick) + L.StallTicks)
 	-- Stalled: running (not paused, not over) and no new reported tick for StallSeconds (code review:
 	-- decided on wall time since the last report, never from the allowance).
-	if host.paused or host.over or state.serverDriven or state.serverRun then state.lastReportAt = now end
+	if host.paused or host.over or state.serverDriven or state.serverRun or waiting then state.lastReportAt = now end
 	if now - state.lastReportAt >= L.StallSeconds then
 		if not state.stalledAt then
 			state.stalledAt = now
@@ -642,7 +648,7 @@ function Host.stats(board)
 	out.resetId, out.run, out.tick, out.reported, out.allow = state.resetId, state.run, host.board.tick, state.reported, state.allow
 	out.wall = state.wall
 	out.revealed, out.lastN, out.pending = state.revealed, state.lastN, state.tail - state.head + 1
-	out.paused, out.hello = host.paused, state.hello
+	out.paused, out.hello, out.helloWait = host.paused, state.hello, state.helloWait
 	out.resyncs, out.serverRun, out.joinCount = state.resyncs, state.serverRun, state.joins
 	local nextInput = state.pending[state.head]
 	out.nextInput = nextInput and (nextInput.kind .. "@" .. nextInput.tick .. "#" .. nextInput.n) or nil

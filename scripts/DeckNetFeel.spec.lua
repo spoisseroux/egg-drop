@@ -22,6 +22,12 @@ return function(client, offline)
 	end
 
 	-- One round. net: nil or {rtt, jitter, loss} (ms, ms, %); options.perturb: {at = seconds, dx}.
+	-- Beta 47 (DECK-NET.md): options.gap = {lo, hi} s between taps (a tap the drawn board cannot take yet is the
+	-- deck's canPlay refusing it: wasted, the next one follows the gap), options.seed / fieldSeed vary the round,
+	-- options.linkSeed the link's dice. options.loadSeconds: the client runs (and its queued messages arrive) only
+	-- this long after the server's start, as a phone still loading the place when the server deals the session's
+	-- first round; options.roomUntil: the board is in the garden (Room) until then; options.noExtras: no menu pause
+	-- or item use; options.fallbackOk: the no-hello fallback is recorded (fellBack), not an error.
 	local function play(net, options)
 		options = options or {}
 		local tree = offline.fresh("new")
@@ -41,8 +47,9 @@ return function(client, offline)
 		local now = base
 		local function clock() return now end
 		-- Half the round trip each way (a reliable ordered RemoteEvent in each direction).
-		local up = NetSim.link(net, 0.5, 11)
-		local down = NetSim.link(net, 0.5, 23)
+		local linkSeed = options.linkSeed or 0
+		local up = NetSim.link(net, 0.5, 11 + linkSeed)
+		local down = NetSim.link(net, 0.5, 23 + linkSeed)
 
 		-- Server: the board, its folder and the remote.
 		local player = { UserId = 1, Name = "p", Parent = {} }
@@ -81,7 +88,9 @@ return function(client, offline)
 		local clientRemote = { OnClientEvent = offline.signal() }
 		function clientRemote:FireServer(packet) up:push(now, deepCopy(packet)) end
 		local heartbeat = offline.signal()
-		clientFolder:SetAttribute("Mode", "Board")
+		local roomUntil = options.roomUntil
+		clientFolder:SetAttribute("Mode", if roomUntil then "Room" else "Board")
+		if roomUntil then board.mode = "Room"; serverFolder:SetAttribute("Mode", "Room") end
 		Driver.start({ remote = clientRemote, folder = clientFolder, clock = clock, serverNow = clock, heartbeat = heartbeat })
 		local views, render = {}, nil
 		local played = { merges = 0, late = 0, drops = 0, grants = 0, impacts = 0 }
@@ -98,15 +107,22 @@ return function(client, offline)
 		})
 
 		-- The round starts (the server's reset).
-		local descriptor = Objectives.create(TEMPLATE, FIELD_SEED, HEAT)
+		local descriptor = Objectives.create(TEMPLATE, options.fieldSeed or FIELD_SEED, HEAT)
 		serverFolder:SetAttribute("RunSequence", 7)
-		local view = assert(Host.begin(board, PRESET, 0, descriptor, true, function() error("no-hello fallback") end), "begin")
+		local fellBack = false
+		local view = assert(Host.begin(board, PRESET, 0, descriptor, true, function()
+			if not options.fallbackOk then error("no-hello fallback") end
+			fellBack = true
+		end), "begin")
 		serverFolder:SetAttribute("ResetId", view.serial)
 
 		-- The player: seeded gaps and aims, taps only while the drawn board can drop.
-		local random = Random.new(5150)
-		local nextTap, taps, tapRefused = 0.05, 0, {}
+		local random = Random.new(options.seed or 5150)
+		local gap = options.gap or { 0.12, 0.9 }
+		local nextTap, taps, tapRefused, wasted = 0.05, 0, {}, 0
 		local pauseAt, resumeAt, itemAt = 9.0, 10.2, 6.0
+		if options.noExtras then pauseAt, resumeAt, itemAt = -1, -1, -1 end
+		local loadAt = base + (options.loadSeconds or 0)
 		-- Frames and the player's clock count from the frame the start reached the client (its round's frame 0).
 		local frames, startSeen, startFrame, helloAt, earlyTaps = {}, nil, nil, nil, 0
 		local localOverAt, localOverFrame, settledAt, statesSeen = nil, nil, nil, 0
@@ -127,7 +143,15 @@ return function(client, offline)
 			now = base + frame * DT
 			for _, packet in ipairs(up:due(now) or {}) do Host.receive(board, packet, now) end
 			Host.advance(board, now, DT, hooks)
-			for _, item in ipairs(down:due(now) or {}) do deliver(item) end
+			if roomUntil and now - base >= roomUntil and board.mode ~= "Board" then
+				board.mode = "Board"
+				serverFolder:SetAttribute("Mode", "Board")
+			end
+			-- A client still loading runs nothing; the server's messages wait for it (queued, in order).
+			local loaded = now >= loadAt
+			if loaded then
+				for _, item in ipairs(down:due(now) or {}) do deliver(item) end
+			end
 			local state = Driver.round()
 			-- Whole frames since the start (exact, the same in every run).
 			local rel = if startFrame then (frame - startFrame) * DT else -1
@@ -154,11 +178,14 @@ return function(client, offline)
 					if not state.hello then earlyTaps += 1 end
 					local ok, why = Driver.drop(random:NextNumber())
 					if not ok and why ~= "Full" and why ~= "Spawn" then tapRefused[why] = (tapRefused[why] or 0) + 1 end
-					nextTap = rel + random:NextNumber(0.12, 0.9)
+					nextTap = rel + random:NextNumber(gap[1], gap[2])
+				elseif options.gap and rel >= nextTap and not state.host.paused and state.host.phase == "Playing" then
+					wasted += 1
+					nextTap = rel + random:NextNumber(gap[1], gap[2])
 				end
 			end
 			-- Render step: the drawn frame.
-			render()
+			if loaded then render() end
 			local drawn = {}
 			for part in pairs(views) do
 				local id = part:GetAttribute("EggId")
@@ -186,17 +213,18 @@ return function(client, offline)
 			if state and state.host.over and not localOverAt then localOverAt, localOverFrame = now, frame - startFrame end
 			if mirror.settled and not settledAt then settledAt = now end
 			-- Heartbeat: the client host steps.
-			heartbeat:Fire(DT)
+			if loaded then heartbeat:Fire(DT) end
 			if localOverAt and settledAt and now - math.max(localOverAt, settledAt) > 1.5 then break end
+			if fellBack then break end -- today's path plays the rest (not modelled here)
 		end
 		local cs = Driver.stats()
-		local ss = Host.stats(board)
+		local ss = Host.stats(board) or { refused = {}, rule = {}, takeover = "NoHello" }
 		return {
 			net = net, frames = frames, lastFrame = frame, taps = taps, tapRefused = tapRefused, earlyTaps = earlyTaps,
 			helloMs = if helloAt and startSeen then (helloAt - startSeen) * 1000 else nil,
 			endGapMs = if settledAt and localOverAt then (settledAt - localOverAt) * 1000 else nil,
 			localOverFrame = localOverFrame, result = result, clientResult = cs.result, clientFinal = cs.final, serverFinal = ss.final,
-			cs = cs, ss = ss, played = played, mirrorStats = mirror:publicStats(), maxJump = maxJump, merges = merges,
+			cs = cs, ss = ss, played = played, wasted = wasted, fellBack = fellBack, mirrorStats = mirror:publicStats(), maxJump = maxJump, merges = merges,
 			lost = up.lost + down.lost, upMax = up.maxDelay, downMax = down.maxDelay, statesSeen = statesSeen,
 			itemsUsed = cs.result and cs.result.itemsUsed or 0, previewFlips = previewFlips, L = L, RoundSim = RoundSim, Items = Items,
 		}
@@ -291,6 +319,192 @@ return function(client, offline)
 				run.helloMs or -1, run.earlyTaps, run.endGapMs or -1, run.lost, run.cs.held, run.previewFlips)
 		end)
 	end
+
+	-- Beta 47 note 17 (artifacts/qa-2026-11-28-beta47/DECK-NET.md): "right after a tap, like it's waiting for the
+	-- network to actually drop a ball". Several rounds per case at a kid's fast tapping and a normal pace, over real
+	-- round trips with jitter: how often a tap is held for the network (and why, and how long).
+	local function measure(net, gap, rounds)
+		local agg = { taps = 0, held = 0, why = {}, msMax = 0, msSum = 0, expired = 0, drops = 0, wasted = 0, flips = 0, runs = {} }
+		for r = 1, rounds do
+			local run = play(net, { gap = gap, seed = 9000 + r * 17, fieldSeed = 4242 + r * 101, linkSeed = r * 7 })
+			local cs = run.cs
+			agg.taps += run.taps
+			agg.held += cs.held
+			agg.expired += cs.heldExpired
+			agg.msSum += cs.heldMsSum or 0
+			if cs.heldMsMax > agg.msMax then agg.msMax = cs.heldMsMax end
+			for why, n in pairs(cs.heldWhy or {}) do agg.why[why] = (agg.why[why] or 0) + n end
+			agg.drops += run.result and run.result.drops or 0
+			agg.wasted += run.wasted
+			agg.flips += run.previewFlips
+			table.insert(agg.runs, run)
+		end
+		agg.rate = if agg.taps > 0 then agg.held / agg.taps else 0
+		agg.msMean = if agg.held > 0 then agg.msSum / agg.held else 0
+		return agg
+	end
+	local function line(label, agg)
+		return string.format("%s: %d taps, %d held (%.1f%%) %s, held ms max %.0f mean %.0f, %d let go, %d drops, %d wasted taps, %d preview flips",
+			label, agg.taps, agg.held, agg.rate * 100, fmt(agg.why), agg.msMax, agg.msMean, agg.expired, agg.drops, agg.wasted, agg.flips)
+	end
+	local PACES = { { "fast 250-450 ms", { 0.25, 0.45 } }, { "normal 700-1200 ms", { 0.7, 1.2 } } }
+	local NETS = {
+		{ "80 ms +/-20", { rtt = 80, jitter = 20, loss = 0 } },
+		{ "150 ms +/-40", { rtt = 150, jitter = 40, loss = 0 } },
+		{ "300 ms +/-80", { rtt = 300, jitter = 80, loss = 0 } },
+		{ "300 ms +/-80, 2% loss", { rtt = 300, jitter = 80, loss = 2 } },
+	}
+	test("beta 47 note 17: held taps at fast and normal pace, 80 / 150 / 300 ms (+ jitter), several rounds each", function()
+		local lines = {}
+		for _, pace in ipairs(PACES) do
+			for _, n in ipairs(NETS) do
+				local agg = measure(n[2], pace[2], 6)
+				for _, run in ipairs(agg.runs) do
+					assert(run.result and run.clientFinal == run.serverFinal, pace[1] .. " " .. n[1] .. ": the round ended equal")
+					assert(run.ss.takeover == nil, pace[1] .. " " .. n[1] .. ": no takeover")
+					assert(count(run.ss.refused) == 0 and count(run.ss.rule) == 0, pace[1] .. " " .. n[1] .. ": server refusals "
+						.. fmt(run.ss.refused) .. " rule " .. fmt(run.ss.rule))
+					assert(count(run.tapRefused) == 0, pace[1] .. " " .. n[1] .. ": taps lost " .. fmt(run.tapRefused))
+				end
+				-- Spencer's bar: a tap at up to ~300 ms almost never waits for the network.
+				local limit = if n[2].rtt <= 150 then 0.02 else 0.05
+				assert(agg.rate <= limit, string.format("%s @ %s: %.1f%% of taps held (limit %.0f%%)", pace[1], n[1], agg.rate * 100, limit * 100))
+				assert(agg.expired == 0, pace[1] .. " @ " .. n[1] .. ": a held tap was let go")
+				assert(agg.drops >= 6 * 20, pace[1] .. " @ " .. n[1] .. ": real rounds (" .. agg.drops .. " drops)")
+				table.insert(lines, line(pace[1] .. " @ " .. n[1], agg))
+			end
+		end
+		print("DECKNET " .. table.concat(lines, "\nDECKNET "))
+		return #lines .. " cases"
+	end)
+
+	-- The session's first round: the server deals it when the save loads, in the garden (Room), while the phone is still
+	-- loading the place; the client's driver answers the queued start only once it runs. Then the player opens the deck.
+	local LOADS = {
+		{ "loads in 2 s, deck at 4 s", 2, 4 },
+		{ "loads in 8 s, deck at 10 s", 8, 10 },
+		{ "loads in 20 s, deck at 25 s", 20, 25 },
+		{ "loads in 8 s, deck at 8.3 s", 8, 8.3 },
+	}
+	test("beta 47 note 17: a phone that loads after the server dealt the first round keeps its lockstep round", function()
+		local lines = {}
+		for _, case in ipairs(LOADS) do
+			for _, n in ipairs({ NETS[2], NETS[3] }) do
+				local agg = { taps = 0, held = 0, why = {}, msMax = 0, msSum = 0, expired = 0, drops = 0, wasted = 0, flips = 0, runs = {} }
+				local fell = 0
+				for r = 1, 3 do
+					local run = play(n[2], { gap = { 0.25, 0.45 }, seed = 700 + r, fieldSeed = 5000 + r * 31, linkSeed = r,
+						loadSeconds = case[2], roomUntil = case[3], noExtras = true, fallbackOk = true })
+					if run.fellBack then fell += 1 else
+						assert(run.result and run.clientFinal == run.serverFinal, case[1] .. ": the round ended equal")
+						assert(count(run.ss.refused) == 0 and count(run.ss.rule) == 0, case[1] .. ": server refusals "
+							.. fmt(run.ss.refused) .. " rule " .. fmt(run.ss.rule))
+					end
+					agg.taps += run.taps
+					agg.held += run.cs.held
+					agg.msSum += run.cs.heldMsSum or 0
+					if run.cs.heldMsMax > agg.msMax then agg.msMax = run.cs.heldMsMax end
+					for why, k in pairs(run.cs.heldWhy or {}) do agg.why[why] = (agg.why[why] or 0) + k end
+					agg.expired += run.cs.heldExpired
+					agg.drops += run.result and run.result.drops or 0
+					agg.wasted += run.wasted
+					agg.flips += run.previewFlips
+				end
+				agg.rate = if agg.taps > 0 then agg.held / agg.taps else 0
+				agg.msMean = if agg.held > 0 then agg.msSum / agg.held else 0
+				assert(fell == 0, case[1] .. " @ " .. n[1] .. ": " .. fell .. "/3 rounds fell back to the server path")
+				assert(agg.rate <= 0.05 and agg.expired == 0, string.format("%s @ %s: %.1f%% held, %d let go", case[1], n[1], agg.rate * 100, agg.expired))
+				assert(agg.drops >= 3 * 20, case[1] .. " @ " .. n[1] .. ": real rounds (" .. agg.drops .. " drops)")
+				table.insert(lines, line(case[1] .. " @ " .. n[1], agg) .. string.format(", %d/3 rounds fell back to the server path", fell))
+			end
+		end
+		print("DECKNET " .. table.concat(lines, "\nDECKNET "))
+		return #lines .. " cases"
+	end)
+
+	-- The server alone, driven by hand (a modified client): its round, the reveals it sends and its fallback.
+	local function bare()
+		local tree = offline.fresh("new")
+		local L = tree.require(tree.shared.BoardLockstep)
+		local Objectives = tree.require(tree.shared.FieldObjectives)
+		local Host = tree.require(tree.server.ClientSimHost)
+		local b = { now = os.clock(), sent = {}, fellBack = false, L = L, Host = Host }
+		b.base = b.now
+		local serverRemote = { Name = "", OnServerEvent = offline.signal() }
+		function serverRemote:FireClient(_, kind, packet) table.insert(b.sent, { kind = kind, packet = deepCopy(packet) }) end
+		Host.mount({ FindFirstChild = function() return serverRemote end }, function() return b.board end)
+		Host.serverNow = function() return b.now end
+		b.board = { player = { UserId = 1, Name = "p", Parent = {} }, folder = offline.Instance.new("Folder"), runSequence = 7,
+			runHeat = HEAT, belt = {}, mode = "Board", menuPaused = false, closing = false }
+		local view = assert(Host.begin(b.board, PRESET, 0, Objectives.create(TEMPLATE, FIELD_SEED, HEAT), true, function()
+			b.fellBack = true
+		end), "begin")
+		b.resetId, b.state = view.serial, b.board.lockstep
+		function b.frame()
+			b.now += DT
+			Host.advance(b.board, b.now, DT, {})
+		end
+		function b.send(tick, inputs)
+			return Host.receive(b.board, { resetId = b.resetId, run = 7, tick = tick, inputs = inputs or {} }, b.now)
+		end
+		return b
+	end
+
+	test("beta 47: the reveal window holds however far ahead a client queues drops (no tier past drops + 2 queued + Reveal)", function()
+		local b = bare()
+		local L, state = b.L, b.state
+		local hb = state.host.board
+		assert(b.send(0))
+		for _ = 1, 30 do b.frame() end
+		-- A flood: 16 drops at future ticks, reported as far ahead as the clock guards accept.
+		local far = math.floor(state.allow + L.LeadTicks + L.AheadTicks) - 1
+		local inputs = {}
+		for k = 1, L.MaxBatchInputs do inputs[k] = { n = k, tick = far - L.MaxBatchInputs + k, kind = "drop", aim = 10 } end
+		assert(b.send(far, inputs), "the flood is accepted (inputs within the clock guards)")
+		assert(state.queuedDrops == L.MaxBatchInputs, "all queued")
+		local worst, revealMax = -math.huge, 0
+		for _ = 1, 60 * 8 do
+			b.frame()
+			worst = math.max(worst, state.revealed - (hb.drops + L.RevealQueued + L.Reveal))
+			if state.queuedDrops > 0 then revealMax = math.max(revealMax, state.revealed) end
+			if hb.tick < far then b.send(math.max(state.reported, hb.tick)) end
+		end
+		local sentMax = 0
+		for _, item in ipairs(b.sent) do
+			if item.kind == "reveal" or item.kind == "start" then
+				local r = if item.kind == "start" then item.packet.reveal else item.packet
+				sentMax = math.max(sentMax, r.from + #r.tiers)
+			end
+		end
+		assert(worst <= 0, "revealed past the window by " .. worst)
+		assert(sentMax <= hb.drops + L.RevealQueued + L.Reveal, "a reveal packet past the window: " .. sentMax)
+		return string.format("%d drops queued ahead: at most %d slots revealed while queued (drops %d), the window never passed",
+			L.MaxBatchInputs, revealMax, hb.drops)
+	end)
+
+	test("beta 47: a round dealt in the garden waits for its hello (no fallback, no clock banked); Board mode still falls back after HelloSeconds", function()
+		local b = bare()
+		local L, state = b.L, b.state
+		b.board.mode = "Room"
+		for _ = 1, 60 * 30 do b.frame() end
+		assert(not b.fellBack and b.board.lockstep == state, "no fallback in the garden")
+		assert(state.wall == 0 and state.allow == 0, "no wall time banked before the hello (" .. state.wall .. ")")
+		b.board.mode = "Board"
+		local frames = 0
+		while not b.fellBack and frames < 60 * 10 do b.frame(); frames += 1 end
+		assert(b.fellBack, "Board mode with no hello falls back")
+		local seconds = frames * DT
+		assert(math.abs(seconds - L.HelloSeconds) <= 2 * DT, "after HelloSeconds in Board mode (" .. seconds .. " s)")
+		-- A late hello from the garden: the round stays lockstep through Board mode.
+		local c = bare()
+		c.board.mode = "Room"
+		for _ = 1, 60 * 12 do c.frame() end
+		assert(c.send(0, { { n = 1, tick = 0, kind = "pause" } }), "the late hello (with its pause) is accepted")
+		c.board.mode = "Board"
+		for _ = 1, 60 * 10 do c.frame() end
+		assert(not c.fellBack and c.state.hello and not c.state.closed, "kept")
+		return string.format("fell back %.2f s into Board mode", seconds)
+	end)
 
 	test("2.6 s round trip: early taps stop before the no-hello fallback could take them; the round still ends equal", function()
 		local run = play({ rtt = 2600, jitter = 0, loss = 0 })
