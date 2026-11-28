@@ -384,6 +384,7 @@
    },
    "collide": false,
    "shadow": true,
+   "doubleSided": true,
    "uvPerStud": 0.06071
   },
   {
@@ -400,13 +401,14 @@
     23.3757,
     25.4728
    ],
-   "triangles": 5320,
+   "triangles": 5319,
    "look": {
     "kind": "island",
     "material": "cliff_rock"
    },
    "collide": false,
    "shadow": true,
+   "doubleSided": true,
    "uvPerStud": 0.06071
   },
   {
@@ -1235,7 +1237,7 @@
   ],
   "shell": 6531,
   "floor": 916,
-  "mouth": 5400,
+  "mouth": 5319,
   "lantern": 142,
   "crystal": 28,
   "stone": 40,

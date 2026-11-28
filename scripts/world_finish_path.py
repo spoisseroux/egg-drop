@@ -9,10 +9,13 @@ path the collision boxes, the pets and the anchors already use): the walking sur
                               0 to 2.5 back from the tread, twice, along the walled run; the shoulders (dry stone banks)
                               where the slope is convex
   W7_F_PathFoot__dirt_path    the wall's lowest stud and the pebbly talus between the tread and a bowed-back wall
-  W7_F_PathSteps__boulder_rock  the two flights: 4 steps at the foot (the foot is 16 degrees: rise 0.5), 8 on the return
-                              leg (rise 0.75, tread 1.4), level tops within half a rise of the ramp
+  W7_F_PathSteps__boulder_rock  the two flights, cut by height (beta 46): each step rises 0.42 at most, so its level
+                              top is within 0.25 of the ramp (5 at the foot, 14 on the return leg), and a landing
+                              stone at the head, under the terrace's lawn
   W7_F_PathRocks__cliff_rock  the fin at the turn (an irregular boulder round its collision box) and the notch's two
                               leaning boulders
+  W7_F_PathBed__cliff_rock    beta 46: one rock sheet under the tread, the steps, the wall's foot and the skirt, so a
+                              gap between two of them shows rock, not the sky under the island
   kit: W7_F_Lip1..5__boulder_rock (five lip stones), W7_F_Stake__wood (a timber stake)
 """
 from __future__ import annotations
@@ -30,7 +33,6 @@ import world_finish_lib as L
 LEAN = math.tan(math.radians(20))
 GLADE = (-58.0, -48.0)              # the Paw Glade (the Hollow's old spot) under shelf 2
 FLIGHT1 = (0.0, 7.2)                # the foot's flight, by plan distance d
-FLIGHT1_STEPS, FLIGHT2_STEPS = 4, 8
 
 
 def smooth(e0, e1, x):
@@ -137,6 +139,38 @@ def tread():
     return dirt, grass
 
 
+BED = (.35, .6, .5, .12)            # beta 46: under the tread, under the flights' ramp, behind the wall's foot (or the
+                                    # inner edge), inside the outer edge
+
+
+def bed():
+    """Beta 46 (Spencer's note 3, "unconnected meshes ... that players can see thru"): the island is carved away under
+    the path (round 7: 1.0 under the tread and 0.5 past each edge; at the foot's flight the lawn goes too), so the tread,
+    the steps, the wall's foot and the skirt are sheets over nothing, and any hairline between two of them showed the
+    sky under the island. One rock sheet under all of them, W7_F_PathBed__cliff_rock: 0.35 under the tread (0.6 under
+    the ramp on the flights, inside the step blocks), from 0.5 behind the wall's foot to just inside the outer edge. It
+    is never seen whole; it is what a gap now shows."""
+    m = Mesh("W7_F_PathBed__cliff_rock")
+    under, under_flight, behind, inside = BED
+    S_ = samples(2)
+
+    def row(s):
+        y = s["h"] - (under_flight if on_flight(s) else under)
+        u = behind + (wall_profile(s)[1] if wall_span(s)[0] > .05 else 0.0)
+        out_ = s["w"] / 2 + (STEP_TUCK - .05 if on_flight(s) else -inside)
+        return y, u, out_
+
+    for s0, s1 in zip(S_, S_[1:]):
+        (y0, u0, o0), (y1, u1, o1) = row(s0), row(s1)
+        if s0["flip"] != s1["flip"]:
+            # the hairpin's fold: the consistent side, the tread's own width
+            m.quad(Q(s0, -o0, y0), Q(s1, -o1, y1), Q(s1, o1, y1), Q(s0, o0, y0))
+            continue
+        q = [P(s0, -s0["w"] / 2 - u0, y0), P(s1, -s1["w"] / 2 - u1, y1), P(s1, o1, y1), P(s0, o0, y0)]
+        m.quad(*(q if s0["flip"] > 0 else q[::-1]))
+    return m
+
+
 FOOT_APRON = (3.0, 3)               # round 8: how far the tread runs back from the foot's first step, in how many rows
 
 
@@ -192,41 +226,54 @@ def wall_span(s):
     return back, top
 
 
+_WALLED = None
+
+
+def walled_run():
+    """(d0, d1): the plan distances of the first and the last sample with a cut wall."""
+    global _WALLED
+    if _WALLED is None:
+        walled = [s for s in samples(2) if wall_span(s)[0] > .05]
+        _WALLED = (walled[0]["d"], walled[-1]["d"]) if walled else (0, 1)
+    return _WALLED
+
+
+def wall_profile(s):
+    """The cut's section at sample s: ([(u behind the inner edge, v over the tread)], bow). Always the same seven points
+    (round 3: neighbours with different point counts were joined crosswise, the stretched strips and slivers in
+    studio-r2/05), from the foot up the lower face (3.6 to 4.8, leaning 20 degrees), a bench, the upper rise in two
+    halves to the old cut's top line, then the cap 1.2 and 3.4 on up the old slope. Where there is no room for a bench
+    its points close up (zero-width faces). Beta 46: at module level, so the rock masses can be held to it
+    (corridor_keep_out)."""
+    d0, d1 = walled_run()
+    back, top = wall_span(s)
+    hgt = top - s["h"]
+    t = (s["d"] - d0) / max(1e-6, d1 - d0)
+    bow = 1.25 - 1.25 * math.cos(4 * math.pi * min(1, max(0, t)))          # two bows, 0 to 2.5
+    r1 = min(3.6 + 1.2 * (.5 + .5 * math.sin(s["d"] * .37 + 1.3)), hgt)
+    bow = min(bow, max(0.0, back - r1 * LEAN - .3))
+    u1 = bow + r1 * LEAN
+    ub = max(back, u1)
+    bench = max(0.0, min(1.2, (ub - u1) * .45))
+    rest = max(0.0, hgt - r1)
+    pts = [(bow, -.25), (u1, r1), (u1 + bench, r1 + min(.15, rest)),
+           (u1 + bench + (ub - u1 - bench) * .5, r1 + min(.15, rest) + (rest - min(.15, rest)) * .5),
+           (ub, hgt)]
+    v_prev = hgt
+    for du in (1.2, 3.4):
+        x, _, z = P(s, -s["w"] / 2 - ub - du, 0)
+        g = S.ground(x, z)
+        v = max(v_prev, (g - s["h"]) if g is not None else v_prev) + .2
+        pts.append((ub + du, v))
+        v_prev = v
+    return pts, bow
+
+
 def wall_and_shoulders():
     """The cut (back wall), its dirt foot, and the dry-stone shoulders."""
     wall, foot = Mesh("W7_F_PathWall__cliff_rock"), Mesh("W7_F_PathFoot__dirt_path")
     S_ = samples(2)
-    walled = [s for s in S_ if wall_span(s)[0] > .05]
-    d0, d1 = (walled[0]["d"], walled[-1]["d"]) if walled else (0, 1)
-    rnd = np.random.default_rng(43)
-    R1 = {id(s): 3.6 + 1.2 * (.5 + .5 * math.sin(s["d"] * .37 + 1.3)) for s in S_}
-
-    def profile(s):
-        """(u behind the inner edge, v over the tread): always the same eight points (round 3: neighbours with different
-        point counts were joined crosswise, the stretched strips and slivers in studio-r2/05), from the foot up the lower
-        face (3.6 to 4.8, leaning 20 degrees), a bench, the upper rise in two halves to the old cut's top line, then the
-        cap 1.2 and 3.4 on up the old slope. Where there is no room for a bench its points close up (zero-width faces)."""
-        back, top = wall_span(s)
-        hgt = top - s["h"]
-        t = (s["d"] - d0) / max(1e-6, d1 - d0)
-        bow = 1.25 - 1.25 * math.cos(4 * math.pi * min(1, max(0, t)))          # two bows, 0 to 2.5
-        r1 = min(R1[id(s)], hgt)
-        bow = min(bow, max(0.0, back - r1 * LEAN - .3))
-        u1 = bow + r1 * LEAN
-        ub = max(back, u1)
-        bench = max(0.0, min(1.2, (ub - u1) * .45))
-        rest = max(0.0, hgt - r1)
-        pts = [(bow, -.25), (u1, r1), (u1 + bench, r1 + min(.15, rest)),
-               (u1 + bench + (ub - u1 - bench) * .5, r1 + min(.15, rest) + (rest - min(.15, rest)) * .5),
-               (ub, hgt)]
-        v_prev = hgt
-        for du in (1.2, 3.4):
-            x, _, z = P(s, -s["w"] / 2 - ub - du, 0)
-            g = S.ground(x, z)
-            v = max(v_prev, (g - s["h"]) if g is not None else v_prev) + .2
-            pts.append((ub + du, v))
-            v_prev = v
-        return pts, bow
+    profile = wall_profile
 
     k_rock = None
     for s0, s1 in zip(S_, S_[1:]):
@@ -290,42 +337,106 @@ def wall_and_shoulders():
     return wall, foot
 
 
+STEP_RISE = .38                     # beta 46: the most a step rises (a level tread is then within 0.21 of the ramp)
+STEP_WEAR = .04                     # how far a tread's worn middle sits under its edges
+STEP_TUCK = .25                     # how far a step's ends reach past the tread's edges
+STEP_ROW = .6                       # a step block's rows are at most this far apart
+STEP_FRONT = (.08, .1)              # a front's jitter (either way) and its nosing: 0.1 to 0.18 forward of its row
+HEAD_LANDING = (3.6, .7, .03)       # the head's landing stone: how far past the path's end, wider each side, under it
+
+
+def sample_at(d):
+    """The path at plan distance d, between two samples (x, z, h, w linear; the frame of the nearer one). Past either
+    end it carries on straight and level."""
+    S_ = S.path_samples()
+    if d <= S_[0]["d"] or d >= S_[-1]["d"]:
+        e = S_[0] if d <= S_[0]["d"] else S_[-1]
+        k = d - e["d"]
+        return dict(e, x=e["x"] + e["dir"][0] * k, z=e["z"] + e["dir"][1] * k, d=d)
+    step = S_[1]["d"] - S_[0]["d"]
+    i = min(len(S_) - 2, int((d - S_[0]["d"]) / step))
+    while i > 0 and S_[i]["d"] > d:
+        i -= 1
+    while i < len(S_) - 2 and S_[i + 1]["d"] < d:
+        i += 1
+    s0, s1 = S_[i], S_[i + 1]
+    f = (d - s0["d"]) / max(1e-9, s1["d"] - s0["d"])
+    near = s0 if f < .5 else s1
+    out = dict(near, d=d)
+    for k in ("x", "z", "h", "w"):
+        out[k] = s0[k] + (s1[k] - s0[k]) * f
+    return out
+
+
+def d_at_height(da, db, h):
+    """The plan distance in [da, db] where the ramp reaches height h (it rises all the way along a flight)."""
+    lo, hi = da, db
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if sample_at(mid)["h"] < h:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
 def steps():
-    """The flights' stone steps: level slabs over the ramp, irregular fronts, worn in the middle."""
+    """The flights' stone steps: level slabs over the ramp, irregular fronts, worn in the middle.
+
+    Beta 46 (Spencer's note 3; WORLD-ART-NEEDS 1d: the drawn treads stood up to 0.54 off the ramp, which is the
+    path's only collision): a flight is cut by height, not by length. Each step rises the same, STEP_RISE at most, so a
+    level tread is never more than half of that from the ramp under it, and the fronts jitter less (a front pushed 0.45
+    forward stood over ramp a quarter of a stud lower). 5 steps at the foot, 14 on the return leg; `dev` is measured
+    over the tread as drawn, front to front. The head ends in a landing stone under the terrace's lawn (the last step
+    used to stop at the path's last sample, and the hollow under the flight showed between it and the lawn's edge)."""
     m = Mesh("W7_F_PathSteps__boulder_rock")
     S_ = S.path_samples()
     rnd = np.random.default_rng(47)
     out = []
-    for name, sel, n in (("foot", [s for s in S_ if FLIGHT1[0] <= s["d"] <= FLIGHT1[1]], FLIGHT1_STEPS),
-                         ("return", [s for s in S_ if s["step"]], FLIGHT2_STEPS)):
+    jit, nose = STEP_FRONT
+    for name, sel in (("foot", [s for s in S_ if FLIGHT1[0] <= s["d"] <= FLIGHT1[1]]),
+                      ("return", [s for s in S_ if s["step"]])):
         if not sel:
             continue
         da, db = sel[0]["d"], sel[-1]["d"]
-        runs = [[s for s in sel if da + (db - da) * k / n - 1e-6 <= s["d"] <= da + (db - da) * (k + 1) / n + 1e-6]
-                for k in range(n)]
+        h0, h1 = sel[0]["h"], sel[-1]["h"]
+        n = max(1, math.ceil((h1 - h0) / STEP_RISE - 1e-6))
+        cuts = [da] + [d_at_height(da, db, h0 + (h1 - h0) * k / n) for k in range(1, n)] + [db]
+        fronts = [[rnd.uniform(-jit, jit) for _ in range(5)] for _ in range(n + 1)]
+        push = [max(STEP_LAP, sum(f) / len(f) + nose) for f in fronts]
         for k in range(n):
-            lo, hi = da + (db - da) * k / n, da + (db - da) * (k + 1) / n
-            run = runs[k]
-            if len(run) < 2:
-                continue
-            # round 9b (Spencer beta 35 follow-up, the turn: the return flight's steps fanned apart, grass showing in
-            # wedges between them): a step's block runs on to the next step's first row, under its riser, so
-            # neighbouring steps meet edge to edge round the curve (the next block's front, pushed forward, covers it)
-            body = run + ([runs[k + 1][0]] if k + 1 < n and runs[k + 1] and runs[k + 1][0] is not run[-1] else [])
-            # 0.2 over the ramp's middle: the island's carved ground never shows through a tread (Fable D1 1), and
-            # every point of the tread stays within 0.8 of the ramp
-            top = run[len(run) // 2]["h"] + .2
+            lo, hi = cuts[k], cuts[k + 1]
+            rows = max(1, math.ceil((hi - lo) / STEP_ROW - 1e-6))
+            run = [sample_at(lo + (hi - lo) * i / rows) for i in range(rows + 1)]
+            # the tread as drawn runs from this step's front to the next one's: level, midway between the ramp's
+            # heights at those two fronts
+            fa, fb = sample_at(lo - push[k])["h"], sample_at(hi - (push[k + 1] if k + 1 < n else 0.0))["h"]
+            # (its worn middle sits STEP_WEAR low: the edges half of that over the midway height, the middle half under)
+            top = (fa + fb) / 2 + STEP_WEAR / 2
             out.append({"flight": name, "top": round(top, 3), "front": round(lo, 2), "back": round(hi, 2),
-                        "dev": round(max(abs(s["h"] - top) for s in run), 3)})
-            jf = [rnd.uniform(-.3, .3) for _ in range(5)]          # Fable D1 4: fronts vary 0.3, a 0.15 nosing
-            step_block(m, body, top, jf, nose=.15)
+                        "rise": round((h1 - h0) / n, 3),
+                        "dev": round(max(abs(fa - top), abs(fb - top), abs(fa - top + STEP_WEAR),
+                                         abs(fb - top + STEP_WEAR)), 3)})
+            # round 9b: a step's block runs on under the next step's riser, so neighbours meet edge to edge round
+            # the curve; here by 0.3 (the next block's front, pushed forward, covers it)
+            body = run + ([sample_at(hi + .3)] if k + 1 < n else [])
+            step_block(m, body, top, fronts[k], nose=nose, wear=STEP_WEAR)
+        if name == "return":
+            # the landing: from the last step's back on past the path's end, wider than the flight, 0.03 under the
+            # path's end (the terrace's lawn is at +0.05: it lies over the landing wherever it reaches)
+            reach, wide, under = HEAD_LANDING
+            end = sel[-1]
+            run = [dict(sample_at(db + reach * i / 4), w=end["w"] + 2 * wide) for i in range(5)]
+            out.append({"flight": "landing", "top": round(h1 - under, 3), "front": round(db, 2),
+                        "back": round(db + reach, 2), "dev": round(under, 3)})
+            step_block(m, run, h1 - under, fronts[n], nose=nose, depth=2.4, wear=0.0)
     return m, out
 
 
 STEP_LAP = .1                       # round 9b: the least a step's front stands forward of its first row
 
 
-def step_block(m, run, top, jf, nose=.15, depth=1.2, cols=5):
+def step_block(m, run, top, jf, nose=.15, depth=1.2, cols=5, wear=.1):
     """Round 6 (Fable DEN-ROUND6-LOOK 3.1; audit: 444 open and 26 flipped edges): one step is ONE closed stone block.
     A grid over the run (rows = samples, `cols` points across) whose inner columns sit 0.1 low (the worn middle as a
     continuous dip: the old separate strips left 0.1 slits), the front row pushed out by the irregular front plus the
@@ -333,11 +444,13 @@ def step_block(m, run, top, jf, nose=.15, depth=1.2, cols=5):
     wound consistently (code review: the riser and back were reversed); Mesh.build welds the shared points and still
     recalculates the normals outward, and the mesh gate fails loudly if a step ever comes out flipped."""
     rows = len(run)
-    wear = [0.0] + [.1] * (cols - 2) + [0.0]
+    wear = [0.0] + [wear] * (cols - 2) + [0.0]
     bx = (-run[0]["dir"][0], -run[0]["dir"][1])
 
     def edge(s, c, y, front):
-        w = s["w"] / 2 - .1
+        # beta 46: a step's ends are tucked STEP_TUCK past the tread's edges, under the wall's foot and the rock cheeks
+        # (they stopped 0.1 short of each edge, and the sky under the island showed down those two slits)
+        w = s["w"] / 2 + STEP_TUCK
         p = Q(s, -w + 2 * w * c / (cols - 1), y)
         if front:
             # round 9b: never pulled back behind its row (a step's front always laps the step below it)
@@ -373,7 +486,9 @@ def step_block(m, run, top, jf, nose=.15, depth=1.2, cols=5):
 
 # ---------------------------------------------------------------------------------------------------------- rocks
 def rock_mass(name, blobs, keep_out=None, voxel=.3, target=1500, cell=2.6, seed=91, floor_y=None):
-    """A sculpted rock from ellipsoid masses: voxel union, smoothed, Voronoi facets, decimated, kept out of keep_out."""
+    """A sculpted rock from ellipsoid masses: voxel union, smoothed, Voronoi facets, decimated, then kept out of the
+    walking corridor by `keep_out` studs past the tread's edge (press_mesh while dense, settle_mesh after the
+    decimation; None: not at all)."""
     bm = bmesh.new()
     for (c, r, yaw, tilt) in blobs:
         geom = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
@@ -406,13 +521,25 @@ def rock_mass(name, blobs, keep_out=None, voxel=.3, target=1500, cell=2.6, seed=
         v.co = v.co + v.normal * float(d)
     bm.to_mesh(obj.data)
     bm.free()
+    # beta 46: pressed out of the corridor while the mesh is still dense (the faces it flattens are then the
+    # decimation's to remove, and the rock stays one closed solid); it used to be pushed after the decimation
+    if floor_y is not None and keep_out is not None:
+        # beta 46 (the path's masses): its foot is pressed flat at floor_y (under the lawn), not cut off there: a rock
+        # with its faces under the floor deleted is open underneath (the mesh gate's "open (solid)")
+        for v in obj.data.vertices:
+            q = L.rb(v.co)
+            if q[1] < floor_y:
+                v.co = L.bl((q[0], floor_y, q[2]))
+    if keep_out is not None:
+        moved, cut = press_mesh(obj, keep_out)
+        print("ROCKMASS %s pressed: %d points moved, %d torn faces cut and capped, open edges %d" % (
+            name, moved, cut, open_edges(obj)))
     dec = obj.modifiers.new("Decimate", "DECIMATE")
     dec.ratio = min(1.0, target / max(1, L.tris(obj)))
+    L.only([obj])
     bpy.ops.object.modifier_apply(modifier=dec.name)
-    if keep_out:
-        for v in obj.data.vertices:
-            v.co = L.bl(keep_out(L.rb(v.co)))
-    if floor_y is not None:
+    if keep_out is None and floor_y is not None:
+        # a rock outside the path's keep-out (the terrace's outcrops), as before beta 46: faces wholly under the floor go
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         gone = [f for f in bm.faces if all(L.rb(v.co)[1] < floor_y for v in f.verts)]
@@ -428,6 +555,11 @@ def rock_mass(name, blobs, keep_out=None, voxel=.3, target=1500, cell=2.6, seed=
     bmesh.ops.dissolve_degenerate(bm, dist=.02, edges=bm.edges)
     bm.to_mesh(obj.data)
     bm.free()
+    print("ROCKMASS %s decimated: %d tris, open edges %d" % (name, L.tris(obj), open_edges(obj)))
+    if keep_out is not None:
+        was, deep = settle_mesh(obj, keep_out)
+        print("ROCKMASS %s settled: %d tris, open edges %d, deepest point inside the keep-out %.3f after the "
+              "decimation, %.3f now" % (name, L.tris(obj), open_edges(obj), was, deep))
     for p in obj.data.polygons:
         p.use_smooth = False
     return obj
@@ -476,19 +608,266 @@ def fin_boxes():
     return boxes
 
 
-def corridor_keep_out(p, margin=.3):
-    """Push a point out of the walking corridor (the tread's width + `margin`, from 0.2 under to 7 over the tread)
-    sideways."""
+KEEP = {"foot": (5.0, 7.0), "head": (3.0, 5.0), "low": (-0.2, -0.8), "high": (7.0, 10.0), "proud": .6}
+_WALL_U = {}
+
+
+WALL_OVER = 1.5                     # the wall's rule eases to nothing this far over its cap's last point
+
+
+def wall_u(s, v):
+    """How far behind the inner edge the drawn cut stands at height v over sample s's tread (wall_profile, piecewise
+    linear; its foot under the first point). Over its cap's last point the figure eases to 0 in WALL_OVER studs (the
+    open hillside: the return leg's own rocks stand there, over the outbound leg's wall). None where there is no cut."""
+    if wall_span(s)[0] <= .05:
+        return None
+    k = id(s)
+    if k not in _WALL_U:
+        _WALL_U[k] = wall_profile(s)[0]
+    pts = _WALL_U[k]
+    if v <= pts[0][1]:
+        return pts[0][0]
+    for (u0, v0), (u1, v1) in zip(pts, pts[1:]):
+        if v <= v1:
+            return u0 + (u1 - u0) * (v - v0) / max(1e-6, v1 - v0)
+    return pts[-1][0] * max(0.0, 1 - (v - pts[-1][1]) / WALL_OVER)
+
+
+def corridor_station(p):
+    """(sample, along, a, hold) of a Roblox point for the keep-out, or None when it is not beside the path. `hold` is
+    how much of the rule holds there along the path: 1 beside it. Beta 46: the corridor carries on straight 5 studs
+    before the foot and 3 past the head, then the rule eases to nothing over 2 more (a mass that crossed the old hard
+    end at the first sample was sheared into blades over the foot's steps)."""
+    S_ = S.path_samples()
     s = S._nearest(p[0], p[2])
-    along = (p[0] - s["x"]) * s["dir"][0] + (p[2] - s["z"]) * s["dir"][1]
-    if abs(along) > 1.0:
-        return p
-    a = (p[0] - s["x"]) * s["out"][0] + (p[2] - s["z"]) * s["out"][1]
-    half = s["w"] / 2 + margin
-    if abs(a) < half and s["h"] - .2 < p[1] < s["h"] + 7:
-        to = half if a >= 0 else -half
-        return (p[0] + s["out"][0] * (to - a), p[1], p[2] + s["out"][1] * (to - a))
-    return p
+    along, a = _cross(p, s)
+    if s is S_[0] and along < -1.0:
+        full, none = KEEP["foot"]
+        hold = min(1.0, max(0.0, (none + along) / (none - full)))
+    elif s is S_[-1] and along > 1.0:
+        full, none = KEEP["head"]
+        hold = min(1.0, max(0.0, (none - along) / (none - full)))
+    else:
+        hold = 1.0 if abs(along) <= 1.0 else 0.0
+    return (s, along, a, hold) if hold > 0 else None
+
+
+def corridor_push(p, margin=.3, proud=None):
+    """(the point pushed out of the walking corridor, sideways; which way: 1 the lawn side, -1 the hill side, 0 not
+    moved). Beta 46 (Spencer's notes 3 and 4: blades of rock over the foot's steps and a mass hanging over the path's
+    foot): the rule eases in every direction, so a mass is pressed back as one surface and no face is sheared between a
+    moved point and its unmoved neighbour.
+
+    * Where the cut wall is drawn (the inner side), a point stays behind the wall's own section less `proud`
+      (KEEP["proud"]: a mass shows as a boss at most that far out of the wall) at every height, never nearer than
+      `margin` behind the tread's edge. Before the foot the wall's rule eases to `margin` over 2 studs.
+    * Elsewhere it stays `margin` past the tread's edge from 4 under the tread to 7 over it; the rule eases off to
+      nothing over the next 3 studs up (an overhang over head height), the next 2 down, and past either end.
+
+    A mass that stands across the centre line is pushed apart: press_mesh cuts the faces torn between the sides and
+    caps each half."""
+    st = corridor_station(p)
+    if st is None:
+        return p, 0
+    s, along, a, hold = st
+    proud = KEEP["proud"] if proud is None else proud
+    half = s["w"] / 2
+    v = p[1] - s["h"]
+    (l0, l1), (h0, h1) = KEEP["low"], KEEP["high"]
+    # how much of the rule holds at this height: 1 through the body's band, easing to 0 above and below
+    ease = hold * min(1.0, max(0.0, (v - l1) / (l0 - l1))) * min(1.0, max(0.0, (h1 - v) / (h1 - h0)))
+    need = (half + margin) * ease - half            # the least distance past the edge (negative: over the tread)
+    side = 1 if a >= 0 else -1
+    if side < 0 and v > l1:
+        u = wall_u(s, v)
+        if u is not None:
+            wall = max(margin, u - proud)
+            if along < 0:                           # before the foot: the wall's rule eases to the corridor's
+                wall = margin + (wall - margin) * max(0.0, 1 + along / 2.0)
+            need = max(need, (half + wall) * hold - half)
+    past = abs(a) - half
+    if past >= need - 1e-9:
+        return p, 0
+    to = side * (half + need)
+    return (p[0] + s["out"][0] * (to - a), p[1], p[2] + s["out"][1] * (to - a)), side
+
+
+def corridor_keep_out(p, margin=.3, proud=None):
+    """The point pushed out of the walking corridor (corridor_push's)."""
+    return corridor_push(p, margin, proud)[0]
+
+
+def over_corridor(p, edge=.05, low=.4):
+    """Is a Roblox point over the tread at body height (`low` to 5.5 over it, inside its width less `edge`)? With
+    low 0.4, the rule scripts/check_world_finish_path.py holds the rocks to."""
+    s = S._nearest(p[0], p[2])
+    along, a = _cross(p, s)
+    return abs(along) <= .9 and abs(a) < s["w"] / 2 - edge and low < p[1] - s["h"] < 5.5
+
+
+DEBUG_OPEN = False                  # True: print where a rock is left open
+
+
+def open_edges(obj):
+    """How many edges of a mesh have one face only (0 on a closed solid)."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    n = sum(1 for e in bm.edges if len(e.link_faces) != 2)
+    if n and DEBUG_OPEN:
+        for e in bm.edges:
+            if len(e.link_faces) != 2:
+                a, b = (L.rb(obj.matrix_world @ v.co) for v in e.verts)
+                print("  OPENEDGE %s faces %d length %.4f at (%.2f, %.2f, %.2f)" % (
+                    obj.name, len(e.link_faces), math.dist(a, b), *a))
+    bm.free()
+    return n
+
+
+def _torn(bm, mw, side):
+    """The faces of a pushed rock that are torn across the corridor: between a point pushed to the lawn side and one
+    pushed to the hill side, or (whatever was pushed this time) spanning the middle half of the walk."""
+    (_, low), (_, high) = KEEP["low"], KEEP["high"]
+    gone = []
+    for f in bm.faces:
+        ks = {side[v.index] for v in f.verts} if side else ()
+        if 1 in ks and -1 in ks:
+            gone.append(f)
+            continue
+        cs = [L.rb(mw @ v.co) for v in f.verts]
+        cen = tuple(sum(c[i] for c in cs) / len(cs) for i in range(3))
+        st = corridor_station(cen)
+        if st is None:
+            continue
+        s = st[0]
+        aa = [_cross(q, s)[1] for q in cs]
+        if low < cen[1] - s["h"] < high and max(aa) > s["w"] / 4 and min(aa) < -s["w"] / 4:
+            gone.append(f)
+    return gone
+
+
+def _push_all(obj, margin, proud):
+    mw, inv = obj.matrix_world, obj.matrix_world.inverted()
+    side = []
+    for v in obj.data.vertices:
+        q, k = corridor_push(L.rb(mw @ v.co), margin, proud)
+        if k:
+            v.co = inv @ L.bl(q)
+        side.append(k)
+    return side
+
+
+def _cut_and_cap(obj, side):
+    """Drop the torn faces and cap the holes they leave (each half of a parted mass closes on its own side of the
+    walk). Returns how many faces went."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    gone = _torn(bm, obj.matrix_world, side)
+    if gone:
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+        left = [e for e in bm.edges if e.is_boundary]
+        if left:                                                     # a loop holes_fill would not take
+            bmesh.ops.triangle_fill(bm, edges=left, use_beauty=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return len(gone)
+
+
+def press_mesh(obj, margin=.3, proud=None):
+    """A closed rock (still dense, before its decimation) pressed out of the walking corridor: corridor_push over every
+    vertex, then a mass that stood across the centre line is parted (its halves are pushed to either side; the faces
+    torn between them go and each half is capped where it was cut), so the rock stays closed and nothing of it crosses
+    the walk. Returns (vertices moved, faces dropped)."""
+    side = _push_all(obj, margin, proud)
+    moved = sum(1 for k in side if k)
+    for _ in range(6):
+        # again until nothing moves: at the hairpin a point pushed out of one leg's corridor can land in the other's
+        again = _push_all(obj, margin, proud)
+        side = [a or b for a, b in zip(side, again)]
+        if not any(again):
+            break
+    return moved, _cut_and_cap(obj, side)
+
+
+SETTLE_TOL = .12                    # after the decimation a point may stand this far inside the keep-out
+
+
+def _deepest(obj, margin, proud):
+    mw = obj.matrix_world
+    worst = 0.0
+    for v in obj.data.vertices:
+        p = L.rb(mw @ v.co)
+        q, k = corridor_push(p, margin, proud)
+        if k:
+            worst = max(worst, math.dist(p, q))
+    return worst
+
+
+def settle_mesh(obj, margin=.3, proud=None):
+    """After the decimation, which moves points a little: only if one now stands more than SETTLE_TOL inside the
+    keep-out are the points pushed again (to SETTLE_TOL inside it at most), then the export's own sliver pass
+    (world_finish_lib.clean_slivers) runs here, so the export changes nothing more. The rock was pressed while dense, so
+    the needles left are short ones: a collapse moves a point by half a needle's shortest edge at most. (Pushed after
+    the decimation, as it used to be, a pressed face could be a line studs long, and the collapse dragged pushed points
+    back over the walk: the sheets across the stairs' head in the first beta 46 build.) Returns (the deepest a point
+    stood inside the keep-out after the decimation, and stands now)."""
+    before = _deepest(obj, margin, proud)
+    if before > SETTLE_TOL:
+        _push_all(obj, margin - SETTLE_TOL, proud)
+        obj.data.update()
+    L.clean_slivers(obj)
+    return before, _deepest(obj, margin, proud)
+
+
+def keep_out_sheet(obj, margin=.3, proud=None):
+    """The keep-out for a rock the mesh gate does not hold closed (the den's mouth rock, already decimated and already
+    pushed about by the den's own keep-outs): corridor_push over every vertex, then three kinds of face go: one pressed
+    flat to a line (pushing along one direction does that to a face lying along it; the sliver pass would collapse its
+    shortest edge, which can be studs long, and drag a pushed point back over the walk), one torn across the corridor,
+    and one that still has a point over the tread (from 0.05 over it up). Each leaves a hole in a double-sided rock, never a
+    sheet across the walk. Then the export's sliver pass and the push again, until neither changes anything. Returns
+    (vertices moved, faces dropped)."""
+    mw = obj.matrix_world
+    moved_all = dropped = 0
+    for _ in range(6):
+        side = _push_all(obj, margin, proud)
+        moved = sum(1 for k in side if k)
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        gone = set(_torn(bm, mw, side))
+        for f in bm.faces:
+            if f in gone:
+                continue
+            cs = [L.rb(mw @ v.co) for v in f.verts]
+            longest = max(math.dist(cs[i], cs[(i + 1) % len(cs)]) for i in range(len(cs)))
+            if longest < 1e-6 or 2 * f.calc_area() / longest < .01:
+                gone.add(f)                                  # flat to a line
+                continue
+            pts = list(cs) + [tuple(sum(c[i] for c in cs) / len(cs) for i in range(3))]
+            for i in range(len(cs)):
+                q = cs[(i + 1) % len(cs)]
+                pts += [tuple(cs[i][k] + (q[k] - cs[i][k]) * f_ for k in range(3)) for f_ in (.25, .5, .75)]
+            if any(over_corridor(q, low=.05) for q in pts):       # anything over the dirt (+0.03), a sliver too
+                gone.add(f)
+        if gone:
+            bmesh.ops.delete(bm, geom=list(gone), context="FACES")
+            loose = [v for v in bm.verts if not v.link_faces]
+            if loose:
+                bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+        moved_all += moved
+        dropped += len(gone)
+        if not L.clean_slivers(obj) and not moved:
+            break
+    return moved_all, dropped
 
 
 def fin_and_notch():
@@ -506,7 +885,7 @@ def fin_and_notch():
             for k, f in enumerate((.25, .7)):
                 blobs.append(((c[0], c[1] - h / 2 + h * f, c[2]), (2.0 - .3 * k, h * .34, 2.0 - .3 * k), yaw, .12))
     extra = flight_cheek_blobs() + wall_end_blobs()
-    return rock_mass("W7_F_PathRocks__cliff_rock", blobs + extra, keep_out=corridor_keep_out,
+    return rock_mass("W7_F_PathRocks__cliff_rock", blobs + extra, keep_out=.3,
                      target=1800 + 110 * len(extra), floor_y=3.5)
 
 
@@ -612,7 +991,7 @@ def backing_mass(name, blobs):
     the walking corridor. None when there is nothing to back."""
     if not blobs:
         return None
-    return rock_mass(name, blobs, keep_out=lambda p: corridor_keep_out(p, BACKING_CLEAR), target=min(1600, 420 * len(blobs)),
+    return rock_mass(name, blobs, keep_out=BACKING_CLEAR, target=min(1600, 420 * len(blobs)),
                      cell=6.0, seed=93, floor_y=3.5)
 
 
@@ -1036,6 +1415,9 @@ def tuck(obj):
             v.co = L.bl((p[0], s["h"] - .05, p[2]))
 
 
+STUB_ROCK = ((1.5, 3.5, 3.1), .45)    # beta 46: the kit stone's scale over the marble stub, and how far to the lawn side
+
+
 def foot_stones():
     """Kit stones as boulders: two flanking the foot, one hiding the live marble column stub at the path's foot (x -23.4
     to -20.6, z -78.8 to -77.2, top 5.1), and six fallen stones on the lawn under shelf 1 as if the cut shed them.
@@ -1057,8 +1439,15 @@ def foot_stones():
     # the white column stub at the path's foot (x -23.4..-20.6, z -79.4..-76.6, up to y 9.5; Fable world R1 7): one big
     # boulder over it and a smaller one in front, so it is buried from CAM-MOUTH30 and CAM-FOOT. Round 5: its top was
     # only 0.2 over the stub (the stub still showed in Studio); 4.0 tall puts it about 1.3 over.
+    # Beta 46 (Spencer's note 4, "a big chunk above the bottom of the cliff path"; the see-through probe: 8.3 x 9.3 x
+    # 11.2, it stood 3.8 studs over the tread's outer edge for 7 studs of the first shelf, and its collision box is
+    # trimmed off the tread, so players walked through it and saw out of its inside): just big enough to bury the
+    # stub (2.9 square, top 9.5), its long side along the path, its centre a little to the lawn side
     g = S.ground(-22.0, -78.0) or 4.6
-    out.append({"kit": 5, "at": [-22.0, round(g - .1, 3), -78.0], "yaw": .3, "scale": [1.8, 4.0, 6.0], "foot": True})
+    near = S._nearest(-22.0, -78.0)
+    out.append({"kit": 5, "at": [round(-22.0 + near["out"][0] * STUB_ROCK[1], 3), round(g - .1, 3),
+                                 round(-78.0 + near["out"][1] * STUB_ROCK[1], 3)],
+                "yaw": round(math.atan2(-near["dir"][1], near["dir"][0]), 3), "scale": list(STUB_ROCK[0]), "foot": True})
     out.append({"kit": 3, "at": [-20.4, round(g - .1, 3), -75.6], "yaw": 1.2, "scale": [1.4, 2.0, 2.6], "foot": True})
     shelf1 = [s for s in S_ if 10 <= s["d"] <= 40]
     for k in range(6):

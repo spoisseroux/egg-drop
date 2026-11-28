@@ -581,8 +581,9 @@ def slice_den():
     rows.append(manifest_row(floor, "fixed", {"kind": "tile", "color": "den_floor_color", "normal": "den_floor_normal",
                                               "studsPerTile": Den.FLOOR_TILE, "material": "Ground", "tint": "#A69487"},
                              "den", {"collide": False, "shadow": False}))
+    # beta 46: drawn from both sides (the see-through probe: from the lawn by the path's foot, rays met its back)
     rows.append(manifest_row(lid, "fixed", {"kind": "island", "material": "cliff_rock"}, "den",
-                             {"collide": False, "shadow": True, "uvPerStud": round(rock_k, 5)}))
+                             {"collide": False, "shadow": True, "doubleSided": True, "uvPerStud": round(rock_k, 5)}))
     # rock skin: east of the mouth (round 3), and the one contiguous tan wall left of the mouth over the path's foot (round 4,
     # studio-r3/01: x -42..-17, y 5..24; every ground face there short of a near-flat top, so the skin is one surface
     # following the ground, not loose sheets)
@@ -656,8 +657,9 @@ def slice_den():
             skin = None
     triplanar_uv(mouth, rock_k)
     mouth.data.materials.append(island_material("cliff_rock"))
+    # beta 46: drawn from both sides (the camera goes inside its masses by the path's foot: Spencer's note 3)
     rows.append(manifest_row(mouth, "fixed", {"kind": "island", "material": "cliff_rock"}, "den",
-                             {"collide": False, "shadow": True, "uvPerStud": round(rock_k, 5)}))
+                             {"collide": False, "shadow": True, "doubleSided": True, "uvPerStud": round(rock_k, 5)}))
     place["mouthBoxes"] = Den.MOUTH_BOXES
     # the apron: worn earth over the greybox slabs, rolling into the lawn
     dirt_k = island_density("W7_CD_CliffPath__dirt_path")    # the sculpt's path: the garden path's density
@@ -818,7 +820,8 @@ def slice_path():
     for mesh, kind, uv in ((dirt_m, "dirt_path", "W7_CD_CliffPath__dirt_path"), (grass_m, "grass", "W7_CD_Rocks__grass"),
                            (wall_m, "cliff_rock", "W7_CD_Region__cliff_rock"),
                            (foot_m, "dirt_path", "W7_CD_CliffPath__dirt_path"),
-                           (steps_m, "boulder_rock", "W7_CD_Rocks__boulder_rock")):
+                           (steps_m, "boulder_rock", "W7_CD_Rocks__boulder_rock"),
+                           (Pth.bed(), "cliff_rock", "W7_CD_Region__cliff_rock")):
         obj, k = island_object(mesh, kind, uv)
         if mesh is wall_m:
             Pth.facet(obj)
@@ -827,14 +830,17 @@ def slice_path():
                 triplanar_uv(obj, k)
         parts.append(obj)
         rows.append(manifest_row(obj, "fixed", {"kind": "island", "material": kind}, "path",
-                                 {"collide": False, "shadow": kind in ("cliff_rock", "boulder_rock"), "doubleSided": True,
-                                  "uvPerStud": round(k, 5)}))
+                                 {"collide": False, "doubleSided": True, "uvPerStud": round(k, 5),
+                                  "shadow": kind in ("cliff_rock", "boulder_rock") and "PathBed" not in obj.name}))
     rocks = Pth.fin_and_notch()
     triplanar_uv(rocks, rock_density())
     rocks.data.materials.append(island_material("cliff_rock"))
     parts.append(rocks)
+    # Beta 46 (Spencer's note 3, "unconnected meshes ... that players can see thru"): the rock masses and the kit
+    # stones are drawn from both sides. Nothing on the path stops the camera (the art does not collide and the
+    # collision boxes are invisible), so it goes inside them, and a one-sided mass vanished from in there.
     rows.append(manifest_row(rocks, "fixed", {"kind": "island", "material": "cliff_rock"}, "path",
-                             {"collide": False, "shadow": True}))
+                             {"collide": False, "shadow": True, "doubleSided": True}))
     # the kit: five lip stones and the stake (templates about their base point)
     kit = [Pth.lip_stone(k) for k in range(5)]
     bk = island_density("W7_CD_Rocks__boulder_rock")
@@ -842,7 +848,7 @@ def slice_path():
         triplanar_uv(o, bk)
         o.data.materials.append(island_material("boulder_rock"))
         row = manifest_row(o, "template", {"kind": "island", "material": "boulder_rock"}, "path",
-                           {"collide": False, "shadow": False, "uvPerStud": round(bk, 5)})
+                           {"collide": False, "shadow": False, "doubleSided": True, "uvPerStud": round(bk, 5)})
         row["centre"][1] = round(row["centre"][1] - 4, 4)
         rows.append(row)
     st = Pth.stake()
@@ -931,13 +937,17 @@ def slice_path():
     import world_finish_den as Den
     seated, dropped = Pth.seat_masses(Pth.backing_blobs(holes), [(c, r, math.radians(y)) for c, r, y in Den.MOUTH_BLOBS],
                                       depth)
-    backing = Pth.backing_mass("W7_F_PathBacking__cliff_rock", seated)
+    # Beta 46 (WORLD-ART-NEEDS 1b, 1c): every hole the sweep left keeps its mass. The seat test used to drop a mass
+    # that neither reached the cliff nor another mass (it could stand free against the sky); the keep-out now holds every
+    # mass behind the cut wall's own section (world_finish_path.corridor_keep_out), so none can, and the two it dropped
+    # at the foot are what left the west flank's hole open behind the wall's end.
+    backing = Pth.backing_mass("W7_F_PathBacking__cliff_rock", seated + dropped)
     if backing:
         triplanar_uv(backing, rock_density())
         backing.data.materials.append(island_material("cliff_rock"))
         parts.append(backing)
         rows.append(manifest_row(backing, "fixed", {"kind": "island", "material": "cliff_rock"}, "path",
-                                 {"collide": False, "shadow": True}))
+                                 {"collide": False, "shadow": True, "doubleSided": True}))
     # Fable R7 review B: a lip stone with no surface within 0.5 under its centre goes (one stood in the sky)
     from mathutils import Vector as _V
     from mathutils.bvhtree import BVHTree as _T
@@ -966,8 +976,16 @@ def slice_path():
     report["stepMaxDeviation"] = max((s["dev"] for s in step_rows), default=0)
     report["lipStonesByShelf"] = {str(k): sum(1 for lp in lips if lp["shelf"] == k) for k in (1, 2, 3)}
     report["lipStonesDropped"] = [lp["at"] for lp in lips_all if lp not in lips]
-    report["backingKept"], report["backingDropped"] = len(seated), [[round(v, 2) for v in b[0]] for b in dropped]
+    report["backingKept"], report["backingDropped"] = len(seated) + len(dropped), []
+    report["backingUnseated"] = [[round(v, 2) for v in b[0]] for b in dropped]     # kept all the same (beta 46)
+    report["backing"] = [[round(v, 2) for v in b[0]] for b in seated + dropped]
+    report["stepRise"] = max((s.get("rise", 0) for s in step_rows), default=0)
     report["holes"] = [[[round(v, 2) for v in h[0]], round(h[1], 1), h[3]] for h in holes]
+    # beta 46: each swept hole and how far its middle is from the nearest backing mass's centre (a mass is 5 x 4 x 2.5
+    # in radius and stands sunk behind the hole, so anything under 4 is covered)
+    report["holesBacked"] = [[[round(v, 2) for v in h[0]],
+                              round(min((math.dist(h[0], b[0]) for b in seated + dropped), default=-1.0), 2)]
+                             for h in holes if h[5]]
     print("WORLDFINISH path", json.dumps(report))
     L.export_fbx(parts + kit + [st] + cuts, OUT / "world-finish-path.fbx")
     remeasure(rows)

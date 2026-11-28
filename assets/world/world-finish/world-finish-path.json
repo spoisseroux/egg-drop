@@ -21,9 +21,9 @@
     "material": "dirt_path"
    },
    "collide": false,
-   "shadow": false,
    "doubleSided": true,
-   "uvPerStud": 0.125
+   "uvPerStud": 0.125,
+   "shadow": false
   },
   {
    "name": "W7_F_PathGrass__grass",
@@ -45,9 +45,9 @@
     "material": "grass"
    },
    "collide": false,
-   "shadow": false,
    "doubleSided": true,
-   "uvPerStud": 0.10651
+   "uvPerStud": 0.10651,
+   "shadow": false
   },
   {
    "name": "W7_F_PathWall__cliff_rock",
@@ -69,9 +69,9 @@
     "material": "cliff_rock"
    },
    "collide": false,
-   "shadow": true,
    "doubleSided": true,
-   "uvPerStud": 0.06071
+   "uvPerStud": 0.06071,
+   "shadow": true
   },
   {
    "name": "W7_F_PathFoot__dirt_path",
@@ -93,55 +93,80 @@
     "material": "dirt_path"
    },
    "collide": false,
-   "shadow": false,
    "doubleSided": true,
-   "uvPerStud": 0.125
+   "uvPerStud": 0.125,
+   "shadow": false
   },
   {
    "name": "W7_F_PathSteps__boulder_rock",
    "slice": "path",
    "role": "fixed",
    "centre": [
-    -50.5606,
-    16.4052,
-    -70.0296
+    -50.7033,
+    16.2733,
+    -69.8204
    ],
    "size": [
-    67.5466,
-    24.9251,
-    43.6588
+    67.9192,
+    25.3933,
+    44.3894
    ],
-   "triangles": 852,
+   "triangles": 1788,
    "look": {
     "kind": "island",
     "material": "boulder_rock"
    },
    "collide": false,
-   "shadow": true,
    "doubleSided": true,
-   "uvPerStud": 0.34653
+   "uvPerStud": 0.34653,
+   "shadow": true
+  },
+  {
+   "name": "W7_F_PathBed__cliff_rock",
+   "slice": "path",
+   "role": "fixed",
+   "centre": [
+    -50.899,
+    16.2,
+    -66.8914
+   ],
+   "size": [
+    67.9839,
+    24.4,
+    50.4341
+   ],
+   "triangles": 148,
+   "look": {
+    "kind": "island",
+    "material": "cliff_rock"
+   },
+   "collide": false,
+   "doubleSided": true,
+   "uvPerStud": 0.06071,
+   "shadow": false
   },
   {
    "name": "W7_F_PathRocks__cliff_rock",
    "slice": "path",
    "role": "fixed",
    "centre": [
-    -50.002,
-    17.9887,
-    -69.389
+    -50.0236,
+    18.001,
+    -69.393
    ],
    "size": [
-    54.9422,
-    28.5289,
-    63.6151
+    54.9361,
+    28.5588,
+    63.6417
    ],
-   "triangles": 2894,
+   "triangles": 2900,
    "look": {
     "kind": "island",
     "material": "cliff_rock"
    },
    "collide": false,
-   "shadow": true
+   "shadow": true,
+   "doubleSided": true
   },
   {
    "name": "W7_F_Lip1__boulder_rock",
@@ -164,6 +189,7 @@
    },
    "collide": false,
    "shadow": false,
+   "doubleSided": true,
    "uvPerStud": 0.34653
   },
   {
@@ -187,6 +213,7 @@
    },
    "collide": false,
    "shadow": false,
+   "doubleSided": true,
    "uvPerStud": 0.34653
   },
   {
@@ -210,6 +237,7 @@
    },
    "collide": false,
    "shadow": false,
+   "doubleSided": true,
    "uvPerStud": 0.34653
   },
   {
@@ -233,6 +261,7 @@
    },
    "collide": false,
    "shadow": false,
+   "doubleSided": true,
    "uvPerStud": 0.34653
   },
   {
@@ -256,6 +285,7 @@
    },
    "collide": false,
    "shadow": false,
+   "doubleSided": true,
    "uvPerStud": 0.34653
   },
   {
@@ -517,14 +547,14 @@
    "slice": "path",
    "role": "fixed",
    "centre": [
-    -54.0558,
-    15.9448,
+    -53.0782,
+    14.9268,
     -77.7057
    ],
    "size": [
-    47.5984,
-    20.8176,
-    44.6749
+    49.5536,
+    22.8535,
+    44.675
    ],
    "triangles": 1600,
    "look": {
@@ -532,7 +562,8 @@
     "material": "cliff_rock"
    },
    "collide": false,
-   "shadow": true
+   "shadow": true,
+   "doubleSided": true
   }
  ],
  "place": {
@@ -929,87 +960,186 @@
   "steps": [
    {
     "flight": "foot",
-    "top": 5.143,
+    "top": 4.777,
     "front": 0.0,
-    "back": 1.8,
-    "dev": 0.543
+    "back": 1.2,
+    "rise": 0.342,
+    "dev": 0.177
    },
    {
     "flight": "foot",
-    "top": 5.657,
-    "front": 1.8,
+    "top": 5.1,
+    "front": 1.2,
+    "back": 2.39,
+    "rise": 0.342,
+    "dev": 0.186
+   },
+   {
+    "flight": "foot",
+    "top": 5.441,
+    "front": 2.39,
     "back": 3.59,
-    "dev": 0.543
+    "rise": 0.342,
+    "dev": 0.195
    },
    {
     "flight": "foot",
-    "top": 6.17,
+    "top": 5.788,
     "front": 3.59,
-    "back": 5.39,
-    "dev": 0.542
+    "back": 4.78,
+    "rise": 0.342,
+    "dev": 0.191
    },
    {
     "flight": "foot",
-    "top": 6.682,
-    "front": 5.39,
+    "top": 6.123,
+    "front": 4.78,
+    "back": 5.98,
+    "rise": 0.342,
+    "dev": 0.184
+   },
+   {
+    "flight": "foot",
+    "top": 6.48,
+    "front": 5.98,
     "back": 7.19,
-    "dev": 0.541
+    "rise": 0.342,
+    "dev": 0.212
    },
    {
     "flight": "return",
-    "top": 23.455,
+    "top": 23.267,
     "front": 75.47,
-    "back": 77.04,
-    "dev": 0.362
+    "back": 76.82,
+    "rise": 0.369,
+    "dev": 0.204
    },
    {
     "flight": "return",
-    "top": 23.976,
-    "front": 77.04,
-    "back": 78.61,
-    "dev": 0.386
+    "top": 23.634,
+    "front": 76.82,
+    "back": 78.03,
+    "rise": 0.369,
+    "dev": 0.203
    },
    {
     "flight": "return",
-    "top": 24.66,
-    "front": 78.61,
-    "back": 80.18,
-    "dev": 0.452
+    "top": 23.995,
+    "front": 78.03,
+    "back": 79.04,
+    "rise": 0.369,
+    "dev": 0.198
    },
    {
     "flight": "return",
-    "top": 25.239,
-    "front": 80.18,
-    "back": 81.76,
-    "dev": 0.499
+    "top": 24.358,
+    "front": 79.04,
+    "back": 79.89,
+    "rise": 0.369,
+    "dev": 0.205
    },
    {
     "flight": "return",
-    "top": 26.191,
-    "front": 81.76,
-    "back": 83.33,
-    "dev": 0.524
+    "top": 24.72,
+    "front": 79.89,
+    "back": 80.66,
+    "rise": 0.369,
+    "dev": 0.197
    },
    {
     "flight": "return",
-    "top": 27.183,
-    "front": 83.33,
-    "back": 84.9,
-    "dev": 0.533
+    "top": 25.086,
+    "front": 80.66,
+    "back": 81.38,
+    "rise": 0.369,
+    "dev": 0.209
    },
    {
     "flight": "return",
-    "top": 27.855,
-    "front": 84.9,
-    "back": 86.47,
-    "dev": 0.537
+    "top": 25.46,
+    "front": 81.38,
+    "back": 82.07,
+    "rise": 0.369,
+    "dev": 0.204
    },
    {
     "flight": "return",
-    "top": 28.868,
-    "front": 86.47,
+    "top": 25.828,
+    "front": 82.07,
+    "back": 82.75,
+    "rise": 0.369,
+    "dev": 0.204
+   },
+   {
+    "flight": "return",
+    "top": 26.195,
+    "front": 82.75,
+    "back": 83.43,
+    "rise": 0.369,
+    "dev": 0.203
+   },
+   {
+    "flight": "return",
+    "top": 26.555,
+    "front": 83.43,
+    "back": 84.09,
+    "rise": 0.369,
+    "dev": 0.198
+   },
+   {
+    "flight": "return",
+    "top": 26.926,
+    "front": 84.09,
+    "back": 84.76,
+    "rise": 0.369,
+    "dev": 0.213
+   },
+   {
+    "flight": "return",
+    "top": 27.3,
+    "front": 84.76,
+    "back": 85.41,
+    "rise": 0.369,
+    "dev": 0.202
+   },
+   {
+    "flight": "return",
+    "top": 27.663,
+    "front": 85.41,
+    "back": 86.07,
+    "rise": 0.369,
+    "dev": 0.201
+   },
+   {
+    "flight": "return",
+    "top": 28.034,
+    "front": 86.07,
+    "back": 86.72,
+    "rise": 0.369,
+    "dev": 0.21
+   },
+   {
+    "flight": "return",
+    "top": 28.403,
+    "front": 86.72,
+    "back": 87.38,
+    "rise": 0.369,
+    "dev": 0.199
+   },
+   {
+    "flight": "return",
+    "top": 28.801,
+    "front": 87.38,
     "back": 88.04,
-    "dev": 0.537
+    "rise": 0.369,
+    "dev": 0.239
+   },
+   {
+    "flight": "landing",
+    "top": 28.97,
+    "front": 88.04,
+    "back": 91.64,
+    "dev": 0.03
    }
   ],
   "boulders": [
@@ -1025,21 +1155,23 @@
      1.0,
      1.6,
      2.2
-    ]
+    ],
+    "foot": true
    },
    {
     "kit": 5,
     "at": [
-     -22.0,
+     -21.644,
      4.97,
-     -78.0
+     -77.725
     ],
-    "yaw": 0.3,
+    "yaw": -2.229,
     "scale": [
-     1.8,
-     4.0,
-     6.0
-    ]
+     1.5,
+     3.5,
+     3.1
+    ],
+    "foot": true
    },
    {
     "kit": 3,
@@ -1053,7 +1185,8 @@
      1.4,
      2.0,
      2.6
-    ]
+    ],
+    "foot": true
    },
    {
     "kit": 2,
@@ -1206,7 +1339,8 @@
   "W7_F_PathGrass__grass": 220,
   "W7_F_PathWall__cliff_rock": 896,
   "W7_F_PathFoot__dirt_path": 184,
-  "W7_F_PathSteps__boulder_rock": 852,
+  "W7_F_PathSteps__boulder_rock": 1788,
+  "W7_F_PathBed__cliff_rock": 148,
   "W7_F_PathRocks__cliff_rock": 2900,
   "W7_F_Lip1__boulder_rock": 80,
   "W7_F_Lip2__boulder_rock": 80,
@@ -1225,18 +1359,19 @@
   "W7_F_PathOverRocks__cliff_rock_1817": 156,
   "W7_F_PathSkin__cliff_rock": 74,
   "W7_F_PathBacking__cliff_rock": 1600,
-  "fixedTotal": 18330,
+  "fixedTotal": 19414,
   "lipStones": 10,
   "stakes": 6,
-  "stepMaxDeviation": 0.543,
+  "stepMaxDeviation": 0.239,
   "lipStonesByShelf": {
    "1": 3,
    "2": 5,
    "3": 2
   },
   "lipStonesDropped": [],
-  "backingKept": 5,
-  "backingDropped": [
+  "backingKept": 7,
+  "backingDropped": [],
+  "backingUnseated": [
    [
     -32.79,
     2.48,
@@ -1248,6 +1383,44 @@
     -93.09
    ]
   ],
+  "backing": [
+   [
+    -39.82,
+    9.44,
+    -96.1
+   ],
+   [
+    -34.59,
+    19.26,
+    -91.95
+   ],
+   [
+    -36.68,
+    13.64,
+    -93.04
+   ],
+   [
+    -37.79,
+    13.02,
+    -92.54
+   ],
+   [
+    -74.58,
+    22.43,
+    -59.7
+   ],
+   [
+    -32.79,
+    2.48,
+    -90.27
+   ],
+   [
+    -35.02,
+    4.57,
+    -93.09
+   ]
+  ],
+  "stepRise": 0.369,
   "holes": [
    [
     [
@@ -1266,6 +1439,24 @@
     ],
     169.4,
     "flank"
+   ]
+  ],
+  "holesBacked": [
+   [
+    [
+     -71.88,
+     22.43,
+     -58.0
+    ],
+    3.2
+   ],
+   [
+    [
+     -37.47,
+     9.44,
+     -93.93
+    ],
+    3.2
    ]
   ]
  }

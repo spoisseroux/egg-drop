@@ -7,7 +7,7 @@ Blender on the scene build_world_finish_art.py path saved (--save):
 
 PASS when no drawn rock, lip stone, stake or boulder stands over the tread at body height (0.4 to 5.5 over it, inside the
 tread's width less 0.05, sampled at every vertex and face centre; round 7: a lip stone less world_finish_path.LIP_INTRUDE,
-as it straddles the edge), the steps' level tops are within 0.8 of the ramp, and
+as it straddles the edge), the steps' level tops are within 0.25 of the ramp (beta 46; it was 0.8), and
 the grass and dirt lie 0.0 to 0.1 over it.
 
 --boxes: every `footrock` box (sampled on a 9 x 9 x 9 grid through its volume) is held to the same rule and to the
@@ -27,6 +27,7 @@ import path_offline  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 BOXES = "--boxes" in sys.argv
 FOOT_MARGIN = .5    # build_world_finish_pack.FOOT_MARGIN
+STEP_DEV = .25      # beta 46 (WORLD-ART-NEEDS 1d): a drawn tread within a quarter stud of the ramp, the path's collision
 FLIGHT1_END = 7.2   # world_finish_path.FLIGHT1 (that module needs Blender)
 S = path_offline.sculpt()
 
@@ -90,7 +91,8 @@ def main():
         solid = o.name.startswith(("W7_F_PathWall", "W7_F_PathRocks", "W7_F_PathBacking", "WF_Lip", "WF_Stake",
                                    "WF_Boulder"))
         # round 7 (Fable ROUND7 4): a lip stone straddles the edge and may reach LIP_INTRUDE over the tread (walk > 7)
-        edge = Pth.LIP_INTRUDE + .05 if o.name.startswith("WF_Lip") else .05
+        # beta 46: the foot's boulders too (kit stones; their collision boxes are trimmed off the tread)
+        edge = Pth.LIP_INTRUDE + .05 if o.name.startswith(("WF_Lip", "WF_Boulder")) else .05
         surface = o.name.startswith(("W7_F_Path__", "W7_F_PathGrass"))
         if not (solid or surface):
             continue
@@ -109,8 +111,8 @@ def main():
         print("PATHCHECK over the tread:", name, len(pts), pts[:4])
     report = json.loads((ROOT / "assets/world/world-finish/world-finish-path.json").read_text())["report"]
     dev = report["stepMaxDeviation"]
-    print("PATHCHECK step tops vs ramp: max %.3f (allowed 0.8)" % dev)
-    print("PATHCHECK", "PASS" if not bad and dev <= .8 else "FAIL")
+    print("PATHCHECK step tops vs ramp: max %.3f (allowed %.2f)" % (dev, STEP_DEV))
+    print("PATHCHECK", "PASS" if not bad and dev <= STEP_DEV else "FAIL")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+HOLEPROBE meshes 233; one-sided: ['W7_F_Den__crystal', 'W7_F_Den__floor', 'W7_F_Den__shellEast', 'W7_F_Den__shellWest', 'W7_F_Lantern__cage', 'W7_F_Lantern__pane', 'W7_F_Stone__flat']
+HOLEPROBE rays 526500
+HOLEPROBE VOID rays 0 in 0 cells (cell, [rays, from d, to d])
+HOLEPROBE THROUGH rays 0 in 0 cells (cell, [rays, from d, to d])
+HOLEPROBE SLIT rays 0 at 0 samples
+HOLEPROBE ENDS rays 0 on 0 lines
+HOLEPROBE STUB covered
+HOLEPROBE PASS
