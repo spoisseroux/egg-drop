@@ -52,6 +52,7 @@ local Stations=require(script.Parent:WaitForChild("LoungeStations"))
 local Corner=require(Shared:WaitForChild("EggCorner"))
 local Land=require(Shared:WaitForChild("NestLandmark"))
 local GiftArt=require(Shared:WaitForChild("GiftArt"))
+local Probe=require(script.Parent:WaitForChild("GroundProbe"))
 local Client={};Client.__index=Client
 Client.Folder="EggDropSleepyNest"
 Client.Event="NestEvent"
@@ -455,6 +456,7 @@ function Client:clear()
 	if self.fly then self.fly.egg:Destroy();self.fly=nil end
 	self.flyArmed=nil -- code review: a later ticket (another egg) never flies in; paintTicket arms it again while waiting
 	self.view,self.drawn,self.egg,self.hatching,self.waiting,self.queued,self.tuck=nil,nil,nil,nil,nil,nil,nil
+	self.revealing=nil -- its stage keeps its own life; its close then finds nothing to land
 	self.beat,self.beatUntil=nil,nil
 	self.looking=nil -- code review of 071d8a6: a Peek never outlives its nest
 	self:endGiftPeek()
@@ -489,7 +491,8 @@ function Client:receive(packet)
 	if type(packet)~="table"or not self.isOpen then return end
 	if packet.kind=="state"then
 		local view=Client.parse(packet.public)
-		if self.hatching then self.queued={view=view};return end -- the new egg lands when the hatch is over
+		-- the new egg lands when the hatch (and its reveal stage, beta 46 note 9) is over
+		if self.hatching or self.revealing then self.queued={view=view};return end
 		self:set(view)
 	elseif packet.kind=="claimed"then
 		self:claimed(type(packet.receipt)=="table"and packet.receipt or {})
@@ -527,16 +530,30 @@ function Client:paintSign()
 	local text=Client.signText(self.view)
 	for _,words in ipairs(list)do if words.Text~=text then words.Text=text end end
 end
+-- Beta 46 note 6 (DIAGNOSIS 6): the nest sat on one centre ray, which landed on the invisible walk-map tile under the
+-- hidden station marble, and its flat 3.5-stud mound overhung any slope. Now GroundProbe: the centre and 8 rim points at
+-- r 1.6, each ray passing through parts that are not drawn; the highest drawn hit (within GroundSlack of the walk map:
+-- a hit further off is a pet, a player or a prop), sunk .08 into it, and a twig skirt down to the lowest (self.skirt).
+-- In the real world the rays are the module's own; a spec's world (a Folder) uses deps.probe, else deps.ground.
+Client.Probe=table.freeze({radius=1.6,count=8,sink=.08,skirtMax=1.2,skirtMin=.05})
 function Client:groundY()
 	local spot=self.spot or Client.Spot
-	local y=spot.Y
-	local ground=self.d.ground
-	if ground then
-		local ok,hit=pcall(ground,spot)
-		-- Only the lawn: a hit far from the walk map's ground is a pet, a player or a prop standing there.
-		if ok and finite(hit)and math.abs(hit-spot.Y)<=Client.GroundSlack then y=hit end
-	end
-	return y
+	self.skirt=0
+	local ray=self.d.probe
+	if not ray and self.world~=workspace then ray=self.d.ground end
+	if not ray and self.world~=workspace then return spot.Y end
+	local P=Client.Probe
+	local seat=Probe.seatAt(spot,spot.Y,P.radius,P.count,{self.folder},
+		{ray=ray,slack=Client.GroundSlack,sink=if ray~=nil and ray==self.d.ground then 0 else P.sink,skirtMax=P.skirtMax})
+	self.skirt=if seat.skirt>=P.skirtMin then seat.skirt else 0
+	return seat.y
+end
+-- The twig skirt under the mound when the ground falls away under the rim (GroundProbe's skirt), else nil.
+function Client.skirtPart(skirt)
+	if type(skirt)~="number"or skirt<Client.Probe.skirtMin then return nil end
+	local h=skirt+.12
+	return{name="NestSkirt",shape="cylinder",size=Vector3.new(h,3.3,3.3),cf=CFrame.new(0,.06-h/2,0)*CFrame.Angles(0,0,math.pi/2),
+		color="mound",texture={"twigs",CURVED,2.4,1.2,0},wood=true}
 end
 function Client:draw()
 	local folder=make("Folder",self.world,{Name=Client.Folder})
@@ -550,6 +567,8 @@ function Client:draw()
 		if typeof(root)=="CFrame"then self.root=root end
 	end
 	for _,spec in ipairs(if self.landmark then Client.landmarkParts()else Client.parts())do self:drawPart(folder,spec)end
+	local skirt=not self.landmark and Client.skirtPart(self.skirt)
+	if skirt then self:drawPart(folder,skirt)end
 	if self.landmark then self:drawLandmark(folder)end
 	if self.corner and self.spot==Corner.NestSpot then self:drawGround(folder)end
 	self:drawEgg(folder)
@@ -1023,7 +1042,7 @@ function Client:paint(fresh)
 		action="peek" -- the egg corner: Peek opens the "?" card
 	end
 	local free=(self.d.free==nil or self.d.free()==true)and(self.d.busy==nil or self.d.busy()~=true)
-	local enabled=action~=nil and free and not self.waiting and not self.hatching and self.clock>=(self.promptAfter or -math.huge)
+	local enabled=action~=nil and free and not self.waiting and not self.hatching and not self.revealing and self.clock>=(self.promptAfter or -math.huge)
 	self.action=action
 	local actionText=UICopy.get(if action=="hatch"then "onb3.nest.hatch"elseif action=="peek"then "onb3.nest.peek"else "onb3.nest.tuck")
 	if egg.prompt.ActionText~=actionText then egg.prompt.ActionText=actionText end
@@ -1108,7 +1127,7 @@ end
 -- Actions ---------------------------------------------------------------------------------------------------------
 -- The prompt (or a spec): Tuck in or Hatch.
 function Client:act()
-	if not self.isOpen or not self.view or self.waiting or self.hatching then return false end
+	if not self.isOpen or not self.view or self.waiting or self.hatching or self.revealing then return false end
 	if self.action=="tuck"then
 		if not self:send("tuck")then return false end
 		self.tuck={t=0,first=self.view.n==0}
@@ -1370,10 +1389,43 @@ function Client:reward(receipt)
 	local stars=if int(receipt.stars)then receipt.stars else 0
 	local kind=receipt.kind
 	local name=if kind~="stars"then Client.itemName(kind,receipt.item,receipt.pet)else nil
-	if name and self.d.toast then pcall(self.d.toast,UICopy.get("onb3.nest.got",{item=name}),stars)end
-	if stars>0 then self:float(stars)end
 	self:play("snack_boost_sparkle",1,.7)
 	self.rewarded=(self.rewarded or 0)+1
+	-- Beta 46 note 9: every hatch plays the machine's reveal stage (NestReveal -> GiftStage), Stars too. The rail toast
+	-- and the "+N" float are the fallback when the stage cannot open.
+	if self:reveal(receipt,name)then return end
+	if name and self.d.toast then pcall(self.d.toast,UICopy.get("onb3.nest.got",{item=name}),stars)end
+	if stars>0 then self:float(stars)end
+end
+-- Beta 46 note 9 (Spencer: "it should have a hatch animation and show what we got, like the ui animation when using the
+-- egg machine ... even if its just stars, every time"): the egg's own crack in the nest (the rock and pop above), then
+-- the machine's full-screen stage over it (no crank: the egg is here, not in the machine). While it is up the prompt is
+-- off and the next egg waits to land; its close (any way it goes, or RevealMax as a net) lands it. -> true when it opened.
+Client.RevealMax=90
+function Client:reveal(receipt,name)
+	local d=self.d
+	local gui=d.gui and select(2,pcall(d.gui))
+	if typeof(gui)~="Instance"and not d.stage then return false end
+	local entry={at=self.clock}
+	self.revealing=entry
+	local ok,opened=pcall(function()
+		local Reveal=require(script.Parent:WaitForChild("NestReveal"))
+		return Reveal.show(receipt,{gui=gui,show=d.stage,itemName=name,audio=d.stageAudio,
+			petName=function(id)return Pets.petName(id)end,
+			appearance=d.appearance,playToy=d.playToy,reduced=function()return self:reduced()end,
+			closed=function()if self.revealing==entry then self:revealClosed()end end})
+	end)
+	if not ok then warn("[Nest] reveal: "..tostring(opened))end
+	if ok and opened==true then return true end
+	if self.revealing==entry then self.revealing=nil end
+	return false
+end
+-- The stage is gone: the prompt comes back and the egg that waited lands now.
+function Client:revealClosed()
+	self.revealing=nil
+	if self.hatching then return end -- the hatch lands it at its own end
+	local queued=self.queued;self.queued=nil
+	if queued then self:set(queued.view,queued.view~=nil)end
 end
 -- "+N" with the Star floats up from the nest (the find's "+N Smarts" billboard, gold).
 function Client:float(stars)
@@ -1432,6 +1484,8 @@ function Client:step(dt)
 	if self.isOpen and not Onboard.on("nest")then self:close()end -- off: gone within the frame, whatever the signal does
 	if not self.isOpen then return end
 	self.clock+=dt
+	-- a reveal stage that never says it closed: the net (beta 46 note 9), so nothing waits forever
+	if self.revealing and self.clock-self.revealing.at>=Client.RevealMax then self:revealClosed()end
 	self:stepFly(dt)
 	if self.beat and self.clock>=self.beat.untilT then self.beat=nil end
 	self:stepBeats(dt)
@@ -1545,8 +1599,10 @@ function Client:pose(dt)
 		if t>=1.6 then bottomFade=math.min(1,(t-1.6)/.4)end
 		if t>=Client.HatchSeconds then
 			self.hatching=nil
-			local queued=self.queued;self.queued=nil
 			for _,part in pairs(egg.shells)do if part.Name~="SleepyEggCore"then part.Transparency=0 end end
+			-- the reveal stage still up (beta 46 note 9): the next egg lands when it closes (revealClosed)
+			if self.revealing then return end
+			local queued=self.queued;self.queued=nil
 			if queued then self:set(queued.view,queued.view~=nil)end
 			return
 		end

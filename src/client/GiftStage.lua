@@ -24,6 +24,14 @@ Stage.ReducedShut=.15
 Stage.Teardown=.70     -- s after a key: the stage has left (LeaveTime .56), its gui goes
 Stage.DisplayOrder=40  -- GiftReveal's card's
 Stage.Action="EggDropGiftStage"
+-- Beta 46 (Spencer on shot-79: "it can show the current look but only show the outfit item that we got on it. maybe
+-- show the model at first in the preview, and then transition into it on the model?"): every wearable reveal (the
+-- Outfit Egg, the Outfit gift, the napping egg's hat) shows the pet in its own look with only the new item
+-- (RackShop.wearing), first without it, then the item pops on (HatchDisplayItem.WearPop: .6 s after the pet is out,
+-- .35 s pop, sparks); the name, sticker and keys come WearTextDelay later than other items, after the pop. A soft
+-- pop sound (PopCue, BoardAudio's equip pop voice) plays as it starts. Reduced Motion: no delay, the item is on.
+Stage.WearTextDelay=.6
+Stage.PopCue=table.freeze({name="egg_select",speed=1.3,volume=.55})
 local current=nil -- the open stage's entry
 
 function Stage.isOpen()return current~=nil end
@@ -33,10 +41,35 @@ function Stage.isOpen()return current~=nil end
 -- from RackShop: the sticker is its rarity, the line its odds, keys "Wear it!" and "Later"). options.wearAppearance is the
 -- pet's look with the item on; options.rarity the item's.
 Stage.Wearables=table.freeze({outfit=true,rack=true})
+-- Beta 46 note 9 (Spencer: "i got a pom beanie from the napping egg, i think it should have a hatch animation and show
+-- what we got, like the ui animation like when using the egg machine ... even if its just stars, every time"): the
+-- napping egg's hatch plays here too (NestReveal builds the record: {kind = "nest", gift = hat | neck | toy | charm |
+-- stars, id, item, stars, pet}). A hat or neck piece is on the pet already (the server wears it): the pet wearing it,
+-- one key "So cute!". A toy: the Toy Egg's reveal, "Play!" and "Later". The Nest Charm and Stars have no 3D model: flat
+-- art (HatchDisplayItem.nestArt) on the Customization shell; Stars get a big "+N", a gold burst and the "Stars!" sticker.
+-- The sticker on the others says where it came from; the line under the name is "+N Stars too" when the egg paid both.
+Stage.NestGifts=table.freeze({hat="wear",neck="wear",toy="toy",charm="charm",stars="stars"})
+Stage.Nest=table.freeze({
+	wear=table.freeze({description="nestReveal.wear.description",primary="nestReveal.wear.ok"}),
+	toy=table.freeze({description="nestReveal.toy.description",primary="nestReveal.toy.play",secondary="nestReveal.later"}),
+	charm=table.freeze({description="nestReveal.charm.description",primary="nestReveal.charm.ok"}),
+	stars=table.freeze({description="nestReveal.stars.description",primary="nestReveal.stars.ok"})})
+local function count(n)return if type(n)=="number"and n==n and n>=1 and n%1==0 and n~=math.huge then n else nil end
 -- Pure: the hatch result the stage plays for a gift record, and its recipe ("hue" | "toy"); nil for any other gift.
 function Stage.result(record,options)
 	if type(record)~="table"or type(record.item)~="string"or record.item==""then return nil end
 	local id="gift:"..(if record.id~=nil then tostring(record.id)else tostring(record.kind)..":"..record.item)
+	if record.kind=="nest"then
+		local gift=Stage.NestGifts[record.gift]
+		if gift=="wear"then
+			options=options or {}
+			return {id=id,itemId=record.item,wearableId=record.item,wearPet=record.pet or options.petId,
+				wearAppearance=options.wearAppearance,rarity="common"},"hue"
+		elseif gift=="toy"then return {id=id,toyId=record.item},"toy"
+		elseif gift=="charm"then return {id=id,itemId="nest_charm",nestCharm=record.item},"hue"
+		elseif gift=="stars"and count(record.stars)then return {id=id,itemId="nest_stars",starsAmount=record.stars},"hue"end
+		return nil
+	end
 	if record.kind=="paint"then return {id=id,itemId=record.item},"hue"end
 	if record.kind=="toy"then return {id=id,toyId=record.item},"toy"end
 	if Stage.Wearables[record.kind]then
@@ -61,7 +94,23 @@ Stage.Picks=table.freeze({rack={description="rack.reveal.description",primary="r
 function Stage.words(record,options)
 	local text=options.text
 	local w={sticker=text("onbGift.card.from",{pet=options.pet}),secondary=text("onbGift.card.later")}
-	if record.kind=="outfit"then
+	if record.kind=="nest"then
+		local gift=Stage.NestGifts[record.gift]or "stars"
+		local keys=Stage.Nest[gift]
+		local stars=count(record.stars)
+		if gift=="stars"then
+			w.sticker=text("nestReveal.sticker.stars")
+			w.name=text("nestReveal.stars.name",{count=stars or 0})
+			w.detail=text("nestReveal.stars.detail")
+		else
+			w.sticker=text("nestReveal.sticker.gift")
+			w.name=options.itemName or record.item
+			w.detail=if stars then text("nestReveal.plusStars",{count=stars})else text("nestReveal.keep")
+		end
+		w.description=text(keys.description,{pet=options.pet})
+		w.primary=text(keys.primary)
+		w.secondary=if keys.secondary then text(keys.secondary)else nil
+	elseif record.kind=="outfit"then
 		w.name=options.itemName or record.item
 		w.detail=text("rack.gift.per")
 		w.description=text("rack.gift.description")
@@ -135,11 +184,12 @@ function Stage.show(playerGui,record,options)
 	if not result or typeof(playerGui)~="Instance"then return false end
 	if current then current.lose("replaced")end -- the old one finishes first (chosen or not), then this one takes over
 	local entry={}
-	local gui,reveal,unregisterCursor
+	local gui,reveal,unregisterCursor,popWatch
 	local ContextActionService=game:GetService("ContextActionService")
 	local function reduced()return options.reduced~=nil and options.reduced()==true end
 	local function teardown()
 		pcall(function()ContextActionService:UnbindAction(Stage.Action)end)
+		if popWatch then popWatch:Disconnect();popWatch=nil end
 		if unregisterCursor then pcall(unregisterCursor);unregisterCursor=nil end
 		if reveal then pcall(reveal.destroy,reveal);reveal=nil end
 		if gui then gui:Destroy();gui=nil end
@@ -189,6 +239,9 @@ function Stage.show(playerGui,record,options)
 				entry.viewport.Parent=parent
 				return entry.viewport
 			end
+		elseif result.starsAmount or result.nestCharm then
+			-- the napping egg's Stars or charm (beta 46 note 9): flat art, the same on the native stage and the 2D fallback
+			builder=function(parent,r,position,size,z)return require(script.Parent:WaitForChild("HatchDisplayItem")).nestArt(parent,r,position,size,z)end
 		elseif type(options.resultBuilder)=="function"then
 			-- a Deck Egg pick: its flat art (RackArt), given by RackShop.mount
 			builder=options.resultBuilder
@@ -203,10 +256,23 @@ function Stage.show(playerGui,record,options)
 				table.insert(list,{text=words.primary,primary=true,act=function()flow.choose(true)end})
 				return list
 			end,
-			close=function()flow.choose(false)end,gone=function()end}
+			close=function()flow.choose(false)end,gone=function()end,
+			textDelay=if result.wearableId then Stage.WearTextDelay else nil}
 		current=entry
 		reveal:show(result,true)
 		if not reveal.stage then error("the stage did not open")end
+		-- beta 46: the new outfit's pop on the pet (HatchDisplayItem counts pops) plays the soft pop once
+		if result.wearableId and options.audio then
+			local heard=0
+			popWatch=game:GetService("RunService").RenderStepped:Connect(function()
+				local scene=reveal and reveal.cinematic and reveal.cinematic.nativeScene
+				local pops=scene and scene.item and scene.item.pops or 0
+				if pops>heard then
+					heard=pops
+					if not reduced()then local P=Stage.PopCue;pcall(options.audio.play,options.audio,P.name,P.speed,P.volume)end
+				end
+			end)
+		end
 		gui:SetAttribute("GiftKind",record.kind);gui:SetAttribute("GiftItem",record.item)
 		unregisterCursor=require(script.Parent:WaitForChild("ModalCursor")).register(entry,function()return current==entry end)
 		-- keys: A / Enter the primary, B / Esc Later, once the card has settled; before that they skip (the stage's rule)

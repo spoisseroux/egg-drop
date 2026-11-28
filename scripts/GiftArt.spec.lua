@@ -90,6 +90,8 @@ return function(server)
 		assert(L.tails[1].at.Y<L.bow.Y and L.tails[2].at.Y<L.bow.Y and L.tails[1].at.X<L.tails[2].at.X,"two tails below the knot")
 		assert(A.Ribbon.sash.w==.22 and A.Ribbon.sash.thick==.05 and A.Ribbon.bow.loop==.5 and A.Ribbon.bow.knot==.18 and A.Ribbon.bow.tail==.45)
 		assert(A.Ribbon.tag.w==92 and A.Ribbon.tag.h==30 and A.Ribbon.tag.maxDistance==60)
+		-- Beta 46 note 8: the tag stands .9 out of the dial's face (toward the camera), clear of the collar below the dial
+		assert(near(L.tag.Z-L.bow.Z,.9)and L.tag.Z>=.9,"the tag in front of the collar: "..tostring(L.tag.Z))
 	end)
 
 	test("the ribbon sways +-6 on 3 s, glints every 5 s; the untie: .2 s bow, .4 s slide 1.5 studs and fade; RM a .15 fade",function()

@@ -38,6 +38,18 @@ return function(client,parent)
  end
  local function at(stage,age)stage:updateExternal(age,nil);stage:step(1/30)end
  local ok,problem=pcall(function()
+  test("beta 46 (shot-79): a new outfit's words wait for its pop (textDelay); the burst keeps its time; skipped to the end, all there",function()
+   local Item=require(client.HatchDisplayItem);local Gift=require(client.GiftStage);local W=Item.WearPop
+   assert(math.abs((W.appear+W.hold+W.grow)-(R+Gift.WearTextDelay))<1e-9,"the words land as the pop ends")
+   local s=Stage.delayText(Stage.sample(R+.1,false,"Common"),Stage.sample(R+.1-Gift.WearTextDelay,false,"Common"))
+   assert(s.sticker==0 and s.name==0 and s.buttons==0 and not s.input and not s.named,"not yet")
+   assert(s.burstAge==Stage.sample(R+.1,false,"Common").burstAge,"the burst on its own clock")
+   local done=Stage.delayText(Stage.sample(3.1,false,"Common"),Stage.sample(3.1-Gift.WearTextDelay,false,"Common"))
+   assert(done.input and done.named and done.sticker==1,"skipped (the clock at its end): the words and keys are up")
+   assert(Item.wearPopScale(W.appear+W.hold-.01,0,false)==0 and Item.wearPopScale(R+Gift.WearTextDelay,0,false)==1)
+   local peak=Item.wearPopScale(W.appear+W.hold+W.grow*.6,0,false)
+   assert(math.abs(peak-W.over)<1e-9 and Item.wearPopScale(0,0,true)==1,"0 -> 1.1 -> 1; Reduced Motion: on from the start")
+  end)
   test("timeline: Common and Uncommon keep today's beats; the name lands exactly on the receipt beat",function()
    for _,tier in ipairs({"Common","Uncommon","Neutral"})do
     local B=Rarity.timing(tier,"item",false).burst;assert(B==.98)

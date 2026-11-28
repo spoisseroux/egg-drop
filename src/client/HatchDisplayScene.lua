@@ -100,8 +100,9 @@ function Scene.new(parent,options)
   -- v842 phone notes: the Sparkler sparks in the reveal. A ViewportFrame draws no particles,
   -- so its sparks are 2D (UISparks) thrown from the tip's projected position.
   local tip=options.result and options.result.toyId=="sparkler"and self.item and self.item.model and self.item.model:FindFirstChild("GlowTip",true)
-  if tip then
-   self.sparkTip=tip;self.sparks=require(script.Parent.UISparks).new(self.root,48)
+  -- Beta 46 (shot-79): a reveal pet whose new outfit pops on throws the same sparks from it while it pops (item:sparkAt).
+  if tip or(self.item and self.item.sparkAt)then
+   self.sparkTip=tip or nil;self.sparks=require(script.Parent.UISparks).new(self.root,48)
    self.sparkClock=game:GetService("RunService").RenderStepped:Connect(function(dt)self:stepSparks(dt)end)
   end
   -- A worn finish (the Bear) can swap its rig once the authored meshes arrive.
@@ -409,18 +410,20 @@ function Scene:setAppearance(appearance)
  return true
 end
 function Scene:stepSparks(dt)
- local tip,sparks=self.sparkTip,self.sparks;if not tip or not sparks or self.destroyed then return end
+ local tip,sparks=self.sparkTip,self.sparks;if not sparks or self.destroyed then return end
  local size=self.root.AbsoluteSize
- if size.X<1 or not tip.Parent then sparks:hide();return end
+ -- the Sparkler's tip, or a new outfit's pop point (nil once it has popped: the live sparks die out)
+ local point=if tip then(if tip.Parent then tip.Position else nil)elseif self.item and self.item.sparkAt then self.item:sparkAt()else nil
+ if size.X<1 or(tip and not tip.Parent)then sparks:hide();return end
  local aspect=math.max(.4,size.X/math.max(1,size.Y));local tangent=math.tan(math.rad(self.heroCamera.FieldOfView*.5))
  local function project(point)
   local v=self.heroCamera.CFrame:PointToObjectSpace(point)
   if v.Z>=-.01 then return nil end
   return Vector2.new((.5+v.X/(-v.Z*tangent*aspect*2))*size.X,(.5-v.Y/(-v.Z*tangent*2))*size.Y)
  end
- local at=project(tip.Position);local edge=project(tip.Position+self.heroCamera.CFrame.RightVector*tip.Size.X*.5)
+ local at=if point then project(point)else nil
  -- One spark unit is about 3.5% of the stage (a 4-6 px spark thrown 15-40 px), never under 5 px.
- local unit=math.max(5,size.Y*.035);local _=edge
+ local unit=math.max(5,size.Y*.035)
  local on=at~=nil and self.itemGui.GroupTransparency<.5 and not self.heroHidden and self.options.reduced~=true
   and not game:GetService("GuiService").ReducedMotionEnabled
  sparks:step(dt,at,unit,on)

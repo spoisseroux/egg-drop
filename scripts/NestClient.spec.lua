@@ -966,5 +966,71 @@ return function(client)
 		assert(Client.inside({n=1,pet="bear",gift={kind="stars",stars=3}})==UICopy.get("onb3.nest.insideStars",{stars=3}))
 		still.client:clear();Onboard.inject(nil)
 	end)
+	-- Beta 46 note 9: every hatch plays the machine's reveal stage (NestReveal -> GiftStage), Stars too; the toast and
+	-- the "+N" float only when the stage cannot open. deps.stage stands in for GiftStage.show.
+	test("beta 46 note 9: the hatch opens the reveal stage (no toast, no float); the prompt waits and the next egg lands on its close",function()
+		local shows={}
+		local r=rig({deps={stage=function(record,options)table.insert(shows,{record=record,options=options});return true end}})
+		r.fire(state(Nest.Seconds+5));r.client:step(0)
+		assert(r.client:act()==true)
+		r.fire({kind="claimed",receipt={egg=4,kind="hat",item="beanie",stars=10,pet="bear"}})
+		r.fire(state(0,{n=1,gift={kind="stars",stars=15}}))
+		for _=1,7 do r.client:step(.1)end
+		assert(#shows==1 and #r.toasts==0 and r.client.egg.anchor:FindFirstChild("StarsGain")==nil,"the stage, not the toast")
+		local rec=shows[1].record
+		assert(rec.kind=="nest"and rec.gift=="hat"and rec.item=="beanie"and rec.stars==10 and rec.pet=="bear"and rec.id=="nest:4")
+		assert(r.client.revealing~=nil and r.client.rewarded==1)
+		for _=1,20 do r.client:step(.1)end
+		assert(r.client.hatching==nil and r.client.view.n==0 and r.heard("land")==0,"the next egg waits for the stage")
+		assert(r.client.egg.prompt.Enabled==false and r.client:act()==false,"the prompt is off under the stage")
+		shows[1].options.closed()
+		assert(r.client.revealing==nil and r.client.view.n==1 and r.heard("land")==1,"closed: the egg lands")
+		shows[1].options.closed();assert(r.heard("land")==1,"once")
+		Onboard.inject(nil)
+	end)
+	test("beta 46 note 9: a Stars egg is a Stars reveal; a stage that cannot open falls back to the float; one that never closes is let go",function()
+		local shows={}
+		local answer=true
+		local r=rig({deps={stage=function(record,options)table.insert(shows,{record=record,options=options});return answer end}})
+		r.fire(state(Nest.Seconds,{n=1,gift={kind="stars",stars=15}}));r.client:step(0)
+		r.client:act();r.fire({kind="claimed",receipt={egg=2,kind="stars",stars=15}})
+		for _=1,7 do r.client:step(.1)end
+		assert(#shows==1 and shows[1].record.gift=="stars"and shows[1].record.stars==15 and r.client.egg.anchor:FindFirstChild("StarsGain")==nil)
+		-- never closed: the net lets it go after RevealMax
+		r.client:step(Client.RevealMax)
+		assert(r.client.revealing==nil,"the net")
+		Onboard.inject(nil)
+		answer=false
+		local f=rig({deps={stage=function(record,options)table.insert(shows,{record=record,options=options});return answer end}})
+		f.fire(state(Nest.Seconds,{n=1,gift={kind="toy",item="ball",stars=5}}));f.client:step(0)
+		f.client:act();f.fire({kind="claimed",receipt={egg=2,kind="toy",item="ball",stars=5,pet="bear"}})
+		for _=1,7 do f.client:step(.1)end
+		assert(#shows==2 and f.client.revealing==nil,"refused: nothing up")
+		assert(#f.toasts==1 and f.toasts[1].text==UICopy.get("onb3.nest.got",{item="Ball"})and f.client.egg.anchor:FindFirstChild("StarsGain")~=nil,"the old toast and float")
+		Onboard.inject(nil)
+	end)
+	-- Beta 46 note 6: the nest seats on drawn ground from 9 probes (deps.probe stands in for the rays).
+	test("beta 46 note 6: the seat is the highest drawn hit sunk .08, a twig skirt reaches the lowest; no hit keeps the walk map",function()
+		local r=rig({deps={probe=function(at)
+			if math.abs(at.X-SPOT.X)<1e-6 and math.abs(at.Z-SPOT.Z)<1e-6 then return SPOT.Y-.2 end -- the centre: low
+			return if at.X>SPOT.X+.5 then SPOT.Y+.3 else SPOT.Y-.4 -- the rim: a slope
+		end}})
+		r.fire(state(60))
+		local P=Client.Probe
+		assert(math.abs(r.client.root.Position.Y-(SPOT.Y+.3-P.sink))<1e-6,"on the high side: "..tostring(r.client.root.Position.Y))
+		local skirt=r.folder():FindFirstChild("NestSkirt")
+		assert(skirt and math.abs(r.client.skirt-(.3-P.sink+.4))<1e-6,"down to the low side")
+		local bottom=r.client.root:PointToObjectSpace(skirt.CFrame.Position).Y-skirt.Size.X/2
+		assert(math.abs(bottom-(.06-(r.client.skirt+.12)))<1e-6 and bottom<=-r.client.skirt,"its bottom meets the lowest hit")
+		Onboard.inject(nil)
+		local flat=rig({deps={probe=function()return SPOT.Y end}})
+		flat.fire(state(60))
+		assert(flat.folder():FindFirstChild("NestSkirt")==nil and math.abs(flat.client.root.Position.Y-(SPOT.Y-P.sink))<1e-6,"flat: no skirt")
+		Onboard.inject(nil)
+		local none=rig({deps={probe=function()return nil end}})
+		none.fire(state(60))
+		assert(math.abs(none.client.root.Position.Y-SPOT.Y)<1e-6 and none.folder():FindFirstChild("NestSkirt")==nil,"no drawn hit: the walk map")
+		Onboard.inject(nil)
+	end)
 	return{passed=#cases,cases=cases}
 end

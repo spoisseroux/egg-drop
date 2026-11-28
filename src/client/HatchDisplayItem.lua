@@ -44,14 +44,32 @@ end
 -- the item on (result.wearAppearance, RackShop.wearing). A display model only, like the finish's Bear.
 -- Angel Wings (ROTATION-2-BRIEF 3, lane E): worn, the pet turns 35 degrees and sits 15% smaller so the wings read from
 -- the front (AngelWings.previewPose; the cards get the same pose from CardPreviewCache).
+-- Beta 46 (Spencer on shot-79: "maybe show the model at first in the preview, and then transition into it on the
+-- model?"): the pet comes out in its own look with nothing new on, holds a beat (WearPop.hold after it is fully out),
+-- then the new item pops on from where it sits (scale 0 -> 1.1 -> 1 over WearPop.grow) with sparks from that point
+-- (HatchDisplayScene's UISparks, self:sparkAt()) and a soft pop (GiftStage hears self.pops). The stage's name, sticker
+-- and keys wait for it (GiftStage.WearTextDelay). Reduced Motion: the item is simply on. A skip jumps the clock to the
+-- end, so it shows the final look.
+Item.WearPop=table.freeze({appear=1.30,hold=.6,grow=.35,over=1.1})
+-- Pure: the new item's scale at hatch clock `age`; `shift` moves the moment with a later burst (the Rare jackpot).
+function Item.wearPopScale(age,shift,reduced)
+ if reduced then return 1 end
+ local W=Item.WearPop
+ local u=((tonumber(age)or 0)-(W.appear+(shift or 0)+W.hold))/W.grow
+ if u<=0 then return 0 end
+ if u>=1 then return 1 end
+ if u<.6 then local x=u/.6;return W.over*(1-(1-x)^3)end
+ local x=(u-.6)/.4
+ return W.over+(1-W.over)*x*x*(3-2*x)
+end
 local function wearPet(world,result,height)
  local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
  local pet=Pets.byId[result.wearPet or "pip"]or Pets.byId.pip
  if not pet or type(result.wearAppearance)~="table"then return nil end
  local ok,pose=pcall(function()return require(script.Parent.AngelWings).previewPose(result.wearAppearance)end)
- return posedPet(world,pet,result.wearAppearance,height,if ok then pose else nil)
+ return posedPet(world,pet,result.wearAppearance,height,if ok then pose else nil,result.wearableId)
 end
-function posedPet(world,pet,appearance,height,pose)
+function posedPet(world,pet,appearance,height,pose,popItem)
  local ok,visual=pcall(require(script.Parent.PetFactory).new,world,Vector3.zero,pet,nil,appearance,{emissionEnabled=false})
  if not ok or not visual then return nil end
  visual.idleMotionFrozen=true;visual.expression="neutral";visual.greeting=2;visual.poseCadence=0
@@ -87,12 +105,106 @@ function posedPet(world,pet,appearance,height,pose)
   local lift=.0021+(sample.hop or 0)*height;local forward=(sample.forward or 0)*height
   if low<math.huge then visual.origin=Vector3.new(0,lift-low,forward);visual.poseDirty=true;visual:update(0);body()end
   self.minimum=lift;self.contact=Vector3.new(0,lift,forward)
+  if popItem then self:popOn(sample)end
  end
+ -- The new item's pop (beta 46, shot-79). Its pieces are scaled about their lowest middle point after the pet's own
+ -- update; their caches are cleared so the next update draws them whole again.
+ function self:popOn(sample)
+  local shift=0
+  pcall(function()
+   local Rarity=require(script.Parent.HatchRarityCue)
+   shift=Rarity.timing(sample.tier or "Neutral","hue",false).burst-Rarity.Base.burst
+  end)
+  local reduced=sample.reduced==true or game:GetService("GuiService").ReducedMotionEnabled
+  local f=Item.wearPopScale(sample.age,shift,reduced)
+  if(self.popScale or 0)<=0 and f>0 and not reduced then self.pops=(self.pops or 0)+1 end
+  self.popScale=f;self.sparkPoint=nil
+  if f>=1 then return end
+  local pieces={}
+  local sum,low=Vector3.zero,math.huge
+  for _,piece in ipairs(visual.pieces)do
+   local part=piece.part
+   if piece.item==popItem and piece.role~="feature"and part and part.Parent then
+    table.insert(pieces,piece);sum+=part.CFrame.Position;low=math.min(low,part.CFrame.Position.Y-part.Size.Y*.5)
+   end
+  end
+  if #pieces==0 then return end
+  local mid=sum/#pieces
+  local anchor=Vector3.new(mid.X,low,mid.Z)
+  for _,piece in ipairs(pieces)do
+   local part=piece.part
+   if f<=.001 then part.Transparency=1
+   else
+    local cf=part.CFrame
+    part.Size=part.Size*f
+    part.CFrame=CFrame.new(anchor+(cf.Position-anchor)*f)*cf.Rotation
+   end
+   piece.lastSize,piece.lastFrame,piece.lastTransparency=nil,nil,nil
+  end
+  if f>0 then self.sparkPoint=anchor end
+ end
+ if popItem then function self:sparkAt()return self.sparkPoint end end
  function self:destroy()
   if self.destroyed then return end;self.destroyed=true
   pcall(function()visual:setRevealPose(nil);visual:destroy()end)
  end
  return self
+end
+-- Beta 46 note 9 (Spencer: "show what we got, even if its just stars, every time"): the napping egg's Stars and its
+-- Nest Charm have no 3D model, so they are flat art on the stage's item layer (GiftStage passes Item.nestArt as the
+-- builder). Stars: a gold sunburst that turns slowly, a big gold star and the count over it ("+15"). The charm: a soft
+-- glow, the lilac napping egg and a gold sparkle. result.starsAmount / result.nestCharm (GiftStage.result's nest records).
+Item.StarsGold=Color3.fromHex("#FFC14D");Item.StarsDeep=Color3.fromHex("#8A4B12");Item.Lilac=Color3.fromHex("#C9B4FF")
+Item.Burst=table.freeze({image="rbxassetid://80540254791233",offset=Vector2.new(0,0),size=Vector2.new(512,512),spin=18})
+function Item.nestFlat(result)return type(result)=="table"and(result.starsAmount~=nil or result.nestCharm~=nil)end
+-- Pure: the count's words on the Stars art ("+15"); nil for junk.
+function Item.starsText(amount)
+ if type(amount)~="number"or amount~=amount or amount<1 or amount%1~=0 or amount==math.huge then return nil end
+ return "+"..tostring(amount)
+end
+function Item.nestArt(parent,result,position,size,z)
+ z=z or 1
+ local function node(class,props,into)
+  local n=Instance.new(class);for k,v in pairs(props)do n[k]=v end;n.Parent=into;return n
+ end
+ local holder=node("Frame",{Name="NestGiftArt",BackgroundTransparency=1,Position=position or UDim2.new(),Size=size or UDim2.fromScale(1,1),ZIndex=z},parent)
+ node("UIAspectRatioConstraint",{AspectRatio=1,DominantAxis=Enum.DominantAxis.Height},holder)
+ local B=Item.Burst
+ local burst=node("ImageLabel",{Name="Burst",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+  Size=UDim2.fromScale(1.35,1.35),Image=B.image,ImageRectOffset=B.offset,ImageRectSize=B.size,
+  ImageColor3=if result.starsAmount then Item.StarsGold else Item.Lilac,ImageTransparency=.35,ZIndex=z},holder)
+ local spin
+ spin=game:GetService("RunService").RenderStepped:Connect(function(dt)
+  if not burst.Parent then spin:Disconnect();return end
+  if game:GetService("GuiService").ReducedMotionEnabled then return end
+  burst.Rotation=(burst.Rotation+B.spin*dt)%360
+ end)
+ holder.Destroying:Connect(function()spin:Disconnect()end)
+ if result.starsAmount then
+  local words=Item.starsText(result.starsAmount)or ""
+  local star=node("TextLabel",{Name="Star",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.46),
+   Size=UDim2.fromScale(.95,.95),Font=Enum.Font.FredokaOne,Text="★",TextScaled=true,TextColor3=Item.StarsGold,
+   TextStrokeColor3=Item.StarsDeep,TextStrokeTransparency=0,ZIndex=z+1},holder)
+  star.AutoLocalize=false
+  local count=node("TextLabel",{Name="Count",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.55),
+   Size=UDim2.fromScale(.56,.26),Font=Enum.Font.FredokaOne,Text=words,TextScaled=true,TextColor3=Color3.new(1,1,1),ZIndex=z+2},holder)
+  count.AutoLocalize=false
+  node("UIStroke",{Color=Item.StarsDeep,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual},count)
+  holder:SetAttribute("AccessibleLabel",words.." ★")
+ else
+  local glow=node("Frame",{Name="Glow",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.78,.78),
+   BackgroundColor3=Color3.fromHex("#FFF3C4"),BackgroundTransparency=.45,BorderSizePixel=0,ZIndex=z+1},holder)
+  node("UICorner",{CornerRadius=UDim.new(.5,0)},glow)
+  local egg=node("Frame",{Name="Egg",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.52),Size=UDim2.fromScale(.42,.54),
+   BackgroundColor3=Item.Lilac,BorderSizePixel=0,ZIndex=z+2},holder)
+  node("UICorner",{CornerRadius=UDim.new(.5,0)},egg)
+  node("UIStroke",{Color=Color3.fromHex("#15143A"),Thickness=3},egg)
+  local spark=node("TextLabel",{Name="Sparkle",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.7,.28),
+   Size=UDim2.fromScale(.26,.26),Font=Enum.Font.FredokaOne,Text="✦",TextScaled=true,TextColor3=Item.StarsGold,
+   TextStrokeColor3=Item.StarsDeep,TextStrokeTransparency=0,ZIndex=z+3},holder)
+  spark.AutoLocalize=false
+ end
+ return holder
 end
 function Item.create(world,gui,result,builder,height,reduced)
  if result.wearableId then
@@ -118,7 +230,7 @@ function Item.create(world,gui,result,builder,height,reduced)
   local model=SnackModel.build(result.size,result.stat,1)
   model.Parent=world
   handle={model=model,destroy=function()model:Destroy()end,snack=true,placeholder=model:GetAttribute("SnackBackend")=="Placeholder"}
- elseif result.itemId and not result.deckItem then
+ elseif result.itemId and not result.deckItem and not Item.nestFlat(result)then
   -- Slice 3 (2026-11-16): hue jars, finish jars and the charm capsule turn in 3D like toys. A Deck Egg pick (deckItem)
   -- is flat art: the builder's (RackArt).
   local model=require(script.Parent.JarModel).build(result.itemId,1,{turn=false})
@@ -185,7 +297,8 @@ function Item.create(world,gui,result,builder,height,reduced)
  function self:pose(sample)
   self.scale.Scale=sample.heroScale
   -- Code review (rotation 2, B3): the Deck Egg's flat plate or ball art stays still (only toys swing)
-  gui.Rotation=if result.itemId and not result.deckItem then math.deg(sample.toyYaw)*15/18 else 0
+  -- Beta 46 note 9: the nest's Stars and charm art stay upright too (their burst turns on its own)
+  gui.Rotation=if result.itemId and not result.deckItem and not Item.nestFlat(result)then math.deg(sample.toyYaw)*15/18 else 0
  end
  function self:destroy()if self.graphic then self.graphic:Destroy();self.graphic=nil end end
  return self

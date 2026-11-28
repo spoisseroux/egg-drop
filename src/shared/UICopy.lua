@@ -879,6 +879,13 @@ Table.paint={door="Dress up",title="Dress up",eyebrow="Companions",
  more={hues="Win more pots from the Paint Egg."},
  help={line="Paint, shine, outfits and charms, all behind Dress up.",title="Dress up"},
  notice={title="Dress up your pet",next="Tap Dress up on your pet. New pieces hatch from eggs.",what="Paint, charms, toys and outfits change how {pet} looks. Looks only."}}
+-- Beta 46 note 9: the napping egg's hatch on the machine's reveal stage (NestReveal, GiftStage "nest"), every time, Stars too.
+Table.nestReveal={sticker={stars="Stars!",gift="From the napping egg!"},
+ stars={name="+{count} Stars",detail="From the napping egg",description="Your napping egg was full of Stars!",ok="Yay!"},
+ plusStars="+{count} Stars too",keep="Yours to keep",later="Later",yourPet="your pet",
+ wear={description="{pet} is wearing it now!",ok="So cute!"},
+ toy={description="A new toy for {pet}!",play="Play!"},
+ charm={description="A whole week of napping eggs! It's yours to keep.",ok="Lovely!"}}
 
 local function freeze(node)
  for _,value in pairs(node)do if type(value)=="table"then freeze(value)end end

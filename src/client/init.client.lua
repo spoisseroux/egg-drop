@@ -5358,6 +5358,10 @@ do
     toaster=toaster or require(script.DeckKit).toaster(player:WaitForChild("PlayerGui"))
     toaster.show(text,stars,"nest:"..text)
    end,
+   -- Beta 46 note 9: the hatch's reveal stage (NestReveal -> GiftStage): its sounds, the pet's look under a new hat, a toy's Play!
+   stageAudio=audio,
+   appearance=function(petId)return nurseryView.appearanceFor and nurseryView.appearanceFor(petId)or nil end,
+   playToy=function(petId,toyId)if clientUI.toyIntent then clientUI.toyIntent:equip(petId,toyId,nil)end end,
    ground=function(at)
     local skip={}
     for _,other in ipairs(Players:GetPlayers())do if other.Character then table.insert(skip,other.Character)end end

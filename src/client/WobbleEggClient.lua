@@ -16,6 +16,8 @@ Client.Twig=Color3.fromHex("#6B4A2E")
 Client.Moss=Color3.fromHex("#7A9A52")
 Client.Sounds=table.freeze({wobble=103643084989292,set={91020394353931,104868695089653,74341448004566}})
 Client.Cull=table.freeze({phone=90,desktop=150})
+-- Beta 46 note 6: the seat on the crag's drawn rock (GroundProbe): 8 rim rays, within 1.5 of the old box bottom.
+Client.Seat=table.freeze({count=8,slack=1.5,sink=.15,skirtMax=1.5})
 
 local function createMesh(uri)
 	local ok,part=pcall(function()return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(uri))end)
@@ -46,9 +48,21 @@ end
 function Client.new(landmark)
 	local self=setmetatable({landmark=landmark,phase=math.random(),bigAt=nil,lastBig=nil,axis=Vector3.new(1,0,0)},Client)
 	local foot=landmark.CFrame*CFrame.new(0,-landmark.Size.Y/2,0)
-	self.foot=CFrame.new(foot.Position)*CFrame.Angles(0,math.random()*math.pi*2,0)
-	self.nextBig=Egg.nextBig(os.clock(),math.random())
 	local s=Egg.scaleFor(landmark.Size.Y)
+	-- Beta 46 note 6 ("this egg isnt fully on the rock too its kinda floating", shot-81: this egg on the crag): the old
+	-- landmark's box bottom is not the rock. Seat the foot on what is drawn under the collar (GroundProbe: the centre and
+	-- 8 points round the moss ring, the highest drawn hit sunk .15), and let the moss reach down to the lowest (skirt).
+	local seatY,skirt=foot.Position.Y,0
+	pcall(function()
+		local Probe=require(script.Parent.GroundProbe)
+		local ring=Models.Egg.BottomShell.size.X*s*.45
+		local seat=Probe.seatAt(foot.Position,foot.Position.Y,ring,Client.Seat.count,{landmark},
+			{slack=Client.Seat.slack,sink=Client.Seat.sink,skirtMax=Client.Seat.skirtMax})
+		seatY,skirt=seat.y,seat.skirt
+	end)
+	self.seat={y=seatY,skirt=skirt,from=foot.Position.Y}
+	self.foot=CFrame.new(foot.Position.X,seatY,foot.Position.Z)*CFrame.Angles(0,math.random()*math.pi*2,0)
+	self.nextBig=Egg.nextBig(os.clock(),math.random())
 	local model=Instance.new("Model");model.Name="WobbleEgg"
 	self.model=model
 	-- The two shells, at their place over the foot (EggModels centres are from the egg's base).
@@ -67,8 +81,9 @@ function Client.new(landmark)
 	-- The collar: a moss ring and twelve short twigs leaning on the shell's foot.
 	local width=Models.Egg.BottomShell.size.X*s
 	local moss=quiet(Instance.new("Part"));moss.Name="Moss";moss.Shape=Enum.PartType.Cylinder
-	moss.Size=Vector3.new(.5,width*.95,width*.95);moss.Material=Enum.Material.Grass;moss.Color=Client.Moss
-	moss.CFrame=self.foot*CFrame.new(0,.2,0)*CFrame.Angles(0,0,math.pi/2);moss.Parent=model
+	-- the moss reaches `skirt` further down where the rock falls away under the ring (its top stays at .45)
+	moss.Size=Vector3.new(.5+skirt,width*.95,width*.95);moss.Material=Enum.Material.Grass;moss.Color=Client.Moss
+	moss.CFrame=self.foot*CFrame.new(0,.2-skirt/2,0)*CFrame.Angles(0,0,math.pi/2);moss.Parent=model
 	for index=1,12 do
 		local a=index/12*math.pi*2+(index%2)*.2
 		local twig=quiet(Instance.new("Part"));twig.Name="Twig";twig.Shape=Enum.PartType.Cylinder

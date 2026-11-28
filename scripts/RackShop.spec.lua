@@ -178,11 +178,21 @@ return function(client)
 		assert(Rack.sheet(nil,{gift="beanie",petId="pip"}).cards[1].id=="beanie","no rack view yet: the gift alone")
 	end)
 
-	test("a preview wears the item over the pet's look: its slot emptied first, nothing saved",function()
-		local base={wearables={Hat="partyhat",Other="kept"},body="rose"}
+	test("a preview wears the item over the pet's look: only the new item, nothing saved",function()
+		-- Beta 46 (Spencer, shot-79): "it can show the current look but only show the outfit item that we got on it"
+		local base={wearables={Hat="partyhat",Other="kept"},body="rose",finish="gloss",charm="ring",toyId="ball",featureStages={wings=1}}
 		local a=Rack.wearing(base,"pip","beanie")
-		assert(a.wearables.Hat=="beanie"and a.wearables.Other=="kept"and a.body=="rose")
-		assert(base.wearables.Hat=="partyhat","the look itself untouched")
+		local item=Rack.item("pip","beanie")
+		for _,key in ipairs(item.keys)do assert(a.wearables[key]=="beanie",key)end
+		local n=0;for _ in pairs(a.wearables)do n+=1 end
+		assert(n==#item.keys and a.wearables.Other==nil,"every other wearable is off")
+		assert(a.body=="rose"and a.finish=="gloss"and a.charm=="ring"and a.featureStages.wings==1,"the paint, shine, charm and features stay")
+		assert(a.toyId=="none","no held toy in the preview")
+		assert(base.wearables.Hat=="partyhat"and base.toyId=="ball","the look itself untouched")
+		local none=Rack.wearing(base,"pip","no_such_item")
+		assert(next(none.wearables)==nil and none.body=="rose","an unknown item: nothing worn")
+		local bare=Rack.without(a)
+		assert(next(bare.wearables)==nil and bare.body=="rose"and a.wearables[item.keys[1]]=="beanie","the before: the same look, the item not on yet")
 	end)
 
 	test("the onboarding pointer: the Outfit tile, an odds row, the sheet's button, then Hatch free!; Paint unchanged",function()
