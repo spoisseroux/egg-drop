@@ -1993,15 +1993,17 @@ function Hatching.findReceipt(handle, operationId) return FindsState.receipt(han
 -- Garden fruit (FruitState): one fruit eaten by the pet the host captured when it accepted the claim, the findClaim way.
 -- `operationId` is the host's id, kept across retries; fruit.op is the proof (paid once under retry, replay and a
 -- second session). The count's day is read inside the write; the XP day is the candidate's. DailyLimit and NoPet
--- write nothing.
-function Hatching.fruitClaim(handle, operationId, petId)
+-- write nothing. `stat` (optional, beta 46 note 12): the stat the host says the fruit's tree trains (GardenFruit.Boost);
+-- it rides on the candidate, so a retry trains the same stat.
+function Hatching.fruitClaim(handle, operationId, petId, stat)
 	if type(operationId) ~= "string" or #operationId < 1 or #operationId > 80 or type(petId) ~= "string" or #petId < 1 or #petId > 40 then return false, "InvalidFruit" end
+	if stat ~= nil and (type(stat) ~= "string" or #stat < 1 or #stat > 40) then stat = nil end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	if FruitState.committed(handle.state, operationId) then return true, "AlreadySaved" end
 	local signature = "fruit:" .. operationId
 	local pending = handle.pending
 	if pending and pending.signature ~= signature then return false, "Pending" end
-	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId, day = dayOf(handle.adapter.now()) })
+	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId, day = dayOf(handle.adapter.now()), stat = stat })
 	return transact(handle, signature, handle.state.revision, function(state, captured)
 		return FruitState.apply(state, captured, dayOf(handle.adapter.now()))
 	end, candidate, operationId, nil, "fruit:" .. candidate.day .. ":" .. candidate.petId)
@@ -2009,6 +2011,7 @@ end
 function Hatching.fruitCommitted(handle, operationId) return FruitState.committed(handle.state, operationId) end
 function Hatching.fruitReceipt(handle, operationId) return FruitState.receipt(handle.state, operationId) end
 function Hatching.fruitLeft(handle) return FruitState.left(handle.state, dayOf(handle.adapter.now())) end
+function Hatching.fruitBoostsLeft(handle, petId) return FruitState.boostsLeft(handle.state, dayOf(handle.adapter.now()), petId) end
 
 -- The Sleepy Nest (NestState, Onboarding v3 slice C). Each is one write through transact; `operationId` is the host's id,
 -- kept across retries, and a pending write resumes its own frozen candidate. The clock is read inside the write.

@@ -17,6 +17,19 @@ Fruit.Stat="heart"
 Fruit.XP=2
 Fruit.Gap=60          -- seconds: at most one paid fruit a minute (per player, on the server)
 Fruit.DailyLimit=12   -- a day (24 XP); after it the pet still eats happily
+-- Beta 46 note 12 (Spencer: "should like a little stat boost etc?"): a small training boost on top of the Heart XP. A
+-- paid fruit (within Gap and DailyLimit) also gives Boost.xp plain XP to the stat its variety suits (Boost.Of: the
+-- tree's variety, from the server's own tree list), at most Boost.perPet boosted fruits per pet a day (the save's fruit
+-- day, FruitState). Plain XP: no Bonus XP, no Stat Snack boost, never Stars, never sold. A stat at the top uses no
+-- boost. Behind the Alive `fruit` switch with everything else here.
+Fruit.Boost=table.freeze({xp=1,perPet=3,
+	Of=table.freeze({sunset="power",berry="speed",pear="jump",golden="energy"})})
+-- Pure: the stat a fruit of `tree` (a tree name or a GardenFruit.trees entry) trains, or nil.
+function Fruit.boostStat(tree)
+	local name=if type(tree)=="table"then tree.tree else tree
+	if type(name)~="string"then return nil end
+	return Fruit.Boost.Of[Fruit.VarietyOf[name]or "sunset"]
+end
 -- What falls (LifeSim.Fruit.chance / dropAt: the LifeSim spec holds them equal).
 Fruit.Chance=.5
 Fruit.DropAt=.8
@@ -154,11 +167,27 @@ Fruit.Bites=table.freeze({count=5,time=3.2,scales=table.freeze({1,.78,.58,.40,.2
 -- Beta 38 (3b): the shake's layer is `shake` (the tree_shake take to record; blanket_rustle stands in) at .6, the
 -- rustles, a low wooden creak, then per fruit a stem pluck and the land thud. An empty shake is the shake and the
 -- rustles alone at `emptyPitch`, so "nothing" sounds different from "something".
+-- Beta 46 note 11 (Spencer: "the pet eating the fruit sound needs to be cuter"): the same uploaded takes, smaller and
+-- softer. Each bite is a nom pitched up a little (a random spot in bitePitch, so no two bites match) and quieter, with
+-- a crisp crumb tick under it (crunch: the ASMR hatch's shell flakes, uploaded 2026-11-25, at crunchVolume and a random
+-- crunchPitch); the gulp is higher and lighter; the end is the happy squeak pitched up (happyPitch) and, `cooAfter`
+-- seconds on, the snack's two-note "oo-ooh" coo (snack_happy_coo) at cooPitch. A stat boost the server paid (Boost)
+-- adds the snack's bell sparkle, soft (sparkle). Ids: BoardAudio snackIds and AsmrIds; no new audio.
 Fruit.Sounds=table.freeze({rustle="asmr_flake",rustles=2,rustleVolume=.5,land="land",landVolume=.4,
 	shake="blanket_rustle",shakeVolume=.6,shakePitch=.8,creak="asmr_creak_a",creakVolume=.3,creakPitch=.7,
 	pluck="asmr_pop_a",pluckVolume=.3,pluckPitch=1.4,emptyPitch=.85,
-	bites=table.freeze({"snack_nom_a","snack_nom_b","snack_nom_c"}),biteVolume=.6,gulp="snack_gulp",gulpVolume=.5,
-	happy="snack_happy_squeak",happyVolume=.5})
+	bites=table.freeze({"snack_nom_a","snack_nom_b","snack_nom_c"}),biteVolume=.42,bitePitch=table.freeze({1.14,1.3}),
+	crunch=table.freeze({"asmr_flake_a","asmr_flake_b","asmr_flake_c","asmr_flake_d","asmr_flake_e"}),crunchVolume=.32,
+	crunchPitch=table.freeze({.9,1.15}),
+	gulp="snack_gulp",gulpVolume=.35,gulpPitch=1.25,
+	happy="snack_happy_squeak",happyVolume=.45,happyPitch=table.freeze({1.12,1.24}),
+	coo="snack_happy_coo",cooVolume=.4,cooPitch=table.freeze({1.12,1.22}),cooAfter=.3,
+	sparkle="snack_boost_sparkle",sparkleVolume=.3})
+-- Pure: a pitch inside `range` ({lo, hi}) for u in [0, 1] (a random draw); 1 without a range.
+function Fruit.pitchIn(range,u)
+	if type(range)~="table"or type(u)~="number"or u~=u then return 1 end
+	return range[1]+(range[2]-range[1])*math.clamp(u,0,1)
+end
 Fruit.Buzz="settle"   -- Haptics, the local player only, on the shake
 
 function Fruit.on()

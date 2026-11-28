@@ -104,7 +104,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "WardrobeCloset", "ClosetCrossVersion",
          # Rotation slice 2, lane A (ROTATION-2-BRIEF, ARCH-REVIEW-ROTATION-2): the three switches, Angel Wings, the Toy
          # Colour Egg and the Deck Egg (odds against 100k rolls on 30 days each), toySkinWear, the deck closet, the caps.
-         "RackSlice2"]
+         "RackSlice2",
+         # Beta (46) note 12: the fruit's little training boost (the rule, the save, the transaction, the host) and older
+         # builds loading a save that holds it.
+         "FruitBoost", "FruitBoostCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -209,7 +212,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "Grove",
           # Rotation slice 2, lane B: the Toy Colour Egg and Deck Egg tiles, requests, answers, rows, sheet cards, reveals,
           # Angel Wings on the sparkle pick, every copy key the lanes use, and no clock word.
-          "RackShop2"]
+          "RackShop2",
+          # Beta (46) notes 11-12: the fruit's cuter eat, its reward popup over the pet and the happy wiggle.
+          "FruitReward"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -318,7 +323,9 @@ def client_modules():
                     # Rotation slice 2, lane E: Angel Wings' rules and the idle flap they ride.
                     "AngelWings.lua", "PetIdleMotion.lua",
                     # The Hidden Grove: the ring, its light, and the Aero layer that runs them (its room fixtures).
-                    "GroveWorld.lua", "GroveLight.lua", "AeroWorld.lua"):
+                    "GroveWorld.lua", "GroveLight.lua", "AeroWorld.lua",
+                    # Beta (46) notes 11-12: the fruit's reward popup over the pet.
+                    "FruitPopup.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

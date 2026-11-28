@@ -68,7 +68,58 @@ function Pet.new(deps)
 	local alive=deps.alive or require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Alive"))
 	local self=setmetatable({d=deps,alive=alive,active=nil,look=nil,cooldownUntil=-math.huge,lastActor=nil,lastBreath=nil},Pet)
 	self.now=deps.now or function()return workspace:GetServerTimeNow()end
+	-- Beta 46 note 11: the bites' random pitches (deps.random: a spec's seeded Random).
+	self.random=deps.random or Random.new()
+	self.crunchAt=self.random:NextInteger(0,4)
+	-- Beta 46 note 12: the server's "fed" answer shows over my pet (FruitPopup). deps.listen == false: a spec calls
+	-- Pet:fed itself.
+	if deps.listen~=false then task.defer(function()pcall(self.listen,self)end)end
 	return self
+end
+function Pet:roll()return self.random:NextNumber()end
+-- A dep call that never throws (the same as `call` below, which these come before).
+local function invoke(fn,...)
+	if type(fn)~="function"then return nil end
+	local ok,value=pcall(fn,...)
+	return if ok then value else nil
+end
+
+-- Beta 46 note 12 (Spencer: "should like a little stat boost etc?"): FruitHost tells my client {kind = "fed", xp, stat?,
+-- statXp?} once a fruit my pet ate is saved. The next frame that draws my pet shows FruitPopup's lines over it, a soft
+-- sparkle for a stat boost, and a happy wiggle (pose). Nothing when it paid nothing; the `fruit` switch off sends none.
+function Pet:listen()
+	local remotes=ReplicatedStorage:WaitForChild("Remotes",30)
+	local remote=remotes and remotes:WaitForChild("GardenFruit",30)
+	if self.destroyed or not remote or not remote:IsA("RemoteEvent")then return end
+	self.fedConnection=remote.OnClientEvent:Connect(function(packet)
+		local ok,problem=pcall(self.fed,self,packet)
+		if not ok then warn("[LifePet] fed: "..tostring(problem))end
+	end)
+end
+function Pet:fed(packet)
+	local Popup=require(script.Parent.FruitPopup)
+	local lines=Popup.lines(packet)
+	if #lines==0 then return false end
+	self.reward={lines=lines,boost=#lines>1 or(lines[1]and lines[1].stat~="heart")}
+	return true
+end
+-- Draws a waiting reward over the pet (from drive, every frame), and steps the one showing.
+function Pet:stepReward(visual,now)
+	local reward=self.reward
+	if reward and not reward.popup and visual and not visual.destroyed and typeof(visual.origin)=="Vector3"then
+		local a=self.active
+		if a and a.phase=="eat"then return end -- after the last bite
+		local reduced=invoke(self.d.reduced)==true
+		local Popup=require(script.Parent.FruitPopup)
+		reward.popup=Popup.new(self.d.world or workspace,visual.origin,reward.lines,now,reduced,visual.worldScale)
+		reward.start,reward.reduced=now,reduced
+		if reward.boost then
+			local Sounds=Fruit.Sounds
+			invoke(self.d.audio,Sounds.sparkle,visual.origin,Sounds.sparkleVolume,1)
+		end
+		if not reward.popup then self.reward=nil;return end
+	end
+	if reward and reward.popup and not reward.popup:step(now)then self.reward=nil end
 end
 
 -- The `snack` switch: false with its ceiling off (live) or the switch off.
@@ -191,6 +242,7 @@ end
 -- focus): anything running is dropped at once.
 function Pet:drive(visual,actor,now,dt)
 	self.visual,self.lastActor=visual,actor
+	if self.reward then self:stepReward(visual,now)end
 	local a=self.active
 	if not self:on()then
 		if a then self:release(visual)end
@@ -245,17 +297,23 @@ function Pet:drive(visual,actor,now,dt)
 		if bite~=a.bite then
 			a.bite=bite
 			if bite>=1 then
-				call(self.d.audio,Sounds.bites[(bite-1)%#Sounds.bites+1],pos,Sounds.biteVolume,.96+.08*((bite*7)%5)/4)
+				-- Beta 46 note 11: a smaller, softer nom over a crisp crumb tick, each at its own random pitch.
+				call(self.d.audio,Sounds.bites[(bite-1)%#Sounds.bites+1],pos,Sounds.biteVolume,Fruit.pitchIn(Sounds.bitePitch,self:roll()))
+				local crunch=Sounds.crunch
+				if crunch and #crunch>0 then
+					call(self.d.audio,crunch[(bite+self.crunchAt)%#crunch+1],pos,Sounds.crunchVolume,Fruit.pitchIn(Sounds.crunchPitch,self:roll()))
+				end
 				a.puffAt=now
 			end
-			if bite>=B.count then call(self.d.audio,Sounds.gulp,pos,Sounds.gulpVolume,1)end
+			if bite>=B.count then call(self.d.audio,Sounds.gulp,pos,Sounds.gulpVolume,Sounds.gulpPitch or 1)end
 		end
 		if t>=B.time then
 			a.phase,a.at="glad",now
 			self:why("snack: ate it")
 			visual.contentUntil=(visual.time or 0)+S.content
 			self:heart(visual,now)
-			call(self.d.audio,Sounds.happy,pos,Sounds.happyVolume,1)
+			call(self.d.audio,Sounds.happy,pos,Sounds.happyVolume,Fruit.pitchIn(Sounds.happyPitch,self:roll()))
+			a.cooAt=if Sounds.coo then now+(Sounds.cooAfter or 0)else nil
 			-- The server decides whether it pays (one a minute, twelve a day): nothing waits for its answer.
 			call(self.d.claim,a.loose)
 		end
@@ -274,6 +332,11 @@ function Pet:drive(visual,actor,now,dt)
 	elseif a.phase=="glad"then
 		local u=math.clamp(t/S.hopTime,0,1)
 		pos=Vector3.new(a.stop.X,a.stop.Y,a.stop.Z)
+		if a.cooAt and now>=a.cooAt then
+			a.cooAt=nil
+			local Sounds=Fruit.Sounds
+			call(self.d.audio,Sounds.coo,pos,Sounds.cooVolume,Fruit.pitchIn(Sounds.cooPitch,self:roll()))
+		end
 		if u<1 then
 			local lift=S.hop*4*u*(1-u)
 			visual.origin=pos+Vector3.new(0,lift,0)
@@ -354,8 +417,34 @@ local function headish(entry)
 	return channel=="Head"or channel=="Face"or channel=="Charm"or name:find("Eye")or name:find("Glint")or name:find("Mouth")
 		or name:find("Teeth")or name:find("Cheek")or name:find("Ear")
 end
+-- Beta 46 note 12: the reward's happy wiggle, a few quick rolls of the whole pet about its facing (FruitPopup.wiggle),
+-- on top of this frame's pose the same way as the nod (the visual's memory cleared so its next update writes it back).
+function Pet:wiggle(visual)
+	local reward=self.reward
+	if not reward or not reward.popup or reward.reduced or not visual or visual.destroyed or typeof(visual.origin)~="Vector3"then return false end
+	local Popup=require(script.Parent.FruitPopup)
+	local angle=Popup.wiggle(self.now()-reward.start,false)
+	if angle==0 or type(visual.pieces)~="table"or #visual.pieces==0 then
+		-- Done: the next update writes every piece back upright.
+		if reward.wiggling then reward.wiggling=nil;visual.poseDirty=true end
+		return false
+	end
+	reward.wiggling=true
+	for _,entry in ipairs(visual.pieces)do entry.lastFrame=nil;entry.lastSize=nil;entry.lastTransparency=nil end
+	visual.poseDirty=true
+	visual:update(0)
+	local yaw=visual.yaw or 0
+	local base=visual.origin
+	local roll=CFrame.new(base)*CFrame.fromAxisAngle(Vector3.new(math.sin(yaw),0,math.cos(yaw)),angle)*CFrame.new(-base)
+	for _,entry in ipairs(visual.pieces)do
+		if entry.part then entry.part.CFrame=roll*entry.part.CFrame end
+		entry.lastFrame,entry.lastSize=nil,nil
+	end
+	return true
+end
 function Pet:pose(visual,_dt)
 	local a=self.active
+	if(not a or a.phase~="eat")and self.reward then return self:wiggle(visual)end
 	if not a or a.phase~="eat"or not visual or visual.destroyed or not self:on()then return false end
 	local now=self.now()
 	local t=now-a.at
@@ -426,6 +515,10 @@ end
 function Pet:destroy()
 	if self.active then self:release(self.visual)end
 	self:dropHeart()
+	self.destroyed=true
+	if self.fedConnection then pcall(function()self.fedConnection:Disconnect()end);self.fedConnection=nil end
+	if self.reward and self.reward.popup then self.reward.popup:destroy()end
+	self.reward=nil
 	self.look=nil
 end
 

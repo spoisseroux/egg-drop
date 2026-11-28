@@ -831,6 +831,9 @@ Table.thisWeek={tab="This week",chip="This week",
  status="This week's pick. Back every {weeks} weeks.",statusShort="Back every {weeks} weeks"}
 -- The fruit trees (GARDEN-B38-BRIEF 3b): the prompt at a fruit tree's trunk, and the Guide's one-time pointer to it.
 Table.fruit={tree="Fruit tree",shake="Shake",guide="Shake the tree!"}
+-- Beta 46 note 12: the reward over my pet when a fruit it ate is saved (FruitPopup): its Heart XP and the stat boost.
+Table.fruit.popHeart="+{xp} ♥"
+Table.fruit.popStat="+{xp} {stat}"
 
 -- Paint, Shine, Dress (PAINT-SHINE-DRESS-PLAN, Fable's CUSTOMIZE-AUDIT): the Dress up door, its four tabs, paint pots and
 -- the renames. Shown only while the Alive `paint` switch is on (PaintCopy maps today's keys onto these); the keys these
