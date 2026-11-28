@@ -30,7 +30,10 @@ GroveWorld.Folder=Rules.Folder
 GroveWorld.Templates=Rules.Templates
 GroveWorld.Turn=CFrame.Angles(0,math.pi,0)
 GroveWorld.Hidden="GroveHidden" -- the part attribute WorldMotion skips
-GroveWorld.Falls=table.freeze({speed=1.3,length=8,out=.6})
+-- Beta 46 notes (shot-77): the falls mesh was opaque white Plastic, so it read as a white plane over the moving
+-- beams. It is now a pale aqua, part see-through water sheet, and the beams sit a little further out in front of it.
+GroveWorld.Falls=table.freeze({speed=1.3,length=8,out=1.1})
+GroveWorld.FallSheet=table.freeze({color=Color3.fromHex("#BFEFFF"),material=Enum.Material.SmoothPlastic,transparency=.32})
 
 -- Pure: the falls' moving layer shows only at level 0 off touch-only devices.
 function GroveWorld.fallsOn(level,phone)return(level or 0)<1 and not phone end
@@ -125,6 +128,9 @@ function GroveWorld.build(options)
 			p:SetAttribute("WorldMesh",true)
 			p:SetAttribute("GroveMaxLevel",row.mesh.maxLevel)
 			if row.instance then p:SetAttribute("GroveInstance",row.instance)end
+			if string.match(row.name,"__fall$")then
+				p.Color,p.Material,p.Transparency=GroveWorld.FallSheet.color,GroveWorld.FallSheet.material,GroveWorld.FallSheet.transparency
+			end
 			p.Parent=folder
 			table.insert(parts,p)
 			if Rules.LanternRoles[row.mesh.role]then
