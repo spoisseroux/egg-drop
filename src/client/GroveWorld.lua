@@ -12,7 +12,9 @@
 --     and is taken down when the level rises (it never comes back down).
 --   * the gorge falls: the GV_Falls mesh is the water; over each data fall one flat moving Beam (the server sheets' look,
 --     WorldV7Data.fallTexture), only at level 0 on a device that is not touch-only (12 draws: the phone budget keeps
---     the mesh alone); still under Reduced Motion.
+--     the mesh alone); still under Reduced Motion. Beta 46 note 2: the sheet bows out ahead of its top-to-bottom chord
+--     (build_world_grove.py's ease-out profile), so each beam is bent onto it (GroveWorld.fallCurve: the profile's exact
+--     quadratic as the Beam's cubic, CurveSize0/1) and held Falls.out in front along the sheet's own normal.
 --   * the light: GroveLight (rays, motes, bubbles, lanterns, the sun gate's SunRays multiplier).
 --   * the backdrop: what the grove replaces (Shared.Grove.hides: the data's hides plus Sky Falls' server sheet and cloud
 --     foam) is hidden in GroveWorld's own records on AeroWorld's writer, never in the kit's (dropKit restores all of its
@@ -31,9 +33,13 @@ GroveWorld.Templates=Rules.Templates
 GroveWorld.Turn=CFrame.Angles(0,math.pi,0)
 GroveWorld.Hidden="GroveHidden" -- the part attribute WorldMotion skips
 -- Beta 46 notes (shot-77): the falls mesh was opaque white Plastic, so it read as a white plane over the moving
--- beams. It is now a pale aqua, part see-through water sheet, and the beams sit a little further out in front of it.
-GroveWorld.Falls=table.freeze({speed=1.3,length=8,out=1.1})
-GroveWorld.FallSheet=table.freeze({color=Color3.fromHex("#BFEFFF"),material=Enum.Material.SmoothPlastic,transparency=.32})
+-- beams. It is now a pale aqua, part see-through water sheet. The straight beams ran ~1 stud in front of the chord while
+-- the sheet bulges 3.5 to 4.2 studs past it mid-fall, so the sheet covered them; the beams now follow the sheet's curve
+-- (fallCurve) `out` in front of it, in `segments` pieces. While the moving layer is up the sheet is thinner still
+-- (`withBeams`), so the beams read through wherever the two sort the other way; alone (phones, level 1+) it keeps
+-- `transparency`.
+GroveWorld.Falls=table.freeze({speed=1.3,length=8,out=.45,segments=10})
+GroveWorld.FallSheet=table.freeze({color=Color3.fromHex("#BFEFFF"),material=Enum.Material.SmoothPlastic,transparency=.32,withBeams=.5})
 
 -- Pure: the falls' moving layer shows only at level 0 off touch-only devices.
 function GroveWorld.fallsOn(level,phone)return(level or 0)<1 and not phone end
@@ -44,6 +50,42 @@ function GroveWorld.fallAxes(fall)
 end
 
 local function vector(list)return Vector3.new(list[1],list[2],list[3])end
+-- Pure: a fall's sheet as the Beam's cubic. scripts/build_world_grove.py (build_falls) draws each sheet from its top to
+-- its bottom with the horizontal run eased out (1-(1-s)^2) and the drop linear: exactly the quadratic Bezier P0 = top,
+-- P1 = (the bottom's X and Z, the middle's Y), P2 = bottom. As a cubic its handles are C1 = P0 + 2/3 (P1 - P0) and
+-- C2 = P2 + 2/3 (P1 - P2). Every point is pushed `out` along the sheet's own front normal there (the tangent turned up
+-- toward the garden in the plane of the fall's normal and up: the normal itself at the foot, up and out at the lip), an
+-- offset curve that is exact at the ends and within a hair between for out << the run. Returns {p0, c1, c2, p3, t0, t1,
+-- size0, size1}: the beam's end points, its handles, the unit tangents at its ends (Attachment0's Axis, Attachment1's
+-- Axis) and the CurveSize0/1 that put the handles where they belong (Roblox: P1 = A0 + Axis0 x CurveSize0, P2 = A1 -
+-- Axis1 x CurveSize1). `at(s)` evaluates the sheet itself (no offset), for specs.
+function GroveWorld.fallCurve(fall,out)
+	out=out or GroveWorld.Falls.out
+	local top,bottom=vector(fall.top),vector(fall.bottom)
+	local mid=Vector3.new(bottom.X,(top.Y+bottom.Y)/2,bottom.Z)
+	local c1=top+(mid-top)*(2/3)
+	local c2=bottom+(mid-bottom)*(2/3)
+	local normal=GroveWorld.fallAxes(fall)
+	local up=Vector3.yAxis
+	-- The front of the sheet at a tangent t (in the normal / up plane): t turned a quarter toward +normal and +up.
+	local function front(t)
+		local a,b=t:Dot(normal),t:Dot(up)
+		local f=normal*(-b)+up*a
+		if f.Magnitude<1e-6 then return normal end
+		f=f.Unit
+		return if f:Dot(normal)<0 then -f else f
+	end
+	local t0=(c1-top).Unit
+	local t1=(bottom-c2).Unit
+	local f0,f1=front(t0),front(t1)
+	local p0,p3=top+f0*out,bottom+f1*out
+	local h1,h2=c1+f0*out,c2+f1*out
+	local function at(s)
+		local u=1-s
+		return top*(u*u*u)+c1*(3*u*u*s)+c2*(3*u*s*s)+bottom*(s*s*s)
+	end
+	return {p0=p0,c1=h1,c2=h2,p3=p3,t0=t0,t1=t1,size0=(h1-p0):Dot(t0),size1=(p3-h2):Dot(t1),front0=f0,front1=f1,at=at}
+end
 -- turnApplied false: the import's turn is not in the geometry, so the part carries it.
 local function turnOf(data)return if data.turnApplied then CFrame.identity else GroveWorld.Turn end
 
@@ -129,7 +171,10 @@ function GroveWorld.build(options)
 			p:SetAttribute("GroveMaxLevel",row.mesh.maxLevel)
 			if row.instance then p:SetAttribute("GroveInstance",row.instance)end
 			if string.match(row.name,"__fall$")then
-				p.Color,p.Material,p.Transparency=GroveWorld.FallSheet.color,GroveWorld.FallSheet.material,GroveWorld.FallSheet.transparency
+				local S=GroveWorld.FallSheet
+				p.Color,p.Material=S.color,S.material
+				p.Transparency=if #data.falls>0 and GroveWorld.fallsOn(level,options.phone)then S.withBeams else S.transparency
+				p:SetAttribute("GroveFallSheet",true)
 			end
 			p.Parent=folder
 			table.insert(parts,p)
@@ -139,7 +184,8 @@ function GroveWorld.build(options)
 		end
 		-- The gorge falls' moving layer: one holder at the origin, a flat beam a fall. A Beam lays its width along its
 		-- attachments' SecondaryAxis, so that is the sheet's across (world up would stand it edge-on: the
-		-- roblox-beam-orientation rule); Axis is the normal. Just in front of the mesh's sheet.
+		-- roblox-beam-orientation rule). Axis is the curve's tangent at each end (CurveSize bends along it), so the beam
+		-- bows with the sheet, `out` in front of it (fallCurve).
 		local falls={}
 		if #data.falls>0 and GroveWorld.fallsOn(level,options.phone)then
 			local anchor=Instance.new("Part")
@@ -150,16 +196,18 @@ function GroveWorld.build(options)
 			anchor.CFrame=CFrame.new()
 			anchor.Parent=folder
 			for _,fall in ipairs(data.falls)do
-				local normal,across=GroveWorld.fallAxes(fall)
-				local function attach(at)
+				local _,across=GroveWorld.fallAxes(fall)
+				local curve=GroveWorld.fallCurve(fall)
+				local function attach(at,tangent)
 					local a=Instance.new("Attachment")
-					a.CFrame=CFrame.fromMatrix(vector(at)+normal*GroveWorld.Falls.out,normal,across)
+					a.CFrame=CFrame.fromMatrix(at,tangent,across)
 					a.Parent=anchor
 					return a
 				end
 				local beam=Instance.new("Beam")
 				beam.Name=fall.name
-				beam.Attachment0,beam.Attachment1=attach(fall.top),attach(fall.bottom)
+				beam.Attachment0,beam.Attachment1=attach(curve.p0,curve.t0),attach(curve.p3,curve.t1)
+				beam.CurveSize0,beam.CurveSize1=curve.size0,curve.size1
 				beam.Width0,beam.Width1=fall.width0,fall.width1
 				beam.FaceCamera=false
 				if options.fallTexture then beam.Texture=options.fallTexture end
@@ -168,7 +216,7 @@ function GroveWorld.build(options)
 				beam.TextureSpeed=if options.reduced then 0 else GroveWorld.Falls.speed
 				beam.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.4),NumberSequenceKeypoint.new(.9,.4),NumberSequenceKeypoint.new(1,.85)})
 				beam.LightInfluence=1
-				beam.Segments=1
+				beam.Segments=GroveWorld.Falls.segments
 				beam.Parent=anchor
 				table.insert(falls,beam)
 			end
@@ -196,6 +244,10 @@ function GroveWorld.build(options)
 			local anchor=handle.falls[1].Parent
 			table.clear(handle.falls)
 			pcall(function()anchor:Destroy()end)
+			-- The sheet alone again: its own see-through.
+			for _,p in ipairs(parts)do
+				if p:GetAttribute("GroveFallSheet")then p.Transparency=GroveWorld.FallSheet.transparency end
+			end
 		end
 		for i=#parts,1,-1 do
 			local p=parts[i]

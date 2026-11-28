@@ -280,10 +280,19 @@ return function(client,offline)
 		assert(#built.lanterns==1 and built.lanterns[1].kind=="vertex")
 		local beam=built.falls[1]
 		assert(#built.falls==1 and beam.Name=="GV_Fall_1_1"and beam.TextureSpeed==GroveWorld.Falls.speed)
-		-- Width along the sheet's across (SecondaryAxis), never world up (edge-on); Axis is the normal.
-		local a0=beam.Attachment0.CFrame
-		assert(math.abs(a0.UpVector.Y)<1e-6 and math.abs(a0.UpVector:Dot(v(Fixture.falls[1].normal)))<1e-6,"across, horizontal")
-		assert((a0.RightVector-v(Fixture.falls[1].normal)).Magnitude<1e-3)
+		-- Width along the sheet's across (SecondaryAxis), never world up (edge-on); Axis is the curve's tangent at each
+		-- end, so CurveSize bends the beam onto the bowed sheet (beta 46 note 2).
+		local a0,a1=beam.Attachment0.CFrame,beam.Attachment1.CFrame
+		for _,a in ipairs({a0,a1})do
+			assert(math.abs(a.UpVector.Y)<1e-6 and math.abs(a.UpVector:Dot(v(Fixture.falls[1].normal)))<1e-6,"across, horizontal")
+		end
+		local curve=GroveWorld.fallCurve(Fixture.falls[1])
+		assert((a0.RightVector-curve.t0).Magnitude<1e-3 and (a1.RightVector-curve.t1).Magnitude<1e-3,"Axis: the end tangents")
+		assert(math.abs(beam.CurveSize0-curve.size0)<1e-6 and math.abs(beam.CurveSize1-curve.size1)<1e-6 and beam.CurveSize0>1)
+		assert(beam.Segments==GroveWorld.Falls.segments and beam.Segments>=8,"enough pieces to follow the bow")
+		local sheet
+		for _,p in ipairs(built.parts)do if p:GetAttribute("GroveFallSheet")then sheet=p end end
+		assert(sheet==nil or sheet.Transparency==GroveWorld.FallSheet.withBeams,"thinner while the beams are up")
 		built.still(true)
 		assert(beam.TextureSpeed==0,"Reduced Motion: the falls stand still")
 		built.still(false)
@@ -298,6 +307,42 @@ return function(client,offline)
 		assert(#phone.falls==0,"a touch-only device keeps the falls mesh alone")
 		phone.destroy()
 		assert(GroveWorld.fallsOn(0,false)and not GroveWorld.fallsOn(1,false)and not GroveWorld.fallsOn(0,true))
+	end)
+
+	test("falls curve: the beam's cubic is the sheet's own profile, `out` in front of it the whole way (beta 46 note 2)",function()
+		for _,fall in ipairs(Data.falls)do
+			local top,bottom=v(fall.top),v(fall.bottom)
+			local n=GroveWorld.fallAxes(fall)
+			local run=Vector3.new(bottom.X-top.X,0,bottom.Z-top.Z).Magnitude
+			local flat=GroveWorld.fallCurve(fall,0)
+			-- The generator's profile: horizontal 1-(1-s)^2 of the run, vertical linear (build_world_grove.py build_falls).
+			for k=0,8 do
+				local s=k/8
+				local want=top+Vector3.new(0,(bottom.Y-top.Y)*s,0)+Vector3.new(bottom.X-top.X,0,bottom.Z-top.Z)*(1-(1-s)^2)
+				assert((flat.at(s)-want).Magnitude<1e-3,fall.name.." on the sheet at "..s)
+			end
+			-- The bow: a quarter of the run ahead of the straight chord at mid height (the old straight beam's problem).
+			local chordMid=(top+bottom)/2
+			assert(math.abs((flat.at(.5)-chordMid):Dot(n)-run/4)<.05 and run/4>3.4 and run/4<4.3,fall.name)
+			-- Ends on the sheet's ends, pushed out along its front; the foot's front is the normal itself.
+			local curve=GroveWorld.fallCurve(fall)
+			local out=GroveWorld.Falls.out
+			assert(((curve.p0-top)-curve.front0*out).Magnitude<1e-6 and (curve.p3-bottom-n*out).Magnitude<1e-3)
+			assert(curve.front0:Dot(n)>0 and curve.front0.Y>0 and math.abs(curve.front0:Dot(curve.t0))<1e-6,"the lip's front: out and up")
+			-- Roblox's control points from the attachments: P1 = A0 + Axis0 x CurveSize0, P2 = A1 - Axis1 x CurveSize1.
+			assert((curve.p0+curve.t0*curve.size0-curve.c1).Magnitude<1e-4 and (curve.p3-curve.t1*curve.size1-curve.c2).Magnitude<1e-4)
+			assert(curve.size0>0 and curve.size1>0)
+			-- Every point of the beam stays in front of the sheet, close to `out` (the sheet never covers it again).
+			local function bez(s)
+				local u=1-s
+				return curve.p0*(u*u*u)+curve.c1*(3*u*u*s)+curve.c2*(3*u*s*s)+curve.p3*(s*s*s)
+			end
+			for k=0,20 do
+				local s=k/20
+				local gap=(bez(s)-flat.at(s)):Dot(n)
+				assert(gap>out*.3 and gap<out*1.8,fall.name.." gap "..gap.." at "..s)
+			end
+		end
 	end)
 
 	test("light: ray fade by the garden hour's phase (day, night cyan, 0 at dawn and golden), hour off by daylight",function()

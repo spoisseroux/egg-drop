@@ -328,6 +328,8 @@ function UI.dressHud(screen,g,cards)
  local h=screen.hud
  local compact=g.phone==true or g.compact==true
  local radius=Glass.cardRadius(compact)
+ -- Beta 46 note 16: the columns on the one spacing system first (the shadows read the gaps).
+ if not g.phone then UI.stackTiles(g,cards)end
  local rects,byCard={},{}
  for _,card in pairs(cards)do
   local r={x=card.Position.X.Offset,y=card.Position.Y.Offset,w=card.Size.X.Offset,h=card.Size.Y.Offset}
@@ -357,7 +359,145 @@ function UI.dressHud(screen,g,cards)
  if UI.motion(compact).bubbles then
   for name in pairs(Glass.Motion.bubbleCards)do local card=cards[name];if card then UI.bubbles(card,radius)end end
  end
+ if not g.phone then UI.layoutTiles(screen,g,cards)end
  return pills
+end
+
+-- ── The side tiles' spacing system (beta 46 note 16; the numbers and rules are DeckGlass.Tiles and tilePlan) ────
+-- The regular and Small decks only (the phone's HUD has its own geometry). Run once per HUD, after the polish and the
+-- pills, so it has the last word on where each tile's pill, value and rows sit.
+local function place(o,x,y,w,hh)
+ if not o then return end
+ o.Position=UDim2.new(o.Position.X.Scale,x or o.Position.X.Offset,o.Position.Y.Scale,y or o.Position.Y.Offset)
+ if w or hh then o.Size=UDim2.new(o.Size.X.Scale,w or o.Size.X.Offset,o.Size.Y.Scale,hh or o.Size.Y.Offset)end
+end
+local function boxH(o)return if o.Size.Y.Scale==0 then o.Size.Y.Offset else o.AbsoluteSize.Y end
+-- Columns: x on the gutter, stacked from the well's top `gap` apart, the last tile's foot on the well's (Glass.stack).
+function UI.stackTiles(g,cards)
+ local T=Glass.tileSpec(g.compact==true)
+ local well=g.boardLocal
+ local width=g.authored and g.authored.X
+ if not(well and width)then return end
+ local rects={}
+ for name,card in pairs(cards)do
+  if card.Visible and name~="QuestHandle"then
+   rects[name]={x=card.Position.X.Offset,y=card.Position.Y.Offset,w=card.Size.X.Offset,h=card.Size.Y.Offset}
+  end
+ end
+ local placed=Glass.stack(T,rects,well,width)
+ for name,r in pairs(placed)do
+  cards[name].Position=UDim2.fromOffset(r.x,r.y);cards[name].Size=UDim2.fromOffset(r.w,r.h)
+ end
+end
+-- The card's eyebrow: its topmost tabbed caps label (never THEN or the level's name).
+local function eyebrowOf(card,h)
+ local best
+ for _,child in ipairs(card:GetChildren())do
+  if child:IsA("TextLabel")and child:GetAttribute("HudTab")and child:GetAttribute("KitRole")=="Label"and child~=h.thenLabel
+   and child~=h.diffName and(not best or child.Position.Y.Offset<best.Position.Y.Offset)then best=child end
+ end
+ return best
+end
+-- A FeelPill pill (Kit.hudLabel) sits pillPad left of its label, centred on the label's box: put its top at `y`.
+local function pillLabel(label,x,y,pillH)
+ label:SetAttribute("FeelPillH",pillH)
+ place(label,x,Glass.pillLabelY(y,boxH(label),pillH))
+end
+-- What the screen built, as tilePlan's sizes.
+local function sizesOf(name,card,h,eyebrow)
+ local s={label=eyebrow and{h=boxH(eyebrow)}}
+ if name=="Score"then s.value=h.score and h.score.TextSize;s.second=h.best and boxH(h.best)
+ elseif name=="Chain"then
+  s.value=h.chain and h.chain.TextSize;s.counterW=h.chain and h.chain.Size.X.Offset
+  s.dots=h.chainBar and h.chainBar.root.Size.Y.Offset;s.second=h.chainLine and boxH(h.chainLine)
+ elseif name=="EggsLeft"then s.value=h.eggs and h.eggs.TextSize;s.bar=h.eggBar and h.eggBar.root.Size.Y.Offset
+ elseif name=="Next"then
+  local slots=h.next or {}
+  s.big=slots[1]and slots[1].ball.Size.X.Offset;s.small=slots[2]and slots[2].ball.Size.X.Offset;s.smalls=math.max(0,#slots-1)
+  if h.thenLabel and h.thenLabel.Parent==card then s.then_={h=boxH(h.thenLabel)}end
+ elseif name=="Difficulty"then
+  local bars={}
+  for i,bar in ipairs(h.diffBars or {})do bars[i]=bar.Size.Y.Offset end
+  s.bars=bars
+  local b1,b2=h.diffBars and h.diffBars[1],h.diffBars and h.diffBars[2]
+  s.barW=b1 and b1.Size.X.Offset;s.barStep=b1 and b2 and(b2.Position.X.Offset-b1.Position.X.Offset)
+  s.name=h.diffName and h.diffName:GetAttribute("FeelPillH")
+  s.chip=h.diffChip and h.diffChip.root.Size.Y.Offset
+ elseif name=="WinPays"then
+  s.value=h.pays and h.pays.TextSize;s.second=h.paysCaption and boxH(h.paysCaption)
+  local star=card:FindFirstChild("Icon_star")
+  s.star=star and star.Size.X.Offset
+ end
+ return s
+end
+function UI.layoutTiles(screen,g,cards)
+ local h=screen.hud;if not h then return end
+ local T=Glass.tileSpec(g.compact==true)
+ for name,card in pairs(cards)do
+  if name=="QuestHandle"then continue end
+  local eyebrow=eyebrowOf(card,h)
+  local s=sizesOf(name,card,h,eyebrow)
+  local head=if name=="Goals"then h.goalsCount
+   elseif(name=="DailyQuests"or name=="Next")and h.questOpen and h.questOpen.Parent==card then h.questOpen else nil
+  if head then s.head={w=head.Size.X.Offset,h=head.Size.Y.Offset}end
+  local plan=Glass.tilePlan(T,name,{w=card.Size.X.Offset,h=card.Size.Y.Offset},s)
+  if eyebrow then pillLabel(eyebrow,plan.labelX,plan.pill.y,T.pillH)end
+  if head and plan.head then place(head,plan.head.x,plan.head.y)end
+  local function value(label,r,align)
+   if not(label and r)then return end
+   place(label,r.x,r.y,r.w,r.h)
+   label.TextYAlignment=align or Enum.TextYAlignment.Center
+  end
+  if name=="Score"then
+   value(h.score,plan.value);value(h.best,plan.second)
+  elseif name=="Chain"then
+   value(h.chain,plan.value)
+   if h.chainBar and plan.dots then place(h.chainBar.root,nil,plan.dots.y)end
+   if h.chainLine and plan.second then place(h.chainLine,plan.second.x,plan.second.y,plan.second.w)end
+  elseif name=="Goals"then
+   if h.status and plan.status then place(h.status,plan.status.x,plan.status.y,plan.status.w,plan.status.h)end
+  elseif name=="EggsLeft"then
+   -- The count and its "/24" share a baseline: both boxes the row's height, bottom-aligned (setHud moves "/24" in x).
+   value(h.eggs,plan.value,Enum.TextYAlignment.Bottom)
+   if h.budget then place(h.budget,nil,plan.second.y,nil,plan.second.h);h.budget.TextYAlignment=Enum.TextYAlignment.Bottom end
+   if h.eggBar and plan.bar then place(h.eggBar.root,plan.bar.x,plan.bar.y,plan.bar.w)end
+  elseif name=="Next"then
+   for i,slot in ipairs(h.next or {})do
+    local r=if i==1 then plan.big else plan.small[i-1]
+    if r then
+     place(slot.ball,r.x,r.y)
+     -- The feel pass bobs each ball about its rest: the rest is this place now.
+     if screen.feel and screen.feel.rebase then screen.feel:rebase(i,slot.ball.Position)end
+    end
+   end
+   if plan.then_ and h.thenLabel then pillLabel(h.thenLabel,plan.then_.labelX,plan.then_.y,T.pillH)end
+  elseif name=="Difficulty"then
+   for i,bar in ipairs(h.diffBars or {})do local r=plan.bars[i];if r then place(bar,r.x,r.y)end end
+   -- The name's box is its pill's height, so its pill sits on the tag pills' row.
+   if h.diffName and plan.name then place(h.diffName,plan.name.labelX,plan.name.y,nil,plan.name.h)end
+   if h.diffChip and plan.chip then
+    h.diffChip.root.AnchorPoint=Vector2.zero
+    place(h.diffChip.root,plan.chip.x,plan.chip.y)
+   end
+  elseif name=="WinPays"then
+   local star=card:FindFirstChild("Icon_star")
+   if star and plan.star then place(star,plan.star.x,plan.star.y)end
+   value(h.pays,plan.value)
+   if h.paysCaption and plan.second then place(h.paysCaption,plan.second.x,plan.second.y,plan.second.w)end
+  elseif name=="DailyQuests"or name=="Controls"then
+   -- Rows: the whole block moved so its first row starts on valueTop.
+   local rows=if name=="DailyQuests"then h.daily else h.controls
+   local first=rows and rows[1]and(rows[1].name or rows[1].holder)
+   if first then
+    local dy=plan.rowsTop-first.Position.Y.Offset
+    for _,row in ipairs(rows)do
+     for _,o in ipairs({row.name,row.count,row.bar and row.bar.root,row.holder,row.text})do
+      if o then place(o,nil,o.Position.Y.Offset+dy)end
+     end
+    end
+   end
+  end
+ end
 end
 
 -- ── Keys ────────────────────────────────────────────────────────────────────────────────────────────────────────

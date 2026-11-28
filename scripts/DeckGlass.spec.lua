@@ -7,6 +7,7 @@
 --   surfaces  the track, the pill and fill tops, the gloss, the Welcome sky and egg cards.
 --   recipe    the card, pill, track and well numbers; the shadow's gap rule; the pill states; gold text at 18 px.
 --   motion    the sweep's 1.2 s gap, what Reduced Motion / Motion: Low / the budget / a compact deck keep.
+--   tiles     beta 46 note 16: the side tiles' one spacing system (columns on the well, pills, value line, rows, feet).
 -- Usage (Server): require(ServerScriptService.Server.ZZSpecs.DeckGlass)(ServerScriptService.Server)
 -- Offline: python scripts/run_dash_server_specs.py
 return function(server)
@@ -189,6 +190,139 @@ return function(server)
 		assert(Glass.Pill.size==12 and Glass.Pill.stroke==.45)
 		assert(Glass.Track.dot==2)
 		assert(Glass.Well.rim==1.5 and Glass.Well.rimAlpha==.55 and Glass.Check.ring==.45)
+	end)
+
+	-- Beta 46 note 16 (shot-83): the side tiles on one spacing system. The authored HUD (DeckScreen:buildHud) as rects:
+	-- the regular deck (848 x 608, pad 12) and the Small one (417 x 299, pad 6), each for an even and an odd well width.
+	local function authored(compact,bw)
+		local W,H,pad=if compact then 417 else 848,if compact then 299 else 608,if compact then 6 else 12
+		local bh=H-pad*2
+		local bx=math.floor((W-bw)/2+.5)
+		local col=math.floor((W-pad*4-bw)/2)
+		local L,R=pad,bx+bw+pad
+		local rects
+		if compact then
+			rects={Score={x=L,y=6,w=col,h=54},Goals={x=L,y=66,w=col,h=136},Chain={x=L,y=208,w=col,h=85},
+				Next={x=R,y=6,w=col,h=84},EggsLeft={x=R,y=96,w=col,h=64},Difficulty={x=R,y=166,w=col,h=60},WinPays={x=R,y=232,w=col,h=61}}
+		else
+			rects={Score={x=L,y=12,w=col,h=96},Chain={x=L,y=116,w=col,h=80},Goals={x=L,y=204,w=col,h=244},DailyQuests={x=L,y=456,w=col,h=140},
+				Next={x=R,y=12,w=col,h=140},EggsLeft={x=R,y=160,w=col,h=96},Difficulty={x=R,y=264,w=col,h=72},WinPays={x=R,y=344,w=col,h=84},
+				Controls={x=R,y=436,w=col,h=160}}
+		end
+		return rects,{x=bx,y=pad,w=bw,h=bh},W
+	end
+	-- What the screen builds into each tile (DeckScreen:buildHud, DeckText, the glass counters and pills).
+	local SIZES={
+		regular={Score={value=34,second=16},Chain={value=22,counterW=60,dots=10,second=18},Goals={head={w=60,h=20}},
+			DailyQuests={head={w=60,h=26}},EggsLeft={value=34,bar=6},Next={big=68,small=40,smalls=2,then_={h=16}},
+			Difficulty={bars={10,16,22},barW=6,barStep=9,name=26,chip=26},WinPays={value=26,star=26,second=18},Controls={}},
+		compact={Score={value=22},Chain={value=15,counterW=44,dots=6,second=30},Goals={head={w=42,h=16}},EggsLeft={value=22,bar=5},
+			Next={big=40,small=24,smalls=1,head={w=32,h=22}},Difficulty={bars={8,12,16},barW=5,barStep=7,name=21,chip=20},
+			WinPays={value=17,star=18}},
+	}
+
+	test("tiles: one spacing system's numbers (beta 46 note 16): value line under the pill, the glass pill's height and pad",function()
+		for _,compact in ipairs({false,true})do
+			local T=Glass.tileSpec(compact)
+			assert(T==(if compact then Glass.Tiles.compact else Glass.Tiles.regular))
+			assert(T.valueTop==T.pillY+T.pillH+T.valueGap,"the value line is the pill's foot plus valueGap")
+			assert(T.pillH==Glass.pillHeight(compact)and T.pillPad==(if compact then Glass.Pill.padCompact else Glass.Pill.pad))
+			assert(T.pad>=T.pillY and T.bottom>=T.rowGap and T.headGap>0)
+			-- The level's name and THEN: a pill centred on the label's box lands with its top on `top`.
+			for _,lh in ipairs({14,16,20,26,72})do
+				local y=Glass.pillLabelY(T.pillY,lh,T.pillH)
+				assert(y+math.floor((lh-T.pillH)/2)==T.pillY,"Kit.hudLabel's centring, inverted")
+			end
+		end
+	end)
+
+	test("tiles: both columns fill the well top to foot, the same gutter outside and gap between (regular and Small)",function()
+		for _,compact in ipairs({false,true})do
+			local T=Glass.tileSpec(compact)
+			for _,bw in ipairs(if compact then {144,145,170}else {292,293,330})do
+				local rects,well,W=authored(compact,bw)
+				local placed,columns=Glass.stack(T,rects,well,W)
+				for side,names in pairs(columns)do
+					assert(#names>=3,side)
+					local y=well.y
+					for i,name in ipairs(names)do
+						local r=placed[name]
+						assert(r.y==y,name.." stacks from the well's top "..r.y.." vs "..y)
+						assert(if side=="left"then r.x==T.gutter else r.x+r.w==W-T.gutter,name.." on the gutter")
+						-- Every tile keeps its spec height, the last one too: the columns were balanced, not stretched.
+						assert(r.h==((T.heights and T.heights[name])or rects[name].h),name.." height "..r.h)
+						y=r.y+r.h+T.gap
+						if i==#names then assert(r.y+r.h==well.y+well.h,side.." ends on the well's foot")end
+					end
+				end
+				-- The gap to the well is the gutter (to a pixel: an odd leftover goes to one side).
+				local leftEdge,rightEdge=placed.Score.x+placed.Score.w,placed.Next.x
+				assert(math.abs((well.x-leftEdge)-T.gutter)<=1 and math.abs((rightEdge-(well.x+well.w))-T.gutter)<=1)
+			end
+		end
+	end)
+
+	test("tiles: every tile's pill, value line, rows and foot on the system (regular and Small)",function()
+		for _,compact in ipairs({false,true})do
+			local T=Glass.tileSpec(compact)
+			local rects,well,W=authored(compact,if compact then 145 else 292)
+			local placed=Glass.stack(T,rects,well,W)
+			for name,r in pairs(placed)do
+				local s=table.clone(SIZES[if compact then "compact"else "regular"][name])
+				s.label={h=16}
+				local plan=Glass.tilePlan(T,name,{w=r.w,h=r.h},s)
+				local function inside(box,label)
+					assert(box.x==nil or box.x>=T.pad,name.." "..label.." x")
+					assert(box.w==nil or box.x+box.w<=r.w-T.pad,name.." "..label.." right")
+					assert(box.y>=T.valueTop-1,name.." "..label.." top "..box.y)
+					assert(box.y+box.h<=r.h-T.bottom,name.." "..label.." foot "..(box.y+box.h).." of "..r.h)
+				end
+				-- The pill: the same rect on every tile.
+				assert(plan.pill.x==T.pad and plan.pill.y==T.pillY and plan.pill.h==T.pillH and plan.labelX==T.pad+T.pillPad)
+				if plan.head then
+					assert(plan.head.x+plan.head.w==r.w-T.pad and math.abs((plan.head.y+plan.head.h/2)-(T.pillY+T.pillH/2))<=.5,name.." head")
+				end
+				if plan.value then
+					assert(plan.value.y==T.valueTop,name.." value on the line")
+					inside(plan.value,"value")
+				end
+				if plan.second and plan.value and name~="EggsLeft"then
+					inside(plan.second,"second")
+					assert(plan.second.y>=plan.value.y+plan.value.h+T.rowGap,name.." second under the value")
+				end
+				if name=="EggsLeft"then
+					assert(plan.second.y==plan.value.y and plan.second.h==plan.value.h,"the budget on the count's row")
+					inside(plan.bar,"bar")
+					assert(plan.bar.y+plan.bar.h==r.h-T.bottom and plan.bar.y>=plan.value.y+plan.value.h,"the track on the foot")
+				elseif name=="Chain"then
+					assert(math.abs((plan.dots.y+s.dots/2)-(plan.value.y+plan.value.h/2))<=.5,"the dots on the counter's middle")
+				elseif name=="Goals"then
+					inside(plan.status,"status")
+				elseif name=="Next"then
+					inside(plan.big,"big ball")
+					for i,b in ipairs(plan.small)do
+						inside(b,"ball "..i)
+						assert(b.y+b.h==plan.big.y+plan.big.h,"on the big ball's foot")
+						assert(b.x>=plan.big.x+plan.big.w+T.headGap)
+					end
+					assert(#plan.small==s.smalls)
+					if plan.then_ then assert(plan.then_.y==plan.big.y and plan.then_.labelX==plan.then_.x+T.pillPad)end
+				elseif name=="Difficulty"then
+					for _,b in ipairs(plan.bars)do assert(b.y+b.h==T.pillY+T.pillH and b.x>=T.pad,"bars stand on the pill row")end
+					assert(math.abs((plan.name.y+plan.name.h/2)-(T.pillY+T.pillH/2))<=.5,"the level's name centred on the pill row")
+					assert(plan.name.x>=plan.bars[#plan.bars].x+plan.bars[#plan.bars].w+T.headGap)
+					inside({x=plan.chip.x,y=plan.chip.y,h=plan.chip.h},"chip")
+				elseif name=="WinPays"then
+					assert(math.abs((plan.star.y+plan.star.h/2)-(plan.value.y+plan.value.h/2))<=.5,"the star on the range's middle")
+					assert(plan.value.x>=plan.star.x+plan.star.w)
+				end
+				assert(plan.rowsTop==T.valueTop)
+			end
+		end
+		-- A tile too short for its second line keeps it inside (the line rises; never past the foot).
+		local T=Glass.tileSpec(false)
+		local tight=Glass.tilePlan(T,"Chain",{w=200,h=80},{value=22,counterW=60,dots=10,second=18})
+		assert(tight.second.y+18==80-T.bottom)
 	end)
 
 	test("pill states: one pill colour per plate; good when every goal is done, bad at 3 balls or fewer, warn for a live chain",function()
