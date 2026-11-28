@@ -104,8 +104,15 @@ function Pet:fed(packet)
 	return true
 end
 -- Draws a waiting reward over the pet (from drive, every frame), and steps the one showing.
+Pet.RewardWait=5 -- s a fruit reward may wait for its popup
 function Pet:stepReward(visual,now)
 	local reward=self.reward
+	-- Code review (beta 47, 1): a reward still waiting after a few seconds (the pet stopped being driven) is dropped,
+	-- never shown much later.
+	if reward and not reward.popup then
+		reward.since=reward.since or now
+		if type(now)=="number"and now-reward.since>Pet.RewardWait then self.reward=nil;return end
+	end
 	if reward and not reward.popup and visual and not visual.destroyed and typeof(visual.origin)=="Vector3"then
 		local a=self.active
 		if a and a.phase=="eat"then return end -- after the last bite

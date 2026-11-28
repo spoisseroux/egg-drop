@@ -21,6 +21,7 @@ function Focus.moved(input)
 	local kind,key=input.UserInputType,input.KeyCode
 	return(kind~=nil and Moves[kind.Name]==true)or(key~=nil and Sticks[key.Name]==true)
 end
+Focus.MoveGrace=2 -- s after losing focus before a mouse move alone counts as back
 function Focus.set(event)
 	local before=Focus.state
 	Focus.state=Focus.after(Focus.state,event)
@@ -35,7 +36,11 @@ function Focus.start()
 		UIS.WindowFocusReleased:Connect(function()Focus.set("lost")end)
 		UIS.WindowFocused:Connect(function()Focus.set("gained")end)
 		UIS.InputBegan:Connect(function()Focus.set("input")end)
-		UIS.InputChanged:Connect(function(input)if Focus.moved(input)then Focus.set("input")end end)
+		-- Code review (beta 47, 2): Roblox can send mouse moves while the cursor merely passes over an unfocused window,
+		-- so a move counts as focus only some time after the window lost it (a click or key always counts).
+		UIS.InputChanged:Connect(function(input)
+			if Focus.moved(input)and(Focus.lostAt==nil or os.clock()-Focus.lostAt>Focus.MoveGrace)then Focus.set("input")end
+		end)
 	end)
 end
 function Focus.focused()

@@ -102,6 +102,8 @@ function Popup.new(world,position,lines,now,reduced,scale)
 	end
 	self.part,self.gui=p,gui
 	p.Parent=world or workspace
+	-- Code review (beta 47, 1): a popup whose pet stops being driven never stays frozen in the world
+	pcall(function()game:GetService("Debris"):AddItem(p,Popup.Time+1)end)
 	return self
 end
 
