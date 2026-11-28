@@ -269,8 +269,8 @@ local Table={
   need={hi="Say hi to {pet}.",toy="{pet} wants a toy.",deck="{pet} wants to watch you play.",nest="Tuck in {pet}'s egg.",
    park="{pet} wants to meet friends.",egg="{pet}'s egg is ready to hatch!"},
   tip={hatch="{pet} found the egg machine!",style="Dress up your Pocket Deck here.",companions="Care for {pet} here.",
-   park="Pets play together in here.",nest="{pet}'s egg is napping. Hatch it later for a gift."},
-  nest={title="Napping egg",sign="{pet}'s egg",signPlain="Your egg",how="{pet}'s egg naps for {hours} hours. Come back to hatch a gift.",
+   park="Pets play together in here.",nest="{pet}'s Bonus Egg is napping. Hatch it later for a free gift."},
+  nest={title="Bonus Egg",sign="{pet}'s egg",signPlain="Your egg",how="{pet}'s egg naps for {hours} hours. Come back to hatch a gift.",
    howPlain="This egg naps for {hours} hours. Come back to hatch a gift.",
    inside="Inside: {item} and {stars} Stars.",insideStars="Inside: {stars} Stars.",
    -- The gift chain (Onboard "gifts", GIFT-ART-BRIEF 4): the gift's name waits for the hatch; the Peek's pill.
@@ -278,11 +278,11 @@ local Table={
    hours="Hatches in {hours} h",tomorrow="Hatches tomorrow",minutes="Hatches in {minutes} min",ready="Hatch me!",tuck="Tuck in",hatch="Hatch",
    tuckedFirst="Tucked in! Come back in {hours} hours to hatch a gift.",
    tucked="Sleep tight. It naps while you're away.",next="A new egg is napping. Come back in {hours} hours.",count="Egg {count} of 7",
-   chipHours="Egg {hours} h",chipMinutes="Egg {minutes} min",chipReady="Hatch egg!",got="{item} from the napping egg!",
+   chipHours="Egg {hours} h",chipMinutes="Egg {minutes} min",chipReady="Hatch egg!",got="{item} from the Bonus Egg!",
    pinReady="Hatch!", -- beta 14 Q1: the Show me pin over a ready egg
    -- The egg corner (EGG-CORNER-LOOK 3): Peek (the nest prompt while it naps), the "?" disc's label, and the "?" card.
    peek="Peek",helpAsk="What is this?",
-   help={title="Napping egg",what="Your pet's egg is asleep in the nest.",time="It naps for {hours} hours, even when you're not playing.",
+   help={title="Bonus Egg",what="A free bonus egg, asleep in the nest. It's not one of the eggs at the machine.",time="It naps for {hours} hours, even when you're not playing.",
     gift="When it wakes up, come back and hatch it for a gift.",free="It's always free. You never need Stars for it.",
     next="Hatch it, and a new egg starts its nap.",wait="Naps can't be hurried. Go play, it will be here.",button="Got it"}},
   -- QA-R2-LOOK 5 (Spencer R2.6): "Coming up", a live status of what is on its way. Whole, short and tiny forms; the
@@ -885,12 +885,12 @@ Table.paint={door="Dress up",title="Dress up",eyebrow="Companions",
  help={line="Paint, shine, outfits and charms, all behind Dress up.",title="Dress up"},
  notice={title="Dress up your pet",next="Tap Dress up on your pet. New pieces hatch from eggs.",what="Paint, charms, toys and outfits change how {pet} looks. Looks only."}}
 -- Beta 46 note 9: the napping egg's hatch on the machine's reveal stage (NestReveal, GiftStage "nest"), every time, Stars too.
-Table.nestReveal={sticker={stars="Stars!",gift="From the napping egg!"},
- stars={name="+{count} Stars",detail="From the napping egg",description="Your napping egg was full of Stars!",ok="Yay!"},
+Table.nestReveal={sticker={stars="Stars!",gift="From the Bonus Egg!"},
+ stars={name="+{count} Stars",detail="From the Bonus Egg",description="Your Bonus Egg was full of Stars!",ok="Yay!"},
  plusStars="+{count} Stars too",keep="Yours to keep",later="Later",yourPet="your pet",
  wear={description="{pet} is wearing it now!",ok="So cute!"},
  toy={description="A new toy for {pet}!",play="Play!"},
- charm={description="A whole week of napping eggs! It's yours to keep.",ok="Lovely!"}}
+ charm={description="A whole week of Bonus Eggs! It's yours to keep.",ok="Lovely!"}}
 
 local function freeze(node)
  for _,value in pairs(node)do if type(value)=="table"then freeze(value)end end
