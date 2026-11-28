@@ -65,9 +65,13 @@ return function(client)
 		local room=Instance.new("Folder")
 		local built=Kit.build({data=Data,templates=templates(),parent=room})
 		assert(built.folder.Parent==room and built.folder.Name==Kit.Folder)
-		local crowns,balls,placed,stems,lime=0,0,0,0,0
+		local crowns,balls,placed,stems,lime,columns=0,0,0,0,0,0
 		for _,p in ipairs(built.folder:GetChildren())do
-			if p.Name=="FountainCollision"then
+			if p.Name=="TrunkCollision"then
+				columns+=1
+				assert(p.CanCollide==true and p.CanQuery==false and p.CanTouch==false and p.Transparency==1 and p.Anchored)
+				assert(p.Shape==Enum.PartType.Cylinder and math.abs(p.CFrame.RightVector.Y)>.999,"upright")
+			elseif p.Name=="FountainCollision"then
 				stems+=1
 				assert(p.CanCollide==true and p.CanQuery==false and p.Transparency==1)
 				assert(near(p.CFrame.Position.X,52)and near(p.CFrame.Position.Z,3))
@@ -89,11 +93,37 @@ return function(client)
 			end
 		end
 		assert(stems==1,"one stem collider")
+		assert(columns==#Data.crowns,"a trunk column a tree (landmarks too): "..columns)
 		-- placed: the two rest meshes, the falls (water and, LOOK-R4 round 2, its foam part) and the fountain.
 		assert(crowns==21 and balls==#Data.rocks and placed==5,tostring(crowns).." "..tostring(balls).." "..tostring(placed))
 		assert(built.folder:FindFirstChild("W7_Kit_Falls__kitfoam"),"the falls foam is its own part")
 		built.destroy()
 		assert(built.folder.Parent==nil)
+	end)
+
+	test("trunk columns (beta 46 note 5): on the pets' keep-out circle, root to trunk top, graded or not",function()
+		local KeepOut=require(Shared.GardenKeepOut)
+		local Grades=require(Shared.TreeGrades)
+		local Trunks=require(Shared.WorldAeroTrunks)
+		local roots={};for _,row in ipairs(Trunks.trunks)do roots[row.tree]=row end
+		for _,graded in ipairs({false,true})do
+			local kit=if graded then Grades.kit(Data,true,Trunks)else Data
+			local columns=Kit.trunkColumns(kit.crowns,if graded then roots else nil,function()return 4.5 end,KeepOut)
+			assert(#columns==#kit.crowns)
+			-- The pets' circles (KeepOut.all) for the same trees: same centre, the column never past the circle.
+			local circles={}
+			for _,entry in ipairs(KeepOut.all(graded))do circles[entry.id]=entry end
+			for _,c in ipairs(columns)do
+				local circle=circles["trunk "..tostring(c.tree)]
+				assert(circle and near(circle.x,c.x)and near(circle.z,c.z)and c.radius<=circle.r+1e-6,tostring(c.tree))
+				assert(c.top>c.bottom+Kit.Column.least and c.radius>.3 and c.radius<3,tostring(c.tree))
+				if graded and roots[c.tree]then assert(near(c.bottom,roots[c.tree].root[2]-Kit.Column.sink),"from the root")end
+			end
+		end
+		-- Bad rows are skipped; no ground and no root: a fixed depth under the trunk top.
+		local cols=Kit.trunkColumns({{tree="x",pivot={0,12,0},scale=1},{tree="bad"}},nil,nil,{Trunk=.6,TrunkOf={}})
+		assert(#cols==1 and near(cols[1].bottom,12-Kit.Column.below-Kit.Column.sink)and near(cols[1].radius,.6))
+		assert(#Kit.trunkColumns(nil,nil,nil,nil)==0)
 	end)
 
 	test("near fade: the camera inside a crown clears it to .8, the avatar to .5, out of Room mode straight back to 0",function()

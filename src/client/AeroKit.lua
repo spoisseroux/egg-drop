@@ -9,7 +9,12 @@
 --     mesh on the falls atlas), the foam rolls, lips and apron as their own part (Kit.glow), plus one
 --     invisible ball per rock that the local avatar cannot walk through (pets never reach a rock:
 --     build_world_aero_kit.py checks it);
---   * fountain (LOOK-R2 3): a two-tier stone fountain in the Bubble Spring's basin, an invisible column at its stem.
+--   * fountain (LOOK-R2 3): a two-tier stone fountain in the Bubble Spring's basin, an invisible column at its stem;
+--   * trunk columns (beta 46 note 5, "players can walk thru some stuff"): the drawn trunks never collide (the graded ones
+--     stand wider than the merged W7_Trunks collision they hide), so each tree gets an invisible upright cylinder from
+--     its root up to its trunk top, at the pets' own keep-out circle (GardenKeepOut: the crown pivot's X and Z, the
+--     trunk radius at the tree's trunk scale, the landmarks' own radii). Pets are walked round that circle plus
+--     Clearance, so they never meet one; players bump into it. Never queried (rays, cameras and pet ground probes pass).
 -- Lime crowns carry their own matte SurfaceAppearance (the lime map at roughness .92) and the attribute AeroMatteLime, so
 -- AeroWorld leaves them as they are for lime. While it stands, a crown the camera is inside goes see-through (fader).
 -- Hiding the merged meshes it replaces (WorldAeroKit.hides) and the Tumble sheet beams is AeroWorld's, in its own
@@ -63,6 +68,51 @@ local function inert(p)
 	p.CanCollide=false
 	p.CanQuery=false
 	p.CanTouch=false
+end
+
+-- Pure: each tree's trunk column {tree, x, z, radius, bottom, top} from the kit's crowns (graded or not: a crown's
+-- `trunk` is its trunk's own scale when the trunk pack grades it, else its scale), `roots` {tree = WorldAeroTrunks row}
+-- (nil: none), `groundY(x, z)` (nil: none) and the keep-out numbers {Trunk, TrunkOf} (GardenKeepOut). The bottom is the
+-- trunk row's root, else the ground there, else Kit.Column.below under the trunk top; the top is the crown's pivot (the
+-- trunk top). A column shorter than Kit.Column.least is dropped (bad data).
+Kit.Column=table.freeze({below=10,sink=.5,least=2})
+function Kit.trunkColumns(crowns,roots,groundY,keep)
+	local out={}
+	keep=keep or {}
+	for _,crown in ipairs(crowns or {})do
+		local pivot=crown.pivot
+		if type(pivot)=="table"and type(pivot[1])=="number"and type(pivot[2])=="number"and type(pivot[3])=="number"then
+			local s=if type(crown.trunk)=="number"then crown.trunk elseif type(crown.scale)=="number"then crown.scale else 1
+			local r=(keep.TrunkOf and keep.TrunkOf[crown.tree])or(keep.Trunk or .6)*s
+			local row=roots and roots[crown.tree]
+			local bottom
+			if row and type(row.root)=="table"and type(row.root[2])=="number"then bottom=row.root[2]
+			elseif groundY then
+				local ok,y=pcall(groundY,pivot[1],pivot[3])
+				if ok and type(y)=="number"then bottom=y end
+			end
+			bottom=(bottom or pivot[2]-Kit.Column.below)-Kit.Column.sink
+			local top=pivot[2]
+			if r>0 and top-bottom>=Kit.Column.least then
+				table.insert(out,{tree=crown.tree,x=pivot[1],z=pivot[3],radius=r,bottom=bottom,top=top})
+			end
+		end
+	end
+	return out
+end
+-- The keep-out numbers and the ground, read once (pcall: a missing module gives defaults).
+local function keepNumbers()
+	local Shared=game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
+	local keep,ground={Trunk=.6,TrunkOf={}},nil
+	pcall(function()
+		local K=require(Shared.GardenKeepOut)
+		keep={Trunk=K.Trunk,TrunkOf=K.TrunkOf}
+	end)
+	pcall(function()
+		local World=require(Shared.HollowWorldLayout)
+		if World.WorldVersion=="v7"and type(World.groundY)=="function"then ground=World.groundY end
+	end)
+	return keep,ground
 end
 
 -- options: data (WorldAeroKit), templates (folder of MeshParts), parent (the room). Returns {folder, data, parts,
@@ -167,6 +217,25 @@ function Kit.build(options)
 		ball.Transparency=1
 		ball:SetAttribute("AeroKitRock",index)
 		ball.Parent=folder
+	end
+	-- Beta 46 note 5: an invisible column a trunk (Kit.trunkColumns), players only.
+	local roots=nil
+	if options.trunks and type(options.trunks.data)=="table"then
+		roots={}
+		for _,row in ipairs(options.trunks.data.trunks or {})do roots[row.tree]=row end
+	end
+	local keep,ground=keepNumbers()
+	for _,c in ipairs(Kit.trunkColumns(data.crowns,roots,options.groundY or ground,keep))do
+		local height=c.top-c.bottom
+		local column=Instance.new("Part")
+		column.Name="TrunkCollision"
+		column.Shape=Enum.PartType.Cylinder
+		column.Size=Vector3.new(height,c.radius*2,c.radius*2) -- a cylinder lies along X: turned upright below
+		column.CFrame=CFrame.new(c.x,c.bottom+height/2,c.z)*CFrame.Angles(0,0,math.pi/2)
+		column.Anchored,column.CanCollide,column.CanQuery,column.CanTouch,column.CastShadow=true,true,false,false,false
+		column.Transparency=1
+		column:SetAttribute("AeroKitTrunk",tostring(c.tree))
+		column.Parent=folder
 	end
 	local spot=data.fountain
 	if spot then
