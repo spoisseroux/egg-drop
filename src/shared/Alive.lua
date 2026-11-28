@@ -42,7 +42,8 @@ local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="A
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove"})
 -- What a missing or malformed config value means, where it is not on.
-Alive.Defaults=table.freeze({windbed=false,grove=false})
+-- Beta 47: the grove ships ON on the beta (Spencer: "the new grove looks soo good"); the ceiling still keeps it off live.
+Alive.Defaults=table.freeze({windbed=false})
 
 function Alive.attribute(feature)return "Alive_"..feature end
 function Alive.key(feature)return "alive_"..feature end
@@ -53,7 +54,7 @@ function Alive.ceiling(feature,flags,place,studio)
  if studio==nil then studio=RunService:IsStudio()end
  return(place or game.PlaceId)==Alive.PlaceId or studio==true
 end
--- A missing or malformed value (anything but a boolean) is the shipped default: on (Alive.Defaults: off for windbed and grove).
+-- A missing or malformed value (anything but a boolean) is the shipped default: on (Alive.Defaults: off for windbed).
 function Alive.resolve(feature,configValue,override,ceiling)
  if ceiling==nil then ceiling=Alive.ceiling(feature)end
  if not ceiling then return false end

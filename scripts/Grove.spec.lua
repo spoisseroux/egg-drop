@@ -56,11 +56,11 @@ return function(client,offline)
 		end}
 	end
 
-	test("switch: the Alive feature grove (missing = off, like windbed), on only with the Aero look too",function()
+	test("switch: the Alive feature grove (beta 47: missing = ON on the beta, never past the ceiling), on only with the Aero look too",function()
 		assert(table.find(Alive.Features,"grove")and Flags.AliveGrove==true and Rules.Feature=="grove")
 		assert(Alive.attribute("grove")=="Alive_grove"and Alive.key("grove")=="alive_grove")
-		assert(Alive.resolve("grove",nil,nil,true)==false,"missing is off")
-		assert(Alive.resolve("grove","yes",nil,true)==false,"malformed is off")
+		assert(Alive.resolve("grove",nil,nil,true)==true,"missing is on (beta 47)")
+		assert(Alive.resolve("grove","yes",nil,true)==true,"malformed is the default, on")
 		assert(Alive.resolve("grove",true,nil,true)==true and Alive.resolve("grove",false,true,true)==true)
 		assert(Alive.resolve("grove",true,true,false)==false,"the ceiling wins")
 		assert(Alive.ceiling("grove",{AliveGrove=true},107705084891479,false),"the beta")
