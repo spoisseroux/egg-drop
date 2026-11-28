@@ -180,6 +180,7 @@ end
 -- DECK-FEEL-BRIEF 1 (Alive deckfeel): the quick power-on of every open after the session's first. The dark screen
 -- opens from its centre behind a 2 px cyan scanline on each edge (Quad Out over `seconds`), onto the wordmark frame;
 -- deck_boot plays as it starts (at .4). Yields; returns false when `owns()` goes false (the covers come off either way).
+-- Run out (true): counted in `finishes` like a played boot (beta 46 note 1).
 Boot.ScanColor=Color3.fromRGB(118,246,176)
 function Boot:scanParts()
  if self.scan then return self.scan end
@@ -220,6 +221,9 @@ function Boot:scanOpen(seconds,owns,frame,cueVolume)
   RunService.Heartbeat:Wait()
  end
  for _,f in pairs(s)do f.Visible=false end
+ -- beta 46 note 1 (DIAGNOSIS 1): the quick open is a finished boot too, or the deck tour's ready gate (DeckTour) never
+ -- saw one after the session's first open and waited its NoBoot fallback while the board took drops
+ if ok then self.finishes=(self.finishes or 0)+1 end
  return ok
 end
 -- Holds whatever shows for `seconds` (yields); false when `owns()` goes false first.

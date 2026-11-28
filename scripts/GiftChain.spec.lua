@@ -357,5 +357,18 @@ return function(client)
 		r.shown=true;assert(r.chain:shopCrank("paint"));assert(not r.shown and #r.cranks==1,"pressed: the bubble goes at once")
 	end)
 
+	test("beta 46 note 14: the bubble fits its words; a head-only line sits on the pill's middle, clear of the x",function()
+		local Bubble=require(client.GiftBubble)
+		local L=Bubble.layout(232,0) -- "Let's try playing a game!" at 20 px ExtraBold, about
+		assert(L.w==Bubble.TextX+232+Bubble.ClearX and L.textW>=232 and not L.headScaled,"as wide as the words")
+		assert(L.headY+Bubble.HeadH/2==Bubble.H/2,"head only: centred on the pill")
+		assert(Bubble.TextX+L.textW<=L.w-Bubble.ClearX,"the words stop short of the x")
+		assert(Bubble.ClearX>=28+4,"the x is 28 px, 4 px out from the pill's edge")
+		local two=Bubble.layout(150,120);assert(two.headY==Bubble.HeadY and two.subY==Bubble.SubY,"with a sub: the two-line look")
+		assert(Bubble.layout(10,0).w==Bubble.MinW,"short words: the pill's least width")
+		local long=Bubble.layout(900,0);assert(long.w==Bubble.MaxW and long.headScaled,"too long: the widest pill and the words shrink")
+		assert(Bubble.layout(nil,nil).w==Bubble.MinW)
+	end)
+
 	return {passed=#cases,cases=cases}
 end

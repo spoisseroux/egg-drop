@@ -3602,7 +3602,7 @@ do
    companionId=board:GetAttribute("CompanionId"),
    -- Growth cuts: the say-hi line ends when the player says hi (the pet focus view).
    focusing=roomView.focusing==true,
-   drops=clientUI.attr("Drops")or 0,windowActive=cs.window,idleFor=os.clock()-cs.stillSince,awayFor=os.clock()-cs.inputAt})
+   drops=clientUI.attr("Drops")or 0,windowActive=cs.window or require(script.WindowFocus).focused(),idleFor=os.clock()-cs.stillSince,awayFor=os.clock()-cs.inputAt})
  end)
  gui.Destroying:Connect(function()coachStep:Disconnect();stopCoachSnapshot();clientUI.coach:destroy();clientUI.arrivalHatch:destroy();for _,link in ipairs(cs.links)do link:Disconnect()end end)
 end
@@ -5991,7 +5991,7 @@ do
     if opened and clientUI.teach then clientUI.teach:opened(id)end
     return opened
    end
-   if id=="customize"or id=="dress"then
+   if id=="customize"or id=="dress"or id=="stats"then -- beta 46 note 13: Stats too (TeachWiring rings its button)
     closeMenu()
     -- the hub lets go of the camera over a few frames: ask the pet screen a few times
     task.spawn(function()

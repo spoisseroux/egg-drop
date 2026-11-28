@@ -150,15 +150,18 @@ function Lessons.tick(dt,focused)
 	return math.clamp(tonumber(dt)or 0,0,Lessons.MaxDt)
 end
 -- Beta 44 (ARCH-REVIEW-SIMPLIFY 5): what the deck tour's end owes this save, from live latches.
---   "card"    the tour seen, not graduated, the need bubbles not ended another way: "You're all set!" (with the +5
+--   "card"    the tour seen (or a field round played), not graduated, the need bubbles not ended another way: "You're all set!" (with the +5
 --             welcome gift); its showing asks "done:finished" (the server saves `done` and `needs` together)
 --   "silent"  the tour seen and the need bubbles already over (an older build latched `needs`): graduate, no card
 --   nil       still in the course, graduated, or not owed the chain
 function Lessons.allSet(f)
 	if type(f)~="table"or f.on~=true or f.graduated==true then return nil end
 	local l=f.latched or {}
+	-- beta 46 note 1 (DIAGNOSIS 1, fix 3): a field round played counts as the tour seen (Lessons.done), so a missed tour
+	-- still ends the course this session; the server backfills the latch from the round only at the next load
+	local seen=l.deckTour==true or Lessons.done("deckTour",f)
 	-- the deck lesson ignored in three sessions (its `deck` latch) graduates too, without the card
-	if not l.deckTour then return if l.deck then "silent"else nil end
+	if not seen then return if l.deck then "silent"else nil end
 	return if l.needs then "silent"else "card"
 end
 

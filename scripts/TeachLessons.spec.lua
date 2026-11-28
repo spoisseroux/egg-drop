@@ -92,6 +92,13 @@ return function(client)
 		assert(Lessons.allSet(facts({teachMask=latched("deckTour"),gifts={owed=false,granted={}}}))==nil,"never owed the chain: nothing")
 	end)
 
+	test("beta 46 note 1 (DIAGNOSIS 1, fix 3): a field round played with no tour seen still ends the course this session",function()
+		assert(Lessons.allSet(facts({stats={rounds=1}}))=="card","a round played, no latch: You're all set! now (not after a rejoin)")
+		assert(Lessons.allSet(facts({stats={rounds=1},teachMask=latched("needs")}))=="silent","the need bubbles already over: no card")
+		assert(Lessons.allSet(facts({stats={rounds=1},teachMask=latched("done")}))==nil,"graduated: nothing")
+		assert(Lessons.allSet(facts({stats={rounds=0}}))==nil,"the Welcome round is not counted")
+	end)
+
 	test("beta 44, pure (ARCH-REVIEW-SIMPLIFY 10): the ignore clock counts focused time only, a frame at most MaxDt",function()
 		assert(Lessons.tick(.25,true)==.25 and Lessons.tick(.25,false)==0 and Lessons.tick(.25,nil)==.25)
 		assert(Lessons.tick(30,true)==Lessons.MaxDt,"a hitch (or the first frame back) never jumps the clock")
