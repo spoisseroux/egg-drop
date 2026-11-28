@@ -1,0 +1,66 @@
+TERRACEPROBE meshes 233, polygons 63532
+TERRACEPROBE eyes 953 (path 444, ground 509), aim points 3568
+TERRACEPROBE open edges 164 (396.1 studs), edge rays 301152; in view of 4 eyes or more: 72 (175.4 studs); glints (fewer eyes): 12 edges, 22 sightings
+TERRACEPROBE   GLINT (-60, 28, -126) 4 [('ground', 4)]  e.g. eye [-109.0, 4.9, -85.0] at [-59.72, 27.07, -126.76]: edge [-60.27, 27.09, -126.17] to [-59.16, 27.05, -127.36], 1.63 long
+TERRACEPROBE   GLINT (-80, 26, -112) 3 [('ground', 3)]  e.g. eye [-114.0, -1.9, -80.0] at [-80.01, 26.65, -112.95]: edge [-80.39, 26.69, -112.61] to [-79.64, 26.61, -113.28], 1.01 long
+TERRACEPROBE   GLINT (-62, 26, -124) 3 [('ground', 3)]  e.g. eye [-109.0, 4.9, -85.0] at [-61.9, 26.9, -124.79]: edge [-62.49, 26.81, -124.56] to [-61.31, 27.0, -125.01], 1.27 long
+TERRACEPROBE   GLINT (-40, 20, -138) 3 [('ground', 3)]  e.g. eye [-9.0, 28.8, -135.0] at [-40.08, 20.38, -137.71]: edge [-40.98, 20.42, -137.7] to [-39.19, 20.35, -137.72], 1.80 long
+TERRACEPROBE   GLINT (-64, 26, -122) 2 [('ground', 2)]  e.g. eye [-114.0, 4.1, -80.0] at [-63.72, 26.54, -122.64]: edge [-64.06, 26.48, -121.89] to [-63.37, 26.61, -123.38], 1.65 long
+TERRACEPROBE   GLINT (-16, 20, -98) 2 [('ground', 2)]  e.g. eye [1.0, 13.3, -95.0] at [-15.83, 20.79, -97.87]: edge [-15.44, 20.73, -98.93] to [-16.21, 20.84, -96.82], 2.25 long
+TERRACEPROBE   GLINT (-92, 26, -70) 1 [('path d 46', 1)]  e.g. eye [-53.4, 26.3, -59.2] at [-91.85, 26.36, -70.04]: edge [-91.11, 26.4, -69.59] to [-92.59, 26.31, -70.5], 1.74 long
+TERRACEPROBE   GLINT (-88, 26, -66) 1 [('path d 84', 1)]  e.g. eye [-73.8, 29.6, -57.1] at [-88.18, 26.79, -66.81]: edge [-87.62, 26.83, -66.26] to [-88.74, 26.74, -67.36], 1.58 long
+TERRACEPROBE   GLINT (-58, 26, -128) 1 [('ground', 1)]  e.g. eye [-109.0, 4.9, -85.0] at [-58.5, 26.98, -127.57]: edge [-59.16, 27.05, -127.36] to [-57.84, 26.9, -127.79], 1.40 long
+TERRACEPROBE   GLINT (-60, 26, -70) 1 [('ground', 1)]  e.g. eye [-89.0, 17.7, -40.0] at [-59.44, 26.56, -69.72]: edge [-58.85, 26.55, -70.27] to [-60.03, 26.57, -69.17], 1.61 long
+TERRACEPROBE   GLINT (-58, 26, -70) 1 [('ground', 1)]  e.g. eye [-89.0, 17.7, -40.0] at [-58.33, 25.46, -70.7]: edge [-58.85, 26.55, -70.27] to [-57.81, 24.37, -71.14], 2.57 long
+TERRACEPROBE rays 2275674
+TERRACEPROBE UNDER rays 10014 in 644 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE   UNDER (-26, 30, -94) 287 [('path d 4', 23), ('path d 5', 20), ('path d 6', 20)]  e.g. eye [-22.2, 7.6, -90.7] aim [-26.21, 26.65, -92.83] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-26, 30, -96) 253 [('path d 8', 23), ('path d 5', 21), ('path d 6', 21)]  e.g. eye [-20.0, 13.6, -88.4] aim [-25.38, 26.65, -94.33] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-28, 30, -94) 232 [('ground', 26), ('path d 0', 19), ('path d 1', 18)]  e.g. eye [-22.2, 7.6, -90.7] aim [-26.21, 24.65, -92.83] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-28, 30, -92) 175 [('path d 2', 16), ('path d 4', 16), ('path d 1', 15)]  e.g. eye [-22.2, 7.6, -90.7] aim [-27.64, 27.65, -91.65] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-28, 30, -96) 159 [('ground', 31), ('path d 2', 13), ('path d 4', 13)]  e.g. eye [-17.9, 7.6, -86.0] aim [-26.21, 23.65, -92.83] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-30, 30, -92) 158 [('path d 5', 22), ('ground', 22), ('path d 0', 17)]  e.g. eye [-22.2, 7.6, -90.7] aim [-27.64, 24.65, -91.65] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-32, 30, -92) 155 [('ground', 49), ('path d 7', 17), ('path d 0', 12)]  e.g. eye [-22.2, 7.6, -90.7] aim [-27.64, 20.65, -91.65] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-30, 30, -94) 151 [('ground', 40), ('path d 2', 17), ('path d 4', 15)]  e.g. eye [-22.2, 7.6, -90.7] aim [-26.21, 19.65, -92.83] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-30, 30, -90) 135 [('path d 7', 18), ('path d 8', 18), ('ground', 18)]  e.g. eye [-22.2, 7.6, -90.7] aim [-30.0, 28.65, -89.41] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-34, 30, -90) 129 [('ground', 51), ('path d 1', 16), ('path d 2', 12)]  e.g. eye [-22.2, 7.6, -90.7] aim [-28.59, 19.65, -90.38] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-78, 30, -112) 122 [('ground', 122)]  e.g. eye [-114.0, -1.9, -80.0] aim [-78.1, 28.65, -111.93] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-30, 30, -96) 121 [('ground', 36), ('path d 1', 12), ('path d 0', 9)]  e.g. eye [-22.2, 7.6, -90.7] aim [-26.21, 17.65, -92.83] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-68, 30, -118) 121 [('ground', 121)]  e.g. eye [-114.0, -1.9, -80.0] aim [-69.33, 28.65, -118.23] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER (-28, 30, -98) 119 [('ground', 41), ('path d 8', 8), ('path d 4', 7)]  e.g. eye [-20.9, 13.9, -87.6] aim [-25.38, 24.65, -94.33] meets W7_F_Terrace__grass
+TERRACEPROBE   UNDER through rim points [0, 18, 19, 20, 21, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 74, 75, 76, 78, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159]; in x -102..-18 y 30..30 z -134..-68
+TERRACEPROBE FAR rays 14347 in 365 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE   FAR (-78, 18, -112) 137 [('ground', 137)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 18.65, -112.25] meets sky
+TERRACEPROBE   FAR (-78, 16, -112) 134 [('ground', 134)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 16.65, -112.25] meets sky
+TERRACEPROBE   FAR (-94, 14, -100) 130 [('ground', 130)]  e.g. eye [-114.0, -1.9, -80.0] aim [-93.06, 14.65, -100.63] meets sky
+TERRACEPROBE   FAR (-78, 20, -112) 127 [('ground', 127)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 19.65, -112.25] meets sky
+TERRACEPROBE   FAR (-78, 14, -112) 127 [('ground', 127)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 14.65, -112.25] meets sky
+TERRACEPROBE   FAR (-94, 12, -100) 126 [('ground', 126)]  e.g. eye [-114.0, -1.9, -80.0] aim [-93.06, 12.65, -100.63] meets sky
+TERRACEPROBE   FAR (-94, 16, -100) 125 [('ground', 125)]  e.g. eye [-114.0, -1.9, -80.0] aim [-93.06, 16.65, -100.63] meets sky
+TERRACEPROBE   FAR (-78, 12, -112) 123 [('ground', 123)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 12.65, -112.25] meets sky
+TERRACEPROBE   FAR (-78, 10, -112) 115 [('ground', 115)]  e.g. eye [-114.0, -1.9, -80.0] aim [-77.14, 10.65, -112.25] meets sky
+TERRACEPROBE   FAR (-94, 10, -100) 113 [('ground', 113)]  e.g. eye [-114.0, -1.9, -80.0] aim [-93.06, 10.65, -100.63] meets sky
+TERRACEPROBE   FAR (-88, 16, -104) 111 [('ground', 111)]  e.g. eye [-114.0, -1.9, -80.0] aim [-87.74, 16.65, -104.47] meets sky
+TERRACEPROBE   FAR (-86, 16, -106) 107 [('ground', 106), ('path d 71', 1)]  e.g. eye [-75.0, 32.0, -47.6] aim [-86.59, 16.65, -105.26] meets sky
+TERRACEPROBE   FAR (-94, 8, -100) 107 [('ground', 107)]  e.g. eye [-114.0, -1.9, -80.0] aim [-93.06, 8.65, -100.63] meets sky
+TERRACEPROBE   FAR (-78, 24, -112) 105 [('ground', 105)]  e.g. eye [-114.0, -1.9, -80.0] aim [-78.1, 23.65, -111.93] meets sky
+TERRACEPROBE   FAR through rim points [8, 9, 10, 11, 86, 87, 92, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156]; in x -102..-30 y 6..38 z -194..-70
+TERRACEPROBE EDGE rays 5135 in 62 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE   EDGE (-20, 20, -94) 477 [('ground', 226), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-19.63, 20.97, -94.64] meets edge [-17.92, 20.95, -95.13] to [-21.34, 20.99, -94.14], 3.57 long
+TERRACEPROBE   EDGE (-28, 26, -90) 464 [('ground', 266), ('path d 4', 6), ('path d 5', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-27.04, 25.7, -89.44] meets edge [-26.81, 26.52, -90.06] to [-27.27, 24.87, -88.82], 2.12 long
+TERRACEPROBE   EDGE (-22, 20, -94) 437 [('ground', 227), ('path d 12', 6), ('path d 13', 6)]  e.g. eye [-22.2, 13.6, -90.7] aim [-21.19, 20.24, -94.13] meets edge [-21.34, 20.99, -94.14] to [-21.03, 19.49, -94.12], 1.53 long
+TERRACEPROBE   EDGE (-22, 18, -94) 429 [('ground', 185), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-21.04, 18.74, -94.12] meets edge [-21.03, 19.49, -94.12] to [-21.04, 17.99, -94.12], 1.50 long
+TERRACEPROBE   EDGE (-26, 26, -90) 408 [('ground', 258), ('path d 23', 6), ('path d 24', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-25.77, 25.13, -90.66] meets edge [-26.81, 26.52, -90.06] to [-24.73, 23.74, -91.26], 3.68 long
+TERRACEPROBE   EDGE (-24, 24, -92) 403 [('ground', 251), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-24.1, 23.83, -91.92] meets edge [-23.47, 23.92, -92.58] to [-24.73, 23.74, -91.26], 1.84 long
+TERRACEPROBE   EDGE (-28, 26, -88) 383 [('ground', 221), ('path d 0', 4), ('path d 1', 4)]  e.g. eye [-22.2, 7.6, -90.7] aim [-28.11, 25.6, -88.28] meets edge [-28.95, 26.33, -87.75] to [-27.27, 24.87, -88.82], 2.47 long
+TERRACEPROBE   EDGE (-26, 20, -94) 352 [('ground', 210), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-25.72, 20.58, -93.52] meets edge [-23.47, 23.92, -92.58] to [-27.98, 17.24, -94.46], 8.27 long
+TERRACEPROBE   EDGE (-24, 18, -94) 235 [('ground', 106), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-24.51, 17.62, -94.29] meets edge [-21.04, 17.99, -94.12] to [-27.98, 17.24, -94.46], 6.98 long
+TERRACEPROBE   EDGE (-18, 20, -96) 158 [('ground', 103), ('path d 2', 6), ('path d 0', 5)]  e.g. eye [-22.2, 13.6, -90.7] aim [-17.07, 20.9, -95.97] meets edge [-16.21, 20.84, -96.82] to [-17.92, 20.95, -95.13], 2.40 long
+TERRACEPROBE   EDGE (-32, 22, -88) 109 [('ground', 72), ('path d 0', 6), ('path d 1', 6)]  e.g. eye [-22.2, 7.6, -90.7] aim [-31.69, 22.62, -88.05] meets edge [-28.95, 26.33, -87.75] to [-34.42, 18.92, -88.34], 9.23 long
+TERRACEPROBE   EDGE (-100, 12, -74) 73 [('ground', 73)]  e.g. eye [-114.0, -1.9, -80.0] aim [-100.92, 11.74, -74.59] meets edge [-99.66, 11.7, -74.11] to [-102.18, 11.78, -75.07], 2.70 long
+TERRACEPROBE   EDGE (-104, 12, -80) 58 [('ground', 58)]  e.g. eye [-114.0, -1.9, -80.0] aim [-104.46, 11.86, -79.23] meets edge [-103.92, 11.9, -78.42] to [-104.99, 11.83, -80.04], 1.95 long
+TERRACEPROBE   EDGE (-106, 12, -80) 57 [('ground', 57)]  e.g. eye [-114.0, -1.9, -80.0] aim [-105.2, 11.74, -80.92] meets edge [-104.99, 11.83, -80.04] to [-105.41, 11.66, -81.8], 1.82 long
+TERRACEPROBE   EDGE; in x -106..-14 y 12..28 z -138..-72
+TERRACEPROBE SOFFIT rays 341 at 120 rim points [26, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 43, 44, 47, 50, 51, 52, 53, 54, 56, 58, 59, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158]
+TERRACEPROBE CORRIDOR polygons 0 
+TERRACEPROBE FAIL

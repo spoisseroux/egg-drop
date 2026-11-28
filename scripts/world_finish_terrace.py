@@ -5,7 +5,9 @@ SW +38), t toward the garden (+22 the garden edge); the floor (collision) stays 
   W7_F_Terrace__grass         the cap: the floor in the home lawn's grass, its visual edge a soft bean 0.5 to 2.5 outside
                               the wall line (never inside), rolling over in a 0.6 grass lip
   W7_F_TerraceFace__cliff_rock  the hillside under the lip: rock leaning back 20 degrees down to the island (no
-                              retaining wall); off the cliff path's corridor
+                              retaining wall); off the cliff path's corridor. Round 10: closed all the way round (every
+                              column runs down until it is in the hill's own rock), with a rock soffit under the
+                              lawn's rim
   W7_F_TerraceTongues__grass  three grass tongues spilling 3 to 5 down the face
   W7_F_TerraceEarth__dirt_path  the worn patch where the path arrives (6 x 5)
   W7_F_TerraceRocks__cliff_rock three low outcrops (5 high at most) on the outer side and the north-east end, and the
@@ -161,6 +163,119 @@ def tuck_into(tree, p, out_dir, behind=None):
     return None
 
 
+# Round 10 (Spencer beta 47, shot 84: "a face missing here, you see the underside of the grass"): the tier is hollow
+# under the lawn, so the face has to close onto rock everywhere. What a column may end in: the island's own ground and
+# cliffs and the den's and the path's rock (not loose boulders, lip stones, trunks or plants, which close nothing; and
+# not the path's step stones: the landing stone at the path's head is a slab with open air under it).
+HILL = ("W7_CD_Ground__", "W7_CD_Region__", "W7_CD_Rocks__cliff_rock", "W7_CD_Landmarks__cliff_rock",
+        "W7_Underside__cliff_rock", "W7_Ground__", "W7_F_PathWall", "W7_F_PathBed", "W7_F_PathRocks", "W7_F_PathBacking",
+        "W7_F_PathSkin", "W7_F_DenMouth", "W7_F_DenLid", "W7_F_DenSkin", "W7_F_OverRocks__cliff_rock",
+        "W7_F_OverLandmarks")
+FLOOR = -8.0                        # no column runs lower (the island's rim is at about -4 on the outer side)
+DEEP = (9.0, 2.5, math.tan(math.radians(8.0)))   # past 9 down: rows of 2.5 and a lean of 8 degrees at most (the outer
+                                    # side drops 33 to the island's rim; a 21-degree lean would stand 13 out at its foot)
+SLIDE = .2                          # a point over the path's corridor moves back toward the hill in steps of this
+SOFFIT = (1.6, .3)                  # the rock soffit under the rim: to this far inside the lawn's edge, this far under it
+ROOT = 3.0                          # every column that ends in the hill runs this much further, straight down
+WALL_ROOT = (12.0, .6, 14.0, 2.5)   # ... and one that ends in the path's cut wall runs on down behind the wall to .6
+                                    # over the lowest tread within 12 of it (14 at most, in rows of 2.5): the wall has
+                                    # openings of its own (under the path's head), and this backs them with rock. Not
+                                    # under the tread's level: there it would show from the lawn, under the path
+MOUTH_DROP = (10.0, 1.6, .6)        # a column ended over the den's mouth drops onto the rock within 10 under it, 1.6
+                                    # in, but never nearer than .6 over the mouth's arch
+
+
+def hill_tree():
+    """Round 10: one world-space tree of the rock and ground the face may close onto (HILL, as drawn: parts a slice
+    has replaced are hidden). None in a scene without them."""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get()
+    verts, polys = [], []
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.hide_render or not o.name.startswith(HILL):
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        base = len(verts)
+        verts += [o.matrix_world @ v.co for v in me.vertices]
+        polys += [[base + i for i in f.vertices] for f in me.polygons]
+        ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys) if polys else None
+
+
+def pierces(tree, a, b):
+    """Does the straight run from a to b (Roblox points) pass through the hill's surface?"""
+    if tree is None:
+        return False
+    o, e = L.bl(a), L.bl(b)
+    d = e - o
+    far = d.length
+    return far > 1e-6 and tree.ray_cast(o, d / far, far)[0] is not None
+
+
+def covered(tree, p, within):
+    """Is there hill surface straight over p within `within` studs (p is in the rock, not in a cut's open air)?"""
+    if tree is None:
+        return True
+    from mathutils import Vector
+    return tree.ray_cast(L.bl(p), Vector((0, 0, 1)), within)[0] is not None
+
+
+def behind_point(tree, p, out_dir, reach=TUCK[3]):
+    """The hill's surface straight behind p (toward the hill, level), TUCK[2] further in; None when there is none
+    within `reach`."""
+    if tree is None:
+        return None
+    from mathutils import Vector
+    hit = tree.ray_cast(L.bl(p), Vector((-out_dir[0], out_dir[1], 0.0)), reach)
+    if hit[0] is None:
+        return None
+    w = L.rb(hit[0])
+    return (w[0] - out_dir[0] * TUCK[2], p[1], w[2] - out_dir[1] * TUCK[2])
+
+
+def rock_under(tree, p, within):
+    """The height of the hill's surface straight under p, within `within` studs; else None."""
+    if tree is None:
+        return None
+    from mathutils import Vector
+    hit = tree.ray_cast(L.bl(p), Vector((0, 0, -1)), within)
+    return None if hit[0] is None else L.rb(hit[0])[1]
+
+
+def edge_clear(ol, s_, t_):
+    """How far the tier point (s, t) is from the lawn's drawn edge (the outline's segments)."""
+    best = 1e9
+    for (a0, b0), (a1, b1) in zip(ol, ol[1:] + ol[:1]):
+        vx, vy = a1 - a0, b1 - b0
+        u = max(0.0, min(1.0, ((s_ - a0) * vx + (t_ - b0) * vy) / ((vx * vx + vy * vy) or 1)))
+        best = min(best, math.hypot(s_ - a0 - vx * u, t_ - b0 - vy * u))
+    return best
+
+
+def wall_root(p):
+    """Round 10: the points of a root down behind the path's cut wall from p (see WALL_ROOT)."""
+    near, under, most, row = WALL_ROOT                # (under: how far OVER the tread the root stops)
+    low = [s["h"] for s in S.path_samples() if math.hypot(p[0] - s["x"], p[2] - s["z"]) <= near]
+    bottom = p[1] - ROOT
+    if low:
+        bottom = max(p[1] - most, min(bottom, min(low) + under))
+    out, y = [], p[1]
+    while y > bottom + 1e-6:
+        y = max(bottom, y - row)
+        out.append((p[0], y, p[2]))
+    return out
+
+
+def stands_over(tree, p):
+    """Is there hill surface straight under p, above FLOOR (the column has something to come down onto)? Past the
+    island's rim there is none."""
+    if tree is None:
+        return True
+    from mathutils import Vector
+    return tree.ray_cast(L.bl(p), Vector((0, 0, -1)), p[1] - FLOOR + 2.0)[0] is not None
+
+
 def edge_t(ol, s_):
     """The garden-side edge's t at s: the nearest outline point to (s, the wall line) on the garden side."""
     side = [p for p in ol if p[1] > 15]
@@ -278,8 +393,12 @@ def cap_and_face():
     cap = up_facing(L.mesh_object("W7_F_Terrace__grass", cap_v, cap_f))
     # the face: from the lip ring down, leaning back 15 to 26 degrees, in 1.5-stud rows, to 0.6 under the ground
     face = Pth.Mesh("W7_F_TerraceFace__cliff_rock")
-    cols, beside, mouth = [], [], []  # beside: per column point, set by the flight (never cut as over the tread)
+    cols, beside, mouth, outs = [], [], [], []  # beside: per column point, set by the flight (never cut as over the tread)
+    shown = []                                  # per column: how many of its points are face (the rest: its root)
     wall = wall_tree()
+    hill = hill_tree()
+    tally = {"slid": 0, "rim": 0, "pierce": 0, "ground": 0, "floor": 0, "tuck": 0, "flight": 0, "mouth": 0,
+             "mouth sealed": 0}
     for k, ((x, y, z), (s_, t_)) in enumerate(zip(lip_ring, ol)):
         lean = 0.0 if notched[k] else math.tan(lean_at(k, n))   # round 9: the notch's cheek stands upright
         ln = math.hypot(s_, t_) or 1
@@ -287,50 +406,106 @@ def cap_and_face():
         cx, cz = S.tier_xz(0, 0)
         dx, dz = ox - cx, oz - cz
         col, by = [(x, y, z)], [notched[k] or flight_clamp(x, z)[2] is not None]
-        yy = y
+        yy, reach = y, 0.0
         mouth.append(False)
         while True:
-            yy -= 1.5
+            # round 10: the rows and the lean ease off far down (DEEP), and the lean is walked (reach), so a point
+            # moved back off the path's corridor is where the rows under it start from
+            deep = y - yy >= DEEP[0] - 1e-6
+            row = DEEP[1] if deep else 1.5
+            yy -= row
             drop = y - yy
-            px, pz = x + dx * drop * lean, z + dz * drop * lean
+            reach += row * (min(lean, DEEP[2]) if deep else lean)
+            px, pz = x + dx * reach, z + dz * reach
             if over_mouth(px, yy, pz):
                 mouth[-1] = True
+                tally["mouth"] += 1
+                # Round 10: the column still ends short of the mouth, but not in the air: it drops straight onto the
+                # brow or the jamb's rock when there is some under it (not through the opening onto the den's floor)
+                hy = rock_under(hill, col[-1], MOUTH_DROP[0])
+                if hy is not None and hy < col[-1][1] - .05:
+                    low = hy - MOUTH_DROP[1]
+                    if S.MOUTH["x0"] <= col[-1][0] <= S.MOUTH["x1"]:
+                        low = max(low, S.mouth_top(col[-1][0]) + MOUTH_DROP[2])
+                    col.append((col[-1][0], min(low, col[-1][1] - .05), col[-1][2]))
+                    by.append(False)
+                    tally["mouth sealed"] += 1
                 break
-            g = S.ground(px, pz)
             jitter = 0.0 if notched[k] else .45 * math.sin(px * .7 + pz * .5) * math.cos(yy * .9)
             px, pz = px + dx * jitter, pz + dz * jitter
             # round 9: by the return flight the face keeps NOTCH off its inner edge and runs down past the steps' feet
             px, pz, tread = flight_clamp(px, pz)
-            p = (px, yy, pz)
             if tread is None:
+                # Round 10 (shot 84: the hole over the path's foot): a point that would stand over the tread does not
+                # end the column any more (round 9 ended it there, 6 to 11 studs over the cut wall's top: the hole).
+                # It moves back toward the hill until it is clear of the corridor, and the column runs on down from
+                # there into the cut wall.
                 over, near_s = near_path(px, pz)
-                if over and yy > near_s["h"] - .2:
-                    # round 9 (shot 57: holes in the face where its quads over the tread were dropped): the column ends
-                    # before it reaches over the tread, reaching back into the cut wall when it is near
-                    end = tuck_into(wall, p, (dx, dz), behind=TUCK[3])
-                    if end is not None and end != p:
-                        col.append(end)
-                        by.append(False)
-                    break
+                moved = 0
+                while over and yy > near_s["h"] - .2 and moved < 100:
+                    px, pz = px - dx * SLIDE, pz - dz * SLIDE
+                    moved += 1
+                    over, near_s = near_path(px, pz)
+                # ... and a point past the island's rim (the outer side: the lawn's edge stands at the rim, 33 over it)
+                # moves back until the island is under it, so the face comes down the island's own edge and does not
+                # hang in the sky beyond it
+                off = 0
+                while not stands_over(hill, (px, yy, pz)) and off < 100:
+                    px, pz = px - dx * SLIDE, pz - dz * SLIDE
+                    off += 1
+                if off == 100:                                   # nothing under it anywhere near: leave it be
+                    px, pz, off = px + dx * SLIDE * 100, pz + dz * SLIDE * 100, 0
+                if off:
+                    tally["rim"] += 1
+                if moved or off:
+                    tally["slid"] += 1 if moved else 0
+                    reach = (px - x) * dx + (pz - z) * dz - jitter
+            p = (px, yy, pz)
             tucked = tuck_into(wall, p, (dx, dz)) if tread is None and drop > 1.0 else None
             if tucked is not None:
                 col.append(tucked)
-                by.append(False)
+                shown.append(len(col))
+                root = wall_root(tucked)                                 # round 10: its root, down behind the wall
+                col += root
+                by += [False] * (1 + len(root))
+                tally["tuck"] += 1
                 break
             col.append(p)
             by.append(tread is not None)
             if tread is not None:
                 if yy < tread - FLIGHT_FOOT:
+                    tally["flight"] += 1
                     break
-            elif g is None or yy < g - .6 or yy < 12:
+                continue
+            # Round 10: where a column ends. Round 9 ended it 0.6 under the live walk's ground (or at once where the
+            # walk has no ground: the whole outer side), but the walk does not know the path's cut or the island's
+            # rim, so columns ended in open air. Now: when the run from the point above has gone through the hill's
+            # surface, or the point is under the walk's ground WITH rock really over it; never lower than FLOOR.
+            g = S.ground(px, pz)
+            # (a run that comes OUT of a rock standing over the rim has gone through a surface too: only a point with
+            # rock over it has gone in)
+            how = ("pierce" if pierces(hill, col[-2], p) and covered(hill, p, 40.0) else
+                   "ground" if g is not None and yy < g - .6 and covered(hill, p, g - yy + 3.0) else
+                   "floor" if yy < FLOOR else None)
+            if how:
+                tally[how] += 1
                 # round 9: the column's foot reaches back into the cut wall when it stands near it (no loose edge)
                 end = tuck_into(wall, (px, yy - .75, pz), (dx, dz), behind=TUCK[3])
                 if end is not None and end != (px, yy - .75, pz):
                     col.append(end)
                     by.append(False)
+                # round 10: its root, straight down in the rock (a foot that only just dips under the surface, or
+                # stops at the brink of a cut, shows as a loose edge with a slit under it)
+                shown.append(len(col))
+                col.append((col[-1][0], col[-1][1] - ROOT, col[-1][2]))
+                by.append(False)
                 break
         cols.append(col)
         beside.append(by)
+        outs.append((dx, dz))
+        if len(shown) < len(cols):
+            shown.append(len(col))
+    print("TERRACEFACE columns %d, rows %d to %d; ends %s" % (n, min(map(len, cols)), max(map(len, cols)), tally))
     # Round 8b (Spencer beta 34 follow-up: blocky, stretched rock patches high over the lower path, the face's top rows):
     # the face was mapped per face on its dominant axis, so neighbouring quads leaning across 45 degrees in plan swapped
     # projections (a seam and up to 1.4x stretch each), and the lip's rock strip, near level, took a top-down map. Now the
@@ -356,6 +531,31 @@ def cap_and_face():
         return any(not f and near_path(p[0], p[2])[0] and p[1] > near_path(p[0], p[2])[1]["h"] - .2
                    for p, f in zip(pts, flags))
 
+    # Round 10 (shot 84, "you see the underside of the grass"): a rock soffit under the lawn's rim, from the lip ring
+    # in to SOFFIT[0] inside the lawn's edge, SOFFIT[1] under the lawn. Looking up from under the rim the eye meets rock
+    # before it can meet the lawn's underside, whatever the face does below.
+    # (By the stairs' notch the lawn's edge turns in along the flight, so a point 1.6 in from one edge can lie on
+    # another: there the soffit is narrower, or left out, so that it never shows past the lawn.)
+    inner = []
+    for k, (s_, t_) in enumerate(ol):
+        ln = math.hypot(s_, t_) or 1
+        got = None
+        for inset in (SOFFIT[0], SOFFIT[0] * .7, SOFFIT[0] * .45):
+            q = (s_ - s_ / ln * inset, t_ - t_ / ln * inset)
+            if edge_clear(ol, *q) >= .45:
+                got = T(q[0], q[1], Y + .05 - SOFFIT[1])
+                break
+        inner.append(got)
+    for i in range(n):
+        i1 = (i + 1) % n
+        a0, a1 = lip_ring[i], lip_ring[i1]
+        b0, b1 = inner[i] or a0, inner[i1] or a1
+        pts = [a1, a0, b0, b1]
+        uv = [(along[i + 1], 0.0), (along[i], 0.0), (along[i], math.dist(a0, b0)), (along[i + 1], math.dist(a1, b1))]
+        keep = [j for j in range(4) if math.dist(pts[j], pts[j - 1]) > 1e-6]
+        if len(keep) >= 3:
+            face.poly([pts[j] for j in keep], [uv[j] for j in keep])
+    dropped = 0
     for i in range(n):
         i1 = (i + 1) % n
         c0, c1, b0, b1 = cols[i], cols[i1], beside[i], beside[i1]
@@ -364,23 +564,43 @@ def cap_and_face():
         for r in range(m - 1):
             pts = [c0[r], c1[r], c1[r + 1], c0[r + 1]]
             if over_tread(pts, [b0[r], b1[r], b1[r + 1], b0[r + 1]]):
+                dropped += 1
                 continue
             face.quad(*pts, uv=[(along[i], -d0[r]), (along[i + 1], -d1[r]), (along[i + 1], -d1[r + 1]),
                                 (along[i], -d0[r + 1])])
         # round 9 (shots 56, 57: the face's foot was a staircase of loose ends, one column longer than the next): the
-        # longer column's tail closes onto the shorter one's end in triangles (not over the den's mouth, where the
-        # columns end short on purpose)
-        if mouth[i] or mouth[i1]:
-            continue
-        for r in range(m - 1, len(c0) - 1):
-            pts, fl = [c0[r], c1[m - 1], c0[r + 1]], [b0[r], b1[m - 1], b0[r + 1]]
-            if not over_tread(pts, fl):
-                face.poly(pts, [(along[i], -d0[r]), (along[i + 1], -d1[m - 1]), (along[i], -d0[r + 1])])
-        for r in range(m - 1, len(c1) - 1):
-            pts, fl = [c0[m - 1], c1[r], c1[r + 1]], [b0[m - 1], b1[r], b1[r + 1]]
-            if not over_tread(pts, fl):
-                face.poly(pts, [(along[i], -d0[m - 1]), (along[i + 1], -d1[r]), (along[i + 1], -d1[r + 1])])
-    return cap, face, ol, cols
+        # longer column's tail closes onto the shorter one's end. Round 10: by the den's mouth too (round 9 left
+        # those open: the gap between the last long column west of the mouth and the first short one was the red patch
+        # at (-21, 28, -100) in RIM-B), and not as a fan to one point any more: a fan's last edge ran up to 12 studs
+        # through the air in front of the cut wall, a slit behind it. The shorter column is carried on down the
+        # hill's own surface (the rock straight behind each of the longer column's points, TUCK[2] in), and the tail
+        # closes onto that in a strip, ending on the longer column's root.
+        for long_, short, u, d_long, flags, a_long, a_short, flip in (
+                (c0, c1, outs[i], d0, b0, along[i], along[i + 1], False),
+                (c1, c0, outs[i1], d1, b1, along[i + 1], along[i], True)):
+            if len(long_) <= m:
+                continue
+            ghost = [short[m - 1]]
+            for r in range(m, len(long_)):
+                g = long_[r] if r == len(long_) - 1 else behind_point(hill, long_[r], u)
+                ghost.append(g or ghost[-1])
+            for r in range(m - 1, len(long_) - 1):
+                g0, g1 = ghost[r - (m - 1)], ghost[r - (m - 1) + 1]
+                pts = [long_[r], g0, g1, long_[r + 1]]
+                fl = [flags[r], False, False, flags[r + 1]]
+                uv = [(a_long, -d_long[r]), (a_short, -d_long[r]), (a_short, -d_long[r + 1]), (a_long, -d_long[r + 1])]
+                if flip:                                      # the same winding with the columns the other way round
+                    pts, fl, uv = ([q[1], q[0], q[3], q[2]] for q in (pts, fl, uv))
+                keep = [j for j in range(4) if math.dist(pts[j], pts[j - 1]) > 1e-6]
+                if len(keep) < 3:
+                    continue
+                if over_tread([pts[j] for j in keep], [fl[j] for j in keep]):
+                    dropped += 1
+                    continue
+                face.poly([pts[j] for j in keep], [uv[j] for j in keep])
+    print("TERRACEFACE faces left out as over the tread: %d" % dropped)
+    # (the grass tongues are laid on the face's columns: not on their roots inside the rock)
+    return cap, face, ol, [c[:k] for c, k in zip(cols, shown)]
 
 
 def up_facing(obj):

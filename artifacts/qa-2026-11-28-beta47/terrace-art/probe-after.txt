@@ -1,0 +1,24 @@
+TERRACEPROBE meshes 233, polygons 64918
+TERRACEPROBE eyes 956 (path 444, ground 512), aim points 3568
+TERRACEPROBE open edges 329 (657.4 studs), edge rays 596445; in view of 4 eyes or more: 0 (0.0 studs); glints (fewer eyes): 34 edges, 49 sightings
+TERRACEPROBE   GLINT (-52, 14, -76) 4 [('ground', 4)]  e.g. eye [-54.0, 13.2, -55.0] at [-51.95, 13.53, -75.37]: edge [-51.56, 13.38, -75.51] to [-52.35, 13.69, -75.24], 0.89 long
+TERRACEPROBE   GLINT (-48, 12, -76) 3 [('ground', 3)]  e.g. eye [-54.0, 13.2, -55.0] at [-48.61, 12.67, -76.46]: edge [-48.18, 12.59, -76.61] to [-49.03, 12.75, -76.32], 0.91 long
+TERRACEPROBE   GLINT (-44, 10, -78) 3 [('ground', 3)]  e.g. eye [-29.0, 7.7, -70.0] at [-44.83, 10.89, -77.27]: edge [-44.29, 10.56, -77.35] to [-45.38, 11.23, -77.2], 1.29 long
+TERRACEPROBE   GLINT (-16, 18, -100) 3 [('ground', 3)]  e.g. eye [16.0, 36.1, -105.0] at [-15.37, 18.32, -99.88]: edge [-16.22, 19.23, -98.87] to [-14.53, 17.4, -100.89], 3.21 long
+TERRACEPROBE   GLINT (-22, 22, -110) 3 [('ground', 3)]  e.g. eye [16.0, 26.4, -95.0] at [-21.35, 22.71, -110.78]: edge [-21.25, 23.55, -109.92] to [-21.46, 21.88, -111.65], 2.41 long
+TERRACEPROBE   GLINT (-22, 22, -114) 3 [('ground', 3)]  e.g. eye [21.0, 30.7, -95.0] at [-22.38, 21.83, -113.8]: edge [-22.78, 21.86, -114.5] to [-21.99, 21.8, -113.11], 1.61 long
+TERRACEPROBE   GLINT (-68, 18, -62) 2 [('ground', 2)]  e.g. eye [-64.0, 13.6, -45.0] at [-67.1, 17.93, -62.51]: edge [-66.02, 17.58, -64.4] to [-68.18, 18.27, -60.63], 4.40 long
+TERRACEPROBE   GLINT (-54, 14, -72) 2 [('ground', 2)]  e.g. eye [-54.0, 13.2, -55.0] at [-53.82, 13.69, -72.51]: edge [-53.36, 13.53, -72.72] to [-54.27, 13.84, -72.31], 1.04 long
+TERRACEPROBE   GLINT (-50, 14, -76) 2 [('ground', 2)]  e.g. eye [-54.0, 13.2, -55.0] at [-50.23, 13.07, -75.77]: edge [-50.67, 13.22, -75.66] to [-49.79, 12.91, -75.88], 0.95 long
+TERRACEPROBE   GLINT (-50, 12, -76) 2 [('ground', 2)]  e.g. eye [-54.0, 13.2, -55.0] at [-49.41, 12.83, -76.1]: edge [-49.03, 12.75, -76.32] to [-49.79, 12.91, -75.88], 0.89 long
+TERRACEPROBE   GLINT (-42, 10, -80) 2 [('ground', 2)]  e.g. eye [-29.0, 7.7, -70.0] at [-42.5, 10.06, -80.19]: edge [-42.83, 10.22, -79.87] to [-42.18, 9.89, -80.5], 0.97 long
+TERRACEPROBE   GLINT (-18, 16, -96) 2 [('ground', 2)]  e.g. eye [-14.0, 14.0, -95.0] at [-17.07, 16.85, -95.97]: edge [-16.21, 17.29, -96.82] to [-17.92, 16.42, -95.13], 2.55 long
+TERRACEPROBE   GLINT (-16, 18, -98) 2 [('ground', 2)]  e.g. eye [-14.0, 14.0, -95.0] at [-16.22, 18.26, -97.85]: edge [-16.22, 19.23, -98.87] to [-16.21, 17.29, -96.82], 2.83 long
+TERRACEPROBE   GLINT (-22, 22, -112) 2 [('ground', 2)]  e.g. eye [16.0, 32.4, -95.0] at [-21.72, 21.84, -112.38]: edge [-21.99, 21.8, -113.11] to [-21.46, 21.88, -111.65], 1.56 long
+TERRACEPROBE rays 2283637
+TERRACEPROBE UNDER rays 0 in 0 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE FAR rays 0 in 0 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE EDGE rays 0 in 0 cells (cell x y z of what is seen, rays, who sees it)
+TERRACEPROBE SOFFIT rays 0 at 0 rim points []
+TERRACEPROBE CORRIDOR polygons 0 
+TERRACEPROBE PASS
