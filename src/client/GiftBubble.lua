@@ -9,6 +9,8 @@
 -- on its own un-animated anchor (a client-only part), moved every RenderStepped to the pet's ground point: X and Z
 -- exactly (no dead zone), Y eased so the walk's hops never shake it.
 -- Reduced Motion: no hop.
+-- Beta 46 note 14 ("lets try playing a game isnt centered"): the pill is as wide as its words (measured, Bubble.layout),
+-- a head-only line (the deck invite) sits on the pill's middle, and the words always stop short of the close x.
 -- options: {parent, adornee() -> the pet's part (fallback), origin() -> the pet's ground point (Vector3) or nil,
 --   onTap(), onClose(), reduced() -> bool, text(key) -> words, hidden() -> true under a menu, card or the Deck,
 --   ribbon(on)}
@@ -22,11 +24,34 @@ Bubble.H=68;Bubble.Lift=2.4
 Bubble.Icon=GiftArt.EggSizes.pill
 Bubble.Height=2.6   -- studs from the pet's ground point to the body (the old adornee) before the lift
 Bubble.EaseY=10     -- 1/s: how fast the height follows the ground point (the hops are filtered, a slope is not)
+-- The words' box (beta 46 note 14): they start right of the icon at TextX; ClearX keeps them off the x (28 px at the
+-- pill's top right, 4 px out) with a margin; the pill is MinW..MaxW wide, longer words shrink to fit (TextScaled).
+Bubble.TextX=66;Bubble.ClearX=40;Bubble.MinW=200;Bubble.MaxW=360
+Bubble.HeadH=26;Bubble.SubH=18;Bubble.HeadY=10;Bubble.SubY=36
+Bubble.HeadFont=Enum.Font.BuilderSansExtraBold;Bubble.HeadSize=20
+Bubble.SubFont=Enum.Font.BuilderSansBold;Bubble.SubSize=14
 
 local node=Draw.node
 local function on(signal,fn)if typeof(signal)=="RBXScriptSignal"then return signal:Connect(fn)end;return nil end
 local function round(parent,r)node("UICorner",parent,{CornerRadius=r or UDim.new(.5,0)})end
 
+-- Pure: the pill's layout for words headW and subW px wide (subW 0 or nil: a head-only line). -> {w (the pill), textW,
+-- headY, subY, headScaled, subScaled}. Head only: centred on the pill's height; with a sub: the two-line look.
+function Bubble.layout(headW,subW)
+	headW=math.max(0,tonumber(headW)or 0);subW=math.max(0,tonumber(subW)or 0)
+	local need=math.ceil(math.max(headW,subW))
+	local w=math.clamp(Bubble.TextX+need+Bubble.ClearX,Bubble.MinW,Bubble.MaxW)
+	local textW=w-Bubble.TextX-Bubble.ClearX
+	local headY=if subW>0 then Bubble.HeadY else math.floor((Bubble.H-Bubble.HeadH)/2)
+	return{w=w,textW=textW,headY=headY,subY=Bubble.SubY,headScaled=headW>textW,subScaled=subW>textW}
+end
+-- The words' width in px (TextService), 0 when it cannot be measured.
+local function measure(text,size,font)
+	if type(text)~="string"or text==""then return 0 end
+	local ok,v=pcall(function()return game:GetService("TextService"):GetTextSize(text,size,font,Vector2.new(4000,200))end)
+	return if ok and typeof(v)=="Vector2"then v.X else 0
+end
+Bubble.measure=measure
 -- Pure: the anchor's next height, easing from `current` toward `target` over dt (exact when there is no current).
 function Bubble.easeY(current,target,dt)
 	if type(current)~="number"then return target end
@@ -46,10 +71,14 @@ function Bubble.new(options)
 		BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=GiftArt.GlassTransparency,BorderSizePixel=0,ZIndex=2})
 	round(icon);node("UIStroke",icon,{Color=GiftArt.color("pink"),Thickness=2})
 	Draw.egg(icon,Bubble.Icon-8,nil,3)
-	self.head=node("TextLabel",pill,{Name="Head",BackgroundTransparency=1,Position=UDim2.new(0,66,0,10),Size=UDim2.new(1,-102,0,26),
-		Font=Enum.Font.BuilderSansExtraBold,TextSize=20,TextColor3=Bubble.Ink,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
-	self.sub=node("TextLabel",pill,{Name="Sub",BackgroundTransparency=1,Position=UDim2.new(0,66,0,36),Size=UDim2.new(1,-102,0,18),
-		Font=Enum.Font.BuilderSansBold,TextSize=14,TextColor3=Bubble.Ink,TextTransparency=.3,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
+	self.head=node("TextLabel",pill,{Name="Head",BackgroundTransparency=1,Position=UDim2.fromOffset(Bubble.TextX,Bubble.HeadY),
+		Size=UDim2.new(1,-(Bubble.TextX+Bubble.ClearX),0,Bubble.HeadH),Font=Bubble.HeadFont,TextSize=Bubble.HeadSize,TextColor3=Bubble.Ink,
+		TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,Text=""})
+	node("UITextSizeConstraint",self.head,{MaxTextSize=Bubble.HeadSize,MinTextSize=10})
+	self.sub=node("TextLabel",pill,{Name="Sub",BackgroundTransparency=1,Position=UDim2.fromOffset(Bubble.TextX,Bubble.SubY),
+		Size=UDim2.new(1,-(Bubble.TextX+Bubble.ClearX),0,Bubble.SubH),Font=Bubble.SubFont,TextSize=Bubble.SubSize,TextColor3=Bubble.Ink,
+		TextTransparency=.3,TextXAlignment=Enum.TextXAlignment.Left,Text=""})
+	node("UITextSizeConstraint",self.sub,{MaxTextSize=Bubble.SubSize,MinTextSize=9})
 	local close=node("TextButton",pill,{Name="Close",Text="×",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,4,0,-4),Size=UDim2.fromOffset(28,28),
 		BackgroundColor3=Bubble.Ink,TextColor3=Bubble.Fill,Font=Enum.Font.GothamBold,TextSize=20,AutoButtonColor=true,BorderSizePixel=0,Selectable=true})
 	round(close)
@@ -77,7 +106,30 @@ function Bubble:set(visible,head,sub)
 	if self.shown then
 		local text=self.options.text or function(k)return k end
 		self.head.Text=text(head or "");self.sub.Text=if sub then text(sub)else ""
+		self.headW=measure(self.head.Text,Bubble.HeadSize,Bubble.HeadFont)
+		self.subW=measure(self.sub.Text,Bubble.SubSize,Bubble.SubFont)
+		self:fit()
 	end
+end
+-- Size the pill (and its BillboardGui) to the words and place them (Bubble.layout).
+function Bubble:fit()
+	local L=Bubble.layout(self.headW,if self.sub.Text~=""then self.subW else 0)
+	self.layoutNow=L
+	self.pill.Size=UDim2.fromOffset(L.w,Bubble.H)
+	self.gui.Size=UDim2.fromOffset(L.w+8,Bubble.H+8)
+	self.head.Position=UDim2.fromOffset(Bubble.TextX,L.headY);self.head.Size=UDim2.fromOffset(L.textW,Bubble.HeadH)
+	self.head.TextScaled=L.headScaled
+	self.sub.Position=UDim2.fromOffset(Bubble.TextX,L.subY);self.sub.Size=UDim2.fromOffset(L.textW,Bubble.SubH)
+	self.sub.TextScaled=L.subScaled
+end
+-- The words as drawn can be wider than measured (a translation shown in their place): fit to what is drawn.
+function Bubble:refit()
+	local L=self.layoutNow
+	if not L then return end
+	local grew=false
+	if not L.headScaled and self.head.TextBounds.X>(self.headW or 0)+2 then self.headW=self.head.TextBounds.X;grew=true end
+	if self.sub.Text~=""and not L.subScaled and self.sub.TextBounds.X>(self.subW or 0)+2 then self.subW=self.sub.TextBounds.X;grew=true end
+	if grew then self:fit()end
 end
 function Bubble:hop()if not self:reduced()then self.hopAt=self.time end end
 -- The machine draws the ribbon now (GiftRibbon); this only hands the state over.
@@ -119,6 +171,7 @@ function Bubble:step(dt)
 	self.gui.Adornee=if at then adornee else nil
 	self.gui.Enabled=self.shown==true and at~=nil and adornee~=nil and not hidden
 	self.gui.StudsOffsetWorldSpace=Vector3.new(0,Bubble.Lift+lift,0)
+	if self.gui.Enabled then pcall(self.refit,self)end
 end
 function Bubble:destroy()
 	if self.render then self.render:Disconnect();self.render=nil end

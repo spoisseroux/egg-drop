@@ -10,6 +10,7 @@ return function(client)
 	local Shared=game:GetService("ReplicatedStorage").Shared
 	local Teach=require(Shared.TeachMarks)
 	local Coach=require(Shared.CoachMarks)
+	local UICopy=require(Shared.UICopy)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local function ids(rows)local out={};for _,r in ipairs(rows)do table.insert(out,r.id)end;return table.concat(out,",")end
@@ -27,15 +28,18 @@ return function(client)
 		local q=Page.learn({quests={daily={{ready=true},{claimed=true},{ready=false}}}}).quests
 		assert(q.count==2 and q.total==3,"2/3 today")
 		local s=Page.learn({faceplates={}}).style;assert(s.owned==0 and s.total>0)
+		assert(Page.learn({teachMask=Teach.with(0,"stats")}).stats.done and Page.learn({},{teachMask=Teach.with(0,"stats")}).stats.done,
+			"beta 46 note 13: the `stats` latch (the panel opened), saved or this session's")
 	end)
 
 	test("rows: in the brief's order after the deck, the done ones below the undone; none without teach; no den",function()
 		local learn=Page.learn({})
 		local rows=Page.rows({learn=learn,park=true})
-		assert(ids(rows)=="deck,customize,dress,quests,book,style,park","the order: "..ids(rows))
+		assert(ids(rows)=="deck,customize,dress,stats,quests,book,style,park","the order: "..ids(rows))
 		learn.customize.done=true;learn.book.done=true
 		rows=Page.rows({learn=learn,park=true})
-		assert(ids(rows)=="deck,dress,quests,style,customize,book,park","ticked ones drop: "..ids(rows))
+		assert(ids(rows)=="deck,dress,stats,quests,style,customize,book,park","ticked ones drop: "..ids(rows))
+		for _,r in ipairs(rows)do if r.id=="stats"then assert(r.button==UICopy.get("things.show")and r.name~=nil and r.icon=="bars","Show me")end end
 		for _,r in ipairs(rows)do
 			if r.id=="customize"then assert(r.tick==true and r.button~=nil,"ticked, button kept")end
 			if r.id=="dress"then assert(r.tick==false)end
@@ -53,11 +57,33 @@ return function(client)
 		assert(Wiring.showTarget("dress",{hueOpen=true,tab="hue"})=="tab")
 		assert(Wiring.showTarget("dress",{hueOpen=true,tab="outfit"})=="done"and Wiring.showTarget("dress",{hueOpen=true,wardrobe=true})=="done")
 		assert(Wiring.ShowFor==12 and Wiring.AllSetAfter==.6)
+		assert(Wiring.showTarget("stats",{})=="stats"and Wiring.showTarget("stats",{statsOpen=true})=="done","beta 46 note 13: Stats until the panel opens")
+	end)
+
+	test("beta 46 note 13: Show me Stats rings the pet screen's Stats button, ends when the panel opens, and the panel latches `stats`",function()
+		local statsOpen=false
+		local button={Name="StatsButton"}
+		local latched={}
+		local shown
+		local pointer={show=function(_,node,words,opts)shown={node=node,words=words,opts=opts}return true end,hide=function()shown=nil end,step=function()end}
+		local w=Wiring.new({lessons={read=function()return{on=true,graduated=false,latched={}}end,latch=function(_,id)table.insert(latched,id);return true end},
+			teach=function()return true end,clientUI={stats={isOpen=function()return statsOpen end},deck=nil},
+			roomView={focusing=true,focusUI={statsButton=button}},board={GetAttribute=function()return "Room"end},attr=function()return nil end,
+			text=function(key)return key end,live=function(node)return node~=nil end,showPointer=pointer,focused=function()return true end})
+		assert(w:showMe("stats")and not w:showMe("park"))
+		w:stepShow(.1);assert(shown and shown.node==button and shown.words=="teach.stats"and shown.opts.glyph=="Y","the Stats button ringed")
+		statsOpen=true;w:stepShow(.1);assert(shown==nil and w.show==nil,"the panel open: done")
+		pcall(w.step,w,1,.1);assert(table.find(latched,"stats"),"the panel open latches `stats`")
+		local n=#latched;pcall(w.step,w,2,.1);assert(#latched==n,"once")
 	end)
 
 	test("the window's focus (note 13): lost on release, back on focus or any input",function()
 		assert(Focus.after(true,"lost")==false and Focus.after(false,"gained")==true and Focus.after(false,"input")==true)
 		assert(Focus.after(false,"other")==false and Focus.after(true,"other")==true)
+		-- beta 46 notes 1 and 15: the mouse moving, its wheel or a stick count as input too; a key's change does not
+		assert(Focus.moved({UserInputType={Name="MouseMovement"},KeyCode={Name="Unknown"}})and Focus.moved({UserInputType={Name="MouseWheel"}}))
+		assert(Focus.moved({UserInputType={Name="Gamepad1"},KeyCode={Name="Thumbstick1"}})and not Focus.moved({UserInputType={Name="Keyboard"},KeyCode={Name="W"}}))
+		assert(not Focus.moved(nil))
 	end)
 
 	return{passed=#cases,cases=cases}

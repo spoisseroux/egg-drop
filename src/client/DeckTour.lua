@@ -6,6 +6,9 @@
 --             gone, then ReadyAfter s (a deck with no boot at all: NoBoot s after it opened). Nothing is drawn before.
 --   Holds     while the tour runs (and until the deck has closed after it) every drop and item is held: deck.tourHold,
 --             read where the drop and the item are sent (init.client). So a tap means Next everywhere.
+--             Beta 46 note 1 (DIAGNOSIS 1): also from the moment this opener is due the tour, before the gate is ready
+--             (`pending`): the board took drops from 1.05 s while the gate waited, and one drop lost the tour for good.
+--             Let go when the opener stops qualifying (left, over, a layer up), the layout has no step, or PendingGiveUp.
 --   Steps     six, one line each, on the deck's own cards, the rest dimmed (DeckScreen:teachDim); a step whose card this
 --             layout does not have is left out when the tour starts (the "1/6" count is the real number):
 --               1 Goals "Do these to win!"   2 Balls left "Win before they run out!"
@@ -35,7 +38,8 @@ Tour.Forbidden=table.freeze({"Left","Right","Up","Down","A","D","M","B","Backspa
 Tour.Glyphs=table.freeze({key="ENTER",glyph="A"})
 Tour.Saves=table.freeze({"deckTour","level","quests"})
 Tour.ReadyAfter=.4   -- s after the boot is done before the first ring
-Tour.NoBoot=4        -- s after the deck opened with no boot seen: ready anyway (never stuck waiting)
+Tour.NoBoot=1.5      -- s after the deck opened with no boot seen: ready anyway (beta 46: 4 s held drops that long)
+Tour.PendingGiveUp=8 -- s the pending hold waits on a gate that never opens before it lets drops through (never stuck)
 Tour.CloseAfter=.5   -- s after the last Next before the deck closes itself
 Tour.CloseRetry=.25  -- s between two Back asks while the garden switch is busy
 Tour.CloseGiveUp=10  -- s of asking before the tour lets go of the hold (the player can still leave by hand)
@@ -110,7 +114,7 @@ function Tour.subOn(step,guided)return step~=nil and step.sub~=nil and guided~=t
 --   hold(on) (deck.tourHold), close() (the deck's Back path; false while the garden switch is busy), event(name),
 --   playerGui(); listen = false (specs) binds no keys or taps
 function Tour.new(deps)
-	return setmetatable({d=deps,active=nil,gate=nil,readyAt=nil,closing=nil,releaseAt=nil},Tour)
+	return setmetatable({d=deps,active=nil,gate=nil,readyAt=nil,closing=nil,releaseAt=nil,pending=nil},Tour)
 end
 local function cardOf(deck,name)
 	local host=deck and deck.hudRoot
@@ -268,7 +272,7 @@ end
 function Tour:stepGate(now,ctx)
 	local deck=self.d.deck()
 	local open=ctx.mode=="Board"and deck~=nil and deck.visible~=false
-	if not open then self.gate=nil;self.readyAt=nil;return false end
+	if not open then self.gate=nil;self.readyAt=nil;self.gaveUp=nil;self.noPlan=nil;return false end
 	local b=self:bootFacts(deck)
 	if not self.gate then self.gate={openedAt=now,mark=b.finishes}end
 	local g=self.gate
@@ -308,6 +312,7 @@ function Tour:step(now,dt)
 			return
 		end
 	end
+	if not a and not self.closing then self:stepPending(now,f,ctx)end
 	if not a and not self.closing and Tour.wants(f,ctx)then
 		local deck=d.deck()
 		local plan=Tour.plan(function(name)return cardOf(deck,name)~=nil end)
@@ -315,8 +320,14 @@ function Tour:step(now,dt)
 			a={plan=plan,at=1,since=now,guided=ctx.guided==true}
 			self.active=a
 			self.releaseAt=nil
+			self.pending=nil;self.noPlan=nil
 			self:hold(true)
 			if d.event then pcall(d.event,"TourShown")end
+		elseif self.pending then
+			-- ready, but none of the tour's cards on screen (the HUD still building?): MissingGrace s, then no tour this
+			-- opener and the drops are theirs
+			self.noPlan=self.noPlan or now
+			if now-self.noPlan>=Tour.MissingGrace then self.pending=nil;self.noPlan=nil;self.gaveUp=true;self:hold(false)end
 		end
 	end
 	if not a then return end
@@ -355,8 +366,26 @@ function Tour:step(now,dt)
 		elseif self.subPill then self.subPill:Destroy();self.subPill=nil end
 	end
 end
+-- Beta 46 note 1: the pending hold. This opener is due the tour (everything but the ready gate): hold every drop now, so
+-- a tap while the deck finishes booting can never be the drop that loses the tour. Let go once it stops being due.
+function Tour.due(f,ctx)
+	local c=table.clone(ctx or {});c.ready=true
+	return Tour.wants(f,c)
+end
+function Tour:stepPending(now,f,ctx)
+	local due=Tour.due(f,ctx)and not self.gaveUp
+	if due then
+		if not self.pending then self.pending=now;self.releaseAt=nil;self:hold(true)end
+		if now-self.pending>=Tour.PendingGiveUp then due=false;self.gaveUp=true end
+	end
+	if self.pending and not due then
+		self.noPlan=nil
+		self.pending=nil
+		if not self.releaseAt then self:hold(false)end
+	end
+end
 function Tour:destroy()
-	self.active=nil;self.closing=nil;self.releaseAt=nil
+	self.active=nil;self.closing=nil;self.releaseAt=nil;self.pending=nil;self.noPlan=nil
 	self:hide()
 	self:hold(false)
 	if self.listening then self.listening:Disconnect();self.listening=nil end

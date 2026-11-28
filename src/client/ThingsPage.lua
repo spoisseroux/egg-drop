@@ -11,10 +11,12 @@ Page.Refresh=.5
 Page.Hit=44
 
 -- ── Beta 44 learn rows (ONBOARD-SIMPLIFY-BRIEF 4; ARCH-REVIEW-SIMPLIFY 9: ticked from a latch or a saved fact) ──────────
-Page.LearnOrder=table.freeze({"customize","dress","quests","book","style"})
+-- Beta 46 note 13 ("we need to add stats to the onboarding?"): See your pet's stats, Show me on the pet screen's Stats.
+Page.LearnOrder=table.freeze({"customize","dress","stats","quests","book","style"})
 Page.Learn=table.freeze({
 	customize=table.freeze({icon="drop",tint="companions",button="things.show"}),
 	dress=table.freeze({icon="shirt",tint="companions",button="things.show"}),
+	stats=table.freeze({icon="bars",tint="companions",button="things.show"}),
 	quests=table.freeze({icon="quests",tint="quests",button="things.open"}),
 	book=table.freeze({icon="book",tint="book",button="things.open"}),
 	style=table.freeze({icon="faceplate",tint="style",button="things.open"}),
@@ -23,6 +25,7 @@ Page.Learn=table.freeze({
 -- latches), coachMask (the coach's, with bits sent this session)}.
 --   customize  the `dress` latch (lesson A), or paint on a pet, or a pot used
 --   dress      a wearable saved as equipped on a pet (the `wardrobe` latch is client-only and refused after `done`)
+--   stats      the `stats` latch: the Stats panel opened (TeachWiring latches it; this session's counts at once)
 --   quests     the `questDone` coach bit, or a quest claim saved; the line counts today's dailies
 --   book       the `book` coach bit (its first visit); the line is the book's found percent
 --   style      the `style` coach bit (its first visit); the line counts the plates owned
@@ -64,6 +67,7 @@ function Page.learn(state,live)
 	return{
 		customize={done=Teach.has(teach,"dress")or Teach.painted(state)or Teach.potUsed(state)},
 		dress={done=dressed},
+		stats={done=Teach.has(teach,"stats")},
 		quests={done=Coach.has(coach,"questDone")or state.lastQuestClaim~=nil,count=done,total=total},
 		book={done=Coach.has(coach,"book"),percent=percent},
 		style={done=Coach.has(coach,"style"),owned=owned,total=styles},

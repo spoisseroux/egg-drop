@@ -251,6 +251,8 @@ local Table={
  -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): `open` and the learn rows (customize, dress, quests, book, style).
  things={title="Things to do",new="New",play="Play",show="Show me",open="Open",tile={line="Every game in the garden",short="Things"},
   customize={name="Customize your pet",line="Paint and shine"},dress={name="Dress up your pet",line="Try on outfits"},
+  -- beta 46 note 13: the stats learn row (Show me rings the pet screen's Stats)
+  stats={name="See your pet's stats",line="Heart, speed and more"},
   quests={name="Finish quests",line="{done}/{total} today"},book={name="Fill your collection book",line="{percent}% found"},
   style={name="Change your deck style",line="{owned}/{total} styles"},
   deck={name="Pocket Deck",line="Play a round"},

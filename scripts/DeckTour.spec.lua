@@ -4,7 +4,8 @@
 -- count is the real number), every drop and item held while it runs, Next by a tap anywhere, Enter, Space, A or R1,
 -- Skip by the pill, B or L1, never the aim, menu or leave keys; untouched it stays; past step 6 it latches deckTour,
 -- level and quests and closes the deck by itself, asking again while the garden switch is busy; Skip leaves the deck
--- open and the hold lets go; leaving early saves nothing. Fake deps and a fake clock only.
+-- open and the hold lets go; leaving early saves nothing. Beta 46 note 1: drops are held from the moment the opener is
+-- due the tour (the quick re-open race), let go when it stops being due. Fake deps and a fake clock only.
 -- Offline: scripts/run_dash_server_specs.py. Studio: require(PlayerScripts.Client.ZZSpecs.DeckTour)(PlayerScripts.Client).
 return function(client)
 	local Tour=require(client.DeckTour)
@@ -88,7 +89,16 @@ return function(client)
 			pointer=r.pointer,hold=function(on)r.deck.tourHold=on end,
 			close=function()r.closes+=1;if r.closeOk then r.ctx.mode="Room"end;return r.closeOk end,
 			event=function(n)table.insert(r.events,n)end,playerGui=function()return nil end,listen=false})
-		function r.run(seconds)local t=0;while t<seconds-1e-9 do r.now+=.25;t+=.25;r.tour:step(r.now,.25)end end
+		function r.run(seconds,dt)dt=dt or .25;local t=0;while t<seconds-1e-9 do r.now+=dt;t+=dt;r.tour:step(r.now,dt)end end
+		-- a tap on the board: a drop unless the tour holds them (init.client dropEgg reads deck.tourHold)
+		function r.tap()if r.tour.active then r.tour:act("next")elseif not r.deck.tourHold then r.ctx.drops+=1 end end
+		-- the quick re-open (Boot:scanOpen, DeckTransition): no `playing`; the scan .12 s, the wordmark .2, the fade .15;
+		-- bump: the scan counts as a finished boot (beta 46 fix 1); false: the beta 46 build, where it never did
+		function r.scanOpen(bump)
+			r.deck.bootHost.Visible=true;r.run(.15,.05)
+			if bump then r.deck.boot.finishes+=1 end
+			r.run(.35,.05);r.deck.bootHost.Visible=false
+		end
 		-- the deck opens: its boot plays, then ends
 		function r.boot()
 			r.deck.boot.playing=true;r.deck.bootHost.Visible=true;r.run(.5)
@@ -99,7 +109,7 @@ return function(client)
 
 	test("controller (note 6): nothing drawn until the boot ends and 0.4 s pass; then step 1 with drops held",function()
 		local r=rig(facts())
-		r.run(.25);assert(r.at==nil and not r.deck.tourHold,"opened, the boot not started yet: nothing")
+		r.run(.25);assert(r.at==nil and r.deck.tourHold,"opened, the boot not started yet: nothing drawn, drops held (beta 46)")
 		r.boot();assert(r.at==nil,"booting: nothing")
 		r.run(.5);assert(r.at==nil,"under 0.4 s after the boot: not yet")
 		r.run(.25);assert(r.at==r.cards.Goals and r.words=="teach.tour1  teach.count:1/6","step 1 on Goals, 1/6")
@@ -144,6 +154,40 @@ return function(client)
 		m.ctx.overlay=true;m.run(.5);assert(m.at==nil and m.tour.active~=nil and m.deck.tourHold,"a menu over it: it waits under it")
 		m.ctx.overlay=false;m.run(.25);assert(m.at==m.cards.Goals)
 		local g=rig(facts({graduated=true}));g.boot();g.run(1);assert(g.at==nil and #g.saved==0 and not g.deck.tourHold,"graduated: nothing")
+	end)
+
+	test("beta 46 note 1 (DIAGNOSIS 1): the quick re-open; a tap at 1.5 s is held, never a drop, and the tour still starts",function()
+		assert(Tour.NoBoot<=1.5,"a missed boot signal never holds drops long")
+		-- the beta 46 build's facts: the scan never counted, so only NoBoot opens the gate
+		local old=rig(facts());old.deck.boot.finishes=1 -- the Welcome open played the full sheet
+		old.run(.05,.05);old.scanOpen(false)
+		assert(old.deck.tourHold,"input is live at 1.05 s: drops already held")
+		while old.now<1.5-1e-9 do old.run(.05,.05)end
+		old.tap();assert(old.ctx.drops==0,"the tap at 1.5 s is held, not dropped")
+		old.run(Tour.NoBoot+Tour.ReadyAfter,.05);assert(old.at==old.cards.Goals,"the tour starts anyway (NoBoot)")
+		-- with the scan counted: ready .4 s after its screen is gone
+		local r=rig(facts());r.deck.boot.finishes=1
+		r.run(.05,.05);r.scanOpen(true)
+		assert(r.at==nil and r.deck.tourHold,"its screen just gone: not yet, drops held")
+		r.tap();assert(r.ctx.drops==0)
+		r.run(Tour.ReadyAfter+.1,.05);assert(r.at==r.cards.Goals and r.deck.tourHold,"ready: step 1")
+		assert(r.now<1.5,"before the old NoBoot fallback")
+	end)
+
+	test("beta 46: the pending hold lets go when the opener stops being due, the layout has no step, or it waits too long",function()
+		local l=rig(facts());l.run(.25);assert(l.deck.tourHold,"held while the deck boots")
+		l.ctx.mode="Room";l.run(.25);assert(not l.deck.tourHold and l.at==nil,"left the deck: let go")
+		local o=rig(facts());o.run(.25);o.ctx.overlay=true;o.run(.25);assert(not o.deck.tourHold,"a layer up: let go")
+		o.ctx.overlay=false;o.run(.25);assert(o.deck.tourHold,"and held again")
+		local w=rig(facts());w.ctx.phase="Welcome";w.run(.5);assert(not w.deck.tourHold,"the Welcome round: never held")
+		local n=rig(facts({rounds=1}));n.run(.5);assert(not n.deck.tourHold,"a round played: never held")
+		local e=rig(facts(),{"Next"});e.boot();e.run(.5);assert(e.deck.tourHold,"ready, no tour card yet: a moment")
+		e.run(Tour.MissingGrace+.5);assert(not e.deck.tourHold and e.at==nil,"no tour card on this layout: drops theirs")
+		local s=rig(facts());s.deck.boot.playing=true;s.deck.bootHost.Visible=true
+		s.run(Tour.PendingGiveUp-.25);assert(s.deck.tourHold,"a boot still up")
+		s.run(.5);assert(not s.deck.tourHold,"never stuck: let go after PendingGiveUp")
+		s.deck.boot.playing=false;s.deck.boot.finishes+=1;s.deck.bootHost.Visible=false
+		s.run(.75);assert(s.at==s.cards.Goals and s.deck.tourHold,"the tour still comes once ready, if nothing dropped")
 	end)
 
 	test("controller: a layout without Chain and the clipboard: five steps on what is there, 1/5",function()

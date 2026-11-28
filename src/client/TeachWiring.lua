@@ -11,6 +11,8 @@
 --             bubbles were already over graduates silently. Once a session.
 --   show me   the Things rows Customize and Dress up: the pet screen, Dress up ringed, then the Colour or Outfit tab
 --             (one TeachPointer of its own, gone on the tap or after ShowFor s; asked for, so graduates get it too)
+--   stats     beta 46 note 13: the Things row See your pet's stats: the pet screen, its Stats button ringed ("See {pet}
+--             grow!") until the Stats panel opens; the panel open (from anywhere) latches `stats`, which ticks the row
 --   book, style  opened from Things to do: their coach bits, once the first-visit card had its moment (Things ticks)
 -- The old lessons' targets (quests, snacks, stats, wardrobe) and the round tips are gone; their bits stay.
 -- deps: lessons (TeachLessons), teach() -> on, clientUI, roomView, board, attr(name), playerGui(), text(key, vars),
@@ -24,10 +26,13 @@ Wiring.ShowFor=12     -- s a Show me ring waits on one target (focused time) bef
 Wiring.ColourSeen=1.5 -- s the Colour tab is ringed while already open before Show me counts it seen
 Wiring.MarkAfter=1.5  -- s after Things opened the book or Deck style before its coach bit is sent (its own card first)
 
--- Pure: the Show me ring's target now. kind "customize" | "dress"; view: {hueOpen, tab, wardrobe}. -> "dressUp" | "tab" |
--- "done". The Colour tab is the paint screen's first, so for Customize it is ringed a moment, then done.
+-- Pure: the Show me ring's target now. kind "customize" | "dress" | "stats"; view: {hueOpen, tab, wardrobe, statsOpen}.
+-- -> "dressUp" | "tab" | "stats" | "done". The Colour tab is the paint screen's first, so for Customize it is ringed a
+-- moment, then done. Stats: the pet screen's Stats button until the Stats panel is open.
+Wiring.ShowKinds=table.freeze({customize=true,dress=true,stats=true})
 function Wiring.showTarget(kind,view)
 	view=view or {}
+	if kind=="stats"then return if view.statsOpen==true then "done"else "stats"end
 	if not view.hueOpen then return "dressUp"end
 	local want=if kind=="dress"then "outfit"else "hue"
 	if view.tab==want or(kind=="dress"and view.wardrobe==true)then return if kind=="dress"then "done"else "tab"end
@@ -111,7 +116,7 @@ end
 -- ── Show me (ARCH-REVIEW-SIMPLIFY 11: its own pointer; the lessons' hides itself every frame) ───────────────────────
 -- Customize or Dress up from Things to do: the pet screen is opened by the caller; this rings the way through it.
 function Wiring:showMe(kind)
-	if kind~="customize"and kind~="dress"then return false end
+	if not Wiring.ShowKinds[kind]then return false end
 	self.show={kind=kind,stage=nil,shownFor=0,colourFor=0}
 	return true
 end
@@ -125,9 +130,15 @@ function Wiring:stepShow(dt)
 	local hue=ui.hueView
 	local hueOpen=hue~=nil and hue.shade.Visible and ui.hueReturn=="focus"
 	local okWard,wardOpen=pcall(function()return ui.wardrobe~=nil and ui.wardrobe:isOpen()end)
-	local stage=Wiring.showTarget(s.kind,{hueOpen=hueOpen,tab=hueOpen and hue.tab or nil,wardrobe=okWard and wardOpen==true})
+	local stage=Wiring.showTarget(s.kind,{hueOpen=hueOpen,tab=hueOpen and hue.tab or nil,wardrobe=okWard and wardOpen==true,
+		statsOpen=self:statsOpen()})
 	local node,words=nil,nil
-	if stage=="dressUp"then
+	if stage=="stats"then
+		local focus=room.focusing==true and room.focusUI or nil
+		node,words=focus and focus.statsButton,"teach.stats"
+		-- the pet screen closed without the panel: Show me is over
+		if not focus and room.focusTransitioning~=true and s.stage=="stats"and s.shownFor>1 then self:endShow();return end
+	elseif stage=="dressUp"then
 		local focus=room.focusing==true and room.focusUI or nil
 		node,words=focus and focus.dressUpButton,"teach.dress"
 		-- the pet screen closed (or never opened) and no paint screen: Show me is over
@@ -144,7 +155,8 @@ function Wiring:stepShow(dt)
 	s.shownFor+=require(script.Parent.TeachLessons).tick(dt,self:focusedNow())
 	if s.shownFor>=Wiring.ShowFor then self:endShow();return end
 	if pointer then
-		if node and d.live(node)then pointer:show(node,d.text(words),{})else pointer:hide()end
+		-- the Stats button's own gamepad key (Y) on its label, as the old stats lesson had
+		if node and d.live(node)then pointer:show(node,d.text(words),if stage=="stats"then {glyph="Y"}else {})else pointer:hide()end
 		pointer:step(dt or 0)
 	end
 end
@@ -153,6 +165,12 @@ function Wiring:endShow()
 	if self.d.showPointer then self.d.showPointer:hide()end
 end
 function Wiring:focusedNow()return self.d.focused==nil or self.d.focused()~=false end
+-- The Stats panel (StatsHost) is open now.
+function Wiring:statsOpen()
+	local stats=self.d.clientUI.stats
+	local ok,open=pcall(function()return stats~=nil and stats.isOpen~=nil and stats.isOpen()==true end)
+	return ok and open==true
+end
 -- Book and Deck style opened from Things to do (ARCH-REVIEW-SIMPLIFY 9): the coach bit that ticks their row, sent once
 -- the screen's own first-visit card had its moment (it sets the same bit when it shows).
 function Wiring:opened(id)
@@ -193,6 +211,8 @@ function Wiring:step(now,dt)
 		return
 	end
 	self.off=false
+	-- beta 46 note 13: the Stats panel seen (from Show me or anywhere): the `stats` latch ticks the Things row
+	if not self.statsSeen and self:statsOpen()then self.statsSeen=true;pcall(d.lessons.latch,d.lessons,"stats")end
 	local room=d.roomView
 	local focusing=room.focusing==true
 	if focusing and not self.focused then self.visit+=1 end

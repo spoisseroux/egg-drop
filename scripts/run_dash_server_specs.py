@@ -290,7 +290,7 @@ def client_modules():
                     # Onboarding v3 brief: the lead's client half, its trail adapter and the all-set card.
                     "NestLead.lua", "LeadTrail.lua", "AllSetCard.lua",
                     # The gift chain: its controller; GIFT-ART-BRIEF: the wrapped egg's drawing and the machine's ribbon.
-                    "GiftChain.lua", "GiftEggArt.lua", "GiftRibbon.lua",
+                    "GiftChain.lua", "GiftEggArt.lua", "GiftRibbon.lua", "GiftBubble.lua",
                     # Onboarding part 2: the shop's gift mode, the lessons and their pointer.
                     "GiftShop.lua", "TeachLessons.lua", "TeachPointer.lua", "DeckTour.lua",
                     # Onboarding shorter (beta 44): the lessons' wiring (Show me, the all-set moment) and the window focus.
