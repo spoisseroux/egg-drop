@@ -145,6 +145,13 @@ function Teach.painted(state)
 			end
 		end
 	end
+	-- Beta 54 code review: with the colour system (rack_colours) the Paint key and lesson A save a worn pick (paintWear,
+	-- rack.paint.worn[pet].main), never a dose; a worn body colour other than "original" counts as painted too.
+	local rack=type(state.rack)=="table"and state.rack or nil
+	local paint=rack and type(rack.paint)=="table"and rack.paint or nil
+	for _,row in pairs(paint and type(paint.worn)=="table"and paint.worn or {})do
+		if type(row)=="table"and type(row.main)=="string"and row.main~=""and row.main~="original"then return true end
+	end
 	return false
 end
 -- A pot used on a pet at some point (a saved hueUse receipt that was not the Reset Hue; the ring keeps the latest).

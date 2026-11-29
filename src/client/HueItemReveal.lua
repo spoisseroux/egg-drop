@@ -126,7 +126,9 @@ function Reveal:clear()
  self.parent:SetAttribute("ResultIdentityReady",false);self.parent:SetAttribute("ResultIdentityId",nil)
 end
 function Reveal:show(result,animate)
- if self.destroyed or not result or not result.id or(not result.itemId and not result.finishId and not result.toyId and not result.featureId)then return false end
+ -- beta 54 Studio check: the colour system's Paint Egg result carries paintItem (GiftStage rackPaint); without it here
+ -- the stage never opened and every paint hatch fell back to a toast
+ if self.destroyed or not result or not result.id or(not result.itemId and not result.finishId and not result.toyId and not result.featureId and not result.paintItem)then return false end
  if self.resultId==result.id then self.active=self:inputLocked();self:paintIdentity();return false end
  self:clear();self.resultId=result.id;self.result=result
  local recipe=self.options.recipeId or "hue";local presentation=table.clone(result)
@@ -139,7 +141,7 @@ function Reveal:show(result,animate)
  -- v842: what played, for the end-to-end hatch spec (HatchFlowE2E) and captures.
  self.parent:SetAttribute("HatchIntro",animate==true and fresh)
  self.parent:SetAttribute("RevealRecipe",recipe)
- self.parent:SetAttribute("RevealItem",result.itemId or result.toyId or result.finishId or result.featureId)
+ self.parent:SetAttribute("RevealItem",result.itemId or result.toyId or result.finishId or result.featureId or result.paintItem)
  self.showing=true
  self.cinematic:play(presentation,function()if self.generation==generation and not self.destroyed then self.active=false;self:identityChanged()end end,
   {nativeDisplay=self.options.nativeDisplay~=false,kind=recipe,recipeId=recipe,hideLabels=true,resultBuilder=builder,skipIntro=not animate or not fresh,
