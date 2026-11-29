@@ -23,6 +23,7 @@ Teach.Bits=table.freeze({
 	parked1=15, -- reserved, unused
 	done=16,    -- graduated: no lesson, tour or lesson tip again, in this build or any later one
 	needs=17,   -- the need bubbles are over (ARCH-REVIEW-TEACH 3: "You're all set!" is not graduation)
+	bonusEgg=18, -- beta (51) note 6: the Bonus Egg's card after the first tuck was shown (once a save)
 })
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.

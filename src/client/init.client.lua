@@ -6268,6 +6268,24 @@ do
        local with={pet=petName()};for k,v in pairs(vars or {})do with[k]=v end
        toaster.show(Copy.get(key,with))
       end,
+      -- beta (51) note 6: after the first tuck, the Bonus Egg's card (the nest's own "?" card, "Got it"), once a save
+      -- (TeachMarks `bonusEgg`). The garden's prompts wait under it (the gate's `card`); the deck opening closes it.
+      explain=function()
+       local Teach=require(ReplicatedStorage.Shared.TeachMarks)
+       if clientUI.bonusExplained or Teach.has(clientUI.teach and clientUI.teach.live and clientUI.teach.live(),"bonusEgg")then return end
+       clientUI.bonusExplained=true
+       task.delay(require(ReplicatedStorage.Shared.PetLead).Explain,function()
+        local nest=clientUI.nest
+        if not(nest and clientUI.openNestHelp)or board:GetAttribute("Mode")~="Room"then return end
+        if clientUI.openNestHelp(nest)~=true then return end
+        nurseryRequest:FireServer("teachMark","bonusEgg")
+        local HowCards=require(script.HowItWorks)
+        while HowCards.isOpen()and HowCards.openId()=="nest"do
+         if board:GetAttribute("Mode")~="Room"then HowCards.close("deck");break end
+         task.wait(.25)
+        end
+       end)
+      end,
       -- beta (40): the tuck's words count down to the hatch (the nest's own clock), never "tomorrow"
       hatchLeft=function()
        local nest=clientUI.nest;local summary=nest and nest:summary()
@@ -6279,6 +6297,9 @@ do
        local Alive=require(ReplicatedStorage.Shared.Alive)
        return KeepOut.lead(function(feature)return Alive.on(feature)end)
       end,
+      -- beta (51) note 5: the dirt paths' centre-lines (PetLead.preferPath) and the bare lawn's height under them
+      paths=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Routes end,
+      ground=function(x,z)return require(ReplicatedStorage.Shared.HollowWorldLayout).groundY(x,z)end,
       -- a detour round one stays dry (the trail's own water list)
       segmentOk=function(a,b)
        local Route=require(script.ThingsTrail)

@@ -708,5 +708,51 @@ return function(server)
 		assert(Garden.leadKeepsPath({action="leadPace",path={{duration=1}},endTime=now+1},now))
 		assert(not Garden.leadKeepsPath(nil,now))
 	end)
+	-- Beta (51) note 5 (Spencer: "when the pet is running to show you the bonus egg, can it follow the path, and run more
+	-- naturally"): the route keeps to a dirt path where one connects, every corner is an arc, the speed eases.
+	test("beta (51): the lead runs along the dirt path where one connects; never a turn over 60 degrees without an arc; eased",function()
+		-- an L-shaped path (the arrival path's shape), the pet by its start, the nest just off its end
+		local path={Vector2.new(0,0),Vector2.new(40,0),Vector2.new(40,40)}
+		local ground=function()return 4.025 end
+		local from,goal=v(2,3),v(46,38)
+		local raw={from,v(16,14),v(30,26),goal} -- the navmesh's way: across the grass
+		local onPath=Lead.preferPath(raw,{Arrival=path},ground)
+		assert(onPath and onPath[1]==from and onPath[#onPath]==goal,"from the pet to the goal")
+		local function offPath(p)return(Lead.onLine(path,p))end
+		for i=2,#onPath-1 do assert(offPath(onPath[i])<=.01,"on the path: point "..i.." "..tostring(onPath[i]))end
+		assert(onPath[3]==v(40,0),"round the path's corner")
+		-- no path near: the navmesh's way stays (nil); too long a detour: stays
+		assert(Lead.preferPath({v(0,80),v(10,90)},{Arrival=path},ground)==nil)
+		assert(Lead.preferPath({v(2,3),v(4,4),v(2,6)},{Arrival=path},ground)==nil,"a short hop off it never runs the path")
+		-- the corners: rounded, then fit (what the client sends); every bend at most 60 degrees, the ends kept
+		local route=Lead.fit(Lead.roundCorners(onPath))
+		assert(route[1]==from and route[#route]==goal)
+		local worst=0
+		for i=2,#route-1 do worst=math.max(worst,Lead.bend(route[i-1],route[i],route[i+1]))end
+		assert(worst<=math.rad(60),"sharpest bend "..math.deg(worst))
+		-- the arc stays near the path's corner (inside the fillet radius), not a shortcut across the grass
+		for _,p in ipairs(route)do assert(offPath(p)<=Lead.Corner.radius+.01 or Lead.flat(p,from)<=Lead.Path.join+1 or Lead.flat(p,goal)<=Lead.Path.leave+1,"near the path: "..tostring(p))end
+		-- a raw route with a hard 90 degree corner: an arc of bends no sharper than Corner.step x 1.5
+		local hard=Lead.roundCorners({v(0,0),v(20,0),v(20,20)})
+		for i=2,#hard-1 do assert(Lead.bend(hard[i-1],hard[i],hard[i+1])<=Lead.Corner.step*1.5,"arc step")end
+		-- the run eases: from rest, every leg's start speed is the last one's end speed (no snap), the first from 0
+		local walk=Activity.through(from,route,Vector3.zero,Lead.Run/Activity.ThroughPace,0)
+		assert(walk and #walk>0)
+		local last=nil
+		for _,leg in ipairs(walk)do
+			if not leg.pivot then
+				local v0,v1=Activity.vector(leg.v0),Activity.vector(leg.v1)
+				if last then assert((v0-last).Magnitude<1e-3,"speed carried through each corner")else assert(v0.Magnitude<1e-3,"from rest")end
+				last=v1
+			end
+		end
+		assert(last.Magnitude<1e-3,"eases to a stop at the end")
+		-- the wait never freezes: between beckons it glances back over its shoulder
+		local _,_,look=Lead.pose("leadWait",Lead.Glance.at+Lead.Glance.time/2,false)
+		assert(look and look>.5,"a glance mid-wait")
+		local _,_,still=Lead.pose("leadWait",Lead.Glance.at+Lead.Glance.time/2,true)
+		assert(not still or still==0,"Reduced Motion: none")
+	end)
+
 	return{passed=#cases,cases=cases}
 end

@@ -63,7 +63,7 @@ function NestLead:start(now,from,nest)
 		self.planning=false
 		-- the trail's raw route thinned and re-spaced to the server's caps (Lead.fit: bridge ends kept)
 		local raw=if type(points)=="table"then points else nil
-		if raw then points=Lead.fit(raw)end
+		if raw then points=Lead.fit(NestLead.shape(raw,call(self.d.paths),self.d.ground,NestLead.legOk(self.d.segmentOk,self.d.solidOk)))end
 		if type(points)~="table"or #points<2 then self:failed(self.now or now);return end
 		-- beta (40) ("the pet runs thru meshes"): round the bushes, reeds and props the navmesh cannot see; a route
 		-- that cannot be cleared goes as it is (the server checks it and refuses one through a keep-out)
@@ -82,6 +82,23 @@ function NestLead:start(now,from,nest)
 		local ok=pcall(self.d.plan,from,nest,done)
 		if not ok then done(nil)end
 	else done({from,nest})end
+end
+-- Pure (beta (51) note 5: "can it follow the path, and run more naturally"): the navmesh's way along a dirt path where
+-- one connects (PetLead.preferPath; every new leg checked by `ok`, else the navmesh's way), its corners rounded into
+-- arcs (PetLead.roundCorners).
+function NestLead.shape(raw,paths,ground,ok)
+	local way=raw
+	local onPath=nil
+	if type(paths)=="table"then
+		local good,route=pcall(Lead.preferPath,raw,paths,if type(ground)=="function"then ground else nil)
+		if good then onPath=route end
+	end
+	if type(onPath)=="table"and ok then
+		for i=2,#onPath do if not ok(onPath[i-1],onPath[i])then onPath=nil;break end end
+	end
+	if type(onPath)=="table"then way=onPath end
+	local good,round=pcall(Lead.roundCorners,way)
+	return if good and type(round)=="table"then round else way
 end
 -- Pure: one leg check from the dry check and the solid check (either may be missing; neither: nil, no check).
 function NestLead.legOk(dry,solid)
@@ -157,6 +174,8 @@ function NestLead:finish(tucked)
 		self:send("cheer")
 		call(self.d.celebrate)
 		call(self.d.toast,Lead.hatchWords("toast",call(self.d.hatchLeft)))
+		-- beta (51) note 6: what the Bonus Egg is, once a save (deps.explain: the nest's card after Lead.Explain s)
+		call(self.d.explain)
 	elseif wasLeading then self:send("stop")end
 end
 -- The parked prints: today's trail from the player to the nest, laid again when it goes out.

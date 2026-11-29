@@ -58,7 +58,7 @@ return function(client)
 			pet=function()if r.petAt then return r.petAt,r.model end;return nil end,
 			root=function()return r.root end,nest=function()return r.nestAt end,trail=trail,targetName=function()return "Nest"end,
 			beckon=function()r.beckons+=1 end,hop=function()r.hops+=1 end,chirp=function()r.chirps+=1 end,
-			event=function(name)table.insert(r.events,name)end,celebrate=function()r.celebrations+=1 end,
+			event=function(name)table.insert(r.events,name)end,celebrate=function()r.celebrations+=1 end,explain=function()r.explains=(r.explains or 0)+1 end,
 			toast=function(key,vars)table.insert(r.toasts,key);r.toastVars=vars end,hatchLeft=function()return r.hatchLeft end,
 			keepOut=function()return r.keepOut end,segmentOk=function(a,b)if r.dry then return r.dry(a,b)end;return true end,
 			solidOk=function(a,b)r.solidAsks=(r.solidAsks or 0)+1;if r.solid then return r.solid(a,b)end;return true end}
@@ -209,6 +209,8 @@ return function(client)
 		r.run(60);assert(r.bubble.icon=="moon","still asking")
 		r.state.nest={n=0,at=1,tucked=true};r.run(.5)
 		assert(has(r.sent,"cheer")and r.celebrations==1 and r.toasts[1]==Lead.ToastCopy and r.toastVars.hours==7,"the jump-spin, the hearts and buzz, the toast (Sweet dreams! It hatches in 7 h.)")
+		-- beta (51) note 6: the Bonus Egg's card is asked for once, with the tuck (init opens it Lead.Explain s later)
+		assert(r.explains==1 and Lead.Explain>=Lead.Cheer.time+Lead.Cheer.hold,"what the Bonus Egg is, after the jump-spin")
 		r.run(10);assert(r.celebrations==1 and count(r.sent,"cheer")==1,"once")
 	end)
 	test("a nudge holds the pet's prints (leadHold) through the server's run back, or Restart.wait if it never came; reaching the nest ends the trail",function()
