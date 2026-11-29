@@ -131,6 +131,103 @@ return function(client)
 		assert(instruction("onb2.stork.delivery")=="A delivery!")
 		instruction("onb2.stork.skip")
 	end)
+	test("beta 49 (\"a rope coming out the top of the egg\"): no strap; the stork sinks and bows the bundle to the ground in its beak",function()
+		local B,S=V2.Bundle,V2.Stork
+		assert(V2.beakTip(0)==V2.Route.beak,"a level head: the route's beak tip")
+		-- the same point StorkModel:pose puts the beak tip at (its neck pivot, turned by the nod)
+		for _,nod in ipairs({0,22,55})do
+			local tip=CFrame.new(B.neck)*CFrame.Angles(math.rad(-nod),0,0)*B.arm
+			assert((tip-V2.beakTip(nod)).Magnitude<1e-6,"the bowed tip follows the pose "..nod)
+		end
+		local land=Vector3.new(96,4.2,60)
+		local height=S.hoverUp+.2 -- FirstHatchStory:storkRoots
+		local hover=CFrame.new(land+Vector3.new(0,height,0)-V2.beakTip(0))
+		local lastGrip,lastNod=math.huge,-1
+		for i=0,20 do
+			local u=i/20
+			local sink,nod,lean=V2.setDown(u,height)
+			local root=hover*CFrame.new(0,-sink,-lean)
+			local grip=root*V2.beakTip(nod)
+			assert(near(grip.X,land.X,1e-6)and near(grip.Z,land.Z,1e-6),"the grip stays over the landing")
+			assert(near(grip.Y,land.Y+height-u*(height-B.hang),1e-6),"the grip comes down evenly")
+			assert(grip.Y<=lastGrip+1e-9,"down, never back up");assert(nod>=lastNod,"the bow only deepens");assert(sink>=0 and lean>-.01,"sink "..sink.." lean "..lean)
+			assert(root.Position.Y-land.Y>.2,"its feet never reach the ground")
+			lastGrip,lastNod=grip.Y,nod
+		end
+		local sink,nod,lean=V2.setDown(1,height)
+		assert(nod==B.bow and nod<=60 and sink<1 and lean<1,"a bow, not a dive")
+		local s0,n0,l0=V2.setDown(0,height)
+		assert(s0==0 and n0==0 and near(l0,0),"hovering: untouched")
+		assert(near(V2.sway(0),0)and math.abs(V2.sway(.3))<=B.swayDeg and B.swayDeg<=6,"a gentle swing")
+	end)
+	test("beta 49: the bundle is a tied cloth pouch held by its knot: the egg's top third shows, the tie ends droop, 20 parts at most",function()
+		local Model=require(client.StorkModel)
+		local Blanket,B=Model.Blanket,V2.Bundle
+		local L=Blanket.Hang
+		assert(1+1+1+#L.folds+#L.tufts+1+#Blanket.Dots<=20,"at most 20 parts")
+		assert(#L.dots==#Blanket.Dots,"the same dots hang and lie flat")
+		local grip=Vector3.new(10,8,-4)
+		local at=Blanket.layout(grip,nil,0)
+		-- the pouch's underside is `hang` under the grip; the egg sits on the cloth in it
+		assert(near(at.pouch.Position.Y-L.pouch.size.Y/2,grip.Y-B.hang,1e-6),"the pouch hangs B.hang under the beak")
+		assert(near(at.seat.Position.Y,grip.Y-B.hang+B.seat,1e-6)and near(at.seat.Position.X,grip.X)and near(at.seat.Position.Z,grip.Z))
+		local eggTall=1.3*Model.Egg.Scale
+		local eggTop=at.seat.Position.Y+eggTall
+		local mouth=at.pouch.Position.Y+L.pouch.size.Y/2
+		assert(eggTop<at.knot.Position.Y-L.knot.size.Y/2,"the egg's top is under the knot (no rope out of a bare shell)")
+		local showing=(eggTop-mouth)/eggTall
+		assert(showing>.2 and showing<.4,"about the top third of the egg stands out of the pouch: "..showing)
+		-- the knot is at the beak tip; nothing stands higher than a short tuft over it
+		assert((at.knot.Position-grip).Magnitude<.1,"the beak holds the knot")
+		local top=at.knot.Position.Y+L.knot.size.Y/2
+		for i,cf in ipairs(at.tufts)do
+			local t=L.tufts[i]
+			top=math.max(top,cf.Position.Y+t.size.Y/2*math.abs(cf.UpVector.Y)+t.size.X/2)
+			assert(t.size.Y<=.45,"a short tuft")
+		end
+		assert(top-grip.Y<.6,"nothing reaches up from the beak: "..(top-grip.Y))
+		-- the two tie ends droop out and down (never an upright pair: beta 48's "bunny ears")
+		local ends=0
+		for i,cf in ipairs(at.tufts)do
+			if L.tufts[i].roll~=0 then
+				ends+=1
+				assert(cf.UpVector.Y<0 and cf.Position.Y<at.knot.Position.Y,"a tie end droops")
+				assert(math.abs(cf.Position.X-grip.X)>.2,"out to its side")
+			end
+		end
+		assert(ends==2 and at.tufts[1].Position.X<grip.X and at.tufts[2].Position.X>grip.X,"one to each side")
+		-- the folds: the back and both sides (the front, toward the player, is open), leaning in to the neck
+		for i,f in ipairs(at.folds)do
+			local az=L.folds[i].az
+			assert(math.abs(az)>=100,"no fold across the open front")
+			local up=f.cf.UpVector
+			assert(up.Y>.7,"a fold rises")
+			local flat=Vector3.new(f.cf.Position.X-grip.X,0,f.cf.Position.Z-grip.Z)
+			assert(flat.Magnitude>.3 and flat.Magnitude<.7 and up:Dot(flat)<0,"from the pouch's edge in to the neck")
+			assert(f.cf.Position.Z>=grip.Z,"behind or beside the egg")
+			assert(f.size.Z<=.25 and f.size.X>=.8 and f.size.Y>1,"a wide, thin fold (cloth, not a cord)")
+			local tip=f.cf.Position+up*f.size.Y/2
+			assert(tip.Y<grip.Y and tip.Y>at.gather.Position.Y-L.gather.size.Y/2,"its top is in the gathered neck")
+		end
+		-- every dot lies on the pouch
+		local r=L.pouch.size/2
+		for _,cf in ipairs(at.dots)do
+			local p=cf.Position-at.pouch.Position
+			local e=(p.X/r.X)^2+(p.Y/r.Y)^2+(p.Z/r.Z)^2
+			assert(e>.99 and e<1.1,"a dot on the cloth: "..e)
+			assert(cf.RightVector:Dot(p)>0,"its flat face outward")
+		end
+		-- it swings from the grip as one piece: the knot stays in the beak, the pouch and the egg go to the side
+		local swung=Blanket.layout(grip,nil,4)
+		assert((swung.knot.Position-grip).Magnitude<.1,"the knot stays in the beak")
+		local side=swung.seat.Position.X-at.seat.Position.X
+		assert(math.abs(side)>.1 and math.abs(side)<.25,"the egg swings with the pouch: "..side)
+		assert(near((swung.seat.Position-grip).Magnitude,(at.seat.Position-grip).Magnitude,1e-6),"a swing, not a stretch")
+		assert((swung.center-grip).Magnitude<B.hang,"the camera looks inside the bundle")
+		-- facing turns the open front
+		local turned=Blanket.layout(grip,CFrame.Angles(0,math.rad(90),0),0)
+		assert(near(turned.folds[1].cf.Position.Y,at.folds[1].cf.Position.Y)and not near(turned.folds[1].cf.Position.X,at.folds[1].cf.Position.X,1e-3))
+	end)
 	test("beta 42 note 12: the stork camera's five beats push in on the egg and end exactly on the crack frame",function()
 		local S,K,C=V2.Stork,V2.StorkCam,V2.Crack
 		local land=Vector3.new(10,2,-4)

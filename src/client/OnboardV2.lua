@@ -429,6 +429,34 @@ function V2.lower(t)
 	if t<S.glide then return 0 end
 	return smooth((t-S.glide)/(S.hover-S.glide))
 end
+-- Beta 49, Spencer: "the stork delivering the egg just looks like a rope coming out the top of the egg". No strap: the
+-- beak holds the bundle's knot the whole way, and the stork brings it down itself: it sinks toward the ground and bows
+-- its head (StorkModel.Blanket; FirstHatchStory:stepStork).
+--   hang: the grip (the beak tip) to the bundle's underside; seat: the cloth under the egg; bow: the head's bow (deg)
+--   with the bundle on the ground; neck, arm: StorkModel's neck pivot from its root and the beak tip from that pivot.
+V2.Bundle=table.freeze({hang=2.2,seat=.06,bow=55,neck=Vector3.new(0,3.3,-1.2),arm=Vector3.new(0,.1,-1.75),swayDeg=4,swayHz=.8})
+-- Pure: the beak tip from the stork's root with the head bowed `nod` degrees (0 = V2.Route.beak).
+function V2.beakTip(nod)
+	local B=V2.Bundle
+	local a=math.rad(tonumber(nod)or 0)
+	return B.neck+Vector3.new(0,B.arm.Y*math.cos(a)+B.arm.Z*math.sin(a),B.arm.Z*math.cos(a)-B.arm.Y*math.sin(a))
+end
+-- Pure: setting the bundle down. u: 0 (hovering, head level) .. 1 (the bundle on the ground); height: the grip over
+-- the ground at the hover. Returns sink (studs the root comes down), nod (deg) and lean (studs the root moves forward,
+-- so the grip stays over the landing as the head bows): root = hover * CFrame.new(0, -sink, -lean).
+function V2.setDown(u,height)
+	local B=V2.Bundle
+	u=math.clamp(tonumber(u)or 0,0,1)
+	local nod=B.bow*u
+	local tip,level=V2.beakTip(nod),V2.beakTip(0)
+	local drop=u*math.max(0,(tonumber(height)or 0)-B.hang)
+	return math.max(0,drop-(level.Y-tip.Y)),nod,tip.Z-level.Z
+end
+-- Pure: the bundle's gentle swing from the beak (degrees, side to side) at t.
+function V2.sway(t)
+	local B=V2.Bundle
+	return B.swayDeg*math.sin((tonumber(t)or 0)*B.swayHz*math.pi*2)
+end
 -- Pure: the egg's settle rock (degrees) `age` s after it is let go.
 function V2.rock(age)
 	local S=V2.Stork
