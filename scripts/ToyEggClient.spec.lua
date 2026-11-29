@@ -69,7 +69,7 @@ return function(client)
 		local o=Rack.outcome({status="Rejected",reason="RackDone"},"toy");assert(o.kind=="message"and o.text==Copy.get("rack.toyEgg.rest"))
 	end)
 
-	test("the odds rows: originals read 'Original <toy>', colours their names and dots; owned rows are Yours; all tappable",function()
+	test("the odds rows: originals read the toy's own name, colours their names and dots; owned rows are Yours; all tappable",function()
 		local s=snapshot({unlocks={ball=true}})
 		local view=s.rack.toyEgg
 		local odds=Rack.rows(view,"toy")

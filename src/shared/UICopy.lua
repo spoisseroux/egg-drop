@@ -396,7 +396,7 @@ local Table={
   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg, today's toys in colours (the Toy Colour Egg folds in). Never a
   -- clock: "New picks every day".
   toyEgg={name="Toy Egg",title="Today's toys",label="Today's toys",line="New picks every day",
-   rest="You have today's toys! New picks tomorrow.",restButton="New picks tomorrow",original="Original {toy}",
+   rest="You have today's toys! New picks tomorrow.",restButton="New picks tomorrow",original="{toy}",
    worn="{item} is out to play!"},
   deck={title="Deck Egg",label="Today's picks",line="New picks every day",rest="You have today's picks! New picks tomorrow.",
    restButton="New picks tomorrow",more="More at the Deck Egg",promise="Plates you own stay yours.",use="Use it!",
