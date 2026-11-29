@@ -25,9 +25,10 @@ Trail.RedrawPlayer=3;Trail.RedrawPet=2
 Trail.RingRadius=2.2;Trail.RippleEvery=2.4
 Trail.RayUp=6;Trail.RayDown=12;Trail.MaxNormal=.8;Trail.MaxOffLine=1.5
 Trail.Chip=36;Trail.ChipInset=10
--- The paw art faces the SurfaceGui's top edge; on a Top face that is the part's -Z (its LookVector), so a part
--- looking along the line points the toes at the pet. A Studio pass that finds them backwards flips this to math.pi.
-Trail.TopFaceYaw=0
+-- The paw art's toes face the SurfaceGui's top edge; on a Top face that is the part's -X (Studio check, beta 49 note
+-- 1; not its -Z, which left every print a quarter turn off), so a frame looking along the line turns -pi/2 more to
+-- point the toes at the pet (TrailGlow.toes reads them back).
+Trail.TopFaceYaw=-math.pi/2
 
 -- ── Pure ────────────────────────────────────────────────────────────────────
 
