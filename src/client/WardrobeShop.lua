@@ -232,6 +232,8 @@ function Shop.tabReveal(index,plan,view,x)
  local left=4+(index-1)*plan.segment;local right=left+plan.segment
  local peek=plan.segment*.5
  if left-peek<x then x=left-peek elseif right+peek>x+view then x=right+peek-view end
+ -- beta 54 note 3: the tab itself always fully in view (the peek gives way on a narrow strip)
+ x=math.max(math.min(x,left),right-view)
  return math.clamp(x,0,math.max(0,plan.track-view))
 end
 -- Slice B: a recolour variant's own colour (nil for a base item or a bad hex).
@@ -530,9 +532,12 @@ end
 
 -- The slot tabs: Kit.tabs, inside a sideways ScrollingFrame when the labels need more
 -- room than the bar has (slice B: up to ten tabs on a phone).
+-- Beta 54 note 3 (the bar "can't be dragged" on PC): a scrolling strip also scrolls by mouse drag and by the mouse
+-- wheel (DragScroll); touch keeps the engine's drag. A drag never selects a tab (its tap is swallowed); a tap does.
 function Shop:buildTabs(parent,labels,x,y,width,height,textSize)
  local plan=Shop.tabStrip(labels,width,textSize,Kit.translating==true)
  self.tabStripFrame=nil
+ if self.tabDrag then self.tabDrag.destroy();self.tabDrag=nil end
  if plan.scroll then
   -- 44 px tall hits and a thin bar under the 36 / 44 px track.
   local top=math.max(0,(44-height)/2)
@@ -541,6 +546,7 @@ function Shop:buildTabs(parent,labels,x,y,width,height,textSize)
    ScrollingDirection=Enum.ScrollingDirection.X,ScrollBarImageColor3=Color3.new(1,1,1),ScrollBarImageTransparency=.6})
   self.tabStripFrame=strip
   self.tabs=Kit.tabs(strip,labels,plan.track,height,textSize);self.tabs.root.Position=UDim2.fromOffset(0,top)
+  self.tabDrag=require(script.Parent.DragScroll).attach(strip,{targets=self.tabs.buttons})
  else
   self.tabs=Kit.tabs(parent,labels,width,height,textSize);self.tabs.root.Position=UDim2.fromOffset(x,y)
  end
@@ -548,9 +554,11 @@ function Shop:buildTabs(parent,labels,x,y,width,height,textSize)
  self.root:SetAttribute("TabsScroll",plan.scroll);self.root:SetAttribute("TabCount",#labels)
 end
 -- Keep the front tab in view on a scrolling strip.
+-- Beta 54 note 3: the window in canvas px is the strip's Size offset (AbsoluteWindowSize carries the panel's UIScale,
+-- so on a scaled-up panel the reveal stopped short and the front tab was cut at the edge).
 function Shop:revealTab(index)
  local strip=self.tabStripFrame;if not strip or not self.tabPlan then return end
- local view=strip.AbsoluteWindowSize.X;if view<=0 then view=strip.Size.X.Offset end
+ local view=strip.Size.X.Offset
  strip.CanvasPosition=Vector2.new(Shop.tabReveal(index,self.tabPlan,view,strip.CanvasPosition.X),0)
 end
 function Shop:build(view)
@@ -607,7 +615,18 @@ function Shop:build(view)
   footer:GetAttributeChangedSignal("HintLegend"):Connect(sync);sync()
  end
  TabInk.guard(self.tabs) -- R3.6: labels keep their ink across theme repaints
- self.tabs.changed=function(index)self:setTab(index)end
+ -- Beta 54 note 3: Kit.tabs' Activated calls api.select then api.changed through the table, so a drag's tap moves
+ -- neither the pill nor the tab. setTab keeps the guarded select (self.tabSelect): Q / E always land.
+ local select=self.tabs.select
+ self.tabSelect=select
+ self.tabs.select=function(index)
+  if self.tabDrag and self.tabDrag.swallowing()then return end
+  select(index)
+ end
+ self.tabs.changed=function(index)
+  if self.tabDrag and self.tabDrag.swallowing()then return end
+  self:setTab(index)
+ end
  self.tabs.select(self.tab);self:revealTab(self.tab)
  self.ring=Kit.focusRing(self.root)
  self:layoutTiles()
@@ -1070,8 +1089,9 @@ function Shop:move(dx,dy)
 end
 function Shop:setTab(index)
  index=math.clamp(index,1,#self.tabList)
- if self.pending and self.pending.action=="wearableBuy"then self.tabs.select(self.tab);return false end
- self.tab=index;self.tabs.select(index);self:revealTab(index);self.confirmId=nil;self.errorId=nil;self.cameraKey=nil
+ local select=self.tabSelect or self.tabs.select
+ if self.pending and self.pending.action=="wearableBuy"then select(self.tab);return false end
+ self.tab=index;select(index);self:revealTab(index);self.confirmId=nil;self.errorId=nil;self.cameraKey=nil
  self:layoutTiles()
  -- Land on the item worn in this slot, else the first card.
  local worn=Catalog.equippedIn(self.petId,self.ctx.row.equipped,self.tabList[index].slot);local landing=1

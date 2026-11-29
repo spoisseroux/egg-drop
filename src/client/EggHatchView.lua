@@ -179,18 +179,21 @@ function View:rackPet()
  return view and view.pet or "pip"
 end
 -- Tap an odds row: the sheet on it (the Outfit Egg's picks, the gift pinned first in gift mode; the Paint Egg's pots).
+-- Beta 54 note 6: while the gift chain holds the shop (gift mode: still onboarding), the sheet says on top that these
+-- picks come after the tutorial (RackShop.laterNotice); the gift's own pinned hat stays first.
 function View:openPicks(rowId)
  if self.picks or not self.shopPanel then return false end
  local phone=self.shopGeom~=nil and self.shopGeom.phone
+ local onboarding=type(self.gift)=="string"
  local model
  if self.selected==RackShop.Tile then
   local gift=if self:giftSelected()and self.gift=="outfit"then View.outfitGift(self.state)else nil
-  model=RackShop.sheet(RackShop.view(self.state),{gift=gift,focus=rowId,phone=phone,petId=self:rackPet()})
+  model=RackShop.sheet(RackShop.view(self.state),{gift=gift,onboarding=onboarding,focus=rowId,phone=phone,petId=self:rackPet()})
  elseif RackShop.isTile(self.selected)then
   -- slice 2: the Toy Colour Egg's toys in their colours, the Deck Egg's plates and ball themes
-  model=RackShop.sheet(RackShop.eggView(self.state,self.selected),{egg=self.selected,focus=rowId,phone=phone,petId=self:rackPet()})
+  model=RackShop.sheet(RackShop.eggView(self.state,self.selected),{egg=self.selected,onboarding=onboarding,focus=rowId,phone=phone,petId=self:rackPet()})
  elseif self.selected=="look"then
-  model=RackShop.paintSheet(View.lookOdds(self.state).rows,self.state,{focus=rowId,phone=phone,petId=self:rackPet()})
+  model=RackShop.paintSheet(View.lookOdds(self.state).rows,self.state,{onboarding=onboarding,focus=rowId,phone=phone,petId=self:rackPet()})
  else return false end
  local petId=model.petId or self:rackPet()
  local ok,sheet=pcall(function()
@@ -1008,9 +1011,9 @@ function View.giftOdds(kind,state)
   local view=RackShop.view(state)
   local petId=view and view.pet or "pip"
   local rows={}
-  if item then table.insert(rows,{id=item,name=RackShop.name(petId,item),value="100%",tap=true,pill=UICopy.get("rack.gift"),
+  if item then table.insert(rows,{id=item,name=RackShop.name(petId,item),value="100%",tap=true,pill=UICopy.get("rack.yourGift"),
    color=RackShop.color(petId,{id=item,rarity="common"})})end
-  return {rows=rows,per=UICopy.get("rack.gift.per"),label=UICopy.get("rack.gift"),restricted=false,tappable=true,calm=true,
+  return {rows=rows,per=UICopy.get("rack.gift.per"),label=UICopy.get("rack.yourGift"),restricted=false,tappable=true,calm=true,
    empty=if #rows==0 then UICopy.get("onbGift.card.free")else nil}
  end
  local Gifts=require(ReplicatedStorage.Shared.GiftEggs)
@@ -1370,9 +1373,10 @@ function View:renderBody()
   n:SetAttribute("AccessibleLabel",recipe.name..", "..line.Text..", "..recipe.cost.." Stars")
   self:paintGiftTile(n,id,w,h)
   self:paintNewDot(n,id,w,h)
-  -- INFO-CARD-BRIEF 4: the "?" at the tile's top right; the price and the name step left of it
-  if self:paintInfoAsk(n,id,w,h,phone)then
-   local shift=View.InfoAsk.shift
+  -- INFO-CARD-BRIEF 4, beta 54 note 4: the "?" at the tile's right edge, centred; the price and the name step left of it
+  local askAt=self:paintInfoAsk(n,id,w,h,phone)
+  if askAt then
+   local shift=askAt.shift
    cost.Position=UDim2.fromOffset(w-84-shift,0)
    name.Size=UDim2.fromOffset(w-100-shift,name.Size.Y.Offset);line.Size=UDim2.fromOffset(w-100-shift,18)
    while name.TextSize>11 and Kit.measure(name.Text,"Name",name.TextSize).X>w-100-shift do name.TextSize-=1 end
@@ -1422,33 +1426,30 @@ function View:paintNewDot(n,id,w,h)
  n:SetAttribute("New",true)
 end
 -- INFO-CARD-BRIEF 4 (Spencer, beta 52 note 4: "add ?s next to each egg in the egg machine which click open a card
--- explaining the egg"), with Alive `infocard`: a glass "?" disc at the tile's top right, inset 6, drawn 28 (24 on a
--- phone) on a 44 x 44 pad anchored to the same corner, above the tile's own button and the gift veil, so a tap on it
--- never selects or buys; in gift mode it stays lit on the dimmed tiles. It opens that egg's InfoCard. True when shown.
-View.InfoAsk=table.freeze({drawn=28,phone=24,hit=44,inset=6,shift=24})
+-- explaining the egg"), with Alive `infocard`. Beta 54 note 4: the header's round cream "?" key (Kit.roundMarkKey: ink
+-- outline, cream lip), drawn 32 (28 on a phone) at the tile's right edge and centred on its height (InfoCard.tileAsk);
+-- its 44 px pad sits above the tile's own button and the gift veil, so a tap on it never selects or buys; in gift mode
+-- it stays lit on the dimmed tiles. It opens that egg's InfoCard. Returns InfoCard.tileAsk's rects when shown, else nil.
 function View:paintInfoAsk(n,id,w,h,phone)
  local InfoCard=require(script.Parent.InfoCard)
  local ask=n:FindFirstChild("InfoAsk")
  local on=InfoCard.on()and require(ReplicatedStorage.Shared.InfoCards).egg(id,{})~=nil
- if not on then if ask then ask:Destroy()end;return false end
- local drawn=if phone then View.InfoAsk.phone else View.InfoAsk.drawn
- if ask and ask:GetAttribute("Drawn")~=drawn then ask:Destroy();ask=nil end
+ if not on then if ask then ask:Destroy()end;return nil end
+ local at=InfoCard.tileAsk(w,h,phone)
+ if ask and(ask:GetAttribute("Drawn")~=at.disc.size or ask:GetAttribute("Round")~=true)then ask:Destroy();ask=nil end
  if not ask then
-  local I=View.InfoAsk
-  -- the disc sits `inset` from the tile's corner: in the pad's top right, (hit - drawn) / 2 ... moved by the anchor
-  ask=InfoCard.ask(n,{drawn=drawn,hit=I.hit,label=UICopy.get("info.ask"),anchor=Vector2.new(1,0),z=n.ZIndex+10})
-  ask:SetAttribute("Drawn",drawn)
-  local disc=ask:FindFirstChild("Disc")
-  if disc then disc.Position=UDim2.new(1,-I.inset,0,I.inset)end
+  ask=Kit.roundMarkKey(n,at.disc.size,InfoCard.TileAsk.hit,at.textSize,"InfoAsk").root
+  ask:SetAttribute("Drawn",at.disc.size);ask:SetAttribute("Round",true);ask:SetAttribute("Mark","?")
+  ask.ZIndex=n.ZIndex+10
   ask.Activated:Connect(function()
    if not liveShopTarget(n,self.shade)then return end
    self:openInfo(id)
   end)
  end
- ask.AnchorPoint=Vector2.new(1,0);ask.Position=UDim2.new(1,0,0,0)
- ask.Size=UDim2.fromOffset(View.InfoAsk.hit,math.min(View.InfoAsk.hit,h))
+ ask.AnchorPoint=Vector2.zero
+ ask.Position=UDim2.fromOffset(at.pad.x,at.pad.y);ask.Size=UDim2.fromOffset(at.pad.w,at.pad.h)
  ask:SetAttribute("AccessibleLabel",UICopy.get("info.ask")..", "..shopRecipe(id).name)
- return true
+ return at
 end
 -- Pure: an egg's info card context from the snapshot (prices and counts read now, never typed).
 function View.infoContext(id,state,gift,statPet)

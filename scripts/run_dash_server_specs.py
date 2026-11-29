@@ -232,7 +232,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "InfoCard",
           # Onboarding guardrails (qa-2026-11-29-beta52): the gift chain's breaker, the all-set ceiling, Skip the tips, the
           # tuck waiver on the client and the parked chip's Tuck it in.
-          "OnboardGuardClient"]
+          "OnboardGuardClient",
+          # Beta (54) notes 2, 3, 4, 6: the Bonus Egg card's turning egg and Z's (and its loop's stop), the tab bar's
+          # drag vs tap, the egg tile's "?" on the right edge, the onboarding notice on the picks sheet.
+          "Beta54Polish"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -356,7 +359,9 @@ def client_modules():
                     "WorldInput.lua", "DeckRide.lua", "DeckTransition.lua", "PresentationPolicy.lua", "DeckScreen.lua",
                     "DeckAssets.lua", "DeckBoot.lua", "JellySprite.lua", "ItemIcons.lua", "DeckLayout.lua",
                     # Beta (52): the info card (its pure layout; drawing needs the engine).
-                    "InfoCard.lua"):
+                    "InfoCard.lua",
+                    # Beta (54) note 3: drag and wheel scrolling for a sideways strip (its pure tracker).
+                    "DragScroll.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

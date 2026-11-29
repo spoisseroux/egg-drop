@@ -364,7 +364,8 @@ local Table={
  -- Today's picks sheet, its answers, its reveal and the onboarding gift. Kid safety: never a countdown, a clock, "last
  -- chance" or "only today"; the day changes ("New picks every day") and everything comes back ("They come back").
  rack={label="Today's picks",line="New picks every day",title="Today's picks",back="Missed one? They come back.",
-  gift="Your gift",yours="Yours",next="Next",hatch="★ Hatch {count}",notReady="Not ready",full="Closet full",
+  -- beta 54: "Your gift" was `gift`, shadowed by the `gift` table below (the pill showed its key); now yourGift
+  yourGift="Your gift",yours="Yours",next="Next",hatch="★ Hatch {count}",notReady="Not ready",full="Closet full",
   rest="You have today's picks! New picks tomorrow.",restButton="New picks tomorrow",gotIt="Got it",close="Close",
   paintTitle="Today's colours",paintLine="Every colour comes back",paintDaily="One colour splashes extra each day",
   paintBack="Every colour comes back.",splash="Today's splash",
@@ -374,7 +375,9 @@ local Table={
    full="Your closet is full",busy="Try again in a moment.",reveal="Open your last egg first.",oops="That didn't work. Try again."},
   reveal={detail="{rarity} · {percent}",description="Yours to keep. Wear it any time in Dress up.",wear="Wear it!",later="Later",
    worn="{item} on!"},
-  gift={per="A gift: 100%",note="New picks every day!",cute="So cute!",description="It's on! More picks come from the Outfit Egg."},
+  gift={per="A gift: 100%",note="New picks every day!",cute="So cute!",description="It's on! More picks come from the Outfit Egg.",
+   -- beta 54 note 6: the notice on top of the picks while onboarding (the gift's hat is 100%; the rest come later)
+   later="Your gift is free! The other picks unlock after the tutorial.",laterAll="These unlock after the tutorial."},
   teach={odds="Tap to see today's picks!"},
   -- lane C's closet (Wardrobe under daily_rack): its link to the Outfit Egg and its words
   closet={fromEgg="From the Outfit Egg",go="Hatch one",tile="Outfit Egg",more="More colours in the egg",
@@ -897,7 +900,9 @@ Table.nestReveal={sticker={stars="Stars!",gift="From the Bonus Egg!"},
 -- fact, no full stops; prices, counts and hours always come in as {vars}. No countdowns but the Bonus Egg's own nap.
 Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is this?",price="{price} Stars",free="Free",
  nest={tagline="A free egg, napping in the nest.",naps="Naps {hours} hours, even while you're away",inside="Inside: {item} and {stars} Stars",
-  insideKind="Inside: {kind} and {stars} Stars",insideStars="Inside: {stars} Stars",free="Always free",next="Hatch it and a new one naps"},
+  insideKind="Inside: {kind} and {stars} Stars",insideStars="Inside: {stars} Stars",free="Always free",next="Hatch it and a new one naps",
+  -- beta 54 note 2: the sleepy Z that floats out of the turning egg (a glyph, never translated)
+  z="Z"},
  egg={daily="New picks every day",
   toy={tagline="A toy to carry and chase.",per="1 toy per egg",left="{count} toys left to find",leftOne="1 toy left to find",all="All collected"},
   toycolour={tagline="A new colour for a toy you own.",per="1 colour per egg"},

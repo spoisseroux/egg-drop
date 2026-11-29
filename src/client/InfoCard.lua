@@ -94,6 +94,97 @@ function Card.layout(W,H,o)
 		tagline=tagline,facts=facts,factGap=gap,disc=disc,factText=S.fact,key=key,more=more,icon=S.icon,subject=math.floor(hero.w*.7)}
 end
 
+-- ── The Hatch eggs tile's "?" (beta 54 note 4) ──────────────────────────────────────────────────────────────────
+-- Spencer: the "?" on each egg tile, "vertically centred, in the same style as the other '?' buttons" (the header's
+-- round cream key, Kit.roundMarkKey). Drawn 32 (28 on a phone) at the tile's right edge, `inset` in, centred on the
+-- tile's height; its 44 px hit pad is centred on the disc (never past the tile's right edge) and sits above the tile's
+-- own button, so a tap on it never selects or buys. The price steps left by `shift` so it ends 4 px before the pad.
+Card.TileAsk=table.freeze({drawn=32,phone=28,hit=44,inset=10,phoneInset=8,priceRight=16,clear=4})
+-- Pure: {pad = {x, y, w, h}, disc = {cx, cy, size}, shift, textSize} in the tile's own w x h.
+function Card.tileAsk(w,h,phone)
+	local T=Card.TileAsk
+	local drawn=if phone then T.phone else T.drawn
+	local inset=if phone then T.phoneInset else T.inset
+	-- the inset is never under (hit - drawn) / 2, so the pad (centred on the disc, as Kit.roundMarkKey draws it, with
+	-- its lip) stays inside the tile
+	inset=math.max(inset,(T.hit-drawn)/2)
+	local cx=w-inset-drawn/2
+	local cy=h/2
+	local hitH=math.min(T.hit,h)
+	local pad={x=cx-T.hit/2,y=cy-hitH/2,w=T.hit,h=hitH}
+	local shift=math.max(0,math.ceil((w-T.priceRight)-(pad.x-T.clear)))
+	return{pad=pad,disc={cx=cx,cy=cy,size=drawn},shift=shift,textSize=math.max(Card.Floor,math.floor(drawn*.5))}
+end
+
+-- ── The Bonus Egg's idle (beta 54 note 2)───────────────────────────────────────────────────────────────────────
+-- Spencer: "a live 3D egg. It rotates endlessly, with Z's floating out of it like an emote bubble, looping." The nest
+-- egg turns once every Card.Spin seconds and bobs gently; a "Z" leaves the egg's top every Zzz.every seconds, rises
+-- and drifts sideways while it grows a little and fades, so 2 or 3 are in the air at once. The Z's are a fixed pool of
+-- Zzz.pool labels (Z number k uses slot k % pool), never created or destroyed per Z. Reduced Motion: the still egg and
+-- one still Z (Card.zzzStill). The loop runs only while the card is open and shown (Card.idle).
+Card.Spin=8 -- seconds a turn
+Card.Bob=table.freeze({amp=.035,period=2.8}) -- studs, seconds
+Card.Zzz=table.freeze({every=.9,life=2.4,pool=3,x=.6,y=.3,rise=.36,drift=.14,sway=.025,stagger=.05,grow=.4,base=.7,fadeIn=.15,fadeOut=.4})
+Card.ZColor=table.freeze({fill=Color3.fromHex("#FFFFFF"),stroke=Color3.fromHex("#8F6AE8")}) -- the old sticker's white and purple
+-- Pure: the egg's turn (radians, 0 .. 2 pi) and bob (studs) at `t` seconds.
+function Card.eggPose(t)
+	t=math.max(0,tonumber(t)or 0)
+	return(t%Card.Spin)/Card.Spin*math.pi*2,Card.Bob.amp*math.sin(t/Card.Bob.period*math.pi*2)
+end
+-- Pure: one Z at progress p (0 .. 1) of its life, number k. Positions are fractions of the hero's subject square (x
+-- right, y down); scale multiplies the Z's base size; alpha is 1 when fully shown.
+function Card.zAt(k,p)
+	local Z=Card.Zzz
+	p=math.clamp(p,0,1)
+	local nudge=if k%2==0 then 0 else Z.stagger
+	return{k=k,slot=k%Z.pool+1,p=p,x=Z.x+nudge+Z.drift*p+Z.sway*math.sin(p*math.pi*2),y=Z.y-Z.rise*p,
+		scale=Z.base+Z.grow*p,alpha=math.clamp(math.min(p/Z.fadeIn,(1-p)/Z.fadeOut),0,1)}
+end
+-- Pure: every Z in the air at `t` seconds, oldest first.
+function Card.zzz(t)
+	local Z=Card.Zzz
+	t=math.max(0,tonumber(t)or 0)
+	local out={}
+	local newest=math.floor(t/Z.every)
+	for k=math.max(0,newest-Z.pool),newest do
+		local age=t-k*Z.every
+		if age>=0 and age<Z.life then table.insert(out,Card.zAt(k,age/Z.life))end
+	end
+	return out
+end
+-- Pure: the Reduced Motion Z (one, still, fully shown).
+function Card.zzzStill()
+	local z=Card.zAt(0,.4);z.alpha=1
+	return z
+end
+-- The idle loop (engine-free, so specs drive it): o = {signal (:Connect(fn) -> connection; RunService.Heartbeat),
+-- clock() -> seconds, alive() -> false once the card is gone (stops for good), shown() -> false while the card is
+-- hidden (no work that frame), pose(angle, bob), place(slot, z | nil), warm (seconds already run: Z's in the air on
+-- open)}. Returns {stop(), running(), tick()}.
+function Card.idle(o)
+	local t0=o.clock()
+	local handle={ticks=0}
+	local connection=nil
+	function handle.stop()
+		if connection then connection:Disconnect();connection=nil end
+	end
+	function handle.running()return connection~=nil end
+	function handle.tick()
+		if not o.alive()then handle.stop();return false end
+		if not o.shown()then return false end
+		handle.ticks+=1
+		local t=o.clock()-t0+(o.warm or 0)
+		local angle,bob=Card.eggPose(t)
+		o.pose(angle,bob)
+		local used={}
+		for _,z in ipairs(Card.zzz(t))do used[z.slot]=true;o.place(z.slot,z)end
+		for slot=1,Card.Zzz.pool do if not used[slot]then o.place(slot,nil)end end
+		return true
+	end
+	connection=o.signal:Connect(function()handle.tick()end)
+	return handle
+end
+
 -- ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────
 local WHITE,BLACK=Color3.new(1,1,1),Color3.new(0,0,0)
 Card.KeyBottom=Color3.fromHex("#DDEBFA")
@@ -167,6 +258,7 @@ local function eggViewport(parent,texture,tilt,z)
 	local vp=node("ViewportFrame",parent,{Name="Egg3D",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=z,
 		Ambient=Color3.fromRGB(150,160,165),LightColor=WHITE,LightDirection=Vector3.new(.5,-.8,-.6)})
 	local world=node("WorldModel",vp,{})
+	local shells={}
 	for key,part in pairs(parts)do
 		if key=="Core"then part:Destroy()
 		else
@@ -175,12 +267,48 @@ local function eggViewport(parent,texture,tilt,z)
 			part.Size=spec.size;part.CFrame=CFrame.new(spec.center)
 			part.Material=Enum.Material.SmoothPlastic;part.Reflectance=.08;part.TextureID=texture or ""
 			part.Parent=world
+			table.insert(shells,{part=part,base=part.CFrame})
 		end
 	end
 	local camera=node("Camera",vp,{FieldOfView=20})
 	camera.CFrame=CFrame.lookAt(Vector3.new(0,1.5,5.2),Vector3.new(0,.62,0))*CFrame.Angles(0,0,math.rad(tilt or 0))
 	vp.CurrentCamera=camera
-	return vp,camera
+	return vp,camera,shells
+end
+-- Is `object` on screen: in an enabled ScreenGui with every GuiObject up the chain visible.
+local function shownOnScreen(object)
+	local at=object
+	while at do
+		if at:IsA("ScreenGui")or at:IsA("LayerCollector")then return at.Enabled end
+		if at:IsA("GuiObject")and not at.Visible then return false end
+		at=at.Parent
+	end
+	return false
+end
+-- The Bonus Egg's Z's: Card.Zzz.pool white "Z" labels with the old sticker's purple outline (TextLabel + UIStroke, no
+-- image), size `size` px at scale 1. Returns the labels, hidden.
+local function zLabels(subject,size,count)
+	local labels={}
+	local text=require(Shared.UICopy).get("info.nest.z")
+	for i=1,count do
+		local z=node("TextLabel",subject,{Name="Z"..i,BackgroundTransparency=1,Text=text,AutoLocalize=false,TextColor3=Card.ZColor.fill,
+			FontFace=Kit.DisplayFace or sans(Enum.FontWeight.ExtraBold),TextSize=size,AnchorPoint=Vector2.new(.5,.5),
+			Size=UDim2.fromOffset(size*2,size*2),ZIndex=subject.ZIndex+4,Active=false,Visible=false,Rotation=-8})
+		node("UIScale",z,{Scale=1})
+		node("UIStroke",z,{Name="Outline",Color=Card.ZColor.stroke,Thickness=math.max(2,math.floor(size*.1+.5)),
+			ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual,LineJoinMode=Enum.LineJoinMode.Round})
+		labels[i]=z
+	end
+	return labels
+end
+-- One Z placed from Card.zAt (nil hides the slot).
+local function placeZ(label,z)
+	if not z or z.alpha<=0 then if label.Visible then label.Visible=false end;return end
+	label.Visible=true
+	label.Position=UDim2.fromScale(z.x,z.y)
+	label.UIScale.Scale=z.scale
+	label.TextTransparency=1-z.alpha
+	label.Outline.Transparency=1-z.alpha
 end
 -- The egg's slow wobble: the camera rocks ±4 degrees round its tilt (one looping tween; never per frame).
 local function wobble(camera,tilt)
@@ -254,21 +382,42 @@ local function buildHero(card,L,spec,p,reduced)
 			local tint=if h.kind=="egg"then(Models.Types[h.shell or "toy"]or Models.Types.toy).bloom else p.accent
 			fallback=disc(tint,"egg")
 		end
+		-- beta 54 note 2: the nest egg turns and bobs once its shells are in (Card.idle below)
+		local shells=nil
 		local function mount()
 			if not subject.Parent then return end
-			local vp,camera=eggViewport(subject,texture,tilt,subject.ZIndex+2)
+			local vp,camera,parts=eggViewport(subject,texture,tilt,subject.ZIndex+2)
 			if not vp then return end
 			fallback.Visible=false
 			if h.kind=="egg"and not reduced then wobble(camera,tilt)end
+			if h.kind=="nest"then shells=parts end
 		end
 		local Preview=require(script.Parent.EggPreview3D)
 		if Preview.loadState()=="ready"then mount()else Preview.loadTemplates(function(ok)if ok then mount()end end)end
-		if h.kind=="nest"and h.z then
-			node("ImageLabel",subject,{Name="Zzz",BackgroundTransparency=1,Image=h.z,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.84,.18),
-				Size=UDim2.fromScale(.26,.26),ScaleType=Enum.ScaleType.Fit,ZIndex=subject.ZIndex+4})
+		if h.kind=="nest"then
+			local zs=zLabels(subject,math.max(Card.Floor,math.floor(size*.2)),if reduced then 1 else Card.Zzz.pool)
+			subject:SetAttribute("Zzz",#zs)
+			if reduced then
+				placeZ(zs[1],Card.zzzStill())
+			else
+				local RunService=game:GetService("RunService")
+				local idle
+				idle=Card.idle({signal=RunService.Heartbeat,clock=os.clock,warm=Card.Zzz.every*1.5,
+					alive=function()return subject.Parent~=nil and subject:IsDescendantOf(game)end,
+					shown=function()return shownOnScreen(subject)end,
+					pose=function(angle,bob)
+						if not shells then return end
+						local turn=CFrame.new(0,bob,0)*CFrame.Angles(0,angle,0)
+						for _,s in ipairs(shells)do s.part.CFrame=turn*s.base end
+					end,
+					place=function(slot,z)if zs[slot]then placeZ(zs[slot],z)end end})
+				subject:SetAttribute("Idle",true)
+				subject.Destroying:Connect(function()idle.stop();subject:SetAttribute("Idle",false)end)
+				return hero,subject,scale,idle
+			end
 		end
 	end
-	return hero,subject,scale
+	return hero,subject,scale,nil
 end
 
 -- The status pill (DECK-AERO pill: pillTop -> pill, or goodTop -> good when ready; 1 px white at .45, ink text).
@@ -311,7 +460,7 @@ function Card.build(root,spec,cb)
 	local fit=node("UIScale",holder,{Name="Fit",Scale=L.scale})
 	local card=node("Frame",holder,{Name="Card",Size=UDim2.fromScale(1,1),BackgroundColor3=WHITE,BorderSizePixel=0,Active=true,ZIndex=21})
 	UI.card(card,{radius=L.radius})
-	local _,subject,subjectScale=buildHero(card,L,spec,p,reduced)
+	local _,subject,subjectScale,idle=buildHero(card,L,spec,p,reduced)
 	-- the words
 	local pill,pillLabel,pillFit=nil,nil,nil
 	if L.pill then pill,pillLabel,pillFit=buildPill(card,L,spec.status,p)end
@@ -389,7 +538,7 @@ function Card.build(root,spec,cb)
 		task.delay(.3,function()if card.Parent then pcall(UI.sweep,card)end end)
 	end
 	holder:SetAttribute("Subject",subject.Name)
-	return{panel=holder,card=card,primary=key,more=moreKey,pill=pill,label=pillLabel,fit=pillFit,layout=L}
+	return{panel=holder,card=card,primary=key,more=moreKey,pill=pill,label=pillLabel,fit=pillFit,layout=L,idle=idle}
 end
 
 -- Opens `spec` (InfoCards) in HowItWorks' overlay. options: run(action) for the primary's "go" / "hatch" (after the
