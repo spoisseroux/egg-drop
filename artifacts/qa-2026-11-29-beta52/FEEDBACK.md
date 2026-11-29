@@ -7,3 +7,4 @@
 | 3 | "reorganize the things to do screen to have like customization and racing and pet parks closer to the top, and stats" | |
 | 4 | "add ?s next to each egg in the egg machine which click open a card explaining the egg" | |
 | 5 | "And the same for each item in things to do" | |
+| 6 | "we need to make sure there's safe guardrails for onboarding non completion etc, no soft blocking etc" | audit: ONBOARDING-GUARDRAILS.md |
