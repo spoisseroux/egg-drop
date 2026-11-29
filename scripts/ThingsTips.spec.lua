@@ -137,7 +137,8 @@ return function(client)
 				for i,r in ipairs(L.rows)do
 					if s then assert(r.x>=0 and r.x+r.w<=W and r.y>=0 and r.y+r.h<=s.canvas,label.." row in the canvas "..i)
 					else assert(r.x>=0 and r.x+r.w<=W and r.y>=(if phone then 64 else 84)and r.y+r.h<=H-(if phone then 20 else 60),label.." row "..i)end
-					if i>1 then assert(r.y-(L.rows[i-1].y+L.rows[i-1].h)>=6,label.." gap")end
+					local above=L.rows[i-L.cols]
+					if above then assert(r.y-(above.y+above.h)>=6,label.." gap")end
 				end
 				local h=L.rows[1].h
 				for _,b in ipairs({L.go,L.help})do assert(b.w>=44 and b.h>=44 and b.y>=0 and b.y+b.h<=h and b.x>=0 and b.x+b.w<=L.rows[1].w,label.." button")end
@@ -156,12 +157,14 @@ return function(client)
 				local lo,hi=if phone then 60 else 76,if phone then 76 else 104
 				assert(h>=lo and h<=hi,label.." card height "..h)
 				for _,r in ipairs(L.rows)do assert(r.h==h,label.." one height for every card")end
-				local gap=if count>1 then L.rows[2].y-(L.rows[1].y+h)else nil
-				for i=2,count do assert(L.rows[i].y-(L.rows[i-1].y+h)==gap,label.." even gaps")end
-				-- the buttons: Hit tall (a touch target), centred (within 1 px), at most 3/4 of the card, room above and below
+				local gap=L.gap
+				for i=1+L.cols,count do assert(L.rows[i].y-(L.rows[i-L.cols].y+h)==gap,label.." even gaps")end
+				-- the buttons: Hit tall (a touch target), centred as drawn (face and ledge, within 1 px), at most 3/4 of the
+				-- card, room above and below (beta 50: 5 px round a 50 px drawn key on the 60 px phone card; it was 8 over the
+				-- face and 2 under its ledge)
 				for _,b in ipairs({L.go,L.help})do
-					local above,below=b.y,h-(b.y+b.h)
-					assert(b.h==Page.Hit and math.abs(above-below)<=1 and b.h<=h*.75 and above>=8,label.." button centred "..above.."/"..below)
+					local above,below=b.y,h-(b.y+b.h+b.ledge)
+					assert(b.h==Page.Hit and math.abs(above-below)<=1 and b.h<=h*.75 and above>=5 and below>=5,label.." button centred "..above.."/"..below)
 				end
 				-- the disc centred as the card draws it, with room round it
 				local dy=math.floor((h-L.disc)/2)
@@ -171,12 +174,94 @@ return function(client)
 				local top,bottom=L.name.y,h-(L.line.y+L.line.h)
 				assert(L.line.y>=L.name.y+L.name.h and top>=8 and bottom>=8 and math.abs(top-bottom)<=1,label.." text centred "..top.."/"..bottom)
 				-- a list longer than the page scrolls instead of squeezing
-				if L.scroll then assert(L.scroll.canvas==count*h+(count-1)*gap and L.scroll.h<L.scroll.canvas,label.." scrolls")end
+				local lines=math.ceil(count/L.cols)
+				if L.scroll then assert(L.scroll.canvas==lines*h+(lines-1)*gap and L.scroll.h<L.scroll.canvas,label.." scrolls")end
 			end
 		end
 		-- the beta 49 shot: ten rows on the desktop panel scroll at the roomy height (they were squeezed to Hit + 2 = 46)
 		local L=Page.layout(848,608,false,10)
-		assert(L.scroll and L.rows[1].h>=76)
+		assert(L.rows[1].h>=76)
+		L=Page.layout(568,250,true,10)
+		assert(L.cols==1 and L.scroll and L.rows[1].h>=60)
+	end)
+	test("beta 50 note 6: the green key is centred as drawn, its face up by half its ledge (the ? too)",function()
+		assert(Page.Ledge.go==6 and Page.Ledge.help==3,"DeckKit's primary ledge and a compact secondary's")
+		for _,case in ipairs({{844,312,true,4},{568,250,true,3},{848,608,false,3},{848,608,false,10},{375,600,true,5}})do
+			local L=Page.layout(case[1],case[2],case[3],case[4])
+			local h=L.rows[1].h
+			for _,b in ipairs({L.go,L.help})do
+				local faceMiddle=b.y+b.h/2
+				assert(faceMiddle<h/2 and h/2-faceMiddle<=b.ledge/2+1,"the face sits above the middle by about half the ledge")
+				local above,below=b.y,h-(b.y+b.h+b.ledge)
+				assert(math.abs(above-below)<=1,"the drawn key: as much card above as below")
+			end
+			-- the disc and the text block have no ledge: centred on the card
+			local dy=math.floor((h-L.disc)/2);assert(math.abs(dy-(h-dy-L.disc))<=1)
+			assert(math.abs(L.name.y-(h-L.line.y-L.line.h))<=1)
+		end
+	end)
+	test("beta 50 note 7: two columns where they fit (content >= 720, columns >= 340), one below",function()
+		assert(Page.columns(719,14)==1 and Page.columns(720,14)==2 and Page.columns(694,14)==1 and Page.columns(800,14)==2 and Page.columns(681,0)==1 and Page.columns(740,6)==2 and Page.columns(335,6)==1)
+		for _,case in ipairs({{848,608,false,2},{844,312,true,2},{812,294,true,2},{667,300,true,1},{568,250,true,1}})do
+			local W,H,phone,cols=case[1],case[2],case[3],case[4]
+			for _,count in ipairs({1,2,3,4,5,8,11})do
+				local L=Page.layout(W,H,phone,count)
+				local label=W.."x"..H.." "..count
+				assert(L.cols==cols,label.." columns "..L.cols)
+				local one=Page.layout(600,H,phone,math.ceil(count/cols)) -- a one-column page with as many rows
+				assert(one.cols==1)
+				local h,w=L.rows[1].h,L.rows[1].w
+				assert(h==one.rows[1].h,label.." the same card height as a page of as many rows")
+				for i,r in ipairs(L.rows)do
+					assert(r.h==h and r.w==w,label.." one size")
+					assert(r.col==(i-1)%cols+1 and r.line==math.floor((i-1)/cols)+1,label.." row-major "..i)
+					if cols==2 then assert(w>=Page.ColumnMin,label.." column width")end
+					if r.col==2 then
+						local left=L.rows[i-1]
+						assert(r.y==left.y and r.x-(left.x+left.w)==L.gap,label.." the gap across is the gap down")
+						assert(r.x+r.w<=W-(if phone then 20 else 24),label.." inside the page")
+					end
+				end
+				-- the text stops before the ? and the key; with no ? it runs to the key
+				assert(L.name.x+L.name.w<L.help.x and L.help.x+L.help.w<L.go.x and L.go.x+L.go.w<=w,label.." parts in order")
+				assert(L.wide==L.go.x-8-L.name.x and L.wide>L.name.w and L.name.w>=140,label.." text room")
+				-- the wrapped arrangement: title over two lines, centred with room, inside the card
+				local wn,wl=L.wrap.name,L.wrap.line
+				assert(wl.y>=wn.y+wn.h and wl.h>=2*L.lineSize and wn.y>=4 and h-(wl.y+wl.h)>=4 and math.abs(wn.y-(h-wl.y-wl.h))<=1,label.." wrap")
+			end
+		end
+		-- two columns take a narrower key than one (176 desktop, 112 phone)
+		assert(Page.layout(848,608,false,4).go.w<176 and Page.layout(844,312,true,4).go.w<112 and Page.layout(667,300,true,4).go.w==112)
+	end)
+	test("beta 50: the text boxes, the line wrapping only when it does not fit, and running to the key without a ?",function()
+		local L=Page.layout(848,608,false,6)
+		local t=Page.textFor(L,true,50);assert(not t.wrap and t.name.w==L.name.w and t.line.y==L.line.y and t.line.h==L.line.h)
+		t=Page.textFor(L,false,50);assert(not t.wrap and t.name.w==L.wide and t.line.w==L.wide)
+		t=Page.textFor(L,true,L.name.w+1);assert(t.wrap and t.line.y==L.wrap.line.y and t.line.h==L.wrap.line.h and t.name.y==L.wrap.name.y)
+		t=Page.textFor(L,false,L.name.w+1);assert(not t.wrap,"no ?: the line has the wide box")
+		assert(Page.textFor(L,false,nil).wrap==false)
+	end)
+	test("beta 50: focus on the grid, row-major; up/down keep the column, left/right walk the parts across",function()
+		local asks={[2]=true,[5]=true}
+		local function has(i)return asks[i]==true end
+		local function go(index,part,action,cols,count)
+			local at=Page.navigate({index=index,part=part},action,cols,count or 5,has)
+			return if at then at.index..":"..at.part else "nil"
+		end
+		-- two columns, five cards: 1 2 / 3 4 / 5
+		assert(go(1,2,"right",2)=="2:1","right into the next card lands on its ? first")
+		assert(go(2,1,"right",2)=="2:2" and go(2,2,"right",2)=="nil","the right edge")
+		assert(go(2,2,"left",2)=="2:1" and go(2,1,"left",2)=="1:2" and go(1,2,"left",2)=="nil","left back across")
+		assert(go(1,2,"down",2)=="3:2" and go(3,2,"down",2)=="5:2" and go(5,2,"down",2)=="nil","down a column")
+		assert(go(2,1,"down",2)=="4:2","no ? below: the key")
+		assert(go(4,2,"down",2)=="5:2","the odd last row: down from above its empty slot")
+		assert(go(5,2,"up",2)=="3:2" and go(4,2,"up",2)=="2:2" and go(2,2,"up",2)=="nil" and go(1,2,"up",2)=="nil","up")
+		assert(go(3,2,"right",2)=="4:2" and go(5,2,"right",2)=="nil","no card to the right of the last")
+		assert(go(3,2,"down",2,4)=="nil","an even count: nothing below the last row")
+		-- one column: as before (left to the ?, right to the key, up and down a row)
+		assert(go(1,2,"left",1)=="nil" and go(2,2,"left",1)=="2:1" and go(2,1,"right",1)=="2:2" and go(1,2,"right",1)=="nil")
+		assert(go(1,2,"down",1)=="2:2" and go(2,1,"down",1)=="3:2" and go(4,2,"down",1)=="5:2" and go(5,2,"down",1)=="nil" and go(1,2,"up",1)=="nil")
+		assert(go(1,2,"open",2)=="nil")
 	end)
 	return{passed=#cases,cases=cases}
 end
