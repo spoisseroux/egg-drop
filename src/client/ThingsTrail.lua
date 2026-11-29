@@ -227,6 +227,12 @@ function Trail.alpha(index,age,left,reduced)
 	return 1-(1-Trail.Clear)*shown
 end
 
+-- Beta (51) note 4: a target may carry its own arrival distance (target.arrive, studs; GiftGuide's prints to the
+-- machine run closer than Arrive), else Arrive.
+function Trail.arriveOf(target)
+	local arrive=type(target)=="table"and tonumber(target.arrive)or nil
+	return if arrive and arrive>0 then arrive else Trail.Arrive
+end
 function Trail.new(deps)
 	return setmetatable({d=deps,pool={},live={},generation=0,now=deps.now or os.clock},Trail)
 end
@@ -278,7 +284,7 @@ function Trail:start(target)
 	-- bowl's centre, while the prints end at its prompt). Default: 4 over the target.
 	local pinAt=if typeof(target.pinAt)=="Vector3"then target.pinAt else nil
 	self.pin.StudsOffsetWorldSpace=if pinAt then Vector3.zero else Vector3.new(0,4,0)
-	self.spot=flat(root,target.position)<=Trail.Arrive
+	self.spot=flat(root,target.position)<=Trail.arriveOf(target)
 	self.plate.Text=Trail.label(target)
 	self.marker.CFrame=CFrame.new(pinAt or target.position)
 	self.pinAlphaShown=nil
@@ -424,7 +430,7 @@ function Trail:step(dt)
 	end
 	if self.guide then self:hideGuide(false)end
 	local distance=flat(root,target.position)
-	local near=distance<=Trail.Arrive
+	local near=distance<=Trail.arriveOf(target)
 	if near and(not self.spot or self.age>=Trail.Near)then self:stop("arrived");return end
 	self:paintPin(distance)
 	local left=Trail.Seconds-self.age

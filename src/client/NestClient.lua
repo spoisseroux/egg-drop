@@ -1794,6 +1794,14 @@ function Client:place3D()
 	if not self.isOpen or not self.drawn or not self.view then return nil end
 	return(self.root*CFrame.new(self.promptAt or Client.PromptAt)).Position
 end
+-- Beta (51) note 3: the top of the egg in the nest now (its base, its 1.3-stud shell at the scale it shows), where the
+-- lead's "Tuck it in!" hangs while the player is near; nil while there is none drawn.
+Client.EggTall=1.3
+function Client:eggTop()
+	if not self.isOpen or not self.drawn or not self.view or not self.root then return nil end
+	local scale=tonumber(self.shownScale)or(self.eggScales or Client.Scale)[self.lookNow or "small"]or 1
+	return(self.root*CFrame.new(0,(self.eggBase or Client.EggBase)+Client.EggTall*scale,0)).Position
+end
 -- {left, look, ready, kind, item, stars} for the strip, or nil.
 function Client:summary()
 	if not self.isOpen or not self.view then return nil end

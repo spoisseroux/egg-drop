@@ -58,7 +58,7 @@ return function(client)
 			pet=function()if r.petAt then return r.petAt,r.model end;return nil end,
 			root=function()return r.root end,nest=function()return r.nestAt end,trail=trail,targetName=function()return "Nest"end,
 			beckon=function()r.beckons+=1 end,hop=function()r.hops+=1 end,chirp=function()r.chirps+=1 end,
-			event=function(name)table.insert(r.events,name)end,celebrate=function()r.celebrations+=1 end,
+			event=function(name)table.insert(r.events,name)end,celebrate=function()r.celebrations+=1 end,explain=function()r.explains=(r.explains or 0)+1 end,
 			toast=function(key,vars)table.insert(r.toasts,key);r.toastVars=vars end,hatchLeft=function()return r.hatchLeft end,
 			keepOut=function()return r.keepOut end,segmentOk=function(a,b)if r.dry then return r.dry(a,b)end;return true end,
 			solidOk=function(a,b)r.solidAsks=(r.solidAsks or 0)+1;if r.solid then return r.solid(a,b)end;return true end}
@@ -193,11 +193,24 @@ return function(client)
 		assert(r.bubble.sub=="C:onbLead.tuckSubMin"and r.copyVars["onbLead.tuckSubMin"].minutes==20,"under an hour: minutes")
 		r.hatchLeft=7*3600-30;r.run(.25)
 		assert(r.needs.bubbleOn=="nest","on the nest")
+		-- beta (51) note 3 ("Tuck it in should also move above the bonus egg when the character approaches the egg"):
+		-- over the egg while near, over the pet once they walk off, between the two where it was (no flicker)
+		assert(Lead.tuckOn(nil,Lead.EggNear,true)=="nest"and Lead.tuckOn("nest",Lead.EggAway,true)=="pet")
+		assert(Lead.tuckOn("nest",(Lead.EggNear+Lead.EggAway)/2,true)=="nest"and Lead.tuckOn("pet",(Lead.EggNear+Lead.EggAway)/2,true)=="pet")
+		assert(Lead.tuckOn("pet",40,false)=="nest"and Lead.tuckOn("pet",nil,true)=="nest","no pet, no place: the nest")
+		r.root=r.nestAt+Vector3.new(0,0,-(Lead.EggAway+1));r.run(.25)
+		assert(r.needs.bubbleOn=="pet"and r.bubble.words=="C:onbLead.tuck","walked off: Tuck it in! over the pet")
+		r.root=r.nestAt+Vector3.new(0,0,-(Lead.EggNear+1));r.run(.25)
+		assert(r.needs.bubbleOn=="pet","between: stays")
+		r.root=r.nestAt+Vector3.new(0,0,-(Lead.EggNear-1));r.run(.25)
+		assert(r.needs.bubbleOn=="nest","back near: over the egg")
 		assert(has(r.events,"NestReached"))
 		assert(not table.find(r.marked,"needNest"),"never done by being there: the tuck closes it")
 		r.run(60);assert(r.bubble.icon=="moon","still asking")
 		r.state.nest={n=0,at=1,tucked=true};r.run(.5)
 		assert(has(r.sent,"cheer")and r.celebrations==1 and r.toasts[1]==Lead.ToastCopy and r.toastVars.hours==7,"the jump-spin, the hearts and buzz, the toast (Sweet dreams! It hatches in 7 h.)")
+		-- beta (51) note 6: the Bonus Egg's card is asked for once, with the tuck (init opens it Lead.Explain s later)
+		assert(r.explains==1 and Lead.Explain>=Lead.Cheer.time+Lead.Cheer.hold,"what the Bonus Egg is, after the jump-spin")
 		r.run(10);assert(r.celebrations==1 and count(r.sent,"cheer")==1,"once")
 	end)
 	test("a nudge holds the pet's prints (leadHold) through the server's run back, or Restart.wait if it never came; reaching the nest ends the trail",function()
@@ -325,7 +338,10 @@ return function(client)
 		r.toNest()
 		r.run(30)
 		assert(count(r.sent,"start")==Lead.Restart.tries,"three tries: "..count(r.sent,"start"))
-		assert(r.bubble.icon=="moon"and r.needs.bubbleOn=="nest","leaderless")
+		-- beta (51) note 3: leaderless and far from the nest, 2b hangs over the pet; near it, over the egg
+		assert(r.bubble.icon=="moon"and r.needs.bubbleOn=="pet","leaderless, far: over the pet")
+		r.root=r.nestAt+Vector3.new(0,0,-Lead.EggNear+.5);r.run(.25)
+		assert(r.needs.bubbleOn=="nest","leaderless, near: over the egg")
 		assert(not table.find(r.marked,"needNest"))
 		local s=rig();s.noRoute=true;s.toNest();s.run(30)
 		assert(count(s.sent,"start")==0 and s.bubble.icon=="moon","no dry way: no start at all, the nest prompt on the nest")

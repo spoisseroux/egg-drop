@@ -34,6 +34,11 @@ Chain.ParkAfter=8    -- s after the nudge: parked
 Chain.Gap=180        -- s clear of the last reveal before the next invite (after step 1)
 Chain.PerSession=2   -- invites a session after step 1
 Chain.Near=12        -- studs from the machine: the bubble says "Open the egg machine!" (a tap opens the shop on the gift)
+-- Beta (51) note 4 ("still no highlight or footprints to the egg machine on that step"): the Paint gift opens at the
+-- nest, 12 to 16 studs from the machine, so "near" (Near, 12) was true from the first frame and no prints were ever
+-- wanted. The prints now go on until PrintsNear studs from the machine's prompt point (GiftGuide's trail arrives at
+-- GiftGuide.Arrive, inside it, so it never ends and restarts on the spot).
+Chain.PrintsNear=6
 Chain.Free=1         -- s free of every other prompt before a bubble shows
 Chain.Stuck=table.freeze({cranking=45,reveal=180}) -- s: a phase that never ended lets the garden go
 Chain.LeadPark=20    -- s of a gift's lead with no step closer to the machine: parked (code review: the guide resumes)
@@ -92,7 +97,8 @@ Chain.Teach=table.freeze({exempt=table.freeze({paint=true,toy=true,snack=true,ou
 Chain.MaxDt=1 -- s: one step never adds more than this to a bubble's own clock (focus lost, a hitch)
 -- Beta (50) note 3 ("Tap the machine isn't specific enough? Maybe we need footsteps to it, and to make the egg machine
 -- glow"): while a gift's bubble is up (or its lead runs) the machine glows and the paw prints lead there (GiftGuide,
--- deps.guide). Pure: -> {glow, trail}. active: the chain's step; near: at the machine; showing: its bubble is drawn now.
+-- deps.guide). Pure: -> {glow, trail}. active: the chain's step; near: within PrintsNear of the machine (the prints'
+-- end, beta (51) note 4; no longer the bubble's Near); showing: its bubble is drawn now.
 -- Gifts only (an invite such as the pull leads on a tap, as before); never while the shop is open, it cranks or shows
 -- its card, or it is parked; no prints at the machine (the glow is the way there).
 Chain.GuidePhases=table.freeze({invited=true,nudged=true,leading=true})
@@ -100,6 +106,17 @@ function Chain.guideWant(active,near,showing)
 	if type(active)~="table"or active.gift==nil or not Chain.GuidePhases[active.phase]then return{glow=false,trail=false}end
 	local up=active.phase=="leading"or showing==true
 	return{glow=up,trail=up and near~=true}
+end
+-- Beta (51) note 4: the prints end PrintsNear studs from the machine (deps.distance), not at the bubble's Near; with no
+-- distance dep, near() as before.
+function Chain.printsEnd(distance,near)
+	if type(distance)=="number"then return distance<=Chain.PrintsNear end
+	return near==true
+end
+function Chain:printsDone()
+	local distance=self.d.distance and self.d.distance()or nil
+	if type(distance)=="number"then return Chain.printsEnd(distance)end
+	return Chain.printsEnd(nil,self.d.near())
 end
 function Chain:guide(near)
 	if self.d.guide then pcall(self.d.guide,Chain.guideWant(self.active,near,self.active~=nil and self.active.showing==true))end
@@ -459,6 +476,6 @@ function Chain:step(now)
 	self.d.row(parked)
 	-- beta (50) note 3: the machine's glow and the prints to it while the gift's step is up
 	local g=self.active
-	self:guide(g~=nil and g.gift~=nil and Chain.GuidePhases[g.phase]==true and self.d.near()==true)
+	self:guide(g~=nil and g.gift~=nil and Chain.GuidePhases[g.phase]==true and self:printsDone())
 end
 return Chain

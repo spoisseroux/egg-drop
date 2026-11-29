@@ -37,6 +37,7 @@ Lead.Arc=table.freeze({keep=.4,radius=1.5,time=.35,slow=.25,stop=.25,min=2,leg=.
                        -- run. Under `min` studs a second it pivots on the spot as before. `leg`: the shortest cubic a
                        -- garden walk has (GardenActivity.leg's floor), so a gentle turn swings wider rather than faster.
 Lead.LookBack=table.freeze({yaw=.9,every=2.5,time=.9}) -- the trot's look over the shoulder (head yaw, radians)
+Lead.Glance=table.freeze({at=.9,time=1.1,amount=.7}) -- beta 51: a wait's glance (s into each beckon, of LookBack.yaw)
 Lead.Body=.8           -- studs: the leading pet's half-width (its route keeps this clear of every keep-out circle)
 Lead.Detour=.35        -- studs past that a route point is pushed round a keep-out
 Lead.MaxDetours=40     -- points a route may gain going round things
@@ -54,7 +55,15 @@ Lead.Quick=.2
 -- runs out in about half a second), or ClearWait s at most (a pet beside the player, a lead the server is slow to take).
 Lead.Clear=3.5
 Lead.ClearWait=1.2
+-- Beta (51) note 3 ("Tuck it in should also move above the bonus egg when the character approaches the egg"): 2b's
+-- bubble hangs over the egg in the nest while the player is within EggNear studs of the nest's prompt, over the pet once
+-- they are EggAway studs off (between: where it was, so it never flickers at the edge). No pet out: on the nest.
+Lead.EggNear=9
+Lead.EggAway=12
 Lead.Toast=3           -- s, the post-tuck toast
+-- Beta (51) note 6 ("Can we tuck it in and have a dialog pop show what the bonus egg is?"): the first tuck's card (the
+-- nest's own "?" card, Bonus Egg) opens this long after the tuck, once the jump-spin is over (Cheer time + hold).
+Lead.Explain=1.6
 Lead.Hops=table.freeze({count=1,height=.6,time=.35})          -- the start: one hop, while it turns (was two, then the turn)
 Lead.Beckon=table.freeze({every=2.5,height=.6,time=.35,wave=.5}) -- the look back: a hop, a paw wave, a chirp
 Lead.Bounce=table.freeze({height=.35,time=.4,every=.9})       -- arrived: a bounce on the spot
@@ -104,6 +113,14 @@ end
 local function finite(n)return type(n)=="number"and n==n and math.abs(n)<1e6 end
 local function vec(v)return typeof(v)=="Vector3"and finite(v.X)and finite(v.Y)and finite(v.Z)end
 function Lead.flat(a,b)return Vector2.new(a.X-b.X,a.Z-b.Z).Magnitude end
+-- Pure (beta 51 note 3): where 2b's bubble hangs, "nest" or "pet", for the player `distance` studs (flat) from the
+-- nest's prompt; prev: where it hung (nil: none yet); petOut false: no pet to hang on.
+function Lead.tuckOn(prev,distance,petOut)
+	if petOut==false or type(distance)~="number"then return "nest"end
+	if distance<=Lead.EggNear then return "nest"end
+	if distance>=Lead.EggAway then return "pet"end
+	return if prev=="pet"then "pet"else "nest"
+end
 local flat=Lead.flat
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 
@@ -149,6 +166,123 @@ function Lead.simplify(points,turn,gap)
 		if bend>turn or since>=gap or math.abs(c.Y-a.Y)>1 then table.insert(out,b);since=0 end
 	end
 	table.insert(out,points[n])
+	return out
+end
+-- ── The way it runs (beta (51) note 5, Spencer: "when the pet is running to show you the bonus egg, can it follow the
+-- path, and run more naturally") ───────────────────────────────────────────────────────────────────────────────────
+-- The garden's dirt paths (HollowWorldLayout.Routes, centre-lines): a route whose start is within PathJoin studs of a
+-- path and whose goal is within PathLeave of it runs along the path between (on at the nearest point, off at the
+-- point nearest the goal), when that stretch is at least PathMin long and the whole is no more than PathDetour times
+-- the navmesh's way plus PathExtra. The client checks each new leg dry and clear (else the navmesh's way as before).
+Lead.Path=table.freeze({join=10,leave=18,min=8,detour=1.4,extra=10})
+-- Corners: every bend sharper than Corner.min becomes an arc (a fillet of up to Corner.radius studs, never more than
+-- `share` of either leg), drawn in steps of at most Corner.step, so the run never turns more than that at one point.
+Lead.Corner=table.freeze({min=math.rad(25),radius=3,step=math.rad(20),share=.45})
+local function xz(p)return Vector2.new(p.X,if typeof(p)=="Vector3"then p.Z else p.Y)end
+-- Pure: the nearest point of polyline `line` (Vector2 or Vector3 points, XZ) to `at`: distance, arc length s, the point.
+function Lead.onLine(line,at)
+	local best,bestS,bestP=math.huge,0,nil
+	local q=xz(at)
+	local run=0
+	for i=1,#line-1 do
+		local a,b=xz(line[i]),xz(line[i+1])
+		local d=b-a
+		local len=d.Magnitude
+		local t=if len>1e-6 then math.clamp((q-a):Dot(d)/(len*len),0,1)else 0
+		local p=a+d*t
+		local dist=(q-p).Magnitude
+		if dist<best then best,bestS,bestP=dist,run+len*t,p end
+		run+=len
+	end
+	return best,bestS,bestP,run
+end
+-- Pure: the points of `line` strictly between arc lengths s0 and s1, in the order travelled (XZ, Vector2).
+function Lead.lineBetween(line,s0,s1)
+	local out,run={},0
+	local marks={}
+	for i=1,#line do
+		if i>1 then run+=(xz(line[i])-xz(line[i-1])).Magnitude end
+		marks[i]=run
+	end
+	if s0<=s1 then
+		for i=1,#line do if marks[i]>s0+.5 and marks[i]<s1-.5 then table.insert(out,xz(line[i]))end end
+	else
+		for i=#line,1,-1 do if marks[i]<s0-.5 and marks[i]>s1+.5 then table.insert(out,xz(line[i]))end end
+	end
+	return out
+end
+-- Pure: the route along a dirt path for the navmesh's way `raw` (Vector3, from the pet to the goal), or nil (no path
+-- connects, too short a stretch, too long a detour). paths: a list of polylines; ground(x, z) -> y or nil (else the
+-- height is eased from the start's to the goal's).
+function Lead.preferPath(raw,paths,ground)
+	if type(raw)~="table"or #raw<2 or type(paths)~="table"then return nil end
+	local from,goal=raw[1],raw[#raw]
+	if not(vec(from)and vec(goal))then return nil end
+	local P=Lead.Path
+	local rawLength=Lead.length(raw)
+	local best,bestLength=nil,math.huge
+	for _,line in pairs(paths)do
+		if type(line)=="table"and #line>=2 then
+			local dIn,sIn,pIn=Lead.onLine(line,from)
+			local dOut,sOut,pOut=Lead.onLine(line,goal)
+			if pIn and pOut and dIn<=P.join and dOut<=P.leave and math.abs(sOut-sIn)>=P.min then
+				local flatPts={pIn}
+				for _,p in ipairs(Lead.lineBetween(line,sIn,sOut))do table.insert(flatPts,p)end
+				table.insert(flatPts,pOut)
+				local total=flat(from,Vector3.new(pIn.X,0,pIn.Y))+math.abs(sOut-sIn)+flat(goal,Vector3.new(pOut.X,0,pOut.Y))
+				if total<=rawLength*P.detour+P.extra and total<bestLength then
+					local out={from}
+					local along=0
+					local lastXZ=xz(from)
+					for _,p in ipairs(flatPts)do
+						along+=(p-lastXZ).Magnitude;lastXZ=p
+						local y=if ground then ground(p.X,p.Y)else nil
+						if not finite(y)then y=from.Y+(goal.Y-from.Y)*math.clamp(along/math.max(total,1e-3),0,1)end
+						-- skip a point on top of the last (the pet stands on the path already)
+						local point=Vector3.new(p.X,y,p.Y)
+						if flat(point,out[#out])>.75 then table.insert(out,point)end
+					end
+					if flat(goal,out[#out])>.75 then table.insert(out,goal)else out[#out]=goal end
+					best,bestLength=out,total
+				end
+			end
+		end
+	end
+	return best
+end
+-- Pure: the bend (radians, 0..pi) at b between a-b and b-c, flat.
+function Lead.bend(a,b,c)
+	local u=Vector2.new(b.X-a.X,b.Z-a.Z);local v=Vector2.new(c.X-b.X,c.Z-b.Z)
+	if u.Magnitude<1e-3 or v.Magnitude<1e-3 then return 0 end
+	return math.acos(math.clamp(u.Unit:Dot(v.Unit),-1,1))
+end
+-- Pure: every corner sharper than Corner.min rounded into an arc (see Lead.Corner); the ends stay.
+function Lead.roundCorners(points)
+	if type(points)~="table"or #points<3 then return points end
+	local C=Lead.Corner
+	local out={points[1]}
+	for i=2,#points-1 do
+		local a,b,c=points[i-1],points[i],points[i+1]
+		local turn=Lead.bend(a,b,c)
+		local la,lc=flat(a,b),flat(b,c)
+		if turn<=C.min or la<1e-3 or lc<1e-3 or turn>=math.pi-1e-3 then table.insert(out,b)
+		else
+			-- the fillet: tangent points `cut` studs back along each leg, an arc between them
+			local half=math.tan(turn/2)
+			local cut=math.min(C.radius*half,la*C.share,lc*C.share)
+			local inn=b:Lerp(a,cut/la)
+			local outp=b:Lerp(c,cut/lc)
+			local steps=math.max(2,math.ceil(turn/C.step))
+			-- a quadratic Bezier through the corner (inn, b, outp) is tangent to both legs at the ends; its heading
+			-- turns smoothly, at most turn/steps between samples (near enough an arc at these sizes)
+			for k=0,steps do
+				local u=k/steps
+				local p=inn:Lerp(b,u):Lerp(b:Lerp(outp,u),u)
+				if flat(p,out[#out])>.05 then table.insert(out,p)end
+			end
+		end
+	end
+	table.insert(out,points[#points])
 	return out
 end
 -- Pure (the client, before it sends): the trail's route (pathfinding's points about 4 studs apart, a bridge's two ends
@@ -553,8 +687,13 @@ function Lead.pose(action,age,reduced)
 		for k=0,H.count-1 do lift=math.max(lift,hop(age-k*H.time,H.height,H.time))end
 		return lift,0
 	elseif action=="leadWait"then
+		-- beta (51) note 5: never a freeze while it waits: the beckon's hop, then a glance back over its shoulder (the
+		-- way on) between hops, then back to the player
 		local B=Lead.Beckon
-		return hop(age%B.every,B.height,B.time),0
+		local t=age%B.every
+		local G=Lead.Glance
+		local look=if t>=G.at and t<G.at+G.time then math.sin((t-G.at)/G.time*math.pi)^2*G.amount else 0
+		return hop(t,B.height,B.time),0,look
 	elseif action=="leadArrive"then
 		local B=Lead.Bounce
 		return hop(age%B.every,B.height,B.time),0

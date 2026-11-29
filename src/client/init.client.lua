@@ -6131,7 +6131,10 @@ do
      nestPart.Anchored,nestPart.CanCollide,nestPart.CanQuery,nestPart.CanTouch,nestPart.CastShadow=true,false,false,false,false
      nestPart.Parent=nestHolder;nestHolder.Parent=workspace
     end
-    local want=at+Vector3.new(0,1.5,0)
+    -- beta (51) note 3: over the egg itself (its top; the part's own top, 1 over its centre, is what the bubble reads)
+    local nest=clientUI.nest
+    local ok,top=pcall(function()return nest and nest.eggTop and nest:eggTop()end)
+    local want=if ok and typeof(top)=="Vector3"then top-Vector3.new(0,1,0)else at+Vector3.new(0,1.5,0)
     if(nestPart.Position-want).Magnitude>.05 then nestPart.CFrame=CFrame.new(want)end
     return nestPart
    end
@@ -6265,6 +6268,24 @@ do
        local with={pet=petName()};for k,v in pairs(vars or {})do with[k]=v end
        toaster.show(Copy.get(key,with))
       end,
+      -- beta (51) note 6: after the first tuck, the Bonus Egg's card (the nest's own "?" card, "Got it"), once a save
+      -- (TeachMarks `bonusEgg`). The garden's prompts wait under it (the gate's `card`); the deck opening closes it.
+      explain=function()
+       local Teach=require(ReplicatedStorage.Shared.TeachMarks)
+       if clientUI.bonusExplained or Teach.has(clientUI.teach and clientUI.teach.live and clientUI.teach.live(),"bonusEgg")then return end
+       clientUI.bonusExplained=true
+       task.delay(require(ReplicatedStorage.Shared.PetLead).Explain,function()
+        local nest=clientUI.nest
+        if not(nest and clientUI.openNestHelp)or board:GetAttribute("Mode")~="Room"then return end
+        if clientUI.openNestHelp(nest)~=true then return end
+        nurseryRequest:FireServer("teachMark","bonusEgg")
+        local HowCards=require(script.HowItWorks)
+        while HowCards.isOpen()and HowCards.openId()=="nest"do
+         if board:GetAttribute("Mode")~="Room"then HowCards.close("deck");break end
+         task.wait(.25)
+        end
+       end)
+      end,
       -- beta (40): the tuck's words count down to the hatch (the nest's own clock), never "tomorrow"
       hatchLeft=function()
        local nest=clientUI.nest;local summary=nest and nest:summary()
@@ -6276,6 +6297,9 @@ do
        local Alive=require(ReplicatedStorage.Shared.Alive)
        return KeepOut.lead(function(feature)return Alive.on(feature)end)
       end,
+      -- beta (51) note 5: the dirt paths' centre-lines (PetLead.preferPath) and the bare lawn's height under them
+      paths=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Routes end,
+      ground=function(x,z)return require(ReplicatedStorage.Shared.HollowWorldLayout).groundY(x,z)end,
       -- a detour round one stays dry (the trail's own water list)
       segmentOk=function(a,b)
        local Route=require(script.ThingsTrail)
@@ -6317,7 +6341,7 @@ do
      end
      ring.Visible=true
      local u=if reduceEffects()then .3 else(os.clock()%1)
-     ring.Grow.Scale=1+.35*u;ring.Line.Transparency=u
+     ring.Grow.Scale=1+.2*u;ring.Line.Transparency=u -- beta (51) note 2: grows inside the 12 px the dock keeps from the edge
     end,
     firstPet=function()pcall(function()require(script.Haptics).play("settle")end)end,
     allSet=function()
