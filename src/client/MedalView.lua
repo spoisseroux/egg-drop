@@ -210,6 +210,7 @@ Moment.makeScene=medalScene -- never `scene`: an instance without one would find
 function Moment.new(playerGui,audio)
  local gui=Instance.new("ScreenGui");gui.Name="EggDropMedal";gui.ResetOnSpawn=false;gui.DisplayOrder=16
  gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.ScreenInsets=Enum.ScreenInsets.None;gui.IgnoreGuiInset=true;gui.Enabled=false;gui.Parent=playerGui
+ require(script.Parent.WorldInput).mark(gui) -- beta 52 note 2: no world taps while the moment shows (Enabled)
  local host=Instance.new("Frame");host.Name="StageHost";host.BackgroundTransparency=1;host.Size=UDim2.fromScale(1,1);host.Parent=gui
  local function source(name,text)
   local b=Instance.new("TextButton");b.Name=name;b.Size=UDim2.fromOffset(0,0);b.BackgroundTransparency=1;b.TextTransparency=1;b.Text=text;b.Parent=gui

@@ -183,6 +183,7 @@ function View.new(parent, options)
 	shade.Name, shade.BackgroundTransparency, shade.BorderSizePixel = "StoreView", 1, 0
 	shade.Size, shade.ZIndex, shade.Active, shade.Visible = UDim2.fromScale(1, 1), z, true, false
 	shade.Parent = parent
+	require(script.Parent.WorldInput).mark(shade) -- beta 52 note 2: no world taps under the Stars store
 	local self = setmetatable({
 		shade = shade,
 		reduceEffects = options.reduceEffects or function() return false end,

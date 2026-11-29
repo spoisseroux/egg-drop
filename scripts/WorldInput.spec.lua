@@ -14,10 +14,27 @@ return function(client)
 	local cases={}
 	local function test(name,run)
 		World.reset()
+		local grace,clock=World.Grace,World.clock
+		World.Grace=0
 		local ok,problem=pcall(run)
+		World.Grace,World.clock=grace,clock
 		World.reset()
 		if not ok then error(problem,0)end
 		table.insert(cases,name)
+	end
+	-- A duck-typed GUI chain for World.showing: class, parent, Visible / Enabled, attributes.
+	local function gui(class,parent,props)
+		local node={ClassName=class,Parent=parent,Visible=true,Enabled=true,attributes={}}
+		for k,v in pairs(props or {})do node[k]=v end
+		function node:IsA(kind)
+			if kind==self.ClassName then return true end
+			if kind=="LayerCollector"then return self.ClassName=="ScreenGui"end
+			if kind=="GuiObject"then return self.ClassName=="Frame"or self.ClassName=="TextButton"end
+			return false
+		end
+		function node:GetAttribute(name)return self.attributes[name]end
+		function node:SetAttribute(name,value)self.attributes[name]=value end
+		return node
 	end
 
 	test("reasons: any one holds the world; each lets go on its own; why() lists them sorted",function()
@@ -92,6 +109,83 @@ return function(client)
 		assert(sink.Parent==nil and tour.sinkFrame==nil,"the step gone: no sink")
 		tour:sink(gui);tour:destroy()
 		assert(tour.sinkFrame==nil,"destroy too")
+	end)
+
+	test("beta 52 note 2 (the reported case): the Bonus Egg's card (a registered card) blocks the world and the machine",function()
+		local open=false
+		local drop=Cursor.register("SpecBonusEgg",function()return open end)
+		local service={Enabled=true}
+		local cursor=Cursor.new({isOpen=function()return false end,prompts=service})
+		cursor:step()
+		assert(not World.blocked()and service.Enabled==true,"nothing open: the world is free")
+		open=true;cursor:step()
+		assert(World.blocked()and World.holds("card"),"the card holds \"card\"")
+		assert(service.Enabled==false,"every ProximityPrompt off: the egg machine's, the stations', the nest's, the parks'")
+		-- the egg machine's station prompt (TurnEggs, station Eggs) and the nest's "?" card never act under it
+		local player,routed={},0
+		local prompt={Enabled=true,GetAttribute=function()return "Eggs"end}
+		local stations=setmetatable({records={[prompt]={}},dependencies={player=player,read=function()return{}end,routes={Eggs=function()routed+=1 end}}},
+			{__index={eligible=function()return true end,nearest=function()return prompt end,refresh=function()end,dispatch=Stations.dispatch}})
+		assert(stations:dispatch(prompt,player)==false and routed==0,"no Hatch eggs through the card")
+		local shown=0
+		local nest=setmetatable({isOpen=true,view={n=0},d={help=function()shown+=1;return true end}},{__index=Nest})
+		assert(nest:help()==false and shown==0)
+		open=false;cursor:step()
+		assert(not World.blocked()and service.Enabled==true,"closed: free, the prompts back")
+		assert(stations:dispatch(prompt,player)==true and routed==1,"and the machine opens again")
+		drop();cursor:destroy()
+	end)
+
+	test("the prompts are off while any reason holds (the deck, a screen), at once, and back as they were",function()
+		local service={Enabled=true}
+		local cursor=Cursor.new({isOpen=function()return false end,prompts=service})
+		World.set("deck",true)
+		assert(service.Enabled==false,"the deck's open edge: off without waiting for a frame")
+		World.set("modal",true);World.set("deck",false)
+		assert(service.Enabled==false,"a screen still holds")
+		World.set("modal",false)
+		assert(service.Enabled==true,"the last reason: back")
+		service.Enabled=false;World.set("deck",true);World.set("deck",false)
+		assert(service.Enabled==false,"back to the value from before, not true")
+		service.Enabled=true;World.set("deck",true);cursor:destroy()
+		assert(service.Enabled==true,"destroy puts them back")
+	end)
+
+	test("a GUI marked BlocksWorld blocks while it shows: its attribute, every Visible / Enabled above it, under a PlayerGui",function()
+		local playerGui=gui("PlayerGui",nil)
+		local screen=gui("ScreenGui",playerGui)
+		local shade=gui("Frame",screen,{Visible=false})
+		assert(World.mark(shade)==shade and shade:GetAttribute(World.Marker)==true and World.markedCount()==1)
+		assert(not World.showing(shade),"hidden")
+		shade.Visible=true;assert(World.showing(shade)and World.markedOpen())
+		screen.Enabled=false;assert(not World.showing(shade),"its ScreenGui off");screen.Enabled=true
+		local host=gui("Frame",screen,{Visible=false});shade.Parent=host
+		assert(not World.showing(shade),"a hidden parent");host.Visible=true;assert(World.showing(shade))
+		screen.Parent=nil;assert(not World.showing(shade),"not under a PlayerGui");screen.Parent=playerGui
+		World.mark(shade,false)
+		assert(shade:GetAttribute(World.Marker)==nil and World.markedCount()==0 and not World.markedOpen(),"unmarked")
+		-- the cursor reads the marks with its card registry: "card" held, the cursor free, the prompts off
+		World.mark(shade)
+		local service={Enabled=true}
+		local cursor=Cursor.new({isOpen=function()return false end,prompts=service})
+		cursor:step()
+		assert(World.holds("card")and cursor.free and service.Enabled==false,"a marked shade is a card")
+		shade.Visible=false;cursor:step()
+		assert(not World.blocked()and not cursor.free and service.Enabled==true,"hidden: free")
+		cursor:destroy()
+	end)
+
+	test("grace: a tap that closes a card never lands behind it (blocked() outlasts the last reason; held() does not)",function()
+		local now=100
+		World.clock=function()return now end
+		World.Grace=.35
+		World.set("card",true);World.set("card",false)
+		assert(World.blocked()and not World.held(),"the close's own release")
+		now+=.2;assert(World.blocked())
+		now+=.2;assert(not World.blocked(),"then free")
+		local tap=World.guard(function()return "tapped"end)
+		World.set("modal",true);World.set("modal",false)
+		assert(tap()==nil,"guard() waits it out too");now+=.4;assert(tap()=="tapped")
 	end)
 
 	return {passed=#cases,cases=cases}

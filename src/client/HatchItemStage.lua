@@ -683,6 +683,7 @@ function Stage.show(parent,options)
  root.ZIndex=options.zIndex or 80;root.BackgroundTransparency=1;root.Active=true;root.ClipsDescendants=true
  root:SetAttribute("RevealTier",tier);root:SetAttribute("RevealKind",self.kind);root:SetAttribute("PopOutStage",true)
  self.root=root
+ require(script.Parent.WorldInput).mark(root) -- beta 52 note 2: no world taps under a reveal
  -- Studio R15 (the capsule shot): a stage that opens while the shot has the panel slid away starts slid away with it.
  Stage.live[self]=true;Stage.applyHold(self,Stage.heldAmount())
  if options.cover~=false then Kit.coverScreen(root)end

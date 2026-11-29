@@ -186,6 +186,7 @@ function Card.show(parent,deps)
 	local gui=node("ScreenGui",parent,{Name="EggDropAllSet2",ResetOnSpawn=false,DisplayOrder=14,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,
 		ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets,IgnoreGuiInset=false})
 	local self=setmetatable({gui=gui,open=true,t=0,deps=deps},Card)
+	require(script.Parent.WorldInput).mark(gui) -- beta 52 note 2: no world taps while it shows
 	local ok,problem=pcall(build,self,gui,deps)
 	if not ok then
 		warn("[AllSet] build: "..tostring(problem))
