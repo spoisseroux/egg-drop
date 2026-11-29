@@ -68,6 +68,8 @@ local Table={
   next={label="Next item",line="Next: {item}",done="All collected"},
   egg={
    toy={line="A toy to carry and chase",description="Something is rattling around in here. Hatches one toy your pet can carry and play with.",per="1 toy per egg"},
+   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg's pane.
+   toyDaily={description="Hatches one of today's toys in its colour. A colour of a toy you don't have brings the toy too. Tap a pick to see it."},
    material={line="A fresh new coat",description="Smooth and heavy. Hatches one material that changes how your pet's body catches the light.",per="1 material per egg"},
    hue={line="A jar of colour",description="Hatches one pigment jar to change your pet's colour.",per="1 jar per egg"},
    look={name="Customization Egg",line="Colours, materials and the odd charm",description="Hatches one jar of colour or material. Now and then, a rare charm.",per="1 item per egg"},
@@ -388,6 +390,11 @@ local Table={
    lockedTag="Get toy",rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",
    more="More colours come from the Toy Colour Egg.",original="Original",use="Use it!",worn="{item} in use!",
    description="Yours to keep. Change toy colours any time in Customize."},
+  -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg, today's toys in colours (the Toy Colour Egg folds in). Never a
+  -- clock: "New picks every day".
+  toyEgg={name="Toy Egg",title="Today's toys",label="Today's toys",line="New picks every day",
+   rest="You have today's toys! New picks tomorrow.",restButton="New picks tomorrow",original="Original {toy}",
+   worn="{item} is out to play!"},
   deck={title="Deck Egg",label="Today's picks",line="New picks every day",rest="You have today's picks! New picks tomorrow.",
    restButton="New picks tomorrow",more="More at the Deck Egg",promise="Plates you own stay yours.",use="Use it!",
    full="Your shelf is full.",fullButton="Shelf full",fromEgg="From the Deck Egg",reason="Plates and balls come from the Deck Egg now.",
@@ -901,6 +908,8 @@ Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is 
  egg={daily="New picks every day",
   toy={tagline="A toy to carry and chase.",per="1 toy per egg",left="{count} toys left to find",leftOne="1 toy left to find",all="All collected"},
   toycolour={tagline="A new colour for a toy you own.",per="1 colour per egg"},
+  -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg's card.
+  toyDaily={tagline="Today's toys, each in its own colour.",per="1 toy or toy colour per egg"},
   outfit={tagline="Hats, tees and more for your pet.",per="1 outfit from today's picks",see="Tap a pick to see it on"},
   look={tagline="Paint and shine for your pet.",per="1 paint pot or 1 shine",charm="Now and then, a rare charm",odds="Pick it to see the odds"},
   deck={tagline="A new look for your Pocket Deck.",per="1 plate or ball theme"},

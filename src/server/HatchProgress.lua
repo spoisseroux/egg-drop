@@ -992,6 +992,9 @@ local function itemCommand(handle,kind,action,value,revision)
    -- older pool is refused, like materialBuy). A reservation made before the pool bump
    -- resumes above and settles on the pool it was quoted from.
    if kind=="toy"and quote.poolVersion~=catalog.PoolVersion then return false,"LegacyPurchaseClosed"end
+   -- Beta 54 note 5 (architect review 1): while the Toy Egg is daily (toy_daily) a NEW flat Toy Egg purchase is closed;
+   -- a receipt replay (above) and a reservation already made (the pending branch below, resumed at load) still finish.
+   if kind=="toy"and DailyRack.on("toydaily")then return false,"LegacyPurchaseClosed"end
    local allowed,why=api.purchaseEligibility(handle.state,quote);if not allowed then return false,why end
    local awarded
    if isRestricted(handle)and kind=="toy"then awarded=catalog.fixedNext(quote.eligible)
@@ -1336,6 +1339,7 @@ end
 -- never roll again or charge twice. Inside UpdateAsync: RackState.apply's rules (Guard.other, a broken field, the op
 -- already saved, ownership, the bound pool, RackDone, ClosetFull at 128, Stars). -> ok, reason, record (RackState.publicLast).
 -- AlreadySaved (a replay) answers true with the saved record when it was the last one.
+-- Beta 54 note 5: `egg` may also be "toy" (the daily Toy Egg, switch toy_daily, the Toy Egg's price).
 -- Slice 2 (ROTATION-2-BRIEF, ARCH-REVIEW-ROTATION-2 5): `egg` is "outfit", "toycolour" or "deck" (RackState.Eggs), each
 -- with its own price and switch (rack, rack_toys, rack_deck), the same request shape and one shared write; `petId` is
 -- the pet that is out for the toy and deck eggs (saved in `last.pet`). The outfit candidate freezes rack_wings.
@@ -1357,6 +1361,9 @@ function Hatching.rackEgg(handle, egg, request)
 		if saved then return true, "AlreadySaved", RackState.publicLast(if type(saved) == "table" then saved else nil) end
 		if handle.pending then return false, "Pending" end
 		if not DailyRack.on(RackState.switch(egg)) then return false, "NotReady" end
+		-- Beta 54 note 5 (architect review 1): the Toy Colour Egg folds into the daily Toy Egg; a new request is refused
+		-- (no charge) while toy_daily is on, a saved one (RackState.find above) or a resumed one still answers.
+		if egg == "toycolour" and DailyRack.on("toydaily") then return false, "NotReady" end
 		if day ~= DailyRack.today(handle.adapter.now()) then return false, "DayChanged" end
 		if price ~= RackState.price(egg) then return false, "PriceChanged" end
 		local current = RackState.selectionMode(handle.restricted)

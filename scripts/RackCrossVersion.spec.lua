@@ -27,7 +27,7 @@ return function(_,offline)
 	end
 	local function later(db,c)c.now+=200;db.player_1.hatching.lease.expiresAt=0 end
 	local Rack=new.require(new.shared.DailyRack)
-	assert(Rack.inject({flags={DailyRack=true},studio=true}),"inject needs the offline mocks")
+	assert(Rack.inject({flags={DailyRack=true},studio=true,toydaily=false}),"inject needs the offline mocks") -- the daily Toy Egg: its own case below
 
 	local ok,problem=pcall(function()
 	for _,pair in ipairs({{"live",live},{"base",base}})do
@@ -120,6 +120,46 @@ return function(_,offline)
 			local again,whyAgain=BH.rackEgg(back,"deck",{requestId="s2cv-deck2",petId="pip",day=rack.day,price=rack.deck.price,mode=rack.deck.mode,poolKey=rack.deck.poolKey})
 			assert(again and whyAgain=="AlreadySaved"and back.state.nectar==saved.nectar+3,"a replay after the round trip")
 			for _,id in ipairs({deck1,deck2})do assert(table.find(back.state.faceplates or {},id)or table.find(back.state.ballThemes.owned,id))end
+		end)
+		-- Beta 54 note 5 (architect review 6): the daily Toy Egg writes nothing new (toyUnlocks, rack.toy, rack.last with
+		-- egg = "toy"). An older build loads it, keeps it through its own write, and refuses a "toy" request before it
+		-- reads anything (InvalidRack, no charge), so an older client (whose RackShop.kindOf reads an unknown egg as the
+		-- Outfit Egg) can never be answered with a "toy" record: no older client sends "toy" and none reads rack.last.
+		test("the daily Toy Egg: toys and colours it gave load on the "..label.." build, survive its write; it refuses \"toy\"",function()
+			assert(Rack.inject({flags={DailyRack=true},studio=true,toydaily=true}))
+			local db,c={},{now=1795410000+3600,serial=0}
+			local h,H=open(new,db,c)
+			assert(H.grantStarter(h,false,true)and H.command(h,"ack",h.state.lastHatch.id,h.state.revision))
+			H.release(h);later(db,c)
+			db.player_1.hatching.nectar=2000;db.player_1.hatching.toyUnlocks={}
+			h,H=open(new,db,c);assert(h.status=="Ready")
+			local items={}
+			for i=1,3 do
+				local rack=H.public(h).rack
+				local view=rack.toyEgg
+				local okB,why,r=H.rackEgg(h,"toy",{requestId="tecv-"..i,petId="pip",day=rack.day,price=view.price,mode=view.mode,poolKey=view.poolKey})
+				assert(okB and why=="Saved",tostring(why));table.insert(items,r.item)
+			end
+			H.release(h);later(db,c)
+			local saved=copy(db.player_1.hatching)
+			assert(saved.rack.last.egg=="toy"and next(saved.toyUnlocks)~=nil)
+			local o,OH=open(old,db,c)
+			assert(o.status=="Ready",label.." loads it: "..tostring(o.status))
+			assert(same(o.state.toyUnlocks,saved.toyUnlocks)and o.state.nectar==saved.nectar,label.." keeps the toys and the Stars")
+			-- (the live build has no rack egg at all: nothing to refuse)
+			if OH.rackEgg then
+				local okT,whyT=OH.rackEgg(o,"toy",{requestId="tecv-1",petId="pip",day=saved.rack.last.day,price=20,mode="random",poolKey="00000000"})
+				assert(not okT and whyT=="InvalidRack"and o.state.nectar==saved.nectar,label.." refuses a toy request, even a saved id: "..tostring(whyT))
+			end
+			assert(OH.grantPurchase(o,"fund-te",3,false),label.." saves over it")
+			assert(same(db.player_1.hatching.rack,saved.rack)and same(db.player_1.hatching.toyUnlocks,saved.toyUnlocks),label.." keeps rack and toyUnlocks")
+			OH.release(o);later(db,c)
+			local back,BH=open(new,db,c)
+			assert(back.status=="Ready"and back.state.nectar==saved.nectar+3)
+			local rack=BH.public(back).rack
+			local again,whyAgain,r=BH.rackEgg(back,"toy",{requestId="tecv-3",petId="pip",day=rack.day,price=rack.toyEgg.price,mode=rack.toyEgg.mode,poolKey=rack.toyEgg.poolKey})
+			assert(again and whyAgain=="AlreadySaved"and r.item==items[3]and back.state.nectar==saved.nectar+3,"a replay after the round trip")
+			assert(Rack.inject({flags={DailyRack=true},studio=true,toydaily=false}))
 		end)
 	end
 	end)

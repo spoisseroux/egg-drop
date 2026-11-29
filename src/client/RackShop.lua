@@ -9,6 +9,10 @@
 --   outfit     public.rack.outfit (or pets[petId]); its price is rack.price; a tile while `rack` is there
 --   toycolour  public.rack.toy  (rack_toys on): toy colours; a tile once the player owns a toy
 --   deck       public.rack.deck (rack_deck on): plates and ball themes; a tile once the Snack gift is recorded
+--   toy        public.rack.toyEgg (toy_daily on, beta 54 note 5): the daily Toy Egg, today's toys in colours. It takes the
+--              Toy Egg's own tile in place (tile id "toy", so the gift chain's pointer is unchanged) and the Toy Colour
+--              Egg's tile goes (it folds in). "toy" is a rack tile only while the snapshot carries `toyEgg`: isTile(id,
+--              state) needs the snapshot.
 -- No egg on a call = the Outfit Egg, exactly as slice 1.
 -- Pure first (scripts/RackShop.spec.lua, RackShop2.spec.lua): the tiles, the request and its id, the answers, the odds
 -- rows, the Today's picks sheet's cards (wearable, toy, plate, ball), the Paint Egg's odds under look_daily /
@@ -34,7 +38,7 @@ Rack.Live=table.freeze({phone=6,desktop=8}) -- previews on cards at once (ARCH-R
 -- The eggs, in tile order. Words are UICopy keys: name (the tile), title (the sheet), label / line (the pane's odds),
 -- rest / restButton (every pick owned), full / fullButton (the closet or shelf at its cap), done (a RackDone answer),
 -- use (the reveal's key) and worn (its toast). shell: the machine's drop; press: the buy action that cranks it.
-Rack.Tiles=table.freeze({"outfit","toycolour","deck"})
+Rack.Tiles=table.freeze({"outfit","toycolour","deck","toy"})
 Rack.Kinds=table.freeze({
 	outfit=table.freeze({name="hatch.egg.outfit.name",title="rack.title",label="rack.label",line="rack.line",rest="rack.rest",
 		restButton="rack.restButton",full="rack.answer.full",fullButton="rack.full",done="rack.answer.done",use="rack.reveal.wear",
@@ -45,8 +49,18 @@ Rack.Kinds=table.freeze({
 	deck=table.freeze({name="rack.deck.title",title="rack.deck.title",label="rack.deck.label",line="rack.deck.line",rest="rack.deck.rest",
 		restButton="rack.deck.restButton",full="rack.deck.full",fullButton="rack.deck.fullButton",done="rack.deck.rest",use="rack.deck.use",
 		worn="rack.deck.worn",shell="Hue",press="lookBuy",field="deck"}),
+	toy=table.freeze({name="rack.toyEgg.name",title="rack.toyEgg.title",label="rack.toyEgg.label",line="rack.toyEgg.line",
+		rest="rack.toyEgg.rest",restButton="rack.toyEgg.restButton",full="rack.deck.full",fullButton="rack.deck.fullButton",
+		done="rack.toyEgg.rest",use="rack.toy.use",worn="rack.toyEgg.worn",shell="Toy",press="toyBuy",field="toyEgg"}),
 })
-function Rack.isTile(id)return type(id)=="string"and Rack.Kinds[id]~=nil end
+-- Is `id` a rack tile in this snapshot (architect review 6: every caller passes `state`)? "toy" is one only while the
+-- snapshot carries the daily Toy Egg (`rack.toyEgg`); without it, "toy" is the flat Toy Egg. The others are rack eggs
+-- by id (their tiles only show while their views are there: Rack.tiles).
+function Rack.isTile(id,state)
+	if type(id)~="string"or Rack.Kinds[id]==nil then return false end
+	if id=="toy"then return Rack.eggView(state,"toy")~=nil end
+	return true
+end
 local function kindOf(egg)return if type(egg)=="string"and Rack.Kinds[egg]then egg else Rack.Egg end
 Rack.kindOf=kindOf
 local function shared(name)
@@ -106,13 +120,16 @@ function Rack.snackDone(state)
 	if type(g)~="table"or g.owed~=true then return true end
 	return(type(g.granted)=="table"and g.granted.snack==true)or type(g.snack)=="table"
 end
--- The rack tiles on Hatch eggs for this snapshot, in Rack.Tiles order (ROTATION-2-BRIEF 4).
+-- The rack tiles on Hatch eggs for this snapshot, in Rack.Tiles order (ROTATION-2-BRIEF 4). Beta 54 note 5: with the
+-- daily Toy Egg there, it is the "toy" tile and the Toy Colour Egg has no tile (one egg).
 function Rack.tiles(state)
 	local out={}
 	if not Rack.on(state)then return out end
+	local daily=Rack.eggView(state,"toy")~=nil
 	table.insert(out,"outfit")
-	if Rack.eggView(state,"toycolour")and Rack.ownsToy(state)then table.insert(out,"toycolour")end
+	if not daily and Rack.eggView(state,"toycolour")and Rack.ownsToy(state)then table.insert(out,"toycolour")end
 	if Rack.eggView(state,"deck")and Rack.snackDone(state)then table.insert(out,"deck")end
+	if daily then table.insert(out,"toy")end
 	return out
 end
 -- The Hatch eggs list (`base`, EggHatchView's liveOrder) with this snapshot's rack tiles: the Outfit Egg before the
@@ -130,6 +147,8 @@ function Rack.order(base,state)
 	after("outfit","look",0)
 	after("toycolour","toy",1)
 	after("deck","look",1)
+	-- the daily Toy Egg takes the Toy Egg's own place (the same tile id); a list without it gets it first
+	if table.find(tiles,"toy")and not table.find(order,"toy")then table.insert(order,1,"toy")end
 	return order
 end
 -- A wearable's catalogue row (every row ever: an egg row is never on sale, ARCH-REVIEW-ROTATION 6).
@@ -145,6 +164,14 @@ end
 function Rack.pickName(egg,petId,id,fallback)
 	egg=kindOf(egg)
 	if egg=="outfit"then return Rack.name(petId,id,fallback)end
+	if egg=="toy"then
+		-- the daily Toy Egg: a toy in its own colour reads "Original Ball"; a colour, its row's name ("Sky Ball")
+		local row=(shared("ToySkins")or {}).dailyRow
+		row=row and row(id)
+		if row and row.original then return Copy.get("rack.toyEgg.original",{toy=row.name})end
+		if row then return row.name end
+		return if type(fallback)=="string"and fallback~=""then fallback else tostring(id)
+	end
 	if type(fallback)=="string"and fallback~=""then return fallback end
 	local module=shared(if egg=="toycolour"then "ToySkins"else "DeckRack")
 	local row=module and module.ById and module.ById[id]
@@ -282,7 +309,7 @@ local function entries(view)
 		if type(item)=="table"and type(item.id)=="string"then
 			table.insert(list,{id=item.id,base=item.base,name=item.name,rarity=item.rarity or "common",units=tonumber(item.units)or 0,
 				owned=item.owned==true,locked=item.locked==true and item.owned~=true,deal=index,sparkle=false,toy=item.toy,
-				deckKind=item.kind,hex=item.hex})
+				deckKind=item.kind,hex=item.hex,original=item.original==true,toyOwned=item.toyOwned})
 		end
 	end
 	local s=view.sparkle
@@ -317,9 +344,11 @@ local function values(view,list)
 end
 -- The view's egg, read from its shape when no egg is named: toy items carry `toy`, deck items `kind`.
 local function eggOfView(view,egg)
-	if Rack.isTile(egg)then return egg end
+	if type(egg)=="string"and Rack.Kinds[egg]then return egg end
 	local first=type(view)=="table"and type(view.items)=="table"and view.items[1]or nil
 	if type(first)=="table"then
+		-- the daily Toy Egg's items say whether their toy is owned (`toyOwned`); the Toy Colour Egg's do not
+		if type(first.toy)=="string"and type(first.toyOwned)=="boolean"then return "toy"end
 		if type(first.toy)=="string"then return "toycolour"end
 		if first.kind=="plate"or first.kind=="ball"then return "deck"end
 	end
@@ -331,7 +360,8 @@ local function plateRow(id)local Plates=shared("DeckThemes");return Plates and P
 -- its rarity's pill.
 function Rack.color(petId,e,egg)
 	egg=kindOf(egg)
-	if egg=="toycolour"then
+	if egg=="toycolour"or egg=="toy"then
+		-- a toy colour's hex; the daily Toy Egg's originals have none (their rarity's pill)
 		local row=(shared("ToySkins")or {}).ById
 		row=row and row[e.id]
 		return e.hex or(row and row.hex)or Rack.Pill[e.rarity]or Rack.Pill.common
@@ -411,6 +441,12 @@ function Rack.sheet(view,options)
 					color=Rack.color(petId,e,egg)}
 				if egg=="toycolour"then
 					card.kind="toy";card.toy=e.toy or(((shared("ToySkins")or {}).ById or {})[e.id]or {}).toy;card.skin=e.id;card.locked=e.locked
+				elseif egg=="toy"then
+					-- the daily Toy Egg: the toy in that colour (an original: no skin, its own colour); never locked
+					local Skins=shared("ToySkins")
+					local row=Skins and Skins.dailyRow and Skins.dailyRow(e.id)
+					card.kind="toy";card.toy=e.toy or(row and row.toy);card.skin=if row and not row.original then e.id else nil
+					card.original=row~=nil and row.original==true
 				elseif egg=="deck"then
 					card.kind=if e.deckKind=="ball"then "ball"else "plate"
 					if card.kind=="plate"then card.plate=e.id else card.ball=e.id end
@@ -496,6 +532,19 @@ end
 
 -- The onboarding path (the tile, an odds row, the sheet, Hatch free!) is GiftShop.aim's.
 
+-- ── The daily Toy Egg's "Use it!" (pure) ───────────────────────────────────────────────────────────────────────────
+-- What the reveal's button sends for a hatched toy: {wear = the colour to put on (toySkinWear; nil: none needed), hold =
+-- true when the pet that is out is not already holding the toy (toyEquip)}. A colour of a toy the save lacked is worn
+-- by the grant itself, so only the hold is left; the server spaces requests, so a hold after a wear waits HoldAfter s.
+Rack.HoldAfter=1
+function Rack.toyUse(state,petId,toyId,skinId)
+	state=type(state)=="table"and state or {}
+	if type(toyId)~="string"then return {}end
+	local worn=type(state.rack)=="table"and type(state.rack.toy)=="table"and type(state.rack.toy.worn)=="table"and state.rack.toy.worn or {}
+	local held=type(state.petToys)=="table"and type(petId)=="string"and state.petToys[petId]or nil
+	return {wear=if type(skinId)=="string"and worn[toyId]~=skinId then skinId else nil,hold=held~=toyId}
+end
+
 -- ── The reveal's record (pure) ──────────────────────────────────────────────────────────────────────────────────────
 -- The stage record (GiftStage) for a saved pick: {kind = "rack" | "rackToy" | "rackDeck", id, item, rarity, pet, toy?,
 -- deckKind?}. The Toy Colour Egg's names the toy that wears it; the Deck Egg's says plate or ball (the server's
@@ -506,6 +555,12 @@ function Rack.stageRecord(record,egg)
 	if egg=="toycolour"then
 		local row=((shared("ToySkins")or {}).ById or {})[record.item]
 		r.kind="rackToy";r.toy=row and row.toy or nil
+	elseif egg=="toy"then
+		-- the daily Toy Egg: the Toy Egg's reveal of the toy (an original: its own colour; GiftStage's toySkin finds no
+		-- skin for a toy id), "Use it!" puts it out to play
+		local Skins=shared("ToySkins")
+		local row=Skins and Skins.dailyRow and Skins.dailyRow(record.item)
+		r.kind="rackToy";r.toy=row and row.toy or nil;r.original=row~=nil and row.original==true
 	elseif egg=="deck"then
 		local Deck=shared("DeckRack")
 		r.kind="rackDeck";r.deckKind=if record.kind=="plate"or record.kind=="ball"then record.kind else(Deck and Deck.kindOf(record.item))
@@ -517,6 +572,7 @@ end
 -- deps: view (EggHatchView), state(), send(request), arm(id, action) (the machine's buy crank: every egg cranks),
 -- snapshot(), id(), clock(), result (the WearableResult remote), deliver(open, shell) -> true when the machine took the
 -- reveal, show(record, options) (GiftStage.show), equip(petId, slot, itemId), wearToy(toyId, skinId) (toySkinWear),
+-- holdToy(petId, toyId) (the daily Toy Egg's "Use it!": the typed toyEquip, no result id),
 -- useDeck(kind, id) (the existing plate and ball equip paths), deckArt(parent, result, position, size, z) (the 2D
 -- plate / balls for the stage), petId() (the pet that is out), toast(text), appearance(petId), audio, reduced(),
 -- defer(seconds, fn).
@@ -548,6 +604,16 @@ function Rack.mount(deps)
 		if egg=="toycolour"then
 			options.act=function()
 				if r.toy and deps.wearToy then deps.wearToy(r.toy,record.item)end
+				if deps.toast then deps.toast(Copy.get(K.worn,{item=name}))end
+			end
+		elseif egg=="toy"then
+			options.act=function()
+				local plan=Rack.toyUse(deps.state and deps.state()or nil,petId,r.toy,if r.original then nil else record.item)
+				if plan.wear and deps.wearToy then deps.wearToy(r.toy,plan.wear)end
+				if plan.hold and deps.holdToy then
+					if plan.wear and deps.defer then deps.defer(Rack.HoldAfter,function()deps.holdToy(petId,r.toy)end)
+					else deps.holdToy(petId,r.toy)end
+				end
 				if deps.toast then deps.toast(Copy.get(K.worn,{item=name}))end
 			end
 		elseif egg=="deck"then

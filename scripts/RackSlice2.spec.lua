@@ -38,7 +38,7 @@ return function(server)
 	end
 	local DAY0=20420
 	local function on(parts)
-		local env={flags={DailyRack=true},studio=true}
+		local env={flags={DailyRack=true},studio=true,toydaily=false} -- slice 2 as built: the Toy Colour Egg era (ToyEgg.spec: toy_daily)
 		for k,v in pairs(parts or {})do env[k]=v end
 		assert(Rack.inject(env),"inject needs Studio (or the offline mocks)")
 	end
@@ -125,7 +125,7 @@ return function(server)
 		local p=Config.parse("/rack toys off");assert(p and p.features[1]=="toys"and p.value==false)
 		p=Config.parse("/rack wings clear");assert(p and p.features[1]=="wings"and p.value==nil)
 		p=Config.parse("/rack deck on");assert(p and p.features[1]=="deck"and p.value==true)
-		assert(same(Rack.Eggs,{"outfit","toycolour","deck"}))
+		assert(same(Rack.Eggs,{"outfit","toycolour","deck","toy"}),"beta 54 adds the daily Toy Egg")
 		Rack.inject(nil)
 	end)
 

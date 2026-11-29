@@ -12,6 +12,17 @@
 -- this build lacks are returned as "SKIPPED ...". Isolated adapters only.
 -- Usage (Server): require(ServerScriptService.Server.ZZSpecs.CharmRules)(ServerScriptService.Server)
 return function(server)
+	-- Beta 54 note 5: while the daily Toy Egg is on (Studio's toy_daily default) a NEW flat Toy Egg is closed
+	-- (LegacyPurchaseClosed); these cases are the flat egg's, so they run with every other switch as it is and
+	-- toy_daily off. Offline (no RackConfig) it is already off: nothing changes. Cleared before returning.
+	local FlatRack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
+	local flatToys=nil
+	if FlatRack.on("toydaily")then
+		flatToys={flags={DailyRack=true},studio=true}
+		for _,f in ipairs(FlatRack.Features)do flatToys[f]=FlatRack.on(f)end
+		flatToys.toydaily=false
+		FlatRack.inject(flatToys)
+	end
 	local RawH=require(server.HatchProgress);local H={};for key,value in pairs(RawH)do H[key]=value end
  function H.load(...)local handle=RawH.load(...);handle.restricted=false;return handle end -- explicit allowed random fixture
 	local L=require(server.LifetimeState)
@@ -262,5 +273,6 @@ return function(server)
 		end)
 	else skip("stale toy pool case (ToyCatalog.PoolVersion is still 1)")end
 
+	if flatToys then FlatRack.inject(nil)end
 	return cases
 end

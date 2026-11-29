@@ -6,6 +6,8 @@
 --   deck       the Deck Egg (DeckRack.view): an existing plate or ball theme id appended to state.faceplates or
 --              state.ballThemes.owned, ownership re-checked inside the write (a duplicate ball theme fails BallThemeState.valid
 --              on every build), refusing ShelfFull at either list's 64 limit
+--   toy        the daily Toy Egg (ToySkins.dailyView, switch toy_daily, beta 54 note 5): a toy in toyUnlocks and/or a skin
+--              in rack.toy.owned (a colour of a toy the save lacks gives both); the snapshot's `toyEgg`
 -- Hatching v11, one optional top-level field, never part of HatchProgress.valid and never repaired at load (the `gifts`
 -- pattern): every read is tolerant and FAILS CLOSED, unknown keys (inside the field or `last`) are newer data and kept.
 --   rack = { v = 1,
@@ -138,6 +140,43 @@ State.Eggs.deck={price=DeckRack.Price,switch="deck",
 		return false,"InvalidRack"
 	end,
 	rarity=function(c,item)return DeckRack.rarityOf(c.day,item)end}
+-- The daily Toy Egg (beta 54 note 5, switch toy_daily; ToySkins.dailyView): today's toys in colours at the Toy Egg's
+-- price. One rule for a broken field (architect review 2): a malformed rack or rack.toy rests it (RackBroken), never a
+-- fallback. The grant, inside the write: an original unlocks its toy; a skin goes into rack.toy.owned and unlocks its toy
+-- too when the save does not have it (the toy arrives in that colour: worn); never an owned entry (AlreadyOwned).
+State.Eggs.toy={price=Toys.Cost,switch="toydaily",
+	view=function(state,c)
+		local toy=State.toy(state)
+		if toy.broken then return nil,"RackBroken"end
+		local view=Skins.dailyView(c.day,state.toyUnlocks,toy.owned,c.mode)
+		return view,if toy.count>=Skins.OwnedLimit then "ShelfFull"else nil
+	end,
+	grant=function(state,c,item)
+		local toy=State.toy(state)
+		local row=Skins.dailyRow(item)
+		if toy.broken then return false,"RackBroken"end
+		if not row then return false,"InvalidRack"end
+		if type(state.toyUnlocks)~="table"then return false,"InvalidData"end
+		if Skins.dailyOwned(item,state.toyUnlocks,toy.owned)then return false,"AlreadyOwned"end
+		if not row.original and toy.count>=Skins.OwnedLimit then return false,"ShelfFull"end
+		local newToy=not Toys.owns(state.toyUnlocks,row.toy)
+		if newToy then
+			local unlocks=table.clone(state.toyUnlocks);unlocks[row.toy]=true;state.toyUnlocks=unlocks
+		end
+		if row.original then return true end
+		local field=if type(state.rack)=="table"then copy(state.rack)else {}
+		local stored=if type(field.toy)=="table"then field.toy else {}
+		stored.owned=if type(stored.owned)=="table"then stored.owned else {}
+		stored.owned[item]=true
+		if newToy or c.equip==true then
+			stored.worn=if type(stored.worn)=="table"then stored.worn else {}
+			stored.worn[row.toy]=item
+		end
+		field.toy=stored
+		state.rack=field
+		return true
+	end,
+	rarity=function(c,item)return Skins.dailyRarityOf(c.day,item)end}
 function State.price(egg)local entry=State.Eggs[egg];return entry and entry.price end
 function State.switch(egg)local entry=State.Eggs[egg];return entry and entry.switch end
 
@@ -256,6 +295,16 @@ function State.public(state,day,restricted,outPet,pets)
 		local worn={};for toyId,id in pairs(toy.worn)do worn[toyId]=id end
 		egg.owned=owned;egg.worn=worn
 		out.toy=egg
+	end
+	-- The daily Toy Egg (toy_daily; needs rack_toys, so `toy` above is there too for the swatches)
+	if Rack.on("toydaily")then
+		local toy=view.toy
+		local egg=Skins.dailyView(day,state.toyUnlocks,toy.owned,mode)
+		egg.price=Toys.Cost
+		egg.broken=view.broken or toy.broken
+		egg.full=toy.count>=Skins.OwnedLimit
+		if egg.broken then egg.rest=true end
+		out.toyEgg=egg
 	end
 	if Rack.on("deck")then
 		local balls=state.ballThemes

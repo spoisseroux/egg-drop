@@ -110,7 +110,9 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "FruitBoost", "FruitBoostCrossVersion",
          # Onboarding guardrails (qa-2026-11-29-beta52): the Welcome failsafe, the tuck waiver, the watchdog, the stuck
          # sessions, reconciliation at load, Skip the tips' bits and the welcome gift when the course is ended.
-         "OnboardGuard"]
+         "OnboardGuard",
+         # Beta 54 note 5 (TOY-EGG-PLAN): the daily Toy Egg's switch, deal, odds, grant, refusals and fixed path.
+         "ToyEgg"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -232,7 +234,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "InfoCard",
           # Onboarding guardrails (qa-2026-11-29-beta52): the gift chain's breaker, the all-set ceiling, Skip the tips, the
           # tuck waiver on the client and the parked chip's Tuck it in.
-          "OnboardGuardClient"]
+          "OnboardGuardClient",
+          # Beta 54 note 5 (TOY-EGG-PLAN): the daily Toy Egg's tile, rows, preview sheet, reveal, Next row and words.
+          "ToyEggClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
