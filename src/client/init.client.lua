@@ -1006,6 +1006,11 @@ local function canPlay()
 	return canAim() and not isPickerOpen() and not roomView.busy and not GuiService.MenuIsOpen
 		and clientUI.attr("FieldReady") ~= false
 end
+-- The one-tap buffer (Spencer 2026-11-28): true when ONLY the contact gate (FieldReady false) refuses a tap now.
+clientUI.gateOnly=function()
+	return not canPlay()and canAim()and not isPickerOpen()and not roomView.busy and not GuiService.MenuIsOpen
+		and clientUI.attr("FieldReady")==false and clientUI.attr("FieldPhase")~="Settling"
+end
 
 -- ASMR-AND-SCALE-LOOK 1, 2: the one vibration module (beta only: Alive "asmr"); the hatch, the deck merges and the
 -- egg machine buzz through it, and Settings shows its Vibration row where the device can buzz.
@@ -3146,8 +3151,7 @@ local function dropEgg()
   and intent:readyAhead(os.clock())
 	-- The one-tap buffer (Spencer 2026-11-28): a tap the contact gate refuses (FieldReady false, nothing else in the way)
 	-- is remembered and plays the frame the gate opens (clientUI.dropBuffer, stepped below).
-	if not(canPlay()or ahead)and not drag and clientUI.dropBuffer and canAim()and not isPickerOpen()and not roomView.busy
-		and not GuiService.MenuIsOpen and clientUI.attr("FieldReady")==false and clientUI.attr("FieldPhase")~="Settling"then
+	if not ahead and not drag and clientUI.dropBuffer and clientUI.gateOnly()then
 		clientUI.dropBuffer:hold(os.clock());return
 	end
 	if (canPlay() or ahead) and not drag then
@@ -4376,6 +4380,10 @@ rail.InputBegan:Connect(function(input)
 		clientUI.feelBoard:dragBegin(input.Position.X)
 		aimFromScreen(input.Position.X)
 		audio:play("aim")
+	elseif not drag and isPointer(input) and clientUI.dropBuffer and clientUI.gateOnly() then
+		-- The one-tap buffer: a tap on the board inside the contact gate aims and is remembered (it drops when it opens).
+		aimFromScreen(input.Position.X)
+		clientUI.dropBuffer:hold(os.clock())
 	end
 end)
 UserInputService.InputChanged:Connect(function(input)
@@ -4404,6 +4412,10 @@ UserInputService.InputEnded:Connect(function(input)
 			clientUI.deck:tap("A")
 			if input.UserInputType==Enum.UserInputType.Touch then clientUI.deck.feel:touchTick()end
 			dropEgg()
+		elseif input.UserInputState == Enum.UserInputState.End and clientUI.dropBuffer and clientUI.gateOnly() then
+			-- The one-tap buffer: a release inside the contact gate is remembered at its aim.
+			aimFromScreen(input.Position.X)
+			clientUI.dropBuffer:hold(os.clock())
 		end
 	end
 end)
