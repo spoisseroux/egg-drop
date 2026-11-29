@@ -239,6 +239,13 @@ function Item.create(world,gui,result,builder,height,reduced)
   local pet=wearPet(world,result,height)
   if pet then return pet end
  end
+ -- The colour system's Paint Egg (GiftStage.result rackPaint): the pet in its base look wearing the new colour or finish.
+ if result.paintLook then
+  local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
+  local pet=Pets.byId[result.wearPet or "pip"]or Pets.byId.pip
+  local shown=pet and type(result.paintLook)=="table"and posedPet(world,pet,result.paintLook,height)
+  if shown then return shown end
+ end
  if result.finishId and not result.toyId and not result.featureId then
   local bear=finishBear(world,result,height)
   if bear then return bear end

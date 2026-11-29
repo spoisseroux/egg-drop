@@ -9,6 +9,8 @@ function Swatches.at(petId,appearance,channel,hue,stage)
  local key=if channel=="main"then "mainDoses"else "secondaryDoses"
  local counts=if Hue.validCounts(token[key])then table.clone(token[key])else Hue.emptyCounts()
  counts[hue]=stage;token[key]=counts
+ -- a dose preview shows the dose: a worn single pick (the colour system) on this channel would hide it
+ token[if channel=="main"then "mainColour"else "secondaryColour"]=nil
  local resolved=Palette.resolve(petId,token)
  return resolved and resolved[if channel=="main"then "body"else "secondary"]or nil
 end

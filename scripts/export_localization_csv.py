@@ -43,6 +43,8 @@ CATALOGS = [
     "BallThemes", "DeckThemes", "DeckBackgrounds", "DeckStickers", "MaterialCatalog", "ToyCatalog",
     "HueCatalog", "FeatureCatalog", "PetCharmCatalog", "WearableCatalog", "RoundItems", "QuestCatalog",
     "StoreCatalog", "BookCatalog", "AppearanceCatalog", "FieldObjectives", "EggCatalog", "PetCatalog", "DeckJuiceCatalog",
+    # The colour system (qa-2026-11-29-beta54): the 55 colour names and the finish names.
+    "ColourCatalog",
 ]
 # Fields that hold player-facing text.
 TEXT_FIELDS = {"name", "names", "title", "sub", "description", "blurb", "pitch", "effect", "short", "label",

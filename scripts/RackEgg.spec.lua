@@ -292,7 +292,8 @@ return function(server)
 	end)
 
 	test("the Paint Egg's daily splash: the day beside the quote must be today; the roll uses that day's table; no quote key",function()
-		on({lookdaily=true,looknopity=true})
+		-- the old Paint Egg (lookBuy): the colour system off (on, the Paint Egg is the rack egg "paint": PaintEgg.spec)
+		on({lookdaily=true,looknopity=true,colours=false})
 		local h,db,c=fresh();h=rich(h,db,c);h.lookAvailable=true
 		local p=H.public(h)
 		assert(p.lookDay==Rack.today(c.now)and p.lookNoPity==true and p.lookPoolVersion==1)

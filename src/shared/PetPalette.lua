@@ -38,6 +38,23 @@ function Palette.resolve(petId,appearance)
    result[channel[2]]=if target then Palette.tint(from,target,Hue.doseStrength(counts))else(if channel[2]=="secondary"and secondaryBase then secondaryBase else original)
   end
  end
+ -- The colour system (DailyRack "colours"; Hue.appearance carries the worn ids): a worn colour is its catalogue hex at
+ -- full strength, no blend; "original" is the channel's own colour (the free White second colour if chosen). An id
+ -- this build does not know keeps the look above. Face ink (architect review 5): only the mouth turns ivory, and only
+ -- while the BODY wears a row flagged ink="ivory" (ColourRows, worked out by palette_board.py); the eyes keep `face`
+ -- (EyeL draws in it: ivory eyes on ivory whites would go blank). Dosed blends never flip.
+ local Colours=require(script.Parent.ColourCatalog)
+ for _,channel in ipairs({{"mainColour","body"},{"secondaryColour","secondary"}})do
+  local id=token[channel[1]]
+  if id==Colours.Original then
+   result[channel[2]]=if channel[2]=="secondary"and secondaryBase then secondaryBase else Palette.original(petId)[channel[2]]
+  else
+   local row=Colours.colour(id)
+   if row then result[channel[2]]=Color3.fromHex(row.hex)end
+  end
+ end
+ local inked=Colours.colour(token.mainColour)
+ if inked and inked.ink=="ivory"and result.ivory then result.mouth=result.ivory end
  return table.freeze(result)
 end
 return Palette

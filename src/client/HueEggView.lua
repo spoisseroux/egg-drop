@@ -41,6 +41,8 @@ local UICopy=require(Shared.UICopy)
 -- Shine, Outfit, Charm), the Colour tab paints with pots (PaintPanel) and Outfit opens the Wardrobe. Off is today.
 local DressUp=require(script.Parent.DressUp)
 local PaintPanel=require(script.Parent.PaintPanel)
+-- The colour system (switch rack_colours): the Colour and Shine tabs' single picks while public.rack.paint is there.
+local ColourPanel=require(script.Parent.ColourPanel)
 local View={};View.__index=View
 View.ClearConfirmSeconds=3
 View.ToyFadeTime=.15 -- UI-SPEC-v816 3: switching toys on the Toys screen
@@ -442,6 +444,10 @@ function View:appearance()
  appearance.featureStages={};local features=(self.state.petFeatures or {})[self.petId]or FeatureCatalog.emptyRow()
  for _,id in ipairs(FeatureCatalog.Order)do appearance.featureStages[id]=(features[id]or {}).visible or 0 end
  if self.featurePreview and self.featurePreview.petId==self.petId then appearance.featureStages[self.featurePreview.id]=self.featurePreview.stage end
+ -- the colour system: a worn finish (paintMat, from appearanceFor) keeps its look over the old finish fields above
+ -- (the old ones stay on the token as oldLook, for the Shine tab's "Your old shine" preview)
+ appearance.oldLook={finish=appearance.finish,sheen=appearance.sheen,jellyStage=appearance.jellyStage}
+ require(Shared.ColourCatalog).dress(appearance)
  return appearance
 end
 function View:activePet()return if self.machine then self.machine.petId elseif self.options.activePet then self.options.activePet()else self.state.companionId or self.petId end
@@ -776,6 +782,8 @@ end
 -- more fruit on the channel (the original colour / Reset Hue: none); Materials: that
 -- finish; Toys: that toy. Nothing is saved.
 function View.previewAppearance(base,tab,id,channel)
+ -- the colour system's single picks (ColourPanel cards "c:..." and "m:...")
+ if ColourPanel.isCard(id)then return ColourPanel.preview(base,id,channel)end
  local a=table.clone(base or {})
  if tab=="hue"then
   local key=if channel=="secondary"then "secondaryDoses"else "mainDoses"
@@ -1156,7 +1164,8 @@ function View:refresh()
  if not hasOwned and self.targetTitle.Visible then self.targetTitle.Text="No companion yet. Play your first rounds to meet your Bear."end
  local materialMode=if self.page=="materialReceipt"then "receipt"elseif self.page=="materialBuy"then "buy"elseif customization and self.tab=="materials"and not confirming then "choices"else nil
  self.materialPanel:refresh(self.state,self.petId,materialMode,materialResult and self.materialPurchaseInFlight==materialResult.id)
- self.finishPanel:refresh(self.state,self.petId,customization and self.tab=="finish"and not confirming and self.page=="palette")
+ -- the colour system draws its own Shine cards (ColourPanel) in place of the finish jars
+ self.finishPanel:refresh(self.state,self.petId,customization and self.tab=="finish"and not confirming and self.page=="palette"and not ColourPanel.on(self.state))
  if materialMode=="receipt"then self.materialPurchaseInFlight=nil end
  if materialMode then
   self.status.Visible=self.saveNotice~=nil
@@ -1247,6 +1256,7 @@ function View:updateGrid(dt)
     if doses then appearance.mainDoses=countsCopy(doses.main);appearance.secondaryDoses=countsCopy(doses.secondary)end
     appearance.finish=(self.state.petMaterials or {})[id]or appearance.finish or MaterialCatalog.Default
     local dose=(self.state.petFinish or {})[id];appearance.sheen=dose and dose.sheen or 0;appearance.jellyStage=dose and dose.jelly or 0
+    require(Shared.ColourCatalog).dress(appearance)
     local key=id..":"..game:GetService("HttpService"):JSONEncode(appearance)
     if key~=entry.key then
     if entry.visual then entry.visual:destroy()end
@@ -1629,6 +1639,7 @@ function View:layoutChrome()
  local grid=self.chromeGrid;local gw=g.grid.w-4 -- the 4 px scrollbar never covers the right column
  for _,b in pairs(self.hueCards)do b.Visible=false end
  for _,b in pairs(self.paintCards or {})do b.Visible=false end
+ for _,b in pairs(self.colourCards or {})do b.Visible=false end
  for _,b in pairs(self.charmCards)do b.Visible=false end
  self.charmTip.Visible=false;self.channelTabs.root.Visible=false
  local focus={}
@@ -1638,6 +1649,13 @@ function View:layoutChrome()
  local a=self:appearance()
  if self.boundedEating then
   pane.line="Eating…"
+ elseif self.tab=="hue"and ColourPanel.on(self.state)and not self.assignment then
+  -- the colour system: single picks (no pots, no doses: hueUse is not offered)
+  self.channelTabs.root.Visible=true;self.channelTabs.root.Position=UDim2.fromOffset(3,y)
+  self.channelTabs.select(if self.channel=="main"then 1 else 2);y+=self.channelTabs.root.Size.Y.Offset+12
+  y,focus,index=self:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,"hue")
+ elseif self.tab=="finish"and ColourPanel.on(self.state)and not self.assignment then
+  y,focus,index=self:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,"finish")
  elseif self.tab=="hue"and DressUp.on()and not self.assignment then
   self.channelTabs.root.Visible=true;self.channelTabs.root.Position=UDim2.fromOffset(3,y)
   self.channelTabs.select(if self.channel=="main"then 1 else 2);y+=self.channelTabs.root.Size.Y.Offset+12
@@ -1807,6 +1825,61 @@ end
 -- Paint, Shine, Dress: the Colour tab while the switch is on. Ten swatches (PaintPanel), then Back to white (today's
 -- free clear with its confirm). One tap selects and previews; the pane's button (or a second tap) paints, or on a
 -- locked swatch (no pot of it) opens Hatch eggs on the Paint Egg. Pots come only from the egg: no price, no buy.
+-- The colour system (switch rack_colours; ColourPanel): the Colour tab (`tab` "hue", this channel) or the Shine tab
+-- ("finish") as single picks. One tap selects and previews on the pet; the pane's button (or a second tap) wears it
+-- (paintWear, free). "More colours" opens Hatch eggs on the Paint Egg. Nothing here uses a pot or a dose.
+function View:colourReady()
+ local wear=self.options.paintWear
+ return self:canCustomize()and not self.intent.pending and not(wear and wear.pending)
+end
+function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
+ self.colourCards=self.colourCards or {}
+ local ready=self:colourReady()
+ local list=if tab=="finish"then ColourPanel.matCards(self.state,self.petId,ready)else ColourPanel.cards(self.state,self.petId,self.channel,ready)
+ local rects,h=Cards.rects(#list,gw,g.cols,g.cardH,g.gap,y)
+ index=math.clamp(index,1,math.max(1,#list))
+ local role=if tab=="finish"or self.channel~="secondary"then "body"else "secondary"
+ local focus={}
+ for i,c in ipairs(list)do
+  local b=self.colourCards[c.id]
+  if not b or b.Parent~=grid then
+   b=Cards.new(grid,"ColourCard_"..string.gsub(c.id,":","_"));self.colourCards[c.id]=b
+   local id=c.id
+   b.Activated:Connect(function()self:chromeTap(self.tab,id)end)
+  end
+  b.Visible=true;Cards.place(b,rects[i])
+  local resolved=Palette.resolve(self.petId,View.previewAppearance(a,tab,c.id,self.channel))
+  Cards.dress(b,{name=c.name,status=if c.status~=""then c.status else(c.pill or ""),tone=if c.current then "accent"elseif c.locked then "dim"else "soft",
+   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact})
+  b:SetAttribute("ColourCard",c.id);b:SetAttribute("Current",c.current==true)
+  local card=c
+  table.insert(focus,{button=b,id=c.id,act=function()return self:colourAct(card)end})
+ end
+ y+=h+12
+ local item=list[index]
+ local wear=self.options.paintWear
+ if item then
+  pane.name=item.name;pane.line=item.line or "";pane.button=item.button;pane.enabled=item.enabled and allowed
+  pane.chip=if item.pill then {item.pill,"plain"}elseif item.current then {UICopy.get("colours.panel.now"),"accent"}else nil
+  pane.status=""
+ end
+ if wear and wear.pending and wear.status~="Retrying"then pane.status=UICopy.get("colours.panel.saving");pane.enabled=false
+ elseif wear and wear.message then pane.status=wear.message end
+ if wear and wear.pending and wear.status=="Retrying"then pane.button=UICopy.get("paint.retry");pane.enabled=true end
+ return y,focus,index
+end
+function View:colourAct(card)
+ if not self:canCustomize()then return false end
+ local wear=self.options.paintWear
+ if wear and wear.pending and wear.status=="Retrying"then return wear:retry()end
+ local function hatch()
+  if not self.options.shop then return false end
+  self:close("shop");self.options.shop();return true
+ end
+ local ok=ColourPanel.act(card,{wear=wear,hatch=hatch},self.petId,self.channel)
+ if self.shade.Visible and not self.destroyed then self:layout()end
+ return ok
+end
 function View:paintReady()
  local pot=self.options.potIntent
  return self:canCustomize()and not self.intent.pending and not(pot and pot.pending)
@@ -1892,7 +1965,13 @@ function View:teachPot(pot)
  if self.teachPotFor~=pot then
   self.teachPotFor=pot
   local index=nil
-  for i,sw in ipairs(PaintPanel.Swatches)do if sw.id==pot then index=i end end
+  if ColourPanel.on(self.state)then
+   -- the colour system: the won pot is its colour (PaintRack.derived), a single pick on the body
+   local ok,cards=pcall(ColourPanel.cards,self.state,self.petId,"main",self:colourReady())
+   if ok then for i,c in ipairs(cards)do if c.id=="c:"..tostring(pot)then index=i end end end
+  else
+   for i,sw in ipairs(PaintPanel.Swatches)do if sw.id==pot then index=i end end
+  end
   if index then
    self.channel="main";self.chromeFocus=self.chromeFocus or {};self.chromeFocus.hue=index
    pcall(self.layout,self)
@@ -1906,6 +1985,15 @@ end
 function View:teachWhite()
  if not self.shade.Visible then self.teachWhiteFor=nil;return nil end
  if not DressUp.on()or not self:chromeActive()or self.tab~="hue"or self.assignment or self.boundedEating then return nil end
+ if ColourPanel.on(self.state)then
+  -- the colour system: Original is the first card
+  if self.teachWhiteFor~=self.petId then
+   self.teachWhiteFor=self.petId;self.chromeFocus=self.chromeFocus or {};self.chromeFocus.hue=1
+   pcall(self.layout,self)
+  end
+  local card=self.colourCards and self.colourCards["c:original"]
+  return if card and card.Visible then card else nil
+ end
  if self.teachWhiteFor~=self.petId then
   self.teachWhiteFor=self.petId
   local ok,cards=pcall(PaintPanel.cards,self.state,self.petId,self.channel,self:paintReady())

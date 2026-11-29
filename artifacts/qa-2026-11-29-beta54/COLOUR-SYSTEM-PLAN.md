@@ -26,7 +26,9 @@ Many colours in families and shades (light, medium, vivid blue...). A random dai
 | `legacy` | Optional `rose`, `tide`, `citrus` or `iris`: the old pot this colour equals |
 | `retired` | Optional. Never dealt again; owners keep it and can still wear it |
 
-- **Materials:** `{id, tier, profile}` reuses today's profiles (`BodyMatte`, `BodyGloss`, `BodyMetal`, `BodyJelly`). Proposed tiers: Matte rare, the others epic. A material is dealt only while its template is NativeVerified (`capable`).
+- **Materials** (architect review 1): `{id, tier, profile}`. Matte is common (Spencer), Satin (`BodySheenP1`) and Glossy are rare, and Jelly is epic. Glassy is epic but held until a phone side-by-side passes. Metallic, Pearl and Glitter have no rows and are never dealt.
+- **Hold (tunable):** the 13 face-ink colours wait for the render check, Treasure Gold waits for Metallic, and Glassy waits for the side-by-side. Held ids are never dealt. Owners keep wearing them.
+- **Face ink** (review 5): `palette_board.py --lua` writes `ColourRows.lua` with `ink="ivory"` on the 13 face rows. There is no contrast maths at run time. `PetPalette.resolve` turns only the `mouth` ivory, and only while the body wears an ink row. `face` (the eyes) never changes, and dosed blends never flip.
 - **Needed from PALETTE.md:**
   - Colour columns: `id | name | family | shade | tier | hex | legacy`.
   - Material columns: `id | name | tier | profile`.
@@ -48,29 +50,50 @@ An owned colour is yours for good, on every pet (like toy colours); wearing is f
   - that pot has any dose
   - its `lookFound` bit is set
 
-  Gloss, Matte, Jelly (and Metal) likewise via `finishInventory`, `petFinish`, `lookFound`, `materialUnlocks`. The deal skips these; the onboarding pot gift works unchanged.
+  Shine (review 4) is derived per finish:
+  - **Glossy only** (never Satin or Glassy): a gloss jar, sheen > 0, the gloss `lookFound` bit, or `materialUnlocks.gloss`.
+  - **Matte:** sheen < 0, a matte jar, its bit, or the unlock.
+  - **Jelly:** a Jelly stage > 0, a jar, its bit, or the unlock.
+  - **Metallic:** a `materialUnlocks.metal` owner keeps it, and it renders Standard until verified.
+
+  The deal skips derived items, and the onboarding pot gift works unchanged.
+- **One appearance builder** (review 6): `Hue.appearance(…, worn)` carries `mainColour`, `secondaryColour` and `paintMat` for every `Palette.resolve` caller and for what other players see. The client's `appearanceFor` overlays the snapshot's worn picks.
 
 ## Daily deal
 
 `src/shared/PaintRack.lua` builds a `DailyRack.view`-shaped table, reusing `Rack.roll`, `Rack.poolKey`, `RackState.apply` (new entry `Eggs.paint`), `Hatching.rackEgg` and RackShop's buyer, sheet and reveal.
 
 - **Day:** `DailyRack.today` (`DailyContracts.dayOf`, 05:00 UTC, server clock). The client sends it back; stale = `DayChanged`, no charge.
-- **Each day:** 4 common, 3 rare and 2 epic colours, plus 1 material. On sparkle days (`day % 3 == 0`) there is also 1 sparkle colour. Every missing charm is an epic row.
-- **Rotation:** per tier, ids sorted by `Rack.hash(cycle, id)`; day k deals the next slice. No repeats in a day; each colour returns within one cycle (spec proves the bound).
+- **Appearance rate** (review 2): each colour or finish is dealt on exactly one day in `Every[tier]` days: common 6, rare 10, epic 20, sparkle 30 [PLACEHOLDER].
+  - In cycle `floor(day / Every)`, the tier's ids are sorted by `Rack.hash`, and position i is dealt on day `i mod Every`.
+  - So the chance falls as the tier rises, whatever the pool size. The Hold changes no rate.
+  - No id repeats in a day, and there is at most one sparkle and one epic finish a day.
+  - The spec proves the rate for every tier.
+- **Charms:** every missing egg charm is an epic row, every day.
 - **Weights [PLACEHOLDER]:** common 18, rare 6, epic 2 (exact integers), sparkle a flat 1% (`SparkleShare`), drawn with the `legendary` pill and cue.
 - **Owned** rows show "Owned", 0 units. All owned: the egg rests ("New colours tomorrow"), never a 100% sparkle. Daily cap: picks + 1.
 - **Restricted players** never roll: first unowned pick, commons first, then deal order; never the sparkle.
-- **No pity**; `lookCharmMisses` left untouched. **Price** 12 Stars [PLACEHOLDER].
+- **No pity** (Spencer cut it, with no grandfathering). **Price** 12 Stars [PLACEHOLDER].
+- **`rack.last.kind`** (review 3): `"colour"`, `"mat"` or `"charm"`, as the Deck Egg does.
+- **While on** (review 7):
+  - A new `lookBuy` is `NotReady`. Saved receipts replay, and a reservation in flight settles.
+  - `hueUse` is not offered.
+  - The old Paint Egg's tile stays while its result waits, so the reveal still reaches its acknowledge.
+  - `paintWear` refuses under `Guard.other`.
 
 ## UI
 
 - **Colour tab** (new `ColourPanel` in place of PaintPanel while the switch is on):
   - A Body / Tummy & ears toggle.
-  - Cards: White, "Your old paint" (only with doses; clears the worn pick), then owned colours in family rows, light to deep, epic/sparkle pilled. Each family: "N more in the Paint Egg", a button to the egg.
+  - Cards:
+    - Original.
+    - "Your old paint" (only with doses; it clears the worn pick).
+    - Owned colours in family order, light to deep, with a pill on epic and sparkle.
+    - One "More colours" card: N still dealable, opening the Paint Egg.
   - Tap previews on the pet; **Paint it** saves (`paintWear`: free, idempotent by op id, like `toySkinWear`).
 - **Shine tab:** owned materials, single pick: Standard, "Your old shine" if any.
 - **Paint Egg pane and Today's picks sheet:** swatch, name, tier pill, exact %, owned marked. Tap a row: preview on the pet that is out (`Rack.Live` cap). "New colours every day", never a countdown.
-- **Reveal:** crank and emerge first, then the colour on the pet: **Paint it!** / **Keep it**.
+- **Reveal:** the crank and emerge play first, then the colour on the pet: **Use it!** (paintWear) / **Later**. A charm goes to the Charm tab.
 
 ## Switches
 
@@ -111,17 +134,17 @@ Saved `hueReservation`/`materialReservation` still settle at load; `Guard.other`
 ## Risks
 
 - Hexes drift under Aero: Fable checks real renders.
-- A big catalogue slows previews: capped previews, virtualised cards.
-- An older beta build publishing `last.egg="paint"`: its `RackShop.kindOf` falls back to outfit. Skip unknown eggs' reveals; spec it.
-- The pity promise to players partway to a charm (review 8) stays open.
-
-## Open for Spencer
-
-Should charms stay on the Paint Egg as epic rows (recommended) or leave it? Is Matte rare, or common?
+- A big catalogue slows previews: previews are capped (virtualised cards are deferred).
+- An older beta build would show `last.egg="paint"` as an Outfit Egg (its `RackShop.kindOf`). This build skips unknown eggs' reveals (`Rack.unknownEgg`). Publish with a server restart (review 8).
 
 ## Not in this slice
 
-- Mixing; sparkle shimmer effects.
+- Mixing.
+- Sparkle glow boosts.
+- Deal-by-family.
+- Virtualised cards.
+- Metallic, Pearl and Glitter.
+- Treasure Gold, held until Metallic exists.
 - Toy colours (note 5).
 - Changing the gift pool.
 - Converting or retiring held pots.

@@ -45,7 +45,7 @@ local StatOdds=require(script.Parent.StatEggOdds)
 if StatEggCatalog.Enabled then table.insert(liveOrder,"stat")end
 -- The art each egg borrows until its own shell exists.
 -- Slice 2: the Toy Colour Egg wears the Toy Egg's shell, the Deck Egg the Customization Egg's (EggCorner's drops).
-local function artOf(id)return if id=="look"or id=="outfit"or id=="deck"then "hue"elseif id=="toycolour"then "toy"elseif id=="stat"then "feature"else id end
+local function artOf(id)return if id=="look"or id=="outfit"or id=="deck"or id=="paint"then "hue"elseif id=="toycolour"then "toy"elseif id=="stat"then "feature"else id end
 -- Round 3: the 3D shell type for an egg (the Stat Egg has its own; the 2D art still borrows Feature's).
 local function shellOf(id)return if id=="stat"then "stat"else artOf(id)end
 -- The daily rack (ROTATION-BRIEF 3, switch daily_rack): the Outfit Egg's tile joins the list (above the Paint Egg)
@@ -55,6 +55,8 @@ local function shopRecipe(id)
  if id=="outfit"then return {id="outfit",name=UICopy.get("hatch.egg.outfit.name"),cost=require(ReplicatedStorage.Shared.DailyRack).Price}end
  -- Rotation slice 2 (ROTATION-2-BRIEF 1, 2): the Toy Colour Egg and the Deck Egg (their prices: ToySkins, DeckRack).
  if id=="toycolour"then return {id="toycolour",name=UICopy.get("hatch.egg.toycolour.name"),cost=require(ReplicatedStorage.Shared.ToySkins).Price}end
+ -- The colour system (switch rack_colours): the Paint Egg as a rack egg (PaintRack: today's colours, finishes, charms).
+ if id=="paint"then return {id="paint",name=UICopy.get("hatch.egg.paint.name"),cost=require(ReplicatedStorage.Shared.PaintRack).Price}end
  if id=="deck"then return {id="deck",name=UICopy.get("hatch.egg.deck.name"),cost=require(ReplicatedStorage.Shared.DeckRack).Price}end
  if id=="stat"then return {id="stat",name=UICopy.get("hatch.egg.stat.name"),cost=StatEggCatalog.Price}end
  if id=="hue"then return {id="hue",name="Hue Egg",cost=HueCatalog.Cost}end

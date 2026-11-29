@@ -922,6 +922,36 @@ local function freeze(node)
  for _,value in pairs(node)do if type(value)=="table"then freeze(value)end end
  return table.freeze(node)
 end
+-- The colour system (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Paint Egg as a rack egg, the
+-- Colour and Shine tabs' single picks and their answers. New keys only, in their own block. Never a clock: "New colours
+-- every day", "They come back".
+Table.info.egg.paint={tagline="New colours and shines for your pet.",per="1 colour, shine or charm",see="Tap a pick to see it on"}
+Table.hatch.egg.paint={name="Paint Egg",line="New colours every day",
+	description="Hatches one of today's colours or shines for your pet. Now and then, a charm. Tap a pick to see it on.",
+	per="1 colour, shine or charm per egg"}
+Table.colours={
+	egg={title="Today's colours",label="Today's colours",line="New colours every day",
+		rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",
+		full="You have so many colours!",fullButton="All full"},
+	reveal={use="Use it!",worn="{item} on!",charm="{item} is in your Charm tab!",
+		description="Yours to keep. Change it any time in Dress up."},
+	panel={wear="Paint it",wearing="Wearing",now="Now",find="Find more",saving="Saving…",
+		original="Original",originalLine="The colour your pet was born with.",
+		oldPaint="Your old paint",oldPaintLine="The paint your pet had before. Pick a colour to change it.",
+		line="{family} · {tier}",more="More colours",moreLine="{count} more colours to find in the Paint Egg.",
+		moreCount="{count} to find",standard="Standard",standardLine="The soft shine your pet was born with.",
+		oldShine="Your old shine",oldShineLine="The shine your pet had before.",moreShine="More shine",
+		moreShineLine="{count} more shines to find in the Paint Egg."},
+	family={Reds="Reds",Pinks="Pinks",Oranges="Oranges",Yellows="Yellows",Greens="Greens",Teals="Teals",Blues="Blues",
+		Purples="Purples",Browns="Browns",Neutrals="Neutrals",Pastels="Pastels"},
+	tier={common="Common",rare="Rare",epic="Epic",sparkle="Sparkle"},
+	mat={matte="Soft and flat, like felt.",satin="A soft, wide shine, like a balloon.",gloss="A bright shine, like a candy shell.",
+		jelly="See-through, like a gummy.",glassy="Mirror-bright, like a marble."},
+	reason={Retrying="Still saving… try again.",Busy="Try again in a moment.",Pending="Try again in a moment.",
+		Throttled="Try again in a moment.",Oops="That didn't work. Try again.",NotOwned="Find that one in the Paint Egg first.",
+		RevealPending="Open your last egg first.",RackBroken="Your colours need a moment. Try again later.",
+		NotReady="Not ready yet. Try again later.",InvalidPaint="That didn't work. Try again.",Unowned="Bring your pet out first."},
+}
 UICopy.Table=freeze(Table)
 
 local warned={}

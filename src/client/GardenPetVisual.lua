@@ -227,6 +227,11 @@ function Visual:applyAppearance(appearance)
    local color=colors[entry.colorRole]
    if entry.part.Color~=color then entry.part.Color=color end
    entry.color=color
+  elseif entry.colorRole=="mouth"and colors.mouth then
+   -- the colour system's face ink (PetPalette.resolve): the mouth turns ivory on a dark worn body colour, and back
+   local color=colors.mouth
+   if entry.part.Color~=color then entry.part.Color=color end
+   entry.color=color;entry.faceBaseColor=color
   end
  end
  self.model:SetAttribute("HueBody",appearance and appearance.body or "original")

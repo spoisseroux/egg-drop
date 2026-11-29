@@ -11,7 +11,7 @@ local Cards={}
 Cards.Feature="infocard"
 Cards.MinFacts,Cards.MaxFacts=2,4
 -- Every egg that can be on the Hatch eggs list (EggHatchView's liveOrder with the rack tiles, RackShop.order).
-Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat"})
+Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat","paint"}) -- paint: the colour system (rack_colours)
 -- Things to do, in the brief's order (section 5). ThingsPage.InfoOrder is this list.
 Cards.ThingOrder=table.freeze({"gift","deck","customize","dress","stats","dash","park","finds","quests","book","style"})
 -- The garden's activities stand on grass in their hero window; the deck's, the book's and the closet's on a floor.
@@ -71,6 +71,9 @@ function Cards.egg(id,ctx)
 		if not restricted then add(fact("bars","info.egg.look.odds"))end
 	elseif id=="deck"then
 		add(fact("faceplate","info.egg.deck.per"));add(price);add(fact("sparkle","info.egg.daily"))
+	elseif id=="paint"then
+		-- the colour system's Paint Egg (rack_colours): today's colours, shines and the missing charms
+		add(fact("drop","info.egg.paint.per"));add(price);add(fact("sparkle","info.egg.daily"));add(fact("target","info.egg.paint.see"))
 	elseif id=="stat"then
 		add(fact("egg","info.egg.stat.per"));add(price);add(fact("bars","info.egg.stat.xp"))
 		-- the random mode's Feast promise; a restricted player's cycle is its own (the Next line says what comes)

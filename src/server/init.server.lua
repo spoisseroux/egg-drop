@@ -2238,7 +2238,7 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		local called,ok,reason,record=pcall(Nursery.rackEgg,board.nursery,egg,request)
 		if not called then warn("[DailyRack] "..tostring(ok));ok,reason,record=false,"Unavailable",nil end
 		if ok and reason=="Saved"and type(record)=="table"then
-			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg"}
+			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg",paint="PaintEgg"}
 			Economy.command(player,names[egg],walletBefore,board.nursery.state.nectar,board.nursery.state)
 			Economy.event(player,"EggOpened_"..egg,1,{tostring(record.item),tostring(record.rarity)})
 		end
@@ -2274,6 +2274,35 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		publishNursery(board);publishState(board);publishPetAppearance(board)
 		-- Code review (rotation 2, 1): a Pending refusal never applied this wear, so it answers Rejected (the client
 		-- queue treats Retrying as saved and would keep a colour the server never wore)
+		reply(if ok then "Saved"elseif reason=="Retrying"then "Retrying"else "Rejected",reason);return
+	end
+
+	-- The colour system (DailyRack "colours"; COLOUR-SYSTEM-PLAN.md): value = {id (the operation id), petId, channel
+	-- ("main" | "secondary" | "mat"), colourId (an owned colour or finish, "original", "standard" or "none")}. One free
+	-- write; an unchanged pick is NoChange (Saved). Replies ride WearableResult with action="paintWear"; the pet's public
+	-- appearance republishes (its worn ids, Hue.appearance).
+	if action=="paintWear"then
+		local v=if type(value)=="table"then value else {}
+		local opId=if type(v.id)=="string"and #v.id>=1 and #v.id<=80 then v.id else nil
+		local petId=if type(v.petId)=="string"and #v.petId<=32 then v.petId else nil
+		local channel=if type(v.channel)=="string"and #v.channel<=16 then v.channel else nil
+		local colourId=if type(v.colourId)=="string"and #v.colourId<=32 then v.colourId else nil
+		local function reply(status,reason)
+			if boards[player]==board then
+				wearableResult:FireClient(player,{id=opId,action=action,petId=petId,channel=channel,colourId=colourId,status=status,reason=reason,revision=board.nursery.state.revision})
+			end
+		end
+		if not opId or not petId or not channel or not colourId then reply("Rejected","InvalidPaint");return end
+		if not require(ReplicatedStorage.Shared.DailyRack).on("colours")then reply("Rejected","NotReady");return end
+		if os.clock()-(board.lastHatchRequest or -math.huge)<.3 then reply("Rejected","Throttled");return end
+		board.lastHatchRequest=os.clock()
+		if board.nurseryBusy or board.payoutPending then reply("Rejected","Busy");return end
+		board.nurseryBusy=true;publishNursery(board)
+		local called,ok,reason=pcall(Nursery.paintWear,board.nursery,opId,petId,channel,colourId)
+		if not called then warn("[Paint] "..tostring(ok));ok,reason=false,"Unavailable"end
+		board.nurseryBusy=false;if boards[player]~=board then return end
+		publishNursery(board);publishState(board);publishPetAppearance(board)
+		-- as toySkinWear: a Pending refusal never applied this pick, so it answers Rejected
 		reply(if ok then "Saved"elseif reason=="Retrying"then "Retrying"else "Rejected",reason);return
 	end
 

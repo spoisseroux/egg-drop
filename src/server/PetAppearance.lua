@@ -36,7 +36,10 @@ function Appearance.public(profile,hues,petHues,petMaterials,petToys,petFeatures
  local result={}
  for _,id in ipairs(Appearance.Ids)do
   local entry=profile.petAppearanceSaved and profile.petAppearanceSaved[id]
-  result[id]=Hue.appearance(hues,id,petHues)
+  -- The colour system (DailyRack "colours"): the pet's single picks (PaintRack.worn) ride the token as ids, for every
+  -- client that draws it (the owner's and everyone else's). Off: no key, the old look exactly.
+  local worn=if Rack.on("colours")and type(hatching)=="table"then require(game:GetService("ReplicatedStorage").Shared.PaintRack).worn(hatching,id)else nil
+  result[id]=Hue.appearance(hues,id,petHues,worn)
   result[id].charmVisible=if valid(entry)then entry.charmVisible else false
   result[id].charmShape=if valid(entry)then shape(entry)else Charms.Default
   if hatching~=nil and result[id].charmVisible and not Appearance.earned(result[id].charmShape,hatching)then result[id].charmVisible=false end
@@ -48,6 +51,11 @@ function Appearance.public(profile,hues,petHues,petMaterials,petToys,petFeatures
   local dose=type(hatching)=="table"and type(hatching.petFinish)=="table"and hatching.petFinish[id]
   result[id].sheen=if type(dose)=="table"and type(dose.sheen)=="number"then dose.sheen else 0
   result[id].jellyStage=if type(dose)=="table"and type(dose.jelly)=="number"then dose.jelly else 0
+  -- A worn finish (the colour system) is one pick: it replaces the permanent finish and the shine doses on the token.
+  if result[id].paintMat then
+   local look=require(game:GetService("ReplicatedStorage").Shared.ColourCatalog).matLook(result[id].paintMat)
+   result[id].finish,result[id].sheen,result[id].jellyStage=look.finish,look.sheen,look.jellyStage
+  end
   if id==(confirmedPetId or profile.companionId)then
   result[id].toyId=if type(petToys)=="table"then petToys[id]or "none"else "none"
   -- The toy's colour (ToySkins.shown): only a skin the save owns, of that toy, while rack_toys is on; else no key and

@@ -25,11 +25,18 @@ function Hue.get(hues,petId)
  local ranks={};for _,item in ipairs(Hue.Order)do ranks[item.id]=if row and row.ranks then row.ranks[item.id]or 0 else 0 end
  return{ranks=ranks,body=if row then row.body else "original",secondary=if row then row.secondary else "default",mix=if row then row.mix else nil}
 end
-function Hue.appearance(hues,petId,petHues)
+-- `worn` (the colour system, DailyRack "colours"; PaintRack.worn): the pet's single picks, carried as ids on the token
+-- (mainColour, secondaryColour, paintMat). PetPalette.resolve and PetAppearance draw them; nil = the old look only.
+function Hue.appearance(hues,petId,petHues,worn)
  local row=Hue.get(hues,petId);local mix=Hue.Mixes[row.mix]
  local result={body=row.body,bodyRank=if mix then math.min(row.ranks[mix.a],row.ranks[mix.b])else row.ranks[row.body]or 0,secondary=row.secondary,bodyMix=row.mix}
  local doses=petHues and petHues[petId]
  if doses then result.mainDoses=table.clone(doses.main);result.secondaryDoses=table.clone(doses.secondary)end
+ if type(worn)=="table"then
+  if type(worn.main)=="string"then result.mainColour=worn.main end
+  if type(worn.secondary)=="string"then result.secondaryColour=worn.secondary end
+  if type(worn.mat)=="string"then result.paintMat=worn.mat end
+ end
  return result
 end
 function Hue.capacity(state)
