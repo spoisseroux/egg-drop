@@ -239,7 +239,9 @@ function Blanket.new(parent)
 	local self=setmetatable({model=model,dots={},folds={},tufts={},tie={}},Blanket)
 	local L=Blanket.Hang
 	local function cloth(name,size,color)
-		return part(model,name,{Color=color or S.blanket,Material=Enum.Material.Fabric},size)
+		-- Studio check (beta 50): Fabric on the SpecialMesh spheres renders dark navy and knitted; SmoothPlastic keeps
+		-- the pale blue soft cloth look (the flat blanket on the ground stays Fabric).
+		return part(model,name,{Color=color or S.blanket,Material=Enum.Material.SmoothPlastic},size)
 	end
 	self.bag=cloth("Bundle",L.pouch.size)
 	self.bagMesh=self.bag:FindFirstChildOfClass("SpecialMesh")
