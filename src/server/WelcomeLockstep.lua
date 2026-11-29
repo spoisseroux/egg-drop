@@ -9,6 +9,7 @@
 -- Nothing here touches the save; the grant is init.server.lua's grantWelcome. Today's path never calls this module.
 local Lock = {}
 Lock.DemoAttribute = "WelcomeDemoDue"
+Lock.DemoRetry = 3 -- s a queued server-run demo drop may take to land before it may be tried again
 Lock.FailsafeRetrySeconds = 10
 
 local function setAttribute(folder, name, value)
@@ -41,8 +42,15 @@ function Lock.step(board, dt, deps)
 	local lockstep = board.lockstep
 	if lockstep and lockstep.serverRun then
 		-- After a desync fallback the server runs the round: the demo is its own input, once.
+		-- Beta 54 code review: the host may refuse the queued drop (contact gate, spawn space); one that has not landed
+		-- after DemoRetry s is cleared (both flags) so the demo can try again and a real first drop is not logged as it.
+		local drops = lockstep.host and lockstep.host.board and lockstep.host.board.drops or 0
+		if board.welcomeDemoQueued and drops <= (board.welcomeDemoDrops or 0) and deps.now() - (board.welcomeDemoAt or 0) >= Lock.DemoRetry then
+			board.welcomeDemoQueued, board.welcomeDemo = nil, nil
+		end
 		if due and not board.welcomeDemoQueued then
 			board.welcomeDemoQueued, board.welcomeDemo = true, true
+			board.welcomeDemoAt, board.welcomeDemoDrops = deps.now(), drops
 			deps.serverInput("drop", deps.demoAim)
 		end
 		due = false

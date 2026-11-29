@@ -478,6 +478,7 @@ end
 -- Once per server Heartbeat. Steps the host toward the client's reported tick (or to the end when
 -- the server drives), applying queued inputs at their ticks. Returns true when published state
 -- changed (init.server.lua then calls publishState).
+Host.WelcomeCeilingSeconds = 20 -- a Welcome round hands over to the server this long before the lockstep ceilings
 function Host.advance(board, now, dt, hooks)
 	local state = board.lockstep
 	if not state or board.closing then return false end
@@ -577,6 +578,13 @@ function Host.advance(board, now, dt, hooks)
 	-- round (the Skip and failsafe Bear clocks run on server time in init.server.lua, whatever the client does).
 	if state.welcome then
 		state.lastProgressAt = now
+		-- Beta 54 code review: a Welcome round never ends by itself, but the lockstep refuses a client tick past
+		-- RoundSim.MaxTicks (~7.7 min) and inputs past MaxInputs; before either, the server runs the round on its own clock
+		-- (the server-run path never needs client batches), so a long Welcome can never freeze.
+		if not state.closed and not state.serverRun
+			and (hb.tick >= RoundSim.MaxTicks - Host.WelcomeCeilingSeconds * TPS or host.inputCount >= RoundSim.MaxInputs - 16) then
+			desyncFallback(board, state, "Ceiling")
+		end
 	elseif not host.over and not state.serverDriven and not state.serverRun and board.mode == "Board" then
 		if host.phase == "Settling" and state.stalledAt and now - state.stalledAt >= L.SettleTakeoverSeconds then
 			takeOver(board, state, "Stalled")
