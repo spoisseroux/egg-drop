@@ -699,7 +699,11 @@ function Cinematic:skip()
   if Cinematic.onGateSkip then pcall(Cinematic.onGateSkip,self)end
   return false
  end
- if self.nativeScene and self.presentationSample and self.presentationSample.receiptReady then return false end
+ if self.nativeScene and self.presentationSample and self.presentationSample.receiptReady then
+  -- beta 49 note 3: a wearable still landing on the pet (HueItemReveal's skipUntil) may be skipped past the receipt beat
+  local ok,untilAge=pcall(function()return self.skipUntil and self.skipUntil()end)
+  if not(ok and type(untilAge)=="number"and(self.age or 0)<untilAge)then return false end
+ end
  -- v2 (2.2): the first hatch of each egg type plays in full; the host says (canSkip).
  if self.canSkip and not self.canSkip()then return false end
  if not self.active or not self:owned()then return false end

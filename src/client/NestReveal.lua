@@ -47,7 +47,7 @@ function Reveal.options(record,deps,wearing)
 		pet=pet,petId=record.pet,itemName=deps.itemName,rarity="common",audio=deps.audio,reduceEffects=reduced,reduced=reduced,
 		closed=function()if deps.closed then pcall(deps.closed)end end}
 	if record.gift=="hat"or record.gift=="neck"then
-		-- the pet as it looks now, the item on (the server wore it at the claim; this only makes sure the preview shows it)
+		-- the item on the pet (the server wore it at the claim); RackShop.wearing draws it on the base look, only it (beta 49 note 3)
 		local base=nil
 		if deps.appearance and record.pet then
 			local ok,look=pcall(deps.appearance,record.pet)

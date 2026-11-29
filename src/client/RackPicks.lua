@@ -28,7 +28,7 @@ local function hex(value,fallback)
 	local ok,color=pcall(Color3.fromHex,value or "")
 	return if ok then color else fallback or Color3.new(1,1,1)
 end
--- The look a card previews (nil: no preview, its colour swatch stays).
+-- The look a card previews (nil: no preview, its colour swatch stays). A wearable: the base look wearing only it (beta 49 note 3).
 local function lookFor(card,petId,base)
 	if card.wear then return RackShop.wearing(base,petId,card.wear)end
 	local Hue=nil

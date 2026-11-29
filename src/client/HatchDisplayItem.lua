@@ -44,24 +44,15 @@ end
 -- the item on (result.wearAppearance, RackShop.wearing). A display model only, like the finish's Bear.
 -- Angel Wings (ROTATION-2-BRIEF 3, lane E): worn, the pet turns 35 degrees and sits 15% smaller so the wings read from
 -- the front (AngelWings.previewPose; the cards get the same pose from CardPreviewCache).
--- Beta 46 (Spencer on shot-79: "maybe show the model at first in the preview, and then transition into it on the
--- model?"): the pet comes out in its own look with nothing new on, holds a beat (WearPop.hold after it is fully out),
--- then the new item pops on from where it sits (scale 0 -> 1.1 -> 1 over WearPop.grow) with sparks from that point
--- (HatchDisplayScene's UISparks, self:sparkAt()) and a soft pop (GiftStage hears self.pops). The stage's name, sticker
--- and keys wait for it (GiftStage.WearTextDelay). Reduced Motion: the item is simply on. A skip jumps the clock to the
--- end, so it shows the final look.
-Item.WearPop=table.freeze({appear=1.30,hold=.6,grow=.35,over=1.1})
--- Pure: the new item's scale at hatch clock `age`; `shift` moves the moment with a later burst (the Rare jackpot).
-function Item.wearPopScale(age,shift,reduced)
- if reduced then return 1 end
- local W=Item.WearPop
- local u=((tonumber(age)or 0)-(W.appear+(shift or 0)+W.hold))/W.grow
- if u<=0 then return 0 end
- if u>=1 then return 1 end
- if u<.6 then local x=u/.6;return W.over*(1-(1-x)^3)end
- local x=(u-.6)/.4
- return W.over+(1-W.over)*x*x*(3-2*x)
-end
+-- Beta 49 note 3 (Spencer: "it needs to show the outfit item won from the egg first, by itself, and then put it on the
+-- pet; only that outfit item won on the base mesh of the pet"): the pet is built in its base look wearing only the item
+-- (RackShop.wearing), and its own item pieces are the item shown alone. WearReveal holds the clock: first the item by
+-- itself (every other piece hidden), centred over the pet's box and scaled to fill it, slowly turning; then it flies and
+-- shrinks onto its slot while the pet fades in; it lands with a pop (sparks from it: HatchDisplayScene's UISparks via
+-- self:sparkAt(); the soft pop: GiftStage hears self.pops). The stage's words wait for it (GiftStage's textDelay). A skip
+-- jumps the clock to the end: the pet wearing it. Reduced Motion: no turn, fly or pop; the item alone, then a short
+-- cross-fade to the pet wearing it.
+local WearReveal=require(script.Parent.WearReveal)
 local function wearPet(world,result,height)
  local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
  local pet=Pets.byId[result.wearPet or "pip"]or Pets.byId.pip
@@ -107,41 +98,78 @@ function posedPet(world,pet,appearance,height,pose,popItem)
   self.minimum=lift;self.contact=Vector3.new(0,lift,forward)
   if popItem then self:popOn(sample)end
  end
- -- The new item's pop (beta 46, shot-79). Its pieces are scaled about their lowest middle point after the pet's own
- -- update; their caches are cleared so the next update draws them whole again.
+ -- The item's solo pose, flight and pop (beta 49 note 3). Runs after the pet's own update: the item's pieces are moved
+ -- about their middle (solo, flight) or their lowest middle point (the pop), the others faded; every touched piece's
+ -- cache is cleared so the next update draws it whole again.
  function self:popOn(sample)
+  local reduced=sample.reduced==true or game:GetService("GuiService").ReducedMotionEnabled
   local shift=0
-  pcall(function()
+  if not reduced then pcall(function()
    local Rarity=require(script.Parent.HatchRarityCue)
    shift=Rarity.timing(sample.tier or "Neutral","hue",false).burst-Rarity.Base.burst
-  end)
-  local reduced=sample.reduced==true or game:GetService("GuiService").ReducedMotionEnabled
-  local f=Item.wearPopScale(sample.age,shift,reduced)
-  if(self.popScale or 0)<=0 and f>0 and not reduced then self.pops=(self.pops or 0)+1 end
-  self.popScale=f;self.sparkPoint=nil
-  if f>=1 then return end
-  local pieces={}
-  local sum,low=Vector3.zero,math.huge
+  end)end
+  local p=WearReveal.phase(sample.age,shift,reduced)
+  -- the landing counts once on the live clock (HatchDisplayScene:measureEnvelope's test poses set self.measuring)
+  if not self.measuring then
+   if p.phase=="pop"and self.wearPhase~="pop"and not reduced then self.pops=(self.pops or 0)+1 end
+   self.wearPhase=p.phase
+  end
+  self.popScale=p.scale;self.sparkPoint=nil
+  if p.alone<=0 and p.scale==1 and p.pet>=1 and p.item>=1 then return end
+  local items,others={},{}
   for _,piece in ipairs(visual.pieces)do
    local part=piece.part
-   if piece.item==popItem and piece.role~="feature"and part and part.Parent then
-    table.insert(pieces,piece);sum+=part.CFrame.Position;low=math.min(low,part.CFrame.Position.Y-part.Size.Y*.5)
+   if part and part.Parent then
+    if piece.item==popItem and piece.role~="feature"then table.insert(items,piece)else table.insert(others,piece)end
    end
   end
-  if #pieces==0 then return end
-  local mid=sum/#pieces
-  local anchor=Vector3.new(mid.X,low,mid.Z)
-  for _,piece in ipairs(pieces)do
-   local part=piece.part
-   if f<=.001 then part.Transparency=1
-   else
-    local cf=part.CFrame
-    part.Size=part.Size*f
-    part.CFrame=CFrame.new(anchor+(cf.Position-anchor)*f)*cf.Rotation
+  if #items==0 then return end
+  local function bounds(list)
+   local lo,hi=Vector3.one*math.huge,-Vector3.one*math.huge
+   for _,piece in ipairs(list)do
+    local part=piece.part
+    if piece.role~="charm"and part.Transparency<.99 then
+     local cf,half=part.CFrame,part.Size*.5
+     for x=-1,1,2 do for y=-1,1,2 do for z=-1,1,2 do local q=cf:PointToWorldSpace(half*Vector3.new(x,y,z));lo=lo:Min(q);hi=hi:Max(q)end end end
+    end
    end
-   piece.lastSize,piece.lastFrame,piece.lastTransparency=nil,nil,nil
+   return lo,hi
   end
-  if f>0 then self.sparkPoint=anchor end
+  local ilo,ihi=bounds(items)
+  if ilo.X==math.huge then return end
+  local center=(ilo+ihi)*.5
+  local anchor=Vector3.new(center.X,ilo.Y,center.Z)
+  if p.alone>0 then
+   local plo,phi=bounds(others)
+   local target,grow=center,1
+   if plo.X<math.huge then target=(plo+phi)*.5;grow=WearReveal.soloScale(ihi-ilo,phi-plo)end
+   local k=1+(grow-1)*p.alone
+   local at=center:Lerp(target,p.alone)
+   local turn=CFrame.Angles(0,p.turn,0)
+   for _,piece in ipairs(items)do
+    local part=piece.part;local cf=part.CFrame
+    part.Size=part.Size*k
+    part.CFrame=CFrame.new(at+turn:VectorToWorldSpace((cf.Position-center)*k))*turn.Rotation*cf.Rotation
+   end
+   if p.phase=="alone"and not reduced then self.sparkPoint=at end
+  elseif p.scale~=1 then
+   for _,piece in ipairs(items)do
+    local part=piece.part;local cf=part.CFrame
+    part.Size=part.Size*p.scale
+    part.CFrame=CFrame.new(anchor+(cf.Position-anchor)*p.scale)*cf.Rotation
+   end
+   self.sparkPoint=anchor
+  end
+  local function fade(list,alpha)
+   if alpha>=1 then return end
+   for _,piece in ipairs(list)do
+    local part=piece.part
+    part.Transparency=if alpha<=.001 then 1 else 1-(1-part.Transparency)*alpha
+   end
+  end
+  fade(items,p.item);fade(others,p.pet)
+  for _,piece in ipairs(items)do piece.lastSize,piece.lastFrame,piece.lastTransparency=nil,nil,nil end
+  if p.pet<1 then for _,piece in ipairs(others)do piece.lastTransparency=nil end end
  end
  if popItem then function self:sparkAt()return self.sparkPoint end end
  function self:destroy()
