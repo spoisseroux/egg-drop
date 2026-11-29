@@ -1026,7 +1026,7 @@ end
 -- The card's Hatch key: the nest's own Hatch (the prompt's act); if the egg cannot hatch from here, Show me to the nest.
 function Client:infoAct(action)
 	if action~="hatch"then return false end
-	if self.action=="hatch"and self:act()then return true end
+	if self.action=="hatch"and self:act(true)then return true end
 	return self.d.show~=nil and self.d.show()==true
 end
 -- The real shells (the existing egg mesh with the Sleepy ColorMap) take the ball's place once they load.
@@ -1151,9 +1151,10 @@ function Client:dropTicket()
 end
 
 -- Actions ---------------------------------------------------------------------------------------------------------
--- The prompt (or a spec): Tuck in or Hatch.
-function Client:act()
-	if not self.isOpen or not self.view or self.waiting or self.hatching or self.revealing or World.blocked()then return false end
+-- The prompt (or a spec): Tuck in or Hatch. fromCard: the Bonus Egg card's Hatch key, whose own tap is on a card, so
+-- the world block (still held for the card's close and its 0.35 s grace) does not refuse it (beta 53 review).
+function Client:act(fromCard)
+	if not self.isOpen or not self.view or self.waiting or self.hatching or self.revealing or(fromCard~=true and World.blocked())then return false end
 	if self.action=="tuck"then
 		if not self:send("tuck")then return false end
 		self.tuck={t=0,first=self.view.n==0}

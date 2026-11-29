@@ -74,6 +74,13 @@ return function(client)
 		assert(fake:help()==false and shown==1,"the deck is up: the Goals card's tap never opens the Bonus Egg's card")
 		fake.action="peek"
 		assert(fake:act()==false,"nor E / the prompt's click")
+		-- Beta 53 review: the Bonus Egg card's Hatch key runs while the card's block is still held (its close and grace);
+		-- its tap was on the card, so it hatches, and the world's own E still does not.
+		local sent={}
+		fake.action="hatch";fake.send=function(_,what)table.insert(sent,what);return true end
+		assert(fake:act()==false and #sent==0,"E through the block: no claim")
+		assert(fake:infoAct("hatch")==true and sent[1]=="claim"and fake.waiting~=nil,"the card's Hatch key claims")
+		World.set("deck",false)
 	end)
 
 	test("a station's prompt never dispatches through the deck",function()
