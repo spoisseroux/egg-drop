@@ -37,6 +37,7 @@ Needs.Rest=4      -- after a need closes, this long with no bubble
 Needs.Return=2.5  -- after anything hides the bubble, free this long before it comes back
 Needs.Rounds=1    -- saved `stats.rounds` at or above this: a round after the Bear (the Welcome round is not counted)
 Needs.Retry=1     -- the first trail could not start (not free yet): try again after this long
+Needs.TuckWait=6  -- s the parked chip stays away after its "Tuck it in" was sent (the save answers meanwhile)
 
 -- ── Pure rules ───────────────────────────────────────────────────────────────────────────────────────────────────────
 -- What the save (and this session) says. state = the owner snapshot; live = {mask (the coach's, with bits sent this
@@ -56,6 +57,8 @@ function Needs.facts(state,live)
 		toyGiven=toyGiven,toyBought=toyBought,rounds=tonumber(stats.rounds)or 0,
 		nest=nest,nestShown=nest~=nil and live.nest==true,nestTucked=nest~=nil and(nest.tucked==true or(tonumber(nest.n)or 0)>0),
 		nestReady=nest~=nil and nest.ready==true,
+		-- Onboarding guardrails (P0 2): the server's tuck waiver (TeachMarks `tuckWaived`), read whatever `teach` says
+		tuckWaived=Teach.has(Teach.merge(state.teachMask,live.teachMask),"tuckWaived"),
 		playDates=tonumber(playDate.count)or 0,parkOn=live.park~=false,saidHi=live.saidHi==true,deckDone=live.deckDone==true,inPark=live.inPark==true,
 		-- Teach more (ARCH-REVIEW-TEACH 3): the need bubbles are over for good (TeachMarks `needs`: "You're all set!", or
 		-- the server's load rules), read only with Onboard `teach` on (live.teach); a later build's new need never comes back.
@@ -73,7 +76,7 @@ function Needs.closed(id,f)
 	if id=="needHi"then return f.saidHi end
 	if id=="needToy"then return f.toyGiven end
 	if id=="needDeck"then return f.deckDone or f.rounds>=Needs.Rounds or f.deckTour==true end
-	if id=="needNest"then return f.nestTucked end
+	if id=="needNest"then return f.nestTucked or f.tuckWaived==true end
 	if id=="needPark"then return f.inPark or f.playDates>0 or Coach.has(f.mask,"park")end
 	return true
 end
@@ -205,6 +208,9 @@ function Needs:abandon()
 	if self.dead then return end
 	self.dead=true
 	pcall(function()self:hide()end)
+	-- onboarding guardrails: a lead still running ends too (the server's pet walks free; the chip goes)
+	if self.nestLead then pcall(self.nestLead.finish,self.nestLead,false)end
+	pcall(function()if self.d.bubble.chip then self.d.bubble:chip(false)end end)
 	pcall(self.d.quiet,false)
 	if self.follow and not self.returning and not self.introDone then
 		self.introDone=true
@@ -221,10 +227,17 @@ function Needs:firstCuddle()
 	return self.guide==true and self.firstPetOwed==true and not self.dead and not self.allSet
 end
 function Needs:firstCuddleDone()self.firstPetOwed=false end
--- The v3 brief's parked chip was tapped: the lead again.
+-- The v3 brief's parked chip was tapped. Onboarding guardrails (P0 2): "Tuck it in" from anywhere (deps.tuckNow, the
+-- nest's own tuck, which the server takes at any distance); the snapshot then closes the prompt with the celebration.
+-- No tuckNow, or it could not send (no egg drawn, one in flight): the lead again, as before.
 function Needs:chipTap()
 	local lead=self.nestLead
-	if not lead or not lead:unpark()then return false end
+	if not lead or not lead.parked then return false end
+	if self.d.tuckNow then
+		local ok,sent=pcall(self.d.tuckNow)
+		if ok and sent==true then self.tuckAsked=self.stepAt or 0;return true end
+	end
+	if not lead:unpark()then return false end
 	self.forceNest=true
 	return true
 end
@@ -461,7 +474,9 @@ function Needs:step(now,dt)
 	elseif nestLead and nestLead.parked then nestLead:step(now,dt,{shown=true})end
 	self.leadStage=view and view.stage or nil
 	self.bubbleOn=if view and view.on=="nest"then "nest"else "pet"
-	if d.bubble.chip then d.bubble:chip(nestLead~=nil and nestLead.parked==true and not Needs.closed("needNest",f))end
+	-- (a tuck just asked from the chip hides it while the save answers)
+	local asked=self.tuckAsked~=nil and now-self.tuckAsked<Needs.TuckWait
+	if d.bubble.chip then d.bubble:chip(nestLead~=nil and nestLead.parked==true and not Needs.closed("needNest",f)and not asked)end
 	if show and self.guide then
 		-- The guide: the prompt in words, until it is done. Shown Guide.ignore s it nudges (beta 37 note 3: never skips).
 		self.shownFor[id]=(self.shownFor[id]or 0)+dt

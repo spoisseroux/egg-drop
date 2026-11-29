@@ -1,0 +1,135 @@
+-- Onboarding guardrails (artifacts/qa-2026-11-29-beta52/ONBOARDING-GUARDRAILS.md P0 2 and P1 6; Spencer: "we need to
+-- make sure there's safe guardrails for onboarding non completion etc, no soft blocking"). Server-only and pure: the
+-- host (init.server) feeds it the save, the bits it holds and the play time, and writes what it answers through the
+-- coach and teach queue (Hatching.coachMark), the same OR-only write every lesson uses. It owns no remote and no save.
+--
+--   The course    open on a save that owns a pet, is owed the gift chain or the welcome gift (a new save, beta only) and
+--                 is not graduated (`done`). Nothing here runs on any other save.
+--   The ladder    hi (Pet the Bear) -> tuck (the nest egg, only with the nest on) -> tour (the deck) -> allset (the need
+--                 bubbles over) -> gifts. Read from the save, so a rejoin resumes where the save is.
+--   Tuck waiver   the tuck step owed (hi done, the egg not tucked) for TuckAfter s of play, or TuckParks parked leads:
+--                 TeachMarks `tuckWaived`, so the gifts, All set and the welcome gift go on. The nest is untouched.
+--   Watchdog      StallAfter s of play with no step advanced (the progress score unchanged), or the StallSessions-th
+--                 session stuck on one step: the course ends (`done`, `needs` and `tuckWaived` in one write) and the
+--                 welcome gift owed is paid (HatchProgress.welcomeGift, exactly once by its own receipt).
+--   Stuck marks   a session that spent StallMinimum s of play on a step marks it in teachParked (TeachMarks.Stalls).
+-- "Play" is time in the server with the window focused (the client says when it is not: alt-tab never counts).
+local Shared=game:GetService("ReplicatedStorage").Shared
+local Coach=require(Shared.CoachMarks)
+local Teach=require(Shared.TeachMarks)
+local Gifts=require(Shared.GiftEggs)
+local Gift=require(Shared.WelcomeGift)
+local Guard={}
+Guard.__index=Guard
+Guard.TuckParks=2     -- parked leads to the nest this session
+Guard.TuckAfter=300   -- s of play on the tuck step (5 minutes)
+Guard.StallAfter=1200 -- s of play with no step advanced (20 minutes)
+Guard.StallSessions=3 -- the third session stuck on one step ends the course
+Guard.StallMinimum=60 -- s of play on a step before this session counts as stuck on it
+Guard.MaxDt=1         -- one tick counts at most this much (a stalled server never jumps a clock)
+Guard.Ladder=table.freeze({"hi","tuck","tour","allset"})
+
+-- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
+--        parked (teachParked bits the same)}
+local function masks(state,ctx)
+	ctx=ctx or {}
+	return Coach.merge(state.coachMask,ctx.coach),Teach.merge(state.teachMask,ctx.teach),Teach.merge(state.teachParked,ctx.parked)
+end
+-- Is the course open on this save?
+function Guard.open(state,ctx)
+	if type(state)~="table"or(tonumber(state.inventoryMask)or 0)<=0 then return false end
+	local _,teach=masks(state,ctx)
+	if Teach.has(teach,"done")then return false end
+	if Coach.veteran(tonumber(state.totalWins)or 0)then return false end
+	return Gifts.owed(state)or Gift.owed(state)
+end
+-- The facts the ladder reads.
+function Guard.facts(state,ctx)
+	ctx=ctx or {}
+	local coach,teach=masks(state,ctx)
+	local stats=type(state.stats)=="table"and state.stats or {}
+	local rounds=tonumber(stats.rounds)or 0
+	local view=Gifts.read(state)
+	local records,seen=0,0
+	for _,r in pairs(view.records or {})do
+		records+=1
+		if type(r)=="table"and r.seen==true then seen+=1 end
+	end
+	return{
+		hi=Coach.has(coach,"needHi")or state.lastPetAward~=nil,
+		tucked=ctx.nest==false or Teach.tucked(state,ctx.teach),
+		tour=Teach.has(teach,"deckTour")or rounds>=1,
+		allset=Teach.has(teach,"needs"),
+		records=records,seen=seen,rounds=math.min(rounds,Gifts.ToyRounds),
+	}
+end
+-- The step the save is on now ("hi", "tuck", "tour", "allset", "gifts"), or nil with the course closed.
+function Guard.step(state,ctx)
+	if not Guard.open(state,ctx)then return nil end
+	local f=Guard.facts(state,ctx)
+	if not f.hi then return "hi"end
+	if not f.tucked then return "tuck"end
+	if not f.tour then return "tour"end
+	if not f.allset then return "allset"end
+	return "gifts"
+end
+-- Every fact the course moves forward on, as one number: any change is a step advanced.
+function Guard.score(state,ctx)
+	local f=Guard.facts(state,ctx)
+	local n=0
+	for _,key in ipairs({"hi","tucked","tour","allset"})do if f[key]then n+=1 end end
+	return n+f.records+f.seen+f.rounds
+end
+-- At join: the save already spent StallSessions-1 sessions stuck on the step it is on (this is the next one).
+function Guard.stuckAtJoin(state,ctx)
+	local step=Guard.step(state,ctx)
+	if not step or Teach.Stalls[step]==nil then return false end
+	local _,_,parked=masks(state,ctx)
+	return Teach.stallCount(parked,step)>=Guard.StallSessions-1
+end
+-- The bits that end the course: graduated, the need bubbles over, the tuck waived.
+function Guard.endBits()return bit32.bor(Teach.doneBits(),Teach.bit("tuckWaived"))end
+
+-- ── The session tracker ───────────────────────────────────────────────────────────────────────────────────────────
+function Guard.new()
+	return setmetatable({idle=0,tuckFor=0,parks=0,score=nil,step=nil,stepFor=0,marked={},waived=false,ended=false,joined=false},Guard)
+end
+-- A lead to the nest was parked (the client's LeadParked event); counted only while the tuck is owed.
+function Guard:parked(state,ctx)
+	if Guard.step(state,ctx)=="tuck"then self.parks+=1 end
+end
+-- One tick: dt of server time, playing (focused and in the game). -> actions {join, waive, stall = step, graduate}, each
+-- at most once a session; nil when there is nothing to do.
+function Guard:tick(dt,state,ctx,playing)
+	if self.ended or type(state)~="table"then return nil end
+	local step=Guard.step(state,ctx)
+	if not step then self.step,self.stepFor=nil,0;return nil end
+	local out=nil
+	local function act(key,value)out=out or {};out[key]=if value==nil then true else value end
+	if not self.joined then
+		self.joined=true
+		if Guard.stuckAtJoin(state,ctx)then self.ended=true;act("graduate","sessions");return out end
+	end
+	dt=if type(dt)=="number"and dt==dt then math.clamp(dt,0,Guard.MaxDt)else 0
+	if playing~=true then dt=0 end
+	local score=Guard.score(state,ctx)
+	if score~=self.score then self.score=score;self.idle=0 else self.idle+=dt end
+	if step~=self.step then self.step,self.stepFor=step,dt else self.stepFor+=dt end
+	if Teach.Stalls[step]~=nil and not self.marked[step]and self.stepFor>=Guard.StallMinimum then
+		self.marked[step]=true
+		act("stall",step)
+	end
+	if step=="tuck"then
+		self.tuckFor+=dt
+		if not self.waived and(self.parks>=Guard.TuckParks or self.tuckFor>=Guard.TuckAfter)then
+			self.waived=true
+			act("waive")
+		end
+	end
+	if self.idle>=Guard.StallAfter then
+		self.ended=true
+		act("graduate","idle")
+	end
+	return out
+end
+return Guard

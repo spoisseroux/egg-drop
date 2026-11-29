@@ -1381,6 +1381,22 @@ local function closeBoard(board)
 			pcall(Nursery.parkPlay, board.nursery, HttpService:GenerateGUID(false), board.parkPending, board.profile.companionId,
 				math.min(board.parkFetchPending or 0, board.parkPending))
 		end
+		-- Onboarding guardrails (P0 5): coach and teach bits still in the queue (its 10 s quiet window never came: a quick
+		-- leave) are saved in one write before the final drain, so the tour, All set and Skip the tips never replay.
+		do
+			local from = os.clock()
+			local handle = board.nursery
+			local waited = 0
+			while handle and (handle.busy or board.nurseryBusy) and waited < 3 do task.wait(.1); waited += .1 end
+			local coach, teach, parked = CoachMarks.mask(board.coachPending), TeachMarks.mask(board.teachPending), TeachMarks.mask(board.teachParkPending)
+			if handle and handle.state and not handle.pending and coach + teach + parked > 0
+				and not (CoachMarks.covers(handle.state.coachMask, coach) and TeachMarks.covers(handle.state.teachMask, teach)
+					and TeachMarks.covers(handle.state.teachParked, parked)) then
+				local called, problem = pcall(Nursery.coachMark, handle, coach, teach, parked)
+				if not called then warn("[Coach] leave flush: " .. tostring(problem)) end
+			end
+			settled += os.clock() - from
+		end
 		local ok, reason = CloseProgress.drain(Nursery, board.nursery, board.earnedPayout, {
 			profileFlush = function() return Progress.flushOnce(board.profile) end,
 			dash = garden.dashHost and garden.dashHost:drain(board) or nil,
@@ -1648,6 +1664,19 @@ local function onBoardRequest(player, action, value, sticker)
 		-- FirstSession records each name once. Nothing is granted or saved.
 		local ok,known=pcall(function()return require(ReplicatedStorage.Shared.Onboard).Events[value]==true end)
 		if type(value)=="string"and ok and known and board.firstSession and hasPet(board)then board.firstSession:record(value)end
+		-- Onboarding guardrails (P0 2): a parked lead to the nest counts toward the tuck waiver (one every 5 s at most)
+		if value=="LeadParked"and ok and known and hasPet(board)and now-(board.leadParkedAt or -math.huge)>=5 then
+			board.leadParkedAt=now
+			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
+			local Guard=require(script.OnboardGuard)
+			board.onbGuard=board.onbGuard or Guard.new()
+			board.onbGuard:parked(board.nursery.state,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending})
+		end
+		return
+	elseif action=="windowFocus"then
+		-- Onboarding guardrails: the client's window lost or got its focus back (WindowFocus); the course's clocks count
+		-- only focused time, so nothing is waived or ended while the player is alt-tabbed away
+		if type(value)=="boolean"then board.windowAway=not value end
 		return
 	elseif action=="petLead"then
 		-- Onboarding v3 brief section 1 (Onboard "lead"): the Bear leads the player to the nest (GardenState:lead, the
@@ -2006,6 +2035,76 @@ local function flushCoach(player, board)
 	end)
 end
 
+-- The welcome gift (ONBOARDING-V3-BRIEF section 3, Onboard "allset2"; Spencer OK'd it 2026-11-27): the client asks
+-- once when "You're all set!" shows. WelcomeGiftHost owns the order (paid first, the switch, one loop a board, the
+-- tries); HatchProgress.welcomeGift pays +5 once per save inside UpdateAsync, only on a save owed it whose three
+-- guide facts are saved. A refusal or a slow save never holds the card: the client shows the gift only on Saved.
+-- ended (onboarding guardrails, the watchdog): the course was ended for the player; the gift owed pays on the
+-- graduated save without the three facts (WelcomeGift.due), still once by its own receipt.
+local function askWelcomeGift(player,board,ended)
+	local function reply(status,reason,stars)
+		if boards[player]==board then welcomeGiftResult:FireClient(player,{status=status,reason=reason,stars=stars,ended=ended==true or nil})end
+	end
+	task.spawn(function()
+		local ok,problem=pcall(require(script.WelcomeGiftHost).request,{
+			paid=function()return require(ReplicatedStorage.Shared.WelcomeGift).paid(board.nursery.state)end,
+			on=function()return require(ReplicatedStorage.Shared.Onboard).on("allset2")end,
+			running=function()return board.welcomeGiftRunning==true end,
+			setRunning=function(on)board.welcomeGiftRunning=on==true end,
+			alive=function()return boards[player]==board and not board.closing end,
+			free=function()return canProgress(board)and not board.nurseryBusy and not board.nursery.busy and not board.payoutPending end,
+			grant=function()
+				local walletBefore=board.nursery.state.nectar
+				board.nurseryBusy=true
+				local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
+				local called,granted,why=pcall(Nursery.welcomeGift,board.nursery,{nest=not okNest or nestOn==true,mask=board.coachPending,teach=board.teachPending,ended=ended==true})
+				board.nurseryBusy=false -- always freed, even when the call threw
+				if not called then warn("[WelcomeGift] "..tostring(granted));return false,"Unavailable"end
+				local after=board.nursery.state.nectar
+				if granted and why=="Saved"and after>walletBefore then Economy.source(player,after-walletBefore,after,"Gameplay","WelcomeGift")end
+				return granted,why
+			end,
+			wait=function(seconds)task.wait(seconds)end,
+			publish=function()if boards[player]==board then publishNursery(board);publishState(board)end end,
+			reply=reply,
+		})
+		if not ok then board.welcomeGiftRunning=false;warn("[WelcomeGift] "..tostring(problem));reply("Rejected","Unavailable")end
+	end)
+end
+
+-- Onboarding guardrails (artifacts/qa-2026-11-29-beta52/ONBOARDING-GUARDRAILS.md; Spencer: "no soft blocking"): the
+-- server's own clocks over the course (OnboardGuard), one tick a second from the Heartbeat. Its answers go through the
+-- coach and teach queue (flushCoach, the same OR-only write): the tuck waived, a stuck session marked, the course ended
+-- (with the welcome gift owed paid once). Only a save in the course is ever touched.
+local function guardOnboarding(player,board,dt)
+	if board.closing or not board.profileReady or not board.nursery or type(board.nursery.state)~="table"then return end
+	local Guard=require(script.OnboardGuard)
+	board.onbGuard=board.onbGuard or Guard.new()
+	local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
+	local ctx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending}
+	local playing=board.windowAway~=true and canProgress(board)
+	-- the welcome gift owed on an ended course: asked once no other ask of it is running (a card's own ask may be)
+	if board.welcomeGiftEnded and not board.welcomeGiftRunning then board.welcomeGiftEnded=nil;askWelcomeGift(player,board,true)end
+	local actions=board.onbGuard:tick(dt,board.nursery.state,ctx,playing)
+	if not actions then return end
+	local queued=false
+	if actions.stall then
+		local stallAt=TeachMarks.stallBit(TeachMarks.merge(board.nursery.state.teachParked,board.teachParkPending),actions.stall)
+		if stallAt>0 then board.teachParkPending=TeachMarks.merge(board.teachParkPending,stallAt);queued=true end
+	end
+	if actions.waive then
+		board.teachPending=TeachMarks.with(board.teachPending,"tuckWaived");queued=true
+		if board.firstSession then board.firstSession:record("OnbTuckWaived")end
+	end
+	if actions.graduate then
+		board.teachPending=TeachMarks.merge(board.teachPending,Guard.endBits());queued=true
+		board.teachReason="movedOn"
+		if board.firstSession then board.firstSession:record("OnbWatchdog_"..tostring(actions.graduate))end
+		if board.welcomeGiftRunning then board.welcomeGiftEnded=true else askWelcomeGift(player,board,true)end
+	end
+	if queued then flushCoach(player,board)end
+end
+
 nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	local board = boards[player]
 	if not board or board.closing or typeof(action) ~= "string" then return end
@@ -2348,39 +2447,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		return
 	end
 
-	-- The welcome gift (ONBOARDING-V3-BRIEF section 3, Onboard "allset2"; Spencer OK'd it 2026-11-27): the client asks
-	-- once when "You're all set!" shows. WelcomeGiftHost owns the order (paid first, the switch, one loop a board, the
-	-- tries); HatchProgress.welcomeGift pays +5 once per save inside UpdateAsync, only on a save owed it whose three
-	-- guide facts are saved. A refusal or a slow save never holds the card: the client shows the gift only on Saved.
+	-- The welcome gift (ONBOARDING-V3-BRIEF section 3): askWelcomeGift.
 	if action=="welcomeGift"then
-		local function reply(status,reason,stars)
-			if boards[player]==board then welcomeGiftResult:FireClient(player,{status=status,reason=reason,stars=stars})end
-		end
-		task.spawn(function()
-			local ok,problem=pcall(require(script.WelcomeGiftHost).request,{
-				paid=function()return require(ReplicatedStorage.Shared.WelcomeGift).paid(board.nursery.state)end,
-				on=function()return require(ReplicatedStorage.Shared.Onboard).on("allset2")end,
-				running=function()return board.welcomeGiftRunning==true end,
-				setRunning=function(on)board.welcomeGiftRunning=on==true end,
-				alive=function()return boards[player]==board and not board.closing end,
-				free=function()return canProgress(board)and not board.nurseryBusy and not board.nursery.busy and not board.payoutPending end,
-				grant=function()
-					local walletBefore=board.nursery.state.nectar
-					board.nurseryBusy=true
-					local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
-					local called,granted,why=pcall(Nursery.welcomeGift,board.nursery,{nest=not okNest or nestOn==true,mask=board.coachPending,teach=board.teachPending})
-					board.nurseryBusy=false -- always freed, even when the call threw
-					if not called then warn("[WelcomeGift] "..tostring(granted));return false,"Unavailable"end
-					local after=board.nursery.state.nectar
-					if granted and why=="Saved"and after>walletBefore then Economy.source(player,after-walletBefore,after,"Gameplay","WelcomeGift")end
-					return granted,why
-				end,
-				wait=function(seconds)task.wait(seconds)end,
-				publish=function()if boards[player]==board then publishNursery(board);publishState(board)end end,
-				reply=reply,
-			})
-			if not ok then board.welcomeGiftRunning=false;warn("[WelcomeGift] "..tostring(problem));reply("Rejected","Unavailable")end
-		end)
+		askWelcomeGift(player,board,false)
 		return
 	end
 
@@ -2408,7 +2477,11 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	-- the same quiet-window write. Refused while Onboard `teach` is off; veteran and moved on are the server's own.
 	if action=="teachMark"then
 		local request=TeachMarks.parse(value)
-		if not request or not TeachMarks.allows()then return end
+		if not request then return end
+		-- Onboarding guardrails (P1 9): Skip the tips ends a course that is open whatever the `teach` switch says
+		local skipping=request.kind=="done"and request.reason=="skipped"
+			and require(script.OnboardGuard).open(board.nursery.state,{teach=board.teachPending})
+		if not skipping and not TeachMarks.allows()then return end
 		local saved=board.nursery.state
 		local mask=TeachMarks.merge(saved.teachMask,board.teachPending)
 		if TeachMarks.has(mask,"done")then return end -- graduated: nothing more to remember
@@ -2426,6 +2499,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 			if TeachMarks.OnDeck[request.id]and(board.mode~="Board"or not board.field)then return end -- code review: a field round, not the Welcome
 			-- beta 44 (ARCH-REVIEW-SIMPLIFY 5): graduating ends the need bubbles in the same write
 			if request.kind=="done"then board.teachReason=request.reason;bit=TeachMarks.doneBits()end
+			-- and it waives the tuck: the gifts and the welcome gift owed go on (OnboardGuard)
+			if skipping then bit=bit32.bor(bit,TeachMarks.bit("tuckWaived"))end
 			board.teachPending=TeachMarks.merge(board.teachPending,bit)
 		end
 		board.coachQueuedAt=os.clock()
@@ -3016,10 +3091,20 @@ RunService.Heartbeat:Connect(function(dt)
 			if board.lockstep then continue end -- B2: stepped once per Heartbeat below, to the client's tick
 			if board.welcome and not hasPet(board)then
 				local welcome=board.welcome
-				local active=not board.closing and board.mode=="Board"and not board.round.over and not board.menuPaused and canProgress(board)and board.welcomeWindowActive==true
-				welcome:step(Config.FixedStep/Config.Pace,active)
+				-- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 1): `live` is the round itself, whatever the client says of
+				-- its window (a focus event that never came used to stop the unjam, the skip clock and the demo for good)
+				local live=not board.closing and board.mode=="Board"and not board.round.over and canProgress(board)
+				local active=live and not board.menuPaused and board.welcomeWindowActive==true
+				welcome:step(Config.FixedStep/Config.Pace,active,live)
 				if welcome:replayDue()then board.welcomeReplay=(board.welcomeReplay or 0)+1 end
-				if active and require(script.WelcomeSeed).needsRefresh(board.sim)then
+				-- the failsafe Bear (WelcomeState.GrantFailsafe s of round time): granted as the charge would
+				-- (at most one try every 10 s: a refused grant never becomes a request every step)
+				if live and welcome:failsafeDue()and not board.starterRunning and os.clock()-(board.welcomeFailsafeAt or -math.huge)>=10 then
+					board.welcomeFailsafeAt=os.clock()
+					if board.firstSession then board.firstSession:record("OnbFailsafeBear")end
+					grantWelcome(player,board)
+				end
+				if live and require(script.WelcomeSeed).needsRefresh(board.sim)then
 					board.sim=require(script.WelcomeSeed).refresh(Simulation,board.sim)
 					-- Same run/charge/score/demo epoch. Only bounded simulation contents refresh.
 					syncVisuals(board);publishState(board)
@@ -3115,6 +3200,13 @@ RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	for player, board in pairs(boards) do
 		if board.petContact then board.petContact:update()end
+		-- Onboarding guardrails: the course's own clocks (the tuck waiver, the watchdog), once a second
+		if now-(board.onbGuardAt or -math.huge)>=1 then
+			local spent=if board.onbGuardAt then now-board.onbGuardAt else 0
+			board.onbGuardAt=now
+			local okGuard,guardProblem=pcall(guardOnboarding,player,board,spent)
+			if not okGuard and not board.onbGuardWarned then board.onbGuardWarned=true;warn("[OnboardGuard] "..tostring(guardProblem))end
+		end
 		local lockstep=board.lockstep
 		if lockstep then
 			if ClientSim.advance(board,now,dt,lockstepHooks)then publishState(board)end

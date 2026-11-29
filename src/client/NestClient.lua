@@ -1147,6 +1147,19 @@ function Client:act()
 	end
 	return false
 end
+-- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 2): "Tuck it in" from the lead's parked chip, from anywhere. The same
+-- "tuck" the prompt sends (the server never checks the distance for a tuck, and checks everything else as for the
+-- prompt); only for an egg drawn, growing and not tucked, with nothing asked or playing. The blanket unrolls on the
+-- nest as for the prompt; the peek over the egg is not played (the player may be far from it). -> true when sent.
+function Client:tuckFromChip()
+	local view=self.view
+	if not self.isOpen or not view or view.tucked or self.tuck or self.waiting or self.hatching or self.revealing then return false end
+	if Client.left(view,self.now())<=0 then return false end -- ready: it only hatches
+	if not self:send("tuck")then return false end
+	self.tuck={t=0,first=view.n==0}
+	self:play("pet_coo_1",.85,.35)
+	return true
+end
 -- The gift peek over the egg on Tuck in: what is inside, and its Stars.
 -- Peek (beta 17 U3): a 1.6 s look, no card, no camera: the egg stirs (lifts .15, tilts 8 degrees toward the player,
 -- three Zzz puffs, the tuck-in rustle quietly), the gift tile fades in at .1, holds to 1.3 and fades by 1.6; the pill

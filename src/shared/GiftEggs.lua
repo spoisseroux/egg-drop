@@ -41,6 +41,7 @@ local Shared=script.Parent
 local Hue=require(Shared.HueCatalog)
 local Toys=require(Shared.ToyCatalog)
 local Coach=require(Shared.CoachMarks)
+local Teach=require(Shared.TeachMarks)
 local Wear=require(Shared.WearableCatalog)
 local Eggs=require(Shared.EggCatalog)
 local Gifts={}
@@ -125,8 +126,9 @@ function Gifts.mark(state)
 	return true
 end
 
--- Pure facts from a save. `mask`: coach bits the board holds but has not saved yet (optional).
-function Gifts.facts(state,mask)
+-- Pure facts from a save. `mask`: coach bits the board holds but has not saved yet (optional); `teach`: teach bits the
+-- same way (optional). Onboarding guardrails: the server's tuck waiver (TeachMarks `tuckWaived`) counts as tucked.
+function Gifts.facts(state,mask,teach)
 	state=if type(state)=="table"then state else {}
 	local stats=if type(state.stats)=="table"then state.stats else {}
 	local nest=if type(state.nest)=="table"then state.nest else nil
@@ -138,7 +140,7 @@ function Gifts.facts(state,mask)
 	return{
 		pet=type(state.inventoryMask)=="number"and state.inventoryMask~=0,
 		hello=Coach.has(merged,"needHi")or state.lastPetAward~=nil,
-		tucked=nest~=nil and(nest.tucked==true or integer(nest.n,1,1e9)),
+		tucked=(nest~=nil and(nest.tucked==true or integer(nest.n,1,1e9)))or Teach.has(Teach.merge(state.teachMask,teach),"tuckWaived"),
 		rounds=if integer(stats.rounds,0,1e15)then stats.rounds else 0,
 		raced=raced,
 	}
@@ -187,7 +189,7 @@ function Gifts.due(state,kind,today,ctx)
 	local view=Gifts.read(state)
 	if view.broken or view.records[kind]or(kind=="outfit"and view.outfitBroken)then return false,"AlreadyGranted"end
 	if not view.owed then return false,"NotOwed"end
-	local f=Gifts.facts(state,ctx.mask)
+	local f=Gifts.facts(state,ctx.mask,ctx.teach)
 	if not f.pet then return false,"MeetPipFirst"end
 	local opening=if ctx.nest==false then f.hello else f.tucked
 	if kind=="outfit"then

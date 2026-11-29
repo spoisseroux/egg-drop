@@ -61,18 +61,22 @@ function Gift.facts(state,mask,teach)
 	local toured=Teach.has(Teach.merge(state.teachMask,teach),"deckTour")
 	return{
 		pet=Coach.has(merged,"needHi")or state.lastPetAward~=nil,
-		nest=nest~=nil and(nest.tucked==true or(integer(nest.n,1e9)and nest.n>0)),
+		-- onboarding guardrails: the server's tuck waiver (TeachMarks `tuckWaived`) counts as tucked
+		nest=(nest~=nil and(nest.tucked==true or(integer(nest.n,1e9)and nest.n>0)))or Teach.has(Teach.merge(state.teachMask,teach),"tuckWaived"),
 		stars=(integer(stats.rounds,1e15)and stats.rounds>=Gift.Rounds)or toured,
 	}
 end
 -- Pure: may the gift be paid on this save now? -> true, or false and the reason:
 --   AlreadyGranted (paid before), NotOwed (an old save, or its Bear came with the switch off), Veteran, NotDone.
 -- nestRequired false: the nest is off in this world, so Pet and Stars only (as BearNeeds.trulyDone).
-function Gift.due(state,nestRequired,mask,teach)
+-- ended (onboarding guardrails, the server's watchdog only): the course was ended for the player, so the gift owed is
+-- paid without the three facts, and only on a save that is graduated (`done`, saved or in `teach`).
+function Gift.due(state,nestRequired,mask,teach,ended)
 	if type(state)~="table"then return false,"NotOwed"end
 	if Gift.paid(state)then return false,"AlreadyGranted"end
 	if not Gift.owed(state)then return false,"NotOwed"end
 	if Coach.veteran(state.totalWins)then return false,"Veteran"end
+	if ended==true and Teach.has(Teach.merge(state.teachMask,teach),"done")then return true end
 	local f=Gift.facts(state,mask,teach)
 	if not f.pet or not f.stars or(nestRequired~=false and not f.nest)then return false,"NotDone"end
 	return true

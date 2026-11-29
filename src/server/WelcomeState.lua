@@ -2,21 +2,34 @@
 -- Call input() before processing ANY real play gesture. tryDemo() callback must
 -- be synchronous/non-yielding; server processing order resolves the input race.
 local Welcome={SkipAfter=3,ReplayAfter=8,DemoAfter=25}
+-- Onboarding guardrails (qa-2026-11-29-beta52, ONBOARDING-GUARDRAILS P0 1; Spencer: "no soft blocking"): the round's own
+-- clock, which counts whether or not the client says its window is active (a focus event that never came left a pet-less
+-- player on the board with no Skip). Skip is ready at SkipFailsafe s of it, and the host grants the Bear at GrantFailsafe s.
+Welcome.SkipFailsafe=120
+Welcome.GrantFailsafe=240
 Welcome.__index=Welcome
 function Welcome.new(generation)
-	return setmetatable({generation=generation,active=false,activeSeconds=0,idleSeconds=0,
+	return setmetatable({generation=generation,active=false,activeSeconds=0,idleSeconds=0,roundSeconds=0,
 		inputEpoch=0,drops=0,interacted=false,demoUsed=false,replayUsed=false,grantPending=false,alive=true},Welcome)
 end
-function Welcome:step(dt,active)
+-- active: the round is live and the client's window active (the skip, replay and demo clocks). live: the round is live,
+-- focus or not (the failsafe clock); nil reads as `active`.
+function Welcome:step(dt,active,live)
 	if not self.alive then return end
 	active=active==true
+	if live==nil then live=active end
 	if not active or not self.active then self.idleSeconds=0 end
 	self.active=active
-	if active and type(dt)=="number"and dt==dt and dt>0 then
+	if type(dt)=="number"and dt==dt and dt>0 then
 		-- Host supplies elapsed server time; cap one frame after a stall.
 		dt=math.min(dt,.5)
-		self.activeSeconds+=dt;self.idleSeconds+=dt
+		if active then self.activeSeconds+=dt;self.idleSeconds+=dt end
+		if live==true or active then self.roundSeconds+=dt end
 	end
+end
+-- The failsafe Bear: the round ran GrantFailsafe s and no grant is in flight (the host then grants as a charge).
+function Welcome:failsafeDue()
+	return self.alive and not self.grantPending and self.roundSeconds>=Welcome.GrantFailsafe
 end
 function Welcome:input()
 	if not self.alive then return end
@@ -41,7 +54,8 @@ function Welcome:tryDemo(ticket,drop)
 	self.demoUsed=true;self:acceptedDrop();return true
 end
 function Welcome:canSkip(generation)
-	return self.alive and self.active and self.generation==generation and self.activeSeconds>=Welcome.SkipAfter and not self.grantPending
+	if not self.alive or self.generation~=generation or self.grantPending then return false end
+	return(self.active and self.activeSeconds>=Welcome.SkipAfter)or self.roundSeconds>=Welcome.SkipFailsafe
 end
 function Welcome:requestGrant(source,generation)
 	if not self.alive or self.generation~=generation or self.grantPending then return false end
@@ -54,7 +68,7 @@ end
 function Welcome:grantRejected()if self.alive then self.grantPending=false end end
 function Welcome:destroy()self.alive=false;self.active=false;self.inputEpoch+=1 end
 function Welcome:snapshot()
-	return {generation=self.generation,activeSeconds=self.activeSeconds,skipReady=self:canSkip(self.generation),
+	return {generation=self.generation,activeSeconds=self.activeSeconds,roundSeconds=self.roundSeconds,skipReady=self:canSkip(self.generation),
 		grantPending=self.grantPending,demoUsed=self.demoUsed,inputEpoch=self.inputEpoch}
 end
 return Welcome

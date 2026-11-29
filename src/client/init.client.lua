@@ -3724,7 +3724,10 @@ do
  local WelcomeProgress=require(ReplicatedStorage.Shared.WelcomeProgress)
  local welcomeReplies={}
  local Coach=require(ReplicatedStorage.Shared.CoachMarks)
- local focused=true
+ -- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 1): the shared window focus (any input is focus again), never a flag
+ -- of its own that only WindowFocused set back (a missed event left the board unfocused for good, with no Skip)
+ local WindowFocus=require(script.WindowFocus)
+ local focusSent=nil -- the focus the server last heard (its onboarding clocks count focused time only)
  local lastInput,lastActive,lastGeneration=-math.huge,nil,nil
  local internal=false
  local legacySkip=make("Frame","WelcomeLegacySkipWell",{BackgroundTransparency=1,Size=UDim2.fromOffset(0,0),Active=false,ZIndex=40},clientUI.deviceRoot)
@@ -3812,8 +3815,7 @@ do
  spendButton.Visible=false;spendButton.AnchorPoint=Vector2.new(.5,0);spendButton.ZIndex=42
  spendButton.Activated:Connect(function()clientUI.firstSpend:openEggs()end)
  local links={
-  UserInputService.WindowFocused:Connect(function()focused=true end),
-  UserInputService.WindowFocusReleased:Connect(function()focused=false;clientUI.welcomeInput();clientUI.cancelFirstSpend()end),
+  UserInputService.WindowFocusReleased:Connect(function()clientUI.welcomeInput();clientUI.cancelFirstSpend()end),
   GuiService.MenuOpened:Connect(function()clientUI.welcomeInput();clientUI.cancelFirstSpend()end),
  }
  local result=remotes:WaitForChild("WelcomeResult")
@@ -3823,6 +3825,8 @@ do
   if pending~=nil then clientUI.deck:welcomeResult(pending);legacy:setSkipPending(pending)end
  end))
  local function updateWelcome()
+  local focused=WindowFocus.focused()
+  if focused~=focusSent then focusSent=focused;request:FireServer("windowFocus",focused)end
   local welcome=(board:GetAttribute("OwnedPets")or 0)==0 and clientUI.attr("FieldPhase")=="Welcome"
   local active=welcome and canAim()and not isPickerOpen()and focused and audio.deviceActive~=false and not GuiService.MenuIsOpen
    and not UserInputService:GetFocusedTextBox()and not roomView.transition.shade.Visible
@@ -6220,6 +6224,8 @@ do
     words=function(id)local key,vars=Needs.guideWords(id,petName());return if key then Copy.get(key,vars)else nil end,
     -- The v3 brief: the lead to the nest (Onboard "lead") and the new end card (Onboard "allset2").
     lead=function()return Onboard.leadOn()end,allSet2=function()return Onboard.on("allset2")end,nestOn=function()return Onboard.on("nest")end,
+    -- onboarding guardrails (P0 2): the parked chip's "Tuck it in", from anywhere (NestClient:tuckFromChip)
+    tuckNow=function()local nest=clientUI.nest;return nest~=nil and nest.tuckFromChip~=nil and nest:tuckFromChip()==true end,
     -- vars: the tuck's countdown (beta 40, PetLead.hatchWords), with {pet} always
     copy=function(key,vars)local with={pet=petName()};for k,v in pairs(vars or {})do with[k]=v end;return Copy.get(key,with)end,
     leadDeps=(function()
@@ -6767,12 +6773,22 @@ do
       if os.clock()<nextLook then return end
       nextLook=os.clock()+.5
      end
+     if chain.dead then pcall(function()giftBubble:step(dt)end);return end
      local good,why=pcall(function()
       chain:step(os.clock());giftBubble:step(dt)
       syncPrompt(Chain.parked(chain:read(),nil)~=nil)
       stepShopPointer(dt)
      end)
-     if not good then warn("[Gift] "..tostring(why))end
+     -- Onboarding guardrails (P0 3): three frames in a row that throw shut the chain down (no hold, no bubble, the
+     -- machine's prompt put back); one warning each, never a frozen guide for the rest of the session
+     if good then chain:healthy()
+     else
+      warn("[Gift] "..tostring(why))
+      if chain:failed()then
+       warn("[Gift] shut down for this session after "..Chain.MaxErrors.." errors in a row")
+       pcall(syncPrompt,false);pcall(function()giftBubble:step(0)end);pcall(function()shopPointer:hide()end)
+      end
+     end
     end)
     gui.Destroying:Connect(function()beatGifts:Disconnect();giftBubble:destroy();shopPointer:destroy()end)
    end)
