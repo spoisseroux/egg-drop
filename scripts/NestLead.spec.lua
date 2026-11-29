@@ -26,7 +26,7 @@ return function(client)
 		over=over or {}
 		local r={state=with(FRESH,over.state or {}),owned=1,mask=over.mask or 0,marked={},trails={},acts={},chirps=0,reacts={},trailUp=false,
 			gate={on=true,mode="Room",canRoam=true,idleFor=5,awayFor=0,roomFor=5,windowActive=true,railEmpty=true,parkPending=0,action="idle"},
-			root=v(0,0),petAt=v(2,0),model={},nestAt=v(0,60),sent={},events={},toasts={},celebrations=0,beckons=0,hops=0,shows={},leads={},
+			root=v(0,0),petAt=v(over.petX or 4,0),model={},nestAt=v(0,60),sent={},events={},toasts={},celebrations=0,beckons=0,hops=0,shows={},leads={},
 			server={seq=0,actor=nil},holds={},returning=over.returning==true,leadOn=over.leadOn~=false,allSet2=over.allSet2~=false}
 		r.bubble={sets={},hops=0}
 		function r.bubble:set(icon,visible,words,sub)
@@ -117,7 +117,7 @@ return function(client)
 		assert(r.allSets==1,"a field round played (the Welcome round is not counted): all set, once")
 		r.run(20);assert(r.allSets==1)
 	end)
-	test("the fun pass: the petting screen closes and the lead asks at once (not Needs.Return); a later hide waits Return again",function()
+	test("the fun pass: the petting screen closes and the lead asks at once (not Needs.Return); beta (50): a later hide only Lead.Quick",function()
 		local r=rig()
 		r.run(Needs.Return+.5)
 		assert(r.bubble.icon=="hand")
@@ -128,8 +128,27 @@ return function(client)
 		assert(r.bubble.icon=="paws"and has(r.sent,"start"),"the Bear runs out of the screen: "..tostring(r.bubble.icon))
 		-- a menu later: the usual Return before the prompt comes back
 		r.gate.modal=true;r.run(1);assert(r.bubble.icon==nil)
-		r.gate.modal=nil;r.run(Needs.Return-.5);assert(r.bubble.icon==nil,"Return as before")
-		r.run(1);assert(r.bubble.icon=="paws")
+		-- beta (50) note 2 ("appear quicker"): the lead's prompt is back Lead.Quick after a hide, not Needs.Return
+		assert(Lead.Quick<=.25 and Lead.Quick<Needs.Return)
+		r.gate.modal=nil;r.run(.25);assert(r.bubble.icon==nil,"the first free frame starts the count")
+		r.run(.25);assert(r.bubble.icon=="paws","back in Lead.Quick")
+	end)
+	-- Beta (50) note 2 ("this way! should be above the pet, and appear quicker"): right after the petting the pet stands
+	-- in front of the player, hidden by them; the bubble waits until it is Clear studs out (or ClearWait s).
+	test("beta (50): This way! waits for the pet to step out from beside the player, then hangs over it",function()
+		assert(Lead.Clear>=3 and Lead.Clear<=4 and Lead.ClearWait>=.8 and Lead.ClearWait<=1.5)
+		assert(NestLead.clear(v(0,0),v(2,0),0)==false and NestLead.clear(v(0,0),v(0,Lead.Clear),0)==true)
+		assert(NestLead.clear(v(0,0),v(1,0),Lead.ClearWait)==true,"never longer than ClearWait")
+		assert(NestLead.clear(nil,v(1,0),0)==true and NestLead.clear(v(0,0),nil,0)==true,"nothing to measure: shown")
+		local r=rig({petX=1.5})
+		r.run(Needs.Return+.5);r.needs:saidHi();r.run(.25)
+		assert(has(r.sent,"start"),"the lead starts at once")
+		assert(r.bubble.icon==nil,"the pet still beside the player: no bubble yet")
+		r.petAt=v(1.5,Lead.Clear+.5);r.run(.25)
+		assert(r.bubble.icon=="paws"and r.bubble.words=="C:onbLead.follow"and r.needs.bubbleOn=="pet","out in front: over the pet")
+		local slow=rig({petX=1})
+		slow.run(Needs.Return+.5);slow.needs:saidHi();slow.run(Lead.ClearWait+.5)
+		assert(slow.bubble.icon=="paws","a pet that stays beside the player: shown after ClearWait")
 	end)
 	test("beta 39: the first petting visit is a latch from Pet me! to its burst, not the open prompt the greeting closes",function()
 		local r=rig()
@@ -275,15 +294,15 @@ return function(client)
 		r.gate.mode="Room";r.run(Needs.Return+.5)
 		assert(not r.needs.nestLead.parked and r.bubble.icon=="paws","the nest prompt again")
 	end)
-	test("paused: a menu or the deck stops the lead (the pet follows); 2.5 s after it closes the lead starts again",function()
+	test("paused: a menu or the deck stops the lead (the pet follows); beta (50): Lead.Quick after it closes the lead starts again",function()
 		local r=rig()
 		r.toNest()
 		local starts=count(r.sent,"start")
 		r.gate.modal=true;r.run(1)
 		assert(has(r.sent,"stop")and r.bubble.icon==nil,"paused")
-		r.gate.modal=nil;r.run(Needs.Return-.5)
-		assert(count(r.sent,"start")==starts,"not yet")
-		r.run(1)
+		r.gate.modal=nil;r.run(.25)
+		assert(count(r.sent,"start")==starts,"not yet: the first free frame starts the count")
+		r.run(.25)
 		assert(count(r.sent,"start")==starts+1 and r.bubble.icon=="paws","on again")
 		-- a station's prompt in reach only hides the bubble; the lead goes on
 		local stops=count(r.sent,"stop")
@@ -465,7 +484,7 @@ return function(client)
 		assert(wet.lastRoute and #wet.lastRoute==#plain.lastRoute,"no dry detour: today's route")
 	end)
 	test("beta 41 review: a detour keeps clear of solids too (the client's sweep): a wall on the near side, it goes the other",function()
-		local r=rig()
+		local r=rig({petX=2})
 		local bush={id="bush 1",x=1,z=24,r=1.6,kind="plant"}
 		r.keepOut={bush}
 		-- the straight way passes the bush on its +x side; a wall there

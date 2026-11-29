@@ -370,5 +370,88 @@ return function(client)
 		assert(Bubble.layout(nil,nil).w==Bubble.MinW)
 	end)
 
+	-- Beta (50) notes 1 and 3 (artifacts/qa-2026-11-29-beta50, shots 86 and 89): the words say what and where; while a
+	-- gift's step is up the machine glows and the paw prints lead there (GiftGuide).
+	test("beta (50): the pull and the machine step name the egg and the machine; short and kid-friendly",function()
+		local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
+		local function say(key)local t=UICopy.get(key,{pet="Bear"});assert(t~=key and not string.find(t,"{",1,true),key);return t end
+		assert(say(Chain.Steps.pull.head)=="You can hatch an egg!"and say(Chain.Steps.pull.sub)=="Go to the egg machine")
+		assert(say("onbGift.atMachine")=="Open the egg machine!"and say("onbGift.atMachineSub")=="Your free egg is inside")
+		for _,key in ipairs({Chain.Steps.pull.head,"onbGift.atMachine"})do assert(#say(key)<=24,key)end
+		for _,key in ipairs({Chain.Steps.pull.sub,"onbGift.atMachineSub"})do assert(#say(key)<=28,key)end
+		for _,key in ipairs({Chain.Steps.pull.head,"onbGift.atMachine"})do
+			assert(not string.find(string.lower(say(key)),"crank",1,true)and not string.find(say(key),"one!",1,true),"specific: "..say(key))
+		end
+	end)
+	test("beta (50): guideWant: a gift's bubble up or its lead: the glow, and prints until the machine; never shop, crank, card, park",function()
+		local function want(a,near,showing)local w=Chain.guideWant(a,near,showing);return w.glow,w.trail end
+		local g,t=want({step="paint",gift="paint",phase="invited"},false,true);assert(g and t,"the bubble up: glow and prints")
+		g,t=want({step="paint",gift="paint",phase="invited"},true,true);assert(g and not t,"at the machine: the glow is the way")
+		g,t=want({step="paint",gift="paint",phase="invited"},false,false);assert(not g and not t,"the bubble held back: nothing")
+		g,t=want({step="paint",gift="paint",phase="leading"},false,nil);assert(g and t,"its lead")
+		for _,phase in ipairs({"shop","cranking","reveal","parked"})do
+			g,t=want({step="paint",gift="paint",phase=phase},false,true);assert(not g and not t,phase)
+		end
+		g,t=want({step="pull",phase="invited"},false,true);assert(not g and not t,"an invite is not a gift")
+		g,t=want(nil,false,true);assert(not g and not t)
+		-- through the chain: the bubble, the lead, the machine, the shop, and nothing once parked
+		local r=rig(snapshot({gifts={owed=true,granted={},ready="paint"}}))
+		local wants={}
+		r.chain.d.guide=function(w)table.insert(wants,w)end
+		r.busy=true;r.run(2);assert(not wants[#wants].glow,"the need bubble up: no glow yet")
+		r.busy=false;r.run(2);assert(r.shown and wants[#wants].glow and wants[#wants].trail,"the bubble: glow and prints")
+		r.chain:tap();r.run(.25);assert(wants[#wants].glow and wants[#wants].trail,"leading")
+		r.near=true;r.run(.25);assert(wants[#wants].glow and not wants[#wants].trail,"at the machine")
+		r.chain:tap();r.run(.25);assert(r.chain.active.phase=="shop"and not wants[#wants].glow and not wants[#wants].trail,"the shop open: off")
+		local off=rig(snapshot({gifts=false}));local w2={};off.chain.d.guide=function(w)table.insert(w2,w)end
+		off.state.gifts=nil;off.run(1);assert(#w2>0 and not w2[#w2].glow and not w2[#w2].trail,"off: nothing")
+	end)
+	test("beta (50): GiftGuide: the rim breathes (still under Reduced Motion), fades, and the prints start and stop only its own",function()
+		local Guide=require(client.GiftGuide)
+		local f0,o0=Guide.pulse(0);assert(math.abs(f0-Guide.Fill.low)<1e-6 and math.abs(o0-Guide.Outline.low)<1e-6,"from the faint end")
+		local f1,o1=Guide.pulse(Guide.Period/2);assert(math.abs(f1-Guide.Fill.high)<1e-6 and math.abs(o1-Guide.Outline.high)<1e-6)
+		local fr,orr=Guide.pulse(.3,true);assert(fr==Guide.Still.fill and orr==Guide.Still.outline)
+		assert(Guide.Fill.high>=.6 and Guide.Outline.high>=0,"soft: never a solid fill")
+		assert(Guide.fade(0,true,Guide.Fade/2)==.5 and Guide.fade(1,false,Guide.Fade)==0 and Guide.fade(0,true,0,true)==1)
+		assert(Guide.blend(.5,1)==.5 and Guide.blend(.5,0)==1)
+		-- the controller: a fake trail and a model
+		local now=0
+		local trail={starts={},stops={}}
+		function trail:active()return self.target~=nil end
+		function trail:start(target)table.insert(self.starts,target);self.target=target;return true end
+		function trail:stop(why)table.insert(self.stops,why);self.target=nil end
+		local model=Instance.new("Model")
+		local place=Vector3.new(10,4,10)
+		local g=Guide.new({trail=trail,machine=function()return model end,place=function()return place end,name=function()return "Egg machine"end,
+			reduced=function()return false end,clock=function()return now end})
+		g:set({glow=true,trail=true})
+		assert(#trail.starts==1 and trail.starts[1].guide==true and trail.starts[1].giftGuide==true and trail.starts[1].position==place,"prints to the machine")
+		now+=.1;g:set({glow=true,trail=true});assert(#trail.starts==1,"one trail")
+		assert(g.light and g.light.Parent==model and g.light.Adornee==model and g.light.Enabled==true,"the rim on the machine")
+		now+=Guide.Fade;g:set({glow=true,trail=true});assert(g.alpha==1)
+		-- at the machine: its own prints stop, the glow stays
+		now+=.1;g:set({glow=true,trail=false});assert(#trail.stops==1 and g.light.Enabled)
+		-- the step over: the glow fades out
+		now+=.1;g:set({glow=false,trail=false})
+		for _=1,10 do now+=.05;g:set({glow=false,trail=false})end
+		assert(g.alpha==0 and g.light.Enabled==false,"faded out")
+		-- someone else's trail (a Show me to the park) is never stopped, never replaced
+		trail.target={position=Vector3.new(0,4,0)};trail.starts={};trail.stops={}
+		now+=3;g:set({glow=true,trail=true});assert(#trail.starts==0,"another trail is showing: no prints over it")
+		now+=.1;g:set({glow=false,trail=false});assert(#trail.stops==0,"not ours, not to the machine: kept")
+		-- the lead's own trail to the machine ends with the step
+		trail.target={position=place,guide=true}
+		now+=.1;g:set({glow=true,trail=true});now+=.1;g:set({glow=false,trail=false})
+		assert(#trail.stops==1 and trail.target==nil,"a trail to the machine ends with the step")
+		-- a start that fails is tried again only after Retry
+		local tries=0
+		local flaky={target=nil,active=function()return false end,start=function()tries+=1;return false end,stop=function()end}
+		local h=Guide.new({trail=flaky,place=function()return place end,clock=function()return now end})
+		h:set({trail=true});now+=Guide.Retry/2;h:set({trail=true});assert(tries==1);now+=Guide.Retry;h:set({trail=true});assert(tries==2)
+		-- no machine model: no glow, no error
+		local none=Guide.new({machine=function()return nil end,clock=function()return now end});none:set({glow=true});assert(none.light==nil)
+		g:destroy();assert(g.light==nil)
+	end)
+
 	return {passed=#cases,cases=cases}
 end

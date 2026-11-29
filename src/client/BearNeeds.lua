@@ -428,7 +428,9 @@ function Needs:step(now,dt)
 			-- the lead (onboarding fun pass): the first pet's close has no rest, and the next prompt asks once the garden
 			-- has been free Lead.AfterPet.free s (not Needs.Return): the Bear runs out of the petting screen
 			local afterPet=self.lead and self.open=="needHi"
-			self.restUntil=now+(if afterPet then Lead.AfterPet.rest elseif self.lead then Lead.Rest else Needs.Rest);d.react(self.open)
+			-- beta (50) note 2: the lead's own nest prompt ("This way!") follows at once (Lead.Quick)
+			local quick=self.lead and id=="needNest"and nestLead~=nil
+			self.restUntil=now+(if afterPet then Lead.AfterPet.rest elseif quick then Lead.Quick elseif self.lead then Lead.Rest else Needs.Rest);d.react(self.open)
 			self.quickReturn=if afterPet then Lead.AfterPet.free else nil
 			-- The guide's first pet: the hearts and purr are the petting's own; the settle buzz is the guide's.
 			if self.guide and self.open=="needHi"and Needs.closed("needHi",f)and d.firstPet then pcall(d.firstPet)end
@@ -441,7 +443,9 @@ function Needs:step(now,dt)
 	-- Never over a machine's prompt (the bubble is always on top).
 	local promptNear=d.prompt~=nil and d.prompt()==true
 	local leadNest=self.lead and id=="needNest"and nestLead~=nil
-	local show=id~=nil and now>=self.restUntil and blocked==nil and freeFor>=(self.quickReturn or Needs.Return)and not promptNear
+	-- beta (50) note 2: the lead's nest prompt is back Lead.Quick after anything hid it (the others: Needs.Return)
+	local back=self.quickReturn or(if leadNest and not(nestLead and nestLead.parked)then Lead.Quick else Needs.Return)
+	local show=id~=nil and now>=self.restUntil and blocked==nil and freeFor>=back and not promptNear
 		-- the guide's bubble hangs over the pet: with none drawn (stowed, loading) it waits, its clock stopped (the v3
 		-- brief's nest prompt sits on the nest instead)
 		and not(self.guide and not leadNest and d.petShown~=nil and d.petShown()~=true)
@@ -452,6 +456,8 @@ function Needs:step(now,dt)
 		local leading=show or(promptNear and blocked==nil)
 		view=nestLead:step(now,dt,{shown=leading,blocked=if leading then nil else(blocked or "rest")})
 		if view and view.stage=="parked"then show=false end
+		-- beta (50) note 2: 2a's bubble waits for the pet to step out from behind the player (NestLead.clear)
+		if view and view.stage=="follow"and view.clear==false then show=false end
 	elseif nestLead and nestLead.parked then nestLead:step(now,dt,{shown=true})end
 	self.leadStage=view and view.stage or nil
 	self.bubbleOn=if view and view.on=="nest"then "nest"else "pet"

@@ -341,12 +341,14 @@ local Table={
  onbGift={
   -- Beta 42 note 2: the sub-line says where to go ("it says free egg above the bear, but not go to the egg machine").
   paint="A gift for you!",paintSub="Free egg at the machine!",toy="A toy for me?",toySub="Toy Egg at the machine!",
-  snack="A snack for me?",snackSub="Snack Egg at the machine!",pull="You can hatch one!",pullSub="Turn the crank",
+  snack="A snack for me?",snackSub="Snack Egg at the machine!",pull="You can hatch an egg!",pullSub="Go to the egg machine",
   park="Let's go play!",parkSub="The Pet Park is open",dash="Race time!",dashSub="Try the Garden Dash",
   nest="It's hatching!",nestSub="Come and see",waiting="Gift waiting!",waitingSub="At the egg machine",
   -- Onboarding part 2 (ONBOARDING-P2-BRIEF 1): at the machine the bubble says tap it (the shop opens on the free egg);
   -- "Turn it!" is gone with the chip. freeEgg is the machine's prompt too while a gift waits.
-  atMachine="Tap the machine!",atMachineSub="Your free egg is inside",nudge="For you!",throw="Throw it!",
+  -- Beta (50) notes 1 and 3: the pull and the machine step say what to do and where ("You can hatch one!" and "Tap
+  -- the machine!" were not specific enough).
+  atMachine="Open the egg machine!",atMachineSub="Your free egg is inside",nudge="For you!",throw="Throw it!",
   fetch="{pet} learned Fetch!",fetchSub="Throw the ball any time",
   freeEgg="Free egg!",wipe="{pet} is {colour}!",
   card={title="A gift for you!",from="A gift from {pet}!",paint="Paint {pet}!",play="Play!",later="Later",keep="Keep it",
