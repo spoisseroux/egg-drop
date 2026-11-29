@@ -35,7 +35,7 @@ ui.book.hint.move,Move,,Collection book
 ui.book.hint.pages,Pages,,Collection book
 ui.book.missing,Not yet,,Collection book; also ui.notice.locked.title
 ui.book.owned,{owned}/{total},,Collection book; e.g. 3/12
-ui.book.pending,Saving…,,"Collection book; also ui.dash.result.saving, ui.names.saving, ui.onboarding.welcome.saving, ui.paint.saving"
+ui.book.pending,Saving…,,"Collection book; also ui.colours.panel.saving, ui.dash.result.saving, ui.names.saving, ui.onboarding.welcome.saving"
 ui.book.promise,Every page pays once. Nothing to buy.,,Collection book
 ui.book.records.empty,Play a round and your records start here.,,Collection book
 ui.book.records.line,Your lifetime numbers,,Collection book
@@ -114,6 +114,62 @@ ui.coach.style.line,"Faceplates, backgrounds and balls. Looks only.",,First-roun
 ui.coach.style.title,Deck style,,"First-round coaching; also ui.hub.tile.style.name, ui.r3.help.style.title, ui.r5.station.Customize.name"
 ui.coach.welcome.line,Merge to crack the egg. Stars come with it.,,First-round coaching
 ui.coach.welcome.title,Hatch your first friend,,First-round coaching; also ui.r1.welcomePill.mid
+ui.colours.egg.full,You have so many colours!,,Menu text
+ui.colours.egg.fullButton,All full,,Menu text
+ui.colours.egg.label,Today's colours,,"Menu text; also ui.colours.egg.title, ui.rack.paintTitle"
+ui.colours.egg.line,New colours every day,,"Menu text; also ui.hatch.egg.paint.line, ui.hatch.egg.toycolour.line, ui.rack.toy.line"
+ui.colours.egg.rest,You have today's colours! New colours tomorrow.,,Menu text; also ui.rack.toy.rest
+ui.colours.egg.restButton,New colours tomorrow,,Menu text; also ui.rack.toy.restButton
+ui.colours.family.Blues,Blues,,Menu text
+ui.colours.family.Browns,Browns,,Menu text
+ui.colours.family.Greens,Greens,,Menu text
+ui.colours.family.Neutrals,Neutrals,,Menu text
+ui.colours.family.Oranges,Oranges,,Menu text
+ui.colours.family.Pastels,Pastels,,Menu text
+ui.colours.family.Pinks,Pinks,,Menu text
+ui.colours.family.Purples,Purples,,Menu text
+ui.colours.family.Reds,Reds,,Menu text
+ui.colours.family.Teals,Teals,,Menu text
+ui.colours.family.Yellows,Yellows,,Menu text
+ui.colours.mat.glassy,"Mirror-bright, like a marble.",,Menu text
+ui.colours.mat.gloss,"A bright shine, like a candy shell.",,Menu text
+ui.colours.mat.jelly,"See-through, like a gummy.",,Menu text
+ui.colours.mat.matte,"Soft and flat, like felt.",,Menu text
+ui.colours.mat.satin,"A soft, wide shine, like a balloon.",,Menu text
+ui.colours.panel.find,Find more,,Menu text
+ui.colours.panel.line,{family} · {tier},,Menu text; e.g. {family} · {tier}
+ui.colours.panel.more,More colours,,Menu text
+ui.colours.panel.moreCount,{count} to find,,Menu text; e.g. 3 to find
+ui.colours.panel.moreLine,{count} more colours to find in the Paint Egg.,,Menu text; e.g. 3 more colours to find in the Paint Egg.
+ui.colours.panel.moreShine,More shine,,Menu text
+ui.colours.panel.moreShineLine,{count} more shines to find in the Paint Egg.,,Menu text; e.g. 3 more shines to find in the Paint Egg.
+ui.colours.panel.now,Now,,Menu text
+ui.colours.panel.oldPaint,Your old paint,,Menu text
+ui.colours.panel.oldPaintLine,The paint your pet had before. Pick a colour to change it.,,Menu text
+ui.colours.panel.oldShine,Your old shine,,Menu text
+ui.colours.panel.oldShineLine,The shine your pet had before.,,Menu text
+ui.colours.panel.original,Original,,"Menu text; also ui.r4.customize.finish.original, ui.r4.customize.finish.sheen.zero, ui.rack.toy.original"
+ui.colours.panel.originalLine,The colour your pet was born with.,,Menu text
+ui.colours.panel.standard,Standard,,Menu text; also catalog.MaterialCatalog.ById.standard.name
+ui.colours.panel.standardLine,The soft shine your pet was born with.,,Menu text
+ui.colours.panel.wear,Paint it,,Menu text
+ui.colours.panel.wearing,Wearing,,Menu text
+ui.colours.reason.Busy,Try again in a moment.,,"Menu text; also ui.colours.reason.Pending, ui.colours.reason.Throttled, ui.onbGift.busy, ui.rack.answer.busy"
+ui.colours.reason.InvalidPaint,That didn't work. Try again.,,"Menu text; also ui.colours.reason.Oops, ui.rack.answer.oops"
+ui.colours.reason.NotOwned,Find that one in the Paint Egg first.,,Menu text
+ui.colours.reason.NotReady,Not ready yet. Try again later.,,Menu text
+ui.colours.reason.RackBroken,Your colours need a moment. Try again later.,,Menu text
+ui.colours.reason.Retrying,Still saving… try again.,,Menu text
+ui.colours.reason.RevealPending,Open your last egg first.,,Menu text; also ui.rack.answer.reveal
+ui.colours.reason.Unowned,Bring your pet out first.,,"Menu text; also ui.hatch.stat.reason.PetNotOut, ui.rack.refuse.pet"
+ui.colours.reveal.charm,{item} is in your Charm tab!,,Menu text; e.g. Squeaky Bone is in your Charm tab!
+ui.colours.reveal.description,Yours to keep. Change it any time in Dress up.,,Menu text
+ui.colours.reveal.use,Use it!,,"Menu text; also ui.rack.deck.use, ui.rack.toy.use"
+ui.colours.reveal.worn,{item} on!,,Menu text; e.g. Squeaky Bone on!; also ui.rack.reveal.worn
+ui.colours.tier.common,Common,,Menu text; also ui.rack.rarity.common
+ui.colours.tier.epic,Epic,,Menu text; also ui.rack.rarity.epic
+ui.colours.tier.rare,Rare,,Menu text; also ui.rack.rarity.rare
+ui.colours.tier.sparkle,Sparkle,,Menu text; also ui.rack.rarity.legendary
 ui.companions.toys.line,Something to carry and chase,,Companions screen
 ui.companions.toys.name,Toys,,Companions screen; also ui.r4.customize.toys.title
 ui.companions.wearing.none,Nothing yet,,Companions screen
@@ -306,6 +362,9 @@ ui.hatch.egg.outfit.description,Hatches one of today's outfit picks for your pet
 ui.hatch.egg.outfit.line,"Today's picks: hats, tees and more",,Hatch eggs screen
 ui.hatch.egg.outfit.name,Outfit Egg,,Hatch eggs screen; also ui.rack.closet.tile
 ui.hatch.egg.outfit.per,1 outfit per egg,,Hatch eggs screen
+ui.hatch.egg.paint.description,"Hatches one of today's colours or shines for your pet. Now and then, a charm. Tap a pick to see it on.",,Hatch eggs screen
+ui.hatch.egg.paint.name,Paint Egg,,Hatch eggs screen; also ui.paint.egg.look
+ui.hatch.egg.paint.per,"1 colour, shine or charm per egg",,Hatch eggs screen
 ui.hatch.egg.stat.description,Hatches one Stat Snack. Feed it to your pet: the next XP it earns in that stat counts extra.,,Hatch eggs screen
 ui.hatch.egg.stat.line,A snack that speeds up training,,Hatch eggs screen
 ui.hatch.egg.stat.name,Stat Egg,,Hatch eggs screen
@@ -313,8 +372,8 @@ ui.hatch.egg.stat.per,1 snack per egg,,Hatch eggs screen; also ui.info.egg.stat.
 ui.hatch.egg.toy.description,Something is rattling around in here. Hatches one toy your pet can carry and play with.,,Hatch eggs screen
 ui.hatch.egg.toy.line,A toy to carry and chase,,Hatch eggs screen
 ui.hatch.egg.toy.per,1 toy per egg,,Hatch eggs screen; also ui.info.egg.toy.per
+ui.hatch.egg.toyDaily.description,Hatches one of today's toys in its colour. A colour of a toy you don't have brings the toy too. Tap a pick to see it.,,Hatch eggs screen
 ui.hatch.egg.toycolour.description,Hatches a new colour for a toy you own. Tap a pick to see it.,,Hatch eggs screen
-ui.hatch.egg.toycolour.line,New colours every day,,Hatch eggs screen; also ui.rack.toy.line
 ui.hatch.egg.toycolour.name,Toy Colour Egg,,Hatch eggs screen; also ui.rack.toy.title
 ui.hatch.egg.toycolour.per,1 colour per egg,,Hatch eggs screen; also ui.info.egg.toycolour.per
 ui.hatch.footer.desktop,Give one a shake. The odds are on the label.,,Hatch eggs screen
@@ -441,7 +500,6 @@ ui.hatch.stat.reason.ClockRollback,"One moment, then try again.",,Hatch eggs scr
 ui.hatch.stat.reason.ExpiredDay,A new day just started. Tap again.,,Hatch eggs screen
 ui.hatch.stat.reason.NeedStars,You need more Stars.,,Hatch eggs screen; also ui.paint.reason.NeedStars
 ui.hatch.stat.reason.NoFreeEgg,No free egg to open.,,Hatch eggs screen
-ui.hatch.stat.reason.PetNotOut,Bring your pet out first.,,Hatch eggs screen; also ui.rack.refuse.pet
 ui.hatch.stat.reason.PouchFull,Your pouch is full. Feed a snack first.,,Hatch eggs screen
 ui.hatch.stat.reason.Retrying,Still saving… your egg will show here.,,Hatch eggs screen; also ui.hatch.stat.reason.Timeout
 ui.hatch.stat.reason.SoldOut,Today's nest is empty. Back tomorrow.,,Hatch eggs screen
@@ -481,12 +539,16 @@ ui.info.egg.look.odds,Pick it to see the odds,,Menu text
 ui.info.egg.look.per,1 paint pot or 1 shine,,Menu text
 ui.info.egg.look.tagline,Paint and shine for your pet.,,Menu text
 ui.info.egg.outfit.per,1 outfit from today's picks,,Menu text
-ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text
+ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text; also ui.info.egg.paint.see
 ui.info.egg.outfit.tagline,"Hats, tees and more for your pet.",,Menu text
+ui.info.egg.paint.per,"1 colour, shine or charm",,Menu text
+ui.info.egg.paint.tagline,New colours and shines for your pet.,,Menu text
 ui.info.egg.stat.tagline,A snack that speeds up training.,,Menu text
 ui.info.egg.stat.xp,Extra XP in one stat,,Menu text
 ui.info.egg.toy.leftOne,1 toy left to find,,Menu text
 ui.info.egg.toy.tagline,A toy to carry and chase.,,Menu text
+ui.info.egg.toyDaily.per,1 toy or toy colour per egg,,Menu text
+ui.info.egg.toyDaily.tagline,"Today's toys, each in its own colour.",,Menu text
 ui.info.egg.toycolour.tagline,A new colour for a toy you own.,,Menu text
 ui.info.free,Free,,"Menu text; also ui.onbGift.card.free, ui.onbGift.shop.price, ui.paint.free, ui.r4.hue.free"
 ui.info.hatch,Hatch,,"Menu text; also ui.onb3.nest.hatch, ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
@@ -498,6 +560,7 @@ ui.info.nest.insideStars,Inside: {stars} Stars,,Menu text; e.g. Inside: {stars} 
 ui.info.nest.naps,"Naps {hours} hours, even while you're away",,"Menu text; e.g. Naps 7 hours, even while you're away"
 ui.info.nest.next,Hatch it and a new one naps,,Menu text
 ui.info.nest.tagline,"A free egg, napping in the nest.",,Menu text
+ui.info.nest.z,Z,,Menu text
 ui.info.price,{price} Stars,,Menu text; e.g. {price} Stars
 ui.info.thing.book.pages,Fill pages for Stars,,Menu text
 ui.info.thing.book.tagline,Every find goes in your book.,,Menu text
@@ -829,7 +892,6 @@ ui.onbAllSet.things,More to try in Things to do!,,Menu text
 ui.onbGift.atMachine,Open the egg machine!,,Menu text
 ui.onbGift.atMachineSub,Your free egg is inside,,Menu text
 ui.onbGift.bring,Bring {pet} out first.,,Menu text; e.g. Bring Bear out first.
-ui.onbGift.busy,Try again in a moment.,,Menu text; also ui.rack.answer.busy
 ui.onbGift.card.deeper,Deeper {name}!,,Menu text; e.g. Deeper Pet Park!
 ui.onbGift.card.from,A gift from {pet}!,,Menu text; e.g. A gift from Bear!; also ui.onbGift.shop.from
 ui.onbGift.card.keep,Keep it,,Menu text
@@ -900,7 +962,6 @@ ui.paint.egg.charm,Rare in the Paint Egg,,Menu text
 ui.paint.egg.charmNone,"No charm yet. Charms are rare in the Paint Egg, or earned.",,Menu text
 ui.paint.egg.kindPot,PAINT POT,,Menu text
 ui.paint.egg.kindShine,SHINE,,Menu text
-ui.paint.egg.look,Paint Egg,,Menu text
 ui.paint.egg.lookDescription,"Hatches one paint pot or one shine. Now and then, a rare charm.",,Menu text
 ui.paint.egg.lookLine,"Paint, shine and the odd charm",,Menu text
 ui.paint.egg.medal,{name} medal! A free Snack Egg is yours.,,Menu text; e.g. Pet Park medal! A free Snack Egg is yours.
@@ -1095,8 +1156,8 @@ ui.r4.customize.finish.eggLink,Find jars in the Customization Egg ›,,Menu text
 ui.r4.customize.finish.empty,Find material jars in the Customization Egg.,,Menu text
 ui.r4.customize.finish.helper,"Use Gloss jars to add shine, Matte jars to soften.",,Menu text
 ui.r4.customize.finish.jar.gloss,Gloss,,Menu text; also catalog.MaterialCatalog.ById.gloss.name
-ui.r4.customize.finish.jar.jelly,Jelly,,"Menu text; also ui.r4.customize.finish.jelly.s2, ui.r4.customize.finish.jellyAxis, catalog.MaterialCatalog.ById.jelly.name"
-ui.r4.customize.finish.jar.matte,Matte,,"Menu text; also ui.r4.customize.finish.sheen.m2, catalog.MaterialCatalog.ById.matte.name"
+ui.r4.customize.finish.jar.jelly,Jelly,,"Menu text; also ui.r4.customize.finish.jelly.s2, ui.r4.customize.finish.jellyAxis, catalog.MaterialCatalog.ById.jelly.name, catalog.ColourCatalog.MatById.jelly.name"
+ui.r4.customize.finish.jar.matte,Matte,,"Menu text; also ui.r4.customize.finish.sheen.m2, catalog.MaterialCatalog.ById.matte.name, catalog.ColourCatalog.MatById.matte.name"
 ui.r4.customize.finish.jelly.s1,Misty,,Menu text
 ui.r4.customize.finish.jelly.s3,Clear Jelly,,Menu text
 ui.r4.customize.finish.jellyCount,{count}/{total},,"Menu text; e.g. 3/12; also ui.stampChip.open, ui.stats.snacks.count"
@@ -1104,15 +1165,14 @@ ui.r4.customize.finish.kept,Kept: {finish},,Menu text; e.g. Kept: {finish}
 ui.r4.customize.finish.look,Look: {look},,Menu text; e.g. Look: {look}
 ui.r4.customize.finish.mix,{jelly} {sheen},,Menu text; e.g. {jelly} {sheen}
 ui.r4.customize.finish.noJars,No {item} jars,,Menu text; e.g. No Squeaky Bone jars
-ui.r4.customize.finish.original,Original,,"Menu text; also ui.r4.customize.finish.sheen.zero, ui.rack.toy.original"
 ui.r4.customize.finish.pill.max,Max,,Menu text
 ui.r4.customize.finish.pill.none,×0,,Menu text
 ui.r4.customize.finish.pill.use,Use,,Menu text
 ui.r4.customize.finish.reset,Back to original,,Menu text
 ui.r4.customize.finish.sheen.m3,Chalky,,Menu text
-ui.r4.customize.finish.sheen.p1,Satin,,Menu text
-ui.r4.customize.finish.sheen.p2,Glossy,,Menu text
-ui.r4.customize.finish.sheen.p3,Glassy,,Menu text
+ui.r4.customize.finish.sheen.p1,Satin,,Menu text; also catalog.ColourCatalog.MatById.satin.name
+ui.r4.customize.finish.sheen.p2,Glossy,,Menu text; also catalog.ColourCatalog.MatById.gloss.name
+ui.r4.customize.finish.sheen.p3,Glassy,,Menu text; also catalog.ColourCatalog.MatById.glassy.name
 ui.r4.customize.finish.stop,{item} {count}/{total},,Menu text; e.g. Squeaky Bone 3/12
 ui.r4.customize.finish.useJar,Use a {item} jar,,Menu text; e.g. Use a Squeaky Bone jar
 ui.r4.customize.moreFinishes,More material jars hatch from Customization Eggs.,,Menu text
@@ -1149,8 +1209,6 @@ ui.rack.answer.changed,Today's picks changed. Take a look!,,Menu text
 ui.rack.answer.day,New picks are here!,,Menu text
 ui.rack.answer.done,All picked for today — new picks tomorrow,,Menu text
 ui.rack.answer.full,Your closet is full,,Menu text
-ui.rack.answer.oops,That didn't work. Try again.,,Menu text
-ui.rack.answer.reveal,Open your last egg first.,,Menu text
 ui.rack.back,Missed one? They come back.,,Menu text
 ui.rack.closet.book,"Hats and bits to wear, from the Outfit Egg. Looks only.",,Menu text
 ui.rack.closet.fromEgg,From the Outfit Egg,,Menu text
@@ -1169,11 +1227,12 @@ ui.rack.deck.plate,Plate,,Menu text
 ui.rack.deck.promise,Plates you own stay yours.,,Menu text
 ui.rack.deck.reason,Plates and balls come from the Deck Egg now.,,Menu text
 ui.rack.deck.rest,You have today's picks! New picks tomorrow.,,Menu text; also ui.rack.rest
-ui.rack.deck.restButton,New picks tomorrow,,Menu text; also ui.rack.restButton
-ui.rack.deck.use,Use it!,,Menu text; also ui.rack.toy.use
+ui.rack.deck.restButton,New picks tomorrow,,"Menu text; also ui.rack.restButton, ui.rack.toyEgg.restButton"
 ui.rack.deck.worn,{item} in use!,,Menu text; e.g. Squeaky Bone in use!; also ui.rack.toy.worn
 ui.rack.full,Closet full,,Menu text
 ui.rack.gift.description,It's on! More picks come from the Outfit Egg.,,Menu text
+ui.rack.gift.later,Your gift is free! The other picks unlock after the tutorial.,,Menu text
+ui.rack.gift.laterAll,These unlock after the tutorial.,,Menu text
 ui.rack.gift.note,New picks every day!,,Menu text
 ui.rack.gift.per,A gift: 100%,,Menu text
 ui.rack.look.noPity,Every egg has a chance at a charm.,,Menu text
@@ -1182,18 +1241,12 @@ ui.rack.notReady,Not ready,,Menu text
 ui.rack.paintBack,Every colour comes back.,,Menu text
 ui.rack.paintDaily,One colour splashes extra each day,,Menu text
 ui.rack.paintLine,Every colour comes back,,Menu text
-ui.rack.paintTitle,Today's colours,,Menu text
-ui.rack.rarity.common,Common,,Menu text
-ui.rack.rarity.epic,Epic,,Menu text
-ui.rack.rarity.legendary,Sparkle,,Menu text
-ui.rack.rarity.rare,Rare,,Menu text
 ui.rack.rarity.uncommon,Uncommon,,Menu text
 ui.rack.refuse.broken,Your picks need a moment. Try again later.,,Menu text
 ui.rack.refuse.skin,That colour is not yours yet.,,Menu text
 ui.rack.reveal.description,Yours to keep. Wear it any time in Dress up.,,Menu text
 ui.rack.reveal.detail,{rarity} · {percent},,Menu text; e.g. {rarity} · {percent}
 ui.rack.reveal.wear,Wear it!,,Menu text
-ui.rack.reveal.worn,{item} on!,,Menu text; e.g. Squeaky Bone on!
 ui.rack.splash,Today's splash,,Menu text
 ui.rack.sticker.common,Common!,,Menu text
 ui.rack.sticker.epic,Epic!,,Menu text
@@ -1206,10 +1259,14 @@ ui.rack.toy.label,Today's toy colours,,Menu text
 ui.rack.toy.locked,Get this toy from the Toy Egg,,Menu text
 ui.rack.toy.lockedTag,Get toy,,Menu text
 ui.rack.toy.more,More colours come from the Toy Colour Egg.,,Menu text
-ui.rack.toy.rest,You have today's colours! New colours tomorrow.,,Menu text
-ui.rack.toy.restButton,New colours tomorrow,,Menu text
+ui.rack.toyEgg.label,Today's toys,,Menu text; also ui.rack.toyEgg.title
+ui.rack.toyEgg.name,Toy Egg,,Menu text
+ui.rack.toyEgg.original,{toy},,Menu text; e.g. {toy}
+ui.rack.toyEgg.rest,You have today's toys! New picks tomorrow.,,Menu text
+ui.rack.toyEgg.worn,{item} is out to play!,,Menu text; e.g. Squeaky Bone is out to play!
 ui.rack.wings.name,Angel Wings,,Menu text; also catalog.WearableCatalog.EggBaseById.angelwings.name
 ui.rack.wings.note,Your own wings rest while these are on,,Menu text
+ui.rack.yourGift,Your gift,,Menu text
 ui.rack.yours,Yours,,Menu text
 ui.report.about,What's it about?,,Bug report sheet
 ui.report.category.menus,Menus,,Bug report sheet
@@ -1503,12 +1560,12 @@ catalog.BallThemes.ById.amber.name,Amber,,Catalogue BallThemes (name); also cata
 catalog.BallThemes.ById.amber.names.1,Ember,,"Catalogue BallThemes (names); also catalog.DeckThemes.ById.brick.name, catalog.DeckThemes.Plates.brick.name"
 catalog.BallThemes.ById.amber.names.2,Rust,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.amber.names.3,Flame,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.amber.names.4,Honey,,"Catalogue BallThemes (names); also catalog.DeckThemes.ById.honey.name, catalog.DeckThemes.Plates.honey.name"
+catalog.BallThemes.ById.amber.names.4,Honey,,"Catalogue BallThemes (names); also catalog.DeckThemes.ById.honey.name, catalog.DeckThemes.Plates.honey.name, catalog.ColourCatalog.ById.honey.name"
 catalog.BallThemes.ById.amber.names.5,Spark,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.amber.pitch,Warm embers that glow as they grow.,,Catalogue BallThemes (pitch)
-catalog.BallThemes.ById.bubblegum.name,Bubblegum,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.10.name
+catalog.BallThemes.ById.bubblegum.name,Bubblegum,,"Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.10.name, catalog.ColourCatalog.ById.bubblegum.name"
 catalog.BallThemes.ById.bubblegum.names.1,Berry,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.bubblegum.names.2,Rose,,"Catalogue BallThemes (names); also catalog.BallThemes.ById.gumdrops.names.4, catalog.HueCatalog.ById.rose.name"
+catalog.BallThemes.ById.bubblegum.names.2,Rose,,"Catalogue BallThemes (names); also catalog.BallThemes.ById.gumdrops.names.4, catalog.HueCatalog.ById.rose.name, catalog.ColourCatalog.ById.rose.name"
 catalog.BallThemes.ById.bubblegum.names.3,Candy,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.bubblegum.names.4,Blush,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.bubblegum.names.5,Puff,,Catalogue BallThemes (names)
@@ -1519,9 +1576,9 @@ catalog.BallThemes.ById.bubbles.names.2,Peach,,Catalogue BallThemes (names); als
 catalog.BallThemes.ById.bubbles.names.3,Melon,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.bubbles.names.4,Blossom,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.bubbles.pitch,Soft and shiny. Two little eyes.,,Catalogue BallThemes (pitch)
-catalog.BallThemes.ById.deep_sea.name,Deep Sea,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.9.name
+catalog.BallThemes.ById.deep_sea.name,Deep Sea,,"Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.9.name, catalog.ColourCatalog.ById.deep_sea.name"
 catalog.BallThemes.ById.deep_sea.names.1,Trench,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.deep_sea.names.2,Tide,,Catalogue BallThemes (names); also catalog.HueCatalog.ById.tide.name
+catalog.BallThemes.ById.deep_sea.names.2,Tide,,"Catalogue BallThemes (names); also catalog.HueCatalog.ById.tide.name, catalog.ColourCatalog.ById.tide.name"
 catalog.BallThemes.ById.deep_sea.names.3,Wave,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.deep_sea.names.5,Foam,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.deep_sea.pitch,From the trench up to the foam.,,Catalogue BallThemes (pitch)
@@ -1533,23 +1590,23 @@ catalog.BallThemes.ById.gems.names.4,Ruby,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.gems.names.5,Amethyst,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.gems.pitch,Hard facets and a sparkle. Tiny eyes.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.gumdrops.name,Gumdrops,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.1.name
-catalog.BallThemes.ById.gumdrops.names.1,Blueberry,,Catalogue BallThemes (names)
+catalog.BallThemes.ById.gumdrops.names.1,Blueberry,,Catalogue BallThemes (names); also catalog.ColourCatalog.ById.blueberry.name
 catalog.BallThemes.ById.gumdrops.names.2,Apricot,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.gumdrops.names.3,Mint,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.gumdrops.names.5,Lilac,,Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.4
+catalog.BallThemes.ById.gumdrops.names.5,Lilac,,"Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.4, catalog.ColourCatalog.ById.lilac.name"
 catalog.BallThemes.ById.gumdrops.pitch,Pastel candy with a sugar skirt.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.kittens.name,Kittens,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.4.name
 catalog.BallThemes.ById.kittens.names.1,Blue kitten,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.kittens.names.2,Ginger,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.kittens.names.3,Matcha,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.kittens.names.4,Sakura,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.kittens.names.5,Plum,,Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.2
+catalog.BallThemes.ById.kittens.names.5,Plum,,"Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.2, catalog.ColourCatalog.ById.plum.name"
 catalog.BallThemes.ById.kittens.pitch,Pointed ears and a pink nose.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.marbles.name,Marbles,,Catalogue BallThemes (name)
 catalog.BallThemes.ById.marbles.pitch,No faces. Glossy with a pattern each.,,Catalogue BallThemes (pitch)
-catalog.BallThemes.ById.midnight.name,Midnight,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.11.name
+catalog.BallThemes.ById.midnight.name,Midnight,,"Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.11.name, catalog.ColourCatalog.ById.midnight.name"
 catalog.BallThemes.ById.midnight.names.1,Dusk,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.midnight.names.3,Iris,,Catalogue BallThemes (names); also catalog.HueCatalog.ById.iris.name
+catalog.BallThemes.ById.midnight.names.3,Iris,,"Catalogue BallThemes (names); also catalog.HueCatalog.ById.iris.name, catalog.ColourCatalog.ById.iris.name"
 catalog.BallThemes.ById.midnight.names.5,Star,,"Catalogue BallThemes (names); also catalog.PetCharmCatalog.ById.star.name, catalog.BookCatalog.Pages.charms.items.5.name"
 catalog.BallThemes.ById.midnight.pitch,Dark balls with glowing eyes.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.pea_soup.name,Pea Soup,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.6.name
@@ -1587,9 +1644,9 @@ catalog.DeckThemes.ById.cloud_glass.name,Cloud Glass,,Catalogue DeckThemes (name
 catalog.DeckThemes.ById.copperleaf.name,Copperleaf,,Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.copperleaf.name
 catalog.DeckThemes.ById.dewy_meadow.name,Dewy Meadow,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.dewy_meadow.name, catalog.BookCatalog.Pages.faceplates.items.12.name"
 catalog.DeckThemes.ById.gloaming.name,Gloaming,,Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.gloaming.name
-catalog.DeckThemes.ById.grape_soda.name,Grape Soda,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.grape_soda.name, catalog.BookCatalog.Pages.faceplates.items.9.name"
+catalog.DeckThemes.ById.grape_soda.name,Grape Soda,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.grape_soda.name, catalog.BookCatalog.Pages.faceplates.items.9.name, catalog.ColourCatalog.ById.grape_soda.name"
 catalog.DeckThemes.ById.ice.name,Creek,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.ice.name, catalog.DeckBackgrounds.ById.creek.name"
-catalog.DeckThemes.ById.lagoon.name,Lagoon,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.lagoon.name, catalog.BookCatalog.Pages.faceplates.items.11.name"
+catalog.DeckThemes.ById.lagoon.name,Lagoon,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.lagoon.name, catalog.BookCatalog.Pages.faceplates.items.11.name, catalog.ColourCatalog.ById.lagoon.name"
 catalog.DeckThemes.ById.lime_gel.name,Lime Gel,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.lime_gel.name, catalog.BookCatalog.Pages.faceplates.items.2.name"
 catalog.DeckThemes.ById.liquid_chrome.name,Liquid Chrome,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.liquid_chrome.name, catalog.BookCatalog.Pages.faceplates.items.4.name"
 catalog.DeckThemes.ById.moss.name,Canopy,,"Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.moss.name, catalog.DeckBackgrounds.ById.canopy.name"
@@ -1608,12 +1665,11 @@ catalog.DeckStickers.ById.none.name,Blank,,Catalogue DeckStickers (name)
 catalog.MaterialCatalog.ById.metal.name,Metal,,Catalogue MaterialCatalog (name)
 catalog.MaterialCatalog.ById.pearl_edge.name,Pearl Edge,,Catalogue MaterialCatalog (name)
 catalog.MaterialCatalog.ById.speckle_satin.name,Speckle Satin,,Catalogue MaterialCatalog (name)
-catalog.MaterialCatalog.ById.standard.name,Standard,,Catalogue MaterialCatalog (name)
 catalog.ToyCatalog.ById.bone.name,Bone,,Catalogue ToyCatalog (name); also catalog.BookCatalog.Pages.toys.items.2.name
 catalog.ToyCatalog.ById.sparkler.name,Sparkler,,Catalogue ToyCatalog (name); also catalog.BookCatalog.Pages.toys.items.4.name
 catalog.ToyCatalog.ById.squeaky_carrot.name,Squeaky Carrot,,Catalogue ToyCatalog (name); also catalog.BookCatalog.Pages.toys.items.5.name
 catalog.ToyCatalog.ById.wobble_top.name,Wobble Top,,Catalogue ToyCatalog (name); also catalog.BookCatalog.Pages.toys.items.6.name
-catalog.HueCatalog.ById.citrus.name,Citrus,,Catalogue HueCatalog (name)
+catalog.HueCatalog.ById.citrus.name,Citrus,,Catalogue HueCatalog (name); also catalog.ColourCatalog.ById.citrus.name
 catalog.HueCatalog.Items.citrus.name,Citrus jar,,Catalogue HueCatalog (name)
 catalog.HueCatalog.Items.iris.name,Iris jar,,Catalogue HueCatalog (name)
 catalog.HueCatalog.Items.reset.name,Reset Hue,,Catalogue HueCatalog (name)
@@ -1838,6 +1894,47 @@ catalog.DeckJuiceCatalog.ByKind.start.1.name,"Ready, steady",,Catalogue DeckJuic
 catalog.DeckJuiceCatalog.ByKind.start.2.name,Lightning lid,,Catalogue DeckJuiceCatalog (name)
 catalog.DeckJuiceCatalog.ByKind.trail.1.name,Bubble trail,,Catalogue DeckJuiceCatalog (name)
 catalog.DeckJuiceCatalog.ByKind.trail.2.name,Comet trail,,Catalogue DeckJuiceCatalog (name)
+catalog.ColourCatalog.ById.aurora.name,Aurora,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.baby_blue.name,Baby Blue,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.bluebell.name,Bluebell,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.buttercup.name,Buttercup,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.cantaloupe.name,Cantaloupe,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.caramel.name,Caramel,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.charcoal.name,Charcoal,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.cherry_pop.name,Cherry Pop,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.chocolate.name,Chocolate,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.cinnamon.name,Cinnamon,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.clover.name,Clover,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.cookie_dough.name,Cookie Dough,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.cotton_candy.name,Cotton Candy,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.dragonfruit.name,Dragonfruit,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.galaxy.name,Galaxy,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.glow_worm.name,Glow Worm,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.green_apple.name,Green Apple,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.lavender_milk.name,Lavender Milk,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.lemon_chiffon.name,Lemon Chiffon,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.lemon_zap.name,Lemon Zap,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.lime_fizz.name,Lime Fizz,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.liquorice.name,Liquorice,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.mermaid.name,Mermaid,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.mint_cream.name,Mint Cream,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.moonbeam.name,Moonbeam,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.ocean.name,Ocean,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.peach_fuzz.name,Peach Fuzz,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.peaches_cream.name,Peaches and Cream,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.pine_tree.name,Pine Tree,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.pixie_pink.name,Pixie Pink,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.pumpkin.name,Pumpkin,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.raspberry.name,Raspberry,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.ruby_jam.name,Ruby Jam,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.sea_glass.name,Sea Glass,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.sky_blue.name,Sky Blue,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.spring_leaf.name,Spring Leaf,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.stormcloud.name,Stormcloud,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.strawberry.name,Strawberry,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.tangerine.name,Tangerine,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.treasure_gold.name,Treasure Gold,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.ById.watermelon.name,Watermelon,,Catalogue ColourCatalog (name)
 catalog.WearableCatalog.pip.beanie.name,Pom Beanie,,Catalogue WearableCatalog (name)
 catalog.WearableCatalog.pip.sunhat.name,Tiny Sun Hat,,Catalogue WearableCatalog (name)
 catalog.WearableCatalog.pip.flowercrown.name,Flower Crown,,Catalogue WearableCatalog (name)
