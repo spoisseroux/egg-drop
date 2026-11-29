@@ -420,6 +420,7 @@ function Stage.show(parent,options)
  -- shell and the tier's vibrant well (Sunny Peach for the Bear). No dark stage, no spotlight
  -- and no full-screen flash (section 4).
  root.BackgroundTransparency=0;root.ClipsDescendants=true;root.Active=true
+ require(script.Parent.WorldInput).mark(root) -- beta 52 note 2: no world taps under a reveal
  -- Fable B37: an Aero card stands on the sky gradient (HatchItemStage.skyFill), not the deck's navy checker.
  if self.aero then ItemStage.skyFill(root)else Kit.paint(root,"BackgroundColor3","shell")end
  root:SetAttribute("AccessibleLabel",(pet.name or "Pet").." revealed")

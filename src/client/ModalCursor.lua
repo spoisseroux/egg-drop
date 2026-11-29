@@ -19,10 +19,14 @@
 -- ProximityPrompts are off (options.prompts, ProximityPromptService.Enabled), and the value from
 -- before is put back on the close edge (every close path: the edge is read each frame) or destroy.
 -- Beta 49 note 4: a full-screen screen is open, so the world takes no clicks (WorldInput "modal").
+-- Beta 52 note 2: so does a registered card or a GUI marked WorldInput.mark while it shows (WorldInput "card": the Bonus
+-- Egg's card let the machine open behind it), and the prompts are off while any WorldInput reason holds (the deck too),
+-- not only under a card: one switch, put back as it was when the last reason lets go.
 local World=require(script.Parent.WorldInput)
 local Cursor={}
 Cursor.__index=Cursor
 Cursor.Action="EggDropModalCursor"
+Cursor.Grace=.35 -- WorldInput.Grace for the live cursor: a tap that closes a card never lands on the world behind
 
 -- The registry: key (any value; a card instance is fine) -> isOpen() -> bool. Module
 -- state, shared by every require on the client.
@@ -34,13 +38,14 @@ function Cursor.register(key,isOpen)
  return function()if cards[key]==isOpen then cards[key]=nil end end
 end
 function Cursor.unregister(key)if key~=nil then cards[key]=nil end end
--- True (and the key) when any registered card says it is open. A card that errors counts as closed.
+-- True (and the key) when any registered card says it is open, or a GUI marked WorldInput.mark shows (the key is that
+-- GUI). A card that errors counts as closed.
 function Cursor.cardOpen()
  for key,isOpen in pairs(cards)do
   local ok,open=pcall(isOpen)
   if ok and open==true then return true,key end
  end
- return false,nil
+ return World.markedOpen()
 end
 -- Specs: how many cards are registered.
 function Cursor.registered()local n=0;for _ in pairs(cards)do n+=1 end;return n end
@@ -67,7 +72,13 @@ function Cursor.new(options)
  if self.input then
   table.insert(self.connections,self.input.WindowFocused:Connect(function()self:windowFocused()end))
  end
+ if self.prompts then
+  -- The prompts go off on the edge itself (the deck's open, a screen), not a frame later.
+  self.unlisten=World.changed(function(held)self:setPrompts(held)end)
+  self:setPrompts(World.held())
+ end
  if self.run and self.run.BindToRenderStep then
+  World.Grace=Cursor.Grace
   self.bound=true
   self.run:BindToRenderStep(Cursor.Action,Enum.RenderPriority.Camera.Value+1,function()self:step()end)
  end
@@ -82,13 +93,20 @@ function Cursor:setOpen(open)
  if self.movement then self.movement:set("modal",open)end
  World.set("modal",open)
 end
--- A registered card's edge: the world's prompts off while it is open, back as they were after.
+-- A registered card's (or a marked GUI's) edge: the world takes no input while it is open (WorldInput "card").
 function Cursor:setCard(card)
  card=card==true
  if self.card==card then return end
  self.card=card
- local prompts=self.prompts;if not prompts then return end
- if card then
+ World.set("card",card)
+end
+-- The world's prompts off while any WorldInput reason holds (a card, a screen, the deck), back as they were after.
+function Cursor:setPrompts(off)
+ off=off==true
+ local prompts=self.prompts
+ if not prompts or self.promptsOff==off then return end
+ self.promptsOff=off
+ if off then
   self.promptsBefore=prompts.Enabled
   prompts.Enabled=false
  else
@@ -123,6 +141,7 @@ function Cursor:step()
  self:setOpen(open)
  local card=Cursor.cardOpen()
  self:setCard(card)
+ self:setPrompts(World.held())
  self:setFree(open or card)
  -- A lock taken before the PlayerModule loaded (the deck at boot) or controls another
  -- script re-enabled are disabled here; one cached read per frame when nothing is held.
@@ -146,9 +165,11 @@ function Cursor:destroy()
  for _,c in ipairs(self.connections)do c:Disconnect()end
  if self.bound then pcall(function()self.run:UnbindFromRenderStep(Cursor.Action)end)end
  if self.actions and self.free then self.actions:UnbindAction(Cursor.Action)end
+ if self.unlisten then self.unlisten();self.unlisten=nil end
  self:setCard(false)
  if self.movement then self.movement:release("modal")end
  if self.open then self.open=false;World.set("modal",false)end
+ self:setPrompts(false)
  if self.gui then self.gui:Destroy()end
 end
 return Cursor

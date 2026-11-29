@@ -17,6 +17,7 @@ function Card.show(parent,deps)
 	local gui=node("ScreenGui",parent,{Name="EggDropAllSet",ResetOnSpawn=false,DisplayOrder=14,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,
 		ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets})
 	local self=setmetatable({gui=gui,open=true},Card)
+	require(script.Parent.WorldInput).mark(gui) -- beta 52 note 2: no world taps while it shows
 	local hit=node("TextButton",gui,{Name="TapToClose",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),AutoButtonColor=false,ZIndex=1})
 	local card=node("Frame",gui,{Name="Card",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(300,176),
 		BackgroundColor3=V2.Guide.fill,BorderSizePixel=0,ZIndex=2})

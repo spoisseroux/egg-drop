@@ -196,11 +196,13 @@ function Inspect.new(options)
  watch(GuiService.MenuOpened,function()self:close("menu")end)
  return self
 end
-function Inspect:allowed()
+-- open: the card is up (Inspect:step). Beta 52 note 2: the open card is itself a WorldInput "card" (ModalCursor's
+-- registry), so the world check is for opening only; an open card closes on canOpen() as it always did.
+function Inspect:allowed(open)
  local canOpen=self.options.canOpen
  -- Beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput).
  return not self.destroyed and(canOpen==nil or canOpen()==true)and not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()
-  and not require(script.Parent.WorldInput).blocked()
+  and(open==true or not require(script.Parent.WorldInput).blocked())
 end
 local function localRoot()
  local character=Players.LocalPlayer.Character
@@ -696,8 +698,8 @@ end
 -- Once a frame from RoomView (Room mode). `serverNow` times the preview's hello wave.
 function Inspect:step(dt,serverNow)
  if self.destroyed then return end
- local allowed=self:allowed()
  local card=self.card
+ local allowed=self:allowed(card~=nil)
  if card then
   local now=os.clock()
   if card.goneAt then

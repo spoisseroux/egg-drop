@@ -317,7 +317,8 @@ function Client:step(dt)
 end
 function Client:canClaim()
 	local d=self.d
-	return d.petOut()==true and d.free()==true and d.busy()~=true
+	-- Beta 52 note 2: never under a card, a screen or the Pocket Deck (WorldInput); the find waits for the close.
+	return d.petOut()==true and d.free()==true and d.busy()~=true and not require(script.Parent.WorldInput).blocked()
 end
 
 -- What the rest of the client asks ----------------------------------------------------------------------------------

@@ -84,6 +84,7 @@ function Reveal.show(parent,record,options)
 	local sky=HatchAero.palette("Common")
 	local gui=node("ScreenGui",parent,{Name="EggDropGiftCard",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=40,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
 	open=gui
+	require(script.Parent.WorldInput).mark(gui) -- beta 52 note 2: no world taps while it shows
 	local holder=node("Frame",gui,{Name="Holder",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(C.w,C.h),BackgroundTransparency=1})
 	node("UISizeConstraint",holder,{MaxSize=Vector2.new(C.w,C.h)})
 	local scale=node("UIScale",holder,{Scale=if reduced then 1 else C.popFrom})

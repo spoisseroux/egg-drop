@@ -2605,11 +2605,14 @@ function Kit.scrollBleed(scroll,pad)
  return Kit.scrollInset(scroll,pad)
 end
 -- A black full-screen shade, hidden until Kit.shadeOpen.
+-- Beta 52 note 2: a modal shade blocks the world while it shows (WorldInput.mark): every screen and card built on one
+-- (Hatch eggs, the Pocket menu, Companions, Book, Quests, Stats, Wardrobe, Names, Report, Confirm, "?" cards, Dash).
 function Kit.modalShade(host,name,zIndex)
  local shade=Kit.frame(host,name,nil,UDim2.new(),UDim2.fromScale(1,1))
  shade.BackgroundTransparency=Kit.ShadeAlpha;shade.BackgroundColor3=Color3.new(0,0,0);shade.Active=true;shade.Visible=false
  shade.ZIndex=zIndex or 30;shade:SetAttribute("ShadeAlpha",Kit.ShadeAlpha)
  Kit.coverScreen(shade)
+ require(script.Parent.WorldInput).mark(shade)
  return shade
 end
 -- Close plate (step 3). The close has already happened; this only paints where the screen was: one pooled
