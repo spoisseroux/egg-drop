@@ -290,10 +290,18 @@ return function(server, offline)
 		assert(b2.folder:GetAttribute(Lock.DemoAttribute) == nil and table.find(records, "OnbIdleDemo"))
 		assert(Lock.dropped(b2, function() end) == false and active.drops == 2, "the next drop is the player's")
 		-- After a desync fallback the server queues the demo itself, once.
-		local b3 = { welcome = WelcomeState.new(5), folder = offline.Instance.new("Folder"), lockstep = { serverRun = true } }
+		local b3 = { welcome = WelcomeState.new(5), folder = offline.Instance.new("Folder"), lockstep = { serverRun = true, host = { board = { drops = 0 } } } }
 		t = 0
-		while t < 30 do t += DT; Lock.step(b3, DT, deps) end
+		while t < 26 do t += DT; Lock.step(b3, DT, deps) end
+		b3.lockstep.host.board.drops = 1 -- it landed
+		while t < 32 do t += DT; Lock.step(b3, DT, deps) end
 		assert(#inputs == 1 and inputs[1][1] == "drop" and inputs[1][2] == Seed.DemoAim and b3.folder:GetAttribute(Lock.DemoAttribute) == nil)
+		-- Beta 54 review: a demo the host refused (no new drop after DemoRetry s) is cleared and tried again.
+		local b4 = { welcome = WelcomeState.new(6), folder = offline.Instance.new("Folder"), lockstep = { serverRun = true, host = { board = { drops = 0 } } } }
+		t = 0
+		while t < 25.5 + Lock.DemoRetry do t += DT; Lock.step(b4, DT, deps) end
+		assert(#inputs == 3, "queued at 25 s, refused, queued again after " .. Lock.DemoRetry .. " s: " .. #inputs)
+		table.remove(inputs);table.remove(inputs)
 		-- Combos from the server's lockstep copy.
 		local granted = 0
 		assert(Lock.merged(board, { welcomeCombos = 2 }, false, function() granted += 1 end) and board.welcome.combos == 2 and folder:GetAttribute("WelcomeCombos") == 2)
