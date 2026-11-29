@@ -766,7 +766,7 @@ ui.onbAllSet.pet,Pet,,Menu text; also ui.pet.unnamed
 ui.onbAllSet.stars,Stars,,"Menu text; also ui.r3.help.dash.d.title, ui.report.category.stars, ui.store.starsRow"
 ui.onbAllSet.sub,{pet} loves it here.,,Menu text; e.g. Bear loves it here.
 ui.onbAllSet.things,More to try in Things to do!,,Menu text
-ui.onbGift.atMachine,Tap the machine!,,Menu text
+ui.onbGift.atMachine,Open the egg machine!,,Menu text
 ui.onbGift.atMachineSub,Your free egg is inside,,Menu text
 ui.onbGift.bring,Bring {pet} out first.,,Menu text; e.g. Bring Bear out first.
 ui.onbGift.busy,Try again in a moment.,,Menu text; also ui.rack.answer.busy
@@ -790,8 +790,8 @@ ui.onbGift.nudge,For you!,,Menu text
 ui.onbGift.paintSub,Free egg at the machine!,,Menu text
 ui.onbGift.park,Let's go play!,,Menu text
 ui.onbGift.parkSub,The Pet Park is open,,Menu text
-ui.onbGift.pull,You can hatch one!,,Menu text
-ui.onbGift.pullSub,Turn the crank,,Menu text
+ui.onbGift.pull,You can hatch an egg!,,Menu text
+ui.onbGift.pullSub,Go to the egg machine,,Menu text
 ui.onbGift.room,Make room in the pouch first.,,Menu text
 ui.onbGift.row.line,A free egg at the egg machine,,Menu text
 ui.onbGift.row.lineSnack,A free Snack Egg at the machine,,Menu text
