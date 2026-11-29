@@ -1,0 +1,32 @@
+-- The Pocket Deck's one-tap buffer (src/client/DropBuffer.lua; Spencer 2026-11-28). Offline: scripts/run_dash_server_specs.py.
+return function(client)
+	local Buffer=require(client.DropBuffer)
+	local cases={}
+	local function test(name,run)run();table.insert(cases,name)end
+	test("a tap in the gate plays the frame the gate opens, once",function()
+		local b=Buffer.new()
+		assert(not b:waiting()and not b:due(1,true),"nothing held")
+		assert(b:hold(10)and b:waiting())
+		assert(not b:due(10.2,false),"still gated")
+		assert(b:due(10.5,true),"the gate opened")
+		assert(not b:waiting()and not b:due(10.51,true),"played once")
+	end)
+	test("only the latest tap is kept (one drop, never two)",function()
+		local b=Buffer.new()
+		b:hold(1);b:hold(1.3)
+		assert(b:due(1.9,true)and not b:due(1.95,true))
+	end)
+	test("a tap older than the window is dropped, never played late",function()
+		local b=Buffer.new()
+		b:hold(5)
+		assert(not b:due(5+Buffer.Window+.01,true)and not b:waiting())
+		assert(Buffer.Window>=.6 and Buffer.Window<=1,"covers the 0.6 s gate, no more than a second")
+	end)
+	test("clear and bad input",function()
+		local b=Buffer.new()
+		assert(not b:hold(nil)and not b:waiting())
+		b:hold(2);b:clear();assert(not b:due(2.1,true))
+		b:hold(3);assert(not b:due(nil,true)and b:waiting())
+	end)
+	return {passed=#cases,cases=cases}
+end

@@ -216,7 +216,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Beta (46) notes 11-12: the fruit's cuter eat, its reward popup over the pet and the happy wiggle.
           "FruitReward",
           # Beta (46) notes 6 and 9: the ground seat (GroundProbe) and the napping egg's reveal on the stage (NestReveal).
-          "GroundProbe", "NestReveal"]
+          "GroundProbe", "NestReveal",
+          # The Pocket Deck's one-tap buffer (Spencer 2026-11-28).
+          "DropBuffer"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -329,7 +331,7 @@ def client_modules():
                     # Beta (46) notes 11-12: the fruit's reward popup over the pet.
                     "FruitPopup.lua",
                     # Beta (46) notes 6 and 9: the ground seat and the napping egg's reveal.
-                    "GroundProbe.lua", "NestReveal.lua"):
+                    "GroundProbe.lua", "NestReveal.lua", "DropBuffer.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

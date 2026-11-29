@@ -3144,6 +3144,12 @@ local function dropEgg()
   and not GuiService.MenuIsOpen and clientUI.attr("FieldReady")==false and clientUI.attr("FieldPhase")~="Settling"
   and board:GetAttribute("RoundOver")~=true and intent:shownDrops(clientUI.attr("Drops")or 0)<(board:GetAttribute("FieldBudget")or 24)
   and intent:readyAhead(os.clock())
+	-- The one-tap buffer (Spencer 2026-11-28): a tap the contact gate refuses (FieldReady false, nothing else in the way)
+	-- is remembered and plays the frame the gate opens (clientUI.dropBuffer, stepped below).
+	if not(canPlay()or ahead)and not drag and clientUI.dropBuffer and canAim()and not isPickerOpen()and not roomView.busy
+		and not GuiService.MenuIsOpen and clientUI.attr("FieldReady")==false and clientUI.attr("FieldPhase")~="Settling"then
+		clientUI.dropBuffer:hold(os.clock());return
+	end
 	if (canPlay() or ahead) and not drag then
   if clientUI.welcomeInput then clientUI.welcomeInput()end
   do -- DECK-FEEL-BRIEF 4: the lane the ball falls through lightens.
@@ -3260,6 +3266,14 @@ for button, direction in pairs({ [leftAim] = -1, [rightAim] = 1 }) do
 	end)
 end
 action.Activated:Connect(dropEgg)
+-- The one-tap buffer: one module, stepped every frame; a remembered tap plays the frame the gate opens (canPlay).
+clientUI.dropBuffer=require(script.DropBuffer).new()
+RunService.Heartbeat:Connect(function()
+	local buffer=clientUI.dropBuffer
+	if not buffer:waiting()then return end
+	if (clientUI.deck and clientUI.deck.tourHold) or drag then buffer:clear();return end
+	if buffer:due(os.clock(),canPlay())then dropEgg()end
+end)
 
 local function recapOwnsInput()
 	return clientUI.PresentationPolicy.ownsRecap({modal=recap.visible,recap=recap.visible,busy=roomView.busy,
