@@ -175,8 +175,10 @@ local function dropWait(state)
 	-- Review: a joined round applies the server's queued inputs first (submit would refuse "Joining").
 	if state.joining or #state.future > 0 then return "Joining" end
 	if helloLate(state) then return "Hello" end
-	-- The ball's queue slot must be revealed (the server reveals a few ahead of its drops).
-	if state.host.board.drops >= state.revealed then return "Unrevealed" end
+	-- The ball's queue slot must be revealed (the server reveals a few ahead of its drops). Beta 54: the Welcome round's
+	-- queue is revealed whole at the start and is cyclic, so its drops pass the queue's length.
+	local host = state.host
+	if host.board.drops >= state.revealed and not (host.welcome and state.revealed >= #host.board.queue) then return "Unrevealed" end
 	if #state.unacked >= L.MaxUnacked then return "Backlog" end
 	return nil
 end
@@ -538,6 +540,17 @@ local function onHeartbeat(dt)
 	if test.perturbEvery and not host.over then perturb(state, test.perturbEvery) end
 	syncPause(state)
 	playHeld(state)
+	-- Beta 54 (DECK-LAG-PLAN): the Welcome round's idle demo. The server says when it is due (folder WelcomeDemoDue = the
+	-- demo's aim, from WelcomeSeed.DemoAim); with no drop on this host yet, the demo is this client's own drop (tried
+	-- again a second later while still due and nothing dropped: a tap the gate or spawn space refused).
+	if host.welcome and host.board.drops == 0 and not host.paused and folder and clock() - (state.demoAt or -math.huge) >= 1 then
+		local aim = folder:GetAttribute("WelcomeDemoDue")
+		if type(aim) == "number" and Config.validAim(aim) then
+			state.demoAt = clock()
+			state.stats.demo = (state.stats.demo or 0) + 1
+			Driver.drop(aim)
+		end
+	end
 	if not host.over then
 		state.acc = math.min(state.acc + dt * Config.Pace * test.rate, FIXED * MAX_FRAME_STEPS * math.max(1, test.rate))
 		while state.acc >= FIXED do

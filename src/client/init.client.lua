@@ -2743,7 +2743,7 @@ updateHud = function()
 	meterText.Visible=owned==0
 	local comboTarget=board:GetAttribute("WelcomeComboTarget")
 	meterText.Text = if owned > 0 then string.format("%d/%d", remaining, budget)
-		elseif type(comboTarget)=="number"and comboTarget>0 then string.format("%s %d/%d", Pets.byId.pip.name, board:GetAttribute("WelcomeCombos")or 0, comboTarget)
+		elseif type(comboTarget)=="number"and comboTarget>0 then string.format("%s %d/%d", Pets.byId.pip.name, clientUI.attr("WelcomeCombos")or 0, comboTarget)
 		else string.format("%s %d/%d", Pets.byId.pip.name, charge, nextPet and nextPet.charge or 6)
 	eggGoal.Visible = not backdrop:GetAttribute("CompactLandscape") and not backdrop:GetAttribute("SideGoalLayout") and owned > 0 and shell.AbsoluteSize.Y >= 260
 	-- Perf (v775): eggGoalText belongs to the render loop, which rewrote this before
@@ -2812,7 +2812,7 @@ updateHud = function()
 	-- The First Hatch: combos stand in for charge (same three stages)
 	local guideCharge=charge
 	local guideTarget=board:GetAttribute("WelcomeComboTarget")
-	if type(guideTarget)=="number"and guideTarget>0 then guideCharge=(board:GetAttribute("WelcomeCombos")or 0)/guideTarget*Pets.byId.pip.charge end
+	if type(guideTarget)=="number"and guideTarget>0 then guideCharge=(clientUI.attr("WelcomeCombos")or 0)/guideTarget*Pets.byId.pip.charge end
 	local lesson = firstHatchGuide:step(drops, merges, guideCharge, owned, UserInputService:GetLastInputType(),
 		clientUI.BallThemes.word(nextTier()), canPlay(), backdrop:GetAttribute("CompactInstruction")==true)
 	-- The First Hatch (Fable): the combo round keeps one goal in words, "Hatch a friend"; the egg's pips count combos.
@@ -3838,7 +3838,7 @@ do
   -- The First Hatch (Onboard "opener"): the egg's three stages are the three combos
   local comboTarget=board:GetAttribute("WelcomeComboTarget")
   context.combo=nil
-  if type(comboTarget)=="number"and comboTarget>0 then context.charge=board:GetAttribute("WelcomeCombos")or 0;context.threshold=comboTarget;context.combo=true end
+  if type(comboTarget)=="number"and comboTarget>0 then context.charge=clientUI.attr("WelcomeCombos")or 0;context.threshold=comboTarget;context.combo=true end
   context.drops=clientUI.attr("Drops")or 0;context.skipReady=board:GetAttribute("WelcomeSkipReady")==true
   context.grantPending=board:GetAttribute("WelcomeGrantPending")==true;context.revealPending=nurseryState and nurseryState.lastHatch~=nil
   context.device=clientUI.inputKind();context.reduced=reduceEffects()
@@ -4640,6 +4640,8 @@ if clientUI.clientSim and clientUI.clientSim.attach then
    merge=function(m,serial,late)
     if late or not rendererPresentation.canPresent(serial)then clientUI.ballFaces:merged(m.id,os.clock());return end
     clientUI.playMerge(Vector2.new(m.x,m.y),m.tier,m.chain,Vector2.new(m.fromX,m.fromY),Vector2.new(m.otherX,m.otherY),m.id,m.cleared,serial)
+    -- Beta 54 (DECK-LAG-PLAN): a Welcome round on the client sim sparks to the egg on its own merge frame
+    if clientUI.welcomeSpark then clientUI.welcomeSpark(Vector2.new(m.x,m.y),m.tier,m.chain)end
    end,
    impacts=function(batch,serial)if rendererPresentation.canPresent(serial)then clientUI.playImpacts(batch,serial)end end,
    drop=function(count,serial)

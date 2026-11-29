@@ -112,7 +112,11 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # sessions, reconciliation at load, Skip the tips' bits and the welcome gift when the course is ended.
          "OnboardGuard",
          # Beta 54 note 5 (TOY-EGG-PLAN): the daily Toy Egg's switch, deal, odds, grant, refusals and fixed path.
-         "ToyEgg"]
+         "ToyEgg",
+         # Beta 54 deck lag fix (qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the Welcome round on the client sim (the opener on
+         # the shared sim's aim grid, the Welcome host, field parity with the live build, the switch, the server's clocks,
+         # whole Welcome rounds through the client path at 0-300 ms with jitter and loss).
+         "WelcomeClientSim"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.

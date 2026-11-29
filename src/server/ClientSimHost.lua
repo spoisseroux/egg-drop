@@ -113,10 +113,8 @@ local function revealTo(board, state, want)
 	return slice
 end
 
--- Called from reset() in place of Simulation.new. `descriptor` is nil for a round that is not a
--- field (Welcome, no save): today's path. Returns the mirror board, or nil for today's path.
--- `fallback(serial)` (B3) puts today's board in place (board.sim) when the client never answers.
-function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
+-- The previous round's session ends (a reset): its serial carries on. Returns the serial to use.
+local function endOld(board, serial)
 	local old = board.lockstep
 	if old then
 		serial = old.host.board.serial
@@ -124,6 +122,16 @@ function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
 	end
 	board.lockstep = nil
 	publishOpen(board, nil)
+	return serial
+end
+
+local open
+
+-- Called from reset() in place of Simulation.new. `descriptor` is nil for a round that is not a
+-- field (Welcome, no save): today's path. Returns the mirror board, or nil for today's path.
+-- `fallback(serial)` (B3) puts today's board in place (board.sim) when the client never answers.
+function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
+	serial = endOld(board, serial)
 	if not descriptor or not Host.enabled(board.player) then return nil end
 	local spec = RoundSim.fieldSpec(preset, serial, descriptor, board.runHeat, itemsOn)
 	local host, why = RoundSim.new(spec)
@@ -131,13 +139,36 @@ function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
 		warn("[ClientSim] round host refused its spec:", why or "Budget")
 		return nil
 	end
+	return open(board, preset, spec, host, fallback)
+end
+
+-- Beta 54 (artifacts/qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the Welcome round on the client sim. reset() calls this
+-- only with the WelcomeClientSim switch on (it checks Host.enabled, Onboard "opener" and the switch); `starter` is
+-- WelcomeSeed.Opener. The whole queue is revealed at the start (it is BoardConfig.Queue, public, and cyclic). A Welcome
+-- session never idles out (the Bear's own clocks run on server time); `fallback(serial)` puts today's Welcome board in
+-- place when the client never says hello. Returns the mirror board, or nil (today's path).
+function Host.beginWelcome(board, preset, serial, starter, fallback)
+	serial = endOld(board, serial)
+	if not Host.enabled(board.player) then return nil end
+	local spec = RoundSim.welcomeSpec(preset, serial, starter)
+	local host, why = RoundSim.new(spec)
+	if not host then
+		warn("[ClientSim] Welcome host refused its spec:", why)
+		return nil
+	end
+	local view = open(board, preset, spec, host, fallback)
+	view.welcomeOpener = true -- WelcomeSeed's opener is already on the board (init.server.lua's welcomeOpener)
+	return view
+end
+
+open = function(board, preset, spec, host, fallback)
 	local now = os.clock()
 	local view = {
 		eggs = {}, preset = preset, serial = spec.serial, drops = 0, queue = host.board.queue, stars = {},
 		contactGate = false, dropAge = 0, fallingId = nil, armed = nil, clientSim = true,
 	}
 	local state = {
-		host = host, spec = spec, view = view, views = {}, live = {},
+		host = host, spec = spec, view = view, views = {}, live = {}, welcome = host.welcome == true,
 		resetId = spec.serial, run = board.runSequence, closed = false, serverDriven = false,
 		hello = false, fallback = fallback, helloWait = 0,
 		pending = {}, head = 1, tail = 0, lastN = 0, lastTick = 0, reported = 0, queuedDrops = 0,
@@ -156,8 +187,9 @@ function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
 	local public = RoundSim.publicSpec(spec)
 	public.descriptor.seed = nil -- the queue is made from it: never sent
 	state.public = public
+	local reveal = if state.welcome then #spec.queue else L.Reveal
 	send(board, "start", { version = L.Version, resetId = state.resetId, run = state.run, spec = public,
-		queueLength = #spec.queue, reveal = revealTo(board, state, L.Reveal) or L.revealSlice(host, 0, 0), sentAt = Host.serverNow() })
+		queueLength = #spec.queue, reveal = revealTo(board, state, reveal) or L.revealSlice(host, 0, 0), sentAt = Host.serverNow() })
 	publishOpen(board, state)
 	return view
 end
@@ -393,9 +425,12 @@ local function sync(board, state)
 	local round = board.round
 	if round then
 		round.score, round.maxClears, round.over = host.score, host.clears, host.over
-		round.danger, round.settledHeight, round.overflowY = host.danger, host.settledHeight, host.overflowY
-		round.overflowTime = host.overflowTicks * FIXED
-		round.graceLeft = if host.overflowTicks > 0 and not host.over then math.max(0, (host.graceTicks - host.overflowTicks) * FIXED) else 0
+		-- The Welcome round is safe (Round {safe = true}): its line and meter stay as today's.
+		if not state.welcome then
+			round.danger, round.settledHeight, round.overflowY = host.danger, host.settledHeight, host.overflowY
+			round.overflowTime = host.overflowTicks * FIXED
+			round.graceLeft = if host.overflowTicks > 0 and not host.over then math.max(0, (host.graceTicks - host.overflowTicks) * FIXED) else 0
+		end
 	end
 	local field = board.field
 	if field then
@@ -538,8 +573,11 @@ function Host.advance(board, now, dt, hooks)
 		-- An explicit head/tail queue (consumed slots are nil, so `#` is not usable).
 		if state.head > state.tail then state.head, state.tail = 1, 0 end
 	end
-	-- Timeouts (B2-plan.md): never on a paused-in-Room board, as today a field waits there.
-	if not host.over and not state.serverDriven and not state.serverRun and board.mode == "Board" then
+	-- Timeouts (B2-plan.md): never on a paused-in-Room board, as today a field waits there. Beta 54: never on the Welcome
+	-- round (the Skip and failsafe Bear clocks run on server time in init.server.lua, whatever the client does).
+	if state.welcome then
+		state.lastProgressAt = now
+	elseif not host.over and not state.serverDriven and not state.serverRun and board.mode == "Board" then
 		if host.phase == "Settling" and state.stalledAt and now - state.stalledAt >= L.SettleTakeoverSeconds then
 			takeOver(board, state, "Stalled")
 		elseif now - state.lastProgressAt >= (if host.paused then L.PausedIdleSeconds else L.IdleSeconds) then
@@ -622,6 +660,28 @@ function Host.advance(board, now, dt, hooks)
 	end
 	if studio then Host.publishStats(board, now) end
 	return changed
+end
+
+-- Beta 54 (DECK-LAG-PLAN, telemetry): what the first-session funnel has not heard of this session yet, as one-time event
+-- names: the takeover or fallback reason (NoHello, Desync, StateFail, JoinState, Stalled, Idle) and the first resync,
+-- prefixed "Welcome" for the Welcome round and "Deck" for a field. `state` is the session (board.lockstep, kept by the
+-- caller across a fallback that clears it). Returns a list (often empty).
+local NO_EVENTS = table.freeze({})
+function Host.funnelEvents(state)
+	-- Nothing new (every Heartbeat of a healthy session): no garbage.
+	if not state or (state.stats.takeover == state.funnelTakeover and (state.resyncs == 0 or state.funnelResync)) then return NO_EVENTS end
+	local out = {}
+	local prefix = if state.welcome then "WelcomeSim" else "DeckSim"
+	local reason = state.stats.takeover
+	if reason and state.funnelTakeover ~= reason then
+		state.funnelTakeover = reason
+		table.insert(out, prefix .. (if state.serverRun then "Fallback_" else "Takeover_") .. tostring(reason))
+	end
+	if state.resyncs > 0 and not state.funnelResync then
+		state.funnelResync = true
+		table.insert(out, prefix .. "Resync")
+	end
+	return out
 end
 
 -- B3: the owner's snapshot stream (BoardNet.publish) is off while its client draws its own host

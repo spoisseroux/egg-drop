@@ -15,7 +15,9 @@
 -- turned into ticks. Timers that today sum FixedStep into a float (overflow grace, the 1.4 s
 -- warm-up, the 3 s settle) use the tick count at which that float sum first reaches the limit,
 -- so they match today to the tick (grace 2.4 s = 289 ticks, not 288). Not used by the live game
--- yet (FeatureFlags.DeckClientSim). The Welcome round is not a host round.
+-- yet (FeatureFlags.DeckClientSim). Beta 54 (artifacts/qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the Welcome round can
+-- be a host round too (`welcomeSpec`, behind WelcomeClientSim): the opener, a cyclic queue, no budget, no overflow or
+-- full-tray end, no goals, the board refreshed in ticks as WelcomeSeed does, and the combos counted. Fields unchanged.
 local Shared = script.Parent
 local Config = require(Shared.BoardConfig)
 local Items = require(Shared.RoundItems)
@@ -63,6 +65,10 @@ RoundSim.MaxTicks = 120 * 600
 RoundSim.MaxInputs = 512
 RoundSim.MaxInputsPerTick = 16
 RoundSim.MaxQueue = 64
+-- Beta 54, the Welcome round (WelcomeSeed / init.server.lua's Welcome loop, in ticks): the egg hatches on the third
+-- combo (a chain that starts with a merge); the refresh waits 1.8 s after a drop for the falling ball to settle.
+RoundSim.WelcomeCombos = 3
+RoundSim.WelcomeSettleTicks = accumulatedTicks(1.8)
 
 local ITEM_CODE, ITEM_BIT = {}, {}
 for index, id in ipairs(Items.Order) do
@@ -110,6 +116,20 @@ function RoundSim.fieldSpec(preset, serial, descriptor, heat, itemsOn)
 	}
 end
 
+-- Server only: the Welcome round's spec (beta 54). `starter` is the opener (WelcomeSeed.Opener: x, y, tier at rest);
+-- the queue is today's (BoardConfig.Queue, public) with the first ball tier 1, as WelcomeSeed.create.
+function RoundSim.welcomeSpec(preset, serial, starter)
+	local physics = assert(Config.Presets[preset], "Unknown preset")
+	local queue = table.clone(Config.Queue)
+	queue[1] = 1
+	return {
+		preset = preset, serial = serial or 0, queue = queue, stars = table.create(#queue, false),
+		contactGate = true, kick = physics.kick, bounce = physics.bounce, starter = copy(starter),
+		heat = Config.DefaultHeat, descriptor = { id = "welcome", title = "Welcome", goals = {} }, itemsOn = false,
+		budget = #queue, bonusHeight = 0, mode = "welcome",
+	}
+end
+
 -- What the client may see at round start (B2 reveals the tiers a few ahead, never the queue).
 function RoundSim.publicSpec(spec)
 	local public = copy(spec)
@@ -148,15 +168,17 @@ function RoundSim.validSpec(spec)
 	if type(spec.contactGate) ~= "boolean" or not finite(spec.kick, 0, 50) or not finite(spec.bounce, 0, 2) then
 		return nil, "Physics"
 	end
+	if spec.mode ~= nil and spec.mode ~= "welcome" then return nil, "Mode" end
+	local welcome = spec.mode == "welcome"
 	if type(spec.starter) ~= "table" or #spec.starter > 8 then return nil, "Starter" end
 	for _, seed in ipairs(spec.starter) do
 		if type(seed) ~= "table" or not finite(seed.x, -Config.Width / 2, Config.Width / 2)
-			or not integer(seed.tier, 1, TIER_COUNT) then return nil, "Starter" end
+			or not integer(seed.tier, 1, TIER_COUNT) or (seed.y ~= nil and not finite(seed.y, 0, Config.Height)) then return nil, "Starter" end
 	end
 	if not Config.validHeat(spec.heat) then return nil, "Heat" end
 	local descriptor = spec.descriptor
 	if type(descriptor) ~= "table" or type(descriptor.title) ~= "string" or type(descriptor.id) ~= "string"
-		or type(descriptor.goals) ~= "table" or #descriptor.goals < 1 or #descriptor.goals > 3 then return nil, "Field" end
+		or type(descriptor.goals) ~= "table" or #descriptor.goals < (if welcome then 0 else 1) or #descriptor.goals > 3 then return nil, "Field" end
 	for _, goal in ipairs(descriptor.goals) do
 		if not validGoal(goal) then return nil, "Goal" end
 	end
@@ -184,7 +206,7 @@ function RoundSim.new(spec, options)
 			zoneMin = goal.zone.min, zoneMax = goal.zone.max,
 		}
 	end
-	return {
+	local host = {
 		version = RoundSim.Version, board = board,
 		heat = heat.key, templateId = spec.descriptor.id, title = spec.descriptor.title,
 		-- FieldRun.roundOptions(heat): the line, its grace and when the meter arms.
@@ -206,6 +228,12 @@ function RoundSim.new(spec, options)
 		-- Field (FieldRun).
 		phase = "Playing", stage = 0, progress = 0, chainIdentity = nil, settleTicks = 0,
 	}
+	-- Beta 54, the Welcome round: only its own keys (a field host's table, state and hash are byte for byte as before).
+	if spec.mode == "welcome" then
+		host.welcome, host.welcomeCombos, host.welcomeOpening, host.welcomeRefreshes = true, 0, true, 0
+		host.welcomeStarter = copy(spec.starter)
+	end
+	return host
 end
 
 -- ── Inputs ───────────────────────────────────────────────────────────────
@@ -250,7 +278,8 @@ local function drop(host, aim, tick)
 	if not integer(aim, 0, Sim.AimSteps) then return false, "Aim" end
 	if host.paused then return false, "Paused" end
 	if host.over then return false, "RoundOver" end
-	if host.phase ~= "Playing" or board.drops >= host.budget then return false, "Budget" end
+	-- The Welcome round has no budget (its queue is cyclic).
+	if not host.welcome and (host.phase ~= "Playing" or board.drops >= host.budget) then return false, "Budget" end
 	if not Sim.canDrop(board) then return false, "Gate" end
 	if host.lastDropTick and tick - host.lastDropTick < host.intervalTicks then return false, "Interval" end
 	host.lastDropTick = tick
@@ -393,7 +422,7 @@ end
 -- BoardLockstep.IdleSeconds in Board mode while drops are left). Never a win: success false,
 -- reward 0, so stalling can never trade the overflow risk for a payout. Returns false when over.
 function RoundSim.finish(host)
-	if host.over then return false end
+	if host.over or host.welcome then return false end -- the Welcome round never ends here (the Bear ends it)
 	local maxHeight = 0
 	for _, egg in ipairs(host.board.eggs) do
 		local top = egg.y + egg.radius
@@ -411,8 +440,10 @@ end
 -- Merge records are BoardSim's (x, y, tier, id, firstId, secondId, cleared, powerUps, ...).
 -- `impacts` (optional, B3 presentation): receives BoardSim's strongest impact per ball id this
 -- step. Write-only: it never feeds back into the state or the hash.
+local welcomeStep
 function RoundSim.step(host, impacts)
 	if host.paused or host.over then return nil end
+	if host.welcome then return welcomeStep(host, impacts) end
 	local board = host.board
 	local before = board.tick
 	host.playTime += FIXED
@@ -448,6 +479,70 @@ function RoundSim.step(host, impacts)
 	expireChain(host)
 	fieldStep(host, tick)
 	return { tick = tick, merges = merged, bursts = bursts, over = host.over }
+end
+
+-- ── The Welcome round (beta 54) ───────────────────────────────────────────
+
+-- WelcomeSeed.needsRefresh in ticks: a full tray, or (once the last drop has had 1.8 s) a ball in the spawn space.
+local function welcomeNeedsRefresh(board)
+	if #board.eggs >= MAX_EGGS then return true end
+	if board.fallingId and board.dropTicks < RoundSim.WelcomeSettleTicks then return false end
+	local radius = Config.Tiers[Sim.nextTier(board)].radius
+	for _, egg in ipairs(board.eggs) do
+		local dx, dy = egg.x, egg.y - SPAWN_Y
+		if math.sqrt(dx * dx + dy * dy) < egg.radius + radius then return true end
+	end
+	return false
+end
+
+-- WelcomeSeed.refresh: the opener again (ids go on from the serial), the next ball tier 1, the opening's contact gate;
+-- the tick, drops, score, chain clocks and combos stay.
+local function welcomeRefresh(host)
+	local board = host.board
+	Sim.reseed(board, host.welcomeStarter)
+	for index, tier in ipairs(Config.Queue) do board.queue[index] = tier end
+	board.queue[board.drops % #board.queue + 1] = 1
+	board.contactGate = true
+	host.welcomeOpening = true
+	host.welcomeRefreshes += 1
+end
+
+-- WelcomeSeed.afterMerge: the first merge ends the opening (today's queue, no contact gate).
+local function welcomeAfterMerge(host)
+	if not host.welcomeOpening then return end
+	host.welcomeOpening = false
+	local board = host.board
+	for index, tier in ipairs(Config.Queue) do board.queue[index] = tier end
+	board.contactGate = false
+end
+
+-- The Welcome loop's step (init.server.lua's fixed-step loop for board.welcome): refresh, step, the merges' chain and
+-- score; a combo is a merge that starts a chain (chain 1), at most WelcomeCombos. No overflow, goals, items or end.
+welcomeStep = function(host, impacts)
+	local board = host.board
+	if welcomeNeedsRefresh(board) then welcomeRefresh(host) end
+	local before = board.tick
+	host.playTime += FIXED
+	local merged = Sim.step(board, {}, impacts)
+	local tick = board.tick
+	for _, egg in ipairs(board.eggs) do
+		if egg.bornTick == nil then egg.bornTick, egg.enteredTray = before, false end
+	end
+	for _, merge in ipairs(merged) do
+		welcomeAfterMerge(host)
+		host.chain = if host.lastMergeTime and host.playTime - host.lastMergeTime <= RoundSim.ChainSeconds then host.chain + 1 else 1
+		if host.chain > host.peakChain then host.peakChain = host.chain end
+		if merge.tier > host.maxTier then host.maxTier = merge.tier end
+		host.lastMergeTick, host.lastMergeTime = tick, host.playTime
+		host.merges += 1
+		if merge.cleared then host.clears += 1 end
+		local points = Config.mergeScore(merge.tier, host.chain, merge.cleared)
+		host.score += points
+		if host.chain == 1 and host.welcomeCombos < RoundSim.WelcomeCombos then host.welcomeCombos += 1 end
+		merge.tick, merge.chain, merge.points, merge.observed, merge.welcomeCombos = tick, host.chain, points, false, host.welcomeCombos
+	end
+	board.bursts = nil
+	return { tick = tick, merges = merged, bursts = nil, over = false }
 end
 
 -- ── Result, hash, snapshot, replay ───────────────────────────────────────
@@ -489,6 +584,10 @@ function RoundSim.encode(host)
 	table.insert(parts, string.pack("<i4", #board.eggs))
 	for _, egg in ipairs(board.eggs) do
 		table.insert(parts, string.pack("<i4i4B", egg.id, egg.bornTick or -1, flag(egg.enteredTray)))
+	end
+	-- Beta 54: the Welcome round's own state (appended only for it, so a field's bytes are as before).
+	if host.welcome then
+		table.insert(parts, string.pack("<BBBi4", 87, flag(host.welcomeOpening), host.welcomeCombos, host.welcomeRefreshes))
 	end
 	return table.concat(parts)
 end

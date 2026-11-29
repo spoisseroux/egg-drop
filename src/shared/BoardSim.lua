@@ -102,10 +102,22 @@ function Sim.new(preset, serial, options)
 			for slot = 1, #board.queue do board.stars[slot] = plan[slot] or false end
 		end
 	end
+	-- Beta 54 (DECK-LAG-PLAN): a starter may carry its resting y (the Welcome opener, WelcomeSeed.Opener); field
+	-- starters have none, so they sit on the floor as before.
 	for _, seed in ipairs(options.starter or Config.Starter) do
-		addEgg(board, seed.x, RADIUS[seed.tier], seed.tier)
+		addEgg(board, seed.x, seed.y or RADIUS[seed.tier], seed.tier)
 	end
 	return board
+end
+
+-- Beta 54 (DECK-LAG-PLAN, the Welcome round's refresh): the balls go and `starter` is put back, ids continuing from the
+-- serial; tick, drops and the queue stay (the caller resets the queue). As WelcomeSeed.refresh's fresh board.
+function Sim.reseed(board, starter)
+	table.clear(board.eggs)
+	board.fallingId, board.dropTicks, board.armed, board.bursts = nil, 0, nil, nil
+	for _, seed in ipairs(starter) do
+		addEgg(board, seed.x, seed.y or RADIUS[seed.tier], seed.tier)
+	end
 end
 
 function Sim.nextTier(board, lookahead)

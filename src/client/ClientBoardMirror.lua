@@ -42,6 +42,8 @@ local PROVISIONAL = {
 	Merges = true, Chain = true, PeakChain = true, MaxClears = true, Score = true,
 	FieldPhase = true, FieldStage = true, FieldObjective = true, FieldReady = true,
 	OverflowPressure = true, OverflowGraceLeft = true,
+	-- Beta 54 (DECK-LAG-PLAN): the Welcome round's combo count (the egg's charge), served on a Welcome host only.
+	WelcomeCombos = true,
 }
 Mirror.Provisional = PROVISIONAL
 local LOOKAHEAD = { NextTier = 0, PreviewTier1 = 1, PreviewTier2 = 2, NextPowerUp = 0, PreviewPowerUp1 = 1, PreviewPowerUp2 = 2 }
@@ -127,7 +129,7 @@ function Mirror:serving()
 	return not self.settled and self:owns(self.board:GetAttribute("ResetId"))
 end
 function Mirror:serves(name)
-	return PROVISIONAL[name] == true and self:serving()
+	return PROVISIONAL[name] == true and self:serving() and (name ~= "WelcomeCombos" or self.state.host.welcome == true)
 end
 
 -- ── Provisional values ────────────────────────────────────────────────────
@@ -135,6 +137,8 @@ end
 local function fieldReady(state)
 	local host = state.host
 	local board = host.board
+	-- Beta 54: the Welcome round has no budget or phases; a drop waits only for the contact gate.
+	if host.welcome then return not host.over and Sim.canDrop(board) end
 	-- As the server's FieldReady: a menu pause is not part of it (canAim already blocks the tap).
 	return host.phase == "Playing" and not host.over and board.drops < host.budget and Sim.canDrop(board)
 end
@@ -183,7 +187,10 @@ function Mirror:value(name)
 	elseif name == "Merges" then return host.merges, true
 	elseif name == "PeakChain" then return host.peakChain, true
 	elseif name == "MaxClears" then return host.clears, true
-	elseif name == "FieldPhase" then return host.phase, true
+	elseif name == "FieldPhase" then return if host.welcome then "Welcome" else host.phase, true
+	elseif name == "WelcomeCombos" then
+		if host.welcome then return host.welcomeCombos, true end
+		return nil, false
 	elseif name == "FieldStage" then return host.stage, true
 	elseif name == "FieldObjective" then return self:objective(), true
 	elseif name == "ItemSeq" then return host.itemSeq, true
@@ -587,6 +594,7 @@ function Mirror:sync()
 			or note.armed ~= board.armed or note.revealed ~= state.revealed or note.over ~= host.over
 			or note.paused ~= host.paused or note.hello ~= state.hello
 		local score = note.score ~= host.score or note.chain ~= host.chain or note.merges ~= host.merges
+			or note.combos ~= host.welcomeCombos
 		local belt = note.belt ~= #host.belt or note.seq ~= host.itemSeq
 		local objective = note.stage ~= host.stage or note.progress ~= host.progress
 		if hud or score or belt or objective then
@@ -594,6 +602,7 @@ function Mirror:sync()
 			note.over, note.paused, note.hello = host.over, host.paused, state.hello
 			note.score, note.chain, note.merges, note.belt, note.seq = host.score, host.chain, host.merges, #host.belt, host.itemSeq
 			note.stage, note.progress = host.stage, host.progress
+			note.combos = host.welcomeCombos
 			o.changed(hud or belt, score, belt, objective)
 		end
 	end

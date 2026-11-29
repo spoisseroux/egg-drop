@@ -30,6 +30,10 @@
 -- False = today's server-run BoardSimulation.
 -- DeckClientSimTesters (2026-11-17): lockstep rounds for Spencer's test accounts only (SimCheck.isOwner), so he
 -- can feel the client-run deck on his phone before B4/B5 and the flag flip. Everyone else: today's path.
+-- WelcomeClientSim (beta 54, artifacts/qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the build ceiling for the Welcome round
+-- on the client sim (lockstep, as fields). Also needs lockstep on for the player (ClientSimHost.enabled), Onboard
+-- "opener" and the server's switch (WelcomeSimConfig: welcome_client_sim true or "testers"; missing = OFF). Read once
+-- per Welcome round. false: the Welcome round runs on the server exactly as before.
 -- SimCheck off for launch (Spencer 2026-11-17): phone and PC matched the server on v903; the
 -- owner-only check has done its job. True again re-runs it for SimCheck.isOwner accounts.
 -- Alive* (ALIVE-BUILD-PLAN-2026-11-22): the build ceiling for springs, menu rises, the close plate and the
@@ -111,7 +115,7 @@
 -- Outfit Egg rack, its onboarding gift and the Paint Egg's daily odds / no-pity switches (DailyRack.lua). Also needs the
 -- beta place or Studio (DailyRack.PlaceId) and the server's switches (RackConfig: daily_rack, look_daily, look_nopity).
 -- Missing = off: no rack, no Outfit gift, the gift chain and the Paint Egg exactly as before. Live never opens it.
-return table.freeze({PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
+return table.freeze({PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
  DeckNetTicks=true,DeckNetStream=true,DeckNetRender=true,DeckNetDrop=true,DeckNetGhost=true,
  AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,
  -- AliveAsmr (ASMR-AND-SCALE-LOOK 1, 2): the ASMR hatch sounds and the vibration (HatchAsmr, Haptics); beta and Studio only.
