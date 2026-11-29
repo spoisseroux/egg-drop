@@ -5632,6 +5632,13 @@ function clientUI.eggCornerMount(Onboard)
  -- The "?" card: the nest's words, asked again once a second while open.
  function clientUI.openNestHelp(nest)
   if not on()or How.isOpen()then return false end
+  -- INFO-CARD-BRIEF (Alive `infocard`): the glass info card (the "?" disc, the pill and the first tuck's card all come here)
+  local InfoCard=require(script.InfoCard)
+  if InfoCard.on()then
+   local spec=nest:infoNow()
+   if not spec then return false end
+   return InfoCard.open(spec,{refresh=function()return nest:infoNow()end,run=function(action)nest:infoAct(action)end})
+  end
   return How.open("nest",{list=function()return nest:helpNow()end})
  end
  function clientUI.nestHelpDue()
@@ -5972,7 +5979,8 @@ do
    end
    return{den=false,park=Attract.parkAnchor()~=nil,playDate=state.playDate,finds=finds,dash=dashNow(),prizes=Dash.prizes(),saved=state.dash,new=things.new(),
     gift=clientUI.giftRow, -- the gift chain's parked gift (GiftChain), nil without one
-    learn=learn}
+    learn=learn,
+    info=require(script.InfoCard).on()} -- INFO-CARD-BRIEF 5: the new order and a "?" on every row
   end
   function things.seen(id)
    if id=="dash"and Things.on()and not Coach.has(clientUI.coach.mask,"dashSeen")then clientUI.coach:mark("dashSeen")end
@@ -5980,7 +5988,22 @@ do
    if id=="page"and Things.on()and not Coach.has(clientUI.coach.mask,"menuSeen")
     and require(ReplicatedStorage.Shared.Onboard).on("teach")then clientUI.coach:mark("menuSeen")end
   end
-  function things.help(id)return How.open(id)end
+  -- INFO-CARD-BRIEF 3 and 4 (Alive `infocard`): a row's "?" opens its info card (Shared.InfoCards.thing, from the page's
+  -- context and the row as drawn); its key does what the row's button does. Off: the How it works set, as before.
+  function things.help(id,row)
+   local InfoCard=require(script.InfoCard)
+   if InfoCard.on()and type(row)=="table"then
+    local ctx=things.context()
+    ctx.row=row
+    ctx.closet=(function()local ok,on=pcall(function()return require(script.DeckCloset).on()end);return ok and on==true end)()
+    ctx.rack=(function()local ok,on=pcall(function()return require(ReplicatedStorage.Shared.DailyRack).on("rack")end);return ok and on==true end)()
+    ctx.paint=(function()local ok,on=pcall(function()return require(script.DressUp).on()end);return ok and on==true end)()
+    ctx.eggs={look=Copy.get("hatch.egg.look.name"),outfit=Copy.get("hatch.egg.outfit.name"),deck=Copy.get("hatch.egg.deck.name")}
+    local spec=require(ReplicatedStorage.Shared.InfoCards).thing(id,ctx)
+    if spec then return InfoCard.open(spec,{run=function()things.act(id)end})==true end
+   end
+   return How.open(id)
+  end
   function things.show(id)
    local from=Things.on()and rootPosition()
    if not from then return false end

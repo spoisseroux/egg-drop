@@ -102,6 +102,7 @@ Beta (52), 2026-11-29: your onboarding notes (row 90). Beta (51), 2026-11-29: yo
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| | Info cards (beta 52 notes 1, 3, 4, 5; INFO-CARD-BRIEF) | | The Bonus Egg's "?" (and the first tuck's card): a glass card, the sleepy egg on grass, the live clock pill, four fact rows, Got it (Hatch once ready). A "?" on every Hatch eggs tile opens that egg's card (price, odds note, Next for restricted players) and never selects or buys. A "?" on every Things to do row opens its card; its key does what the row's does; Park and Dash keep "More". Things order: Deck, Customize, Dress up, Stats, Dash, Park, Finds, Quests, Book, Deck style; ticks stay in place. Check 667x375, Reduced Motion, gamepad A/B/Y | Alive `infocard` |
 
 ## Scoped, not built
 

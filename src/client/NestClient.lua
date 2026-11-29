@@ -1005,6 +1005,30 @@ function Client:helpNow()
 	if not self.isOpen or not self.view then return nil end
 	return Client.helpCard(self.view,self.now())
 end
+-- INFO-CARD-BRIEF 3 (Alive `infocard`): the Bonus Egg's glass info card (Shared.InfoCards.nest), in place of the dotted
+-- list. The status is the list's live line ("Hatches in 8 h · Egg 1 of 7", "Hatch me!" once ready, then the key says
+-- Hatch); the inside fact follows Client.inside (the gift chain keeps the gift's name secret, Stars-only eggs say Stars).
+function Client.infoCard(view,now)
+	local card=Client.helpCard(view,now)
+	local gift={stars=view.gift.stars}
+	if view.gift.kind~="stars"then
+		if Client.giftPeekOn()then gift.kindName=UICopy.get("onb3.nest.kind."..view.gift.kind)
+		else gift.item=Client.itemName(view.gift.kind,view.gift.item,view.pet)end
+	end
+	local spec=require(Shared.InfoCards).nest({hours=Nest.Hours,live=card.live,ready=card.ready,gift=gift})
+	spec.hero.texture=Client.Assets.egg;spec.hero.chip=Client.Assets.chip;spec.hero.z=Client.Assets.z
+	return spec
+end
+function Client:infoNow()
+	if not self.isOpen or not self.view then return nil end
+	return Client.infoCard(self.view,self.now())
+end
+-- The card's Hatch key: the nest's own Hatch (the prompt's act); if the egg cannot hatch from here, Show me to the nest.
+function Client:infoAct(action)
+	if action~="hatch"then return false end
+	if self.action=="hatch"and self:act()then return true end
+	return self.d.show~=nil and self.d.show()==true
+end
 -- The real shells (the existing egg mesh with the Sleepy ColorMap) take the ball's place once they load.
 function Client:meshes()
 	local egg=self.egg

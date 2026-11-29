@@ -893,6 +893,30 @@ Table.nestReveal={sticker={stars="Stars!",gift="From the Bonus Egg!"},
  wear={description="{pet} is wearing it now!",ok="So cute!"},
  toy={description="A new toy for {pet}!",play="Play!"},
  charm={description="A whole week of Bonus Eggs! It's yours to keep.",ok="Lovely!"}}
+-- INFO-CARD-BRIEF (qa-2026-11-29-beta52, Alive `infocard`): the glass info card (InfoCard, Shared.InfoCards). One line per
+-- fact, no full stops; prices, counts and hours always come in as {vars}. No countdowns but the Bonus Egg's own nap.
+Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is this?",price="{price} Stars",free="Free",
+ nest={tagline="A free egg, napping in the nest.",naps="Naps {hours} hours, even while you're away",inside="Inside: {item} and {stars} Stars",
+  insideKind="Inside: {kind} and {stars} Stars",insideStars="Inside: {stars} Stars",free="Always free",next="Hatch it and a new one naps"},
+ egg={daily="New picks every day",
+  toy={tagline="A toy to carry and chase.",per="1 toy per egg",left="{count} toys left to find",leftOne="1 toy left to find",all="All collected"},
+  toycolour={tagline="A new colour for a toy you own.",per="1 colour per egg"},
+  outfit={tagline="Hats, tees and more for your pet.",per="1 outfit from today's picks",see="Tap a pick to see it on"},
+  look={tagline="Paint and shine for your pet.",per="1 paint pot or 1 shine",charm="Now and then, a rare charm",odds="Pick it to see the odds"},
+  deck={tagline="A new look for your Pocket Deck.",per="1 plate or ball theme"},
+  stat={tagline="A snack that speeds up training.",per="1 snack per egg",xp="Extra XP in one stat",feast="A Feast within {count} eggs"}},
+ thing={
+  gift={tagline="A free egg is waiting for you.",where="It's at the egg machine"},
+  deck={tagline="Drop balls, win Stars.",merge="Matching balls merge",stars="Stars buy eggs",best="Beat your best score"},
+  customize={tagline="Paint it. Make it shine.",pot="Pick a paint pot",shine="Add a shine",from="Pots come from the {egg}"},
+  dress={tagline="Try on hats, tees and more.",wear="Tap an outfit to wear it",from="Most outfits come from the {egg}",buy="Outfits cost Stars"},
+  stats={tagline="See how your pet is growing.",which="Heart, speed and more",snacks="Snacks help a stat grow faster"},
+  dash={tagline="Race your pet. It's free!",run="Run, jump and dash",others="Race other players",prizes="Stars races today: {done} of {total}"},
+  park={tagline="Pets play together here.",meet="Meet other pets",dates="Play dates: {count} of {target}",pay="Play dates pay Stars"},
+  finds={tagline="Little surprises hide in the garden.",trail="Follow the trail"},
+  quests={tagline="Small jobs, nice rewards.",today="{done} of {total} done today",pay="Quests pay Stars",miss="Miss a day, lose nothing"},
+  book={tagline="Every find goes in your book.",found="{percent}% found",pages="Fill pages for Stars"},
+  style={tagline="Dress up your Pocket Deck.",owned="{owned} of {total} styles",from="Most new styles come from the {egg}",buy="New styles cost Stars"}}}
 
 local function freeze(node)
  for _,value in pairs(node)do if type(value)=="table"then freeze(value)end end

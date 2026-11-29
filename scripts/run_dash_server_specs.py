@@ -223,7 +223,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "WearReveal",
           # Beta 49 notes 4 and 6 (qa-2026-11-29-beta49): the world input switch (no click through the deck) and the
           # deck's open without the per-frame layouts (DeckRide, DeckTransition's riders, DeckScreen's modes in the rise).
-          "WorldInput", "DeckOpen"]
+          "WorldInput", "DeckOpen",
+          # Beta (52) notes 1, 3, 4, 5 (INFO-CARD-BRIEF): the info card's layout per size, every egg's and Things row's
+          # card, and the Things to do order.
+          "InfoCard"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -345,7 +348,9 @@ def client_modules():
                     "WearReveal.lua",
                     # Beta 49 notes 4 and 6: the world input switch; the deck's ride rules, its transition and screen geometry.
                     "WorldInput.lua", "DeckRide.lua", "DeckTransition.lua", "PresentationPolicy.lua", "DeckScreen.lua",
-                    "DeckAssets.lua", "DeckBoot.lua", "JellySprite.lua", "ItemIcons.lua", "DeckLayout.lua"):
+                    "DeckAssets.lua", "DeckBoot.lua", "JellySprite.lua", "ItemIcons.lua", "DeckLayout.lua",
+                    # Beta (52): the info card (its pure layout; drawing needs the engine).
+                    "InfoCard.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")
