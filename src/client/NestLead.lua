@@ -24,6 +24,13 @@ local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Lead=require(Shared:WaitForChild("PetLead"))
 local NestLead={};NestLead.__index=NestLead
 NestLead.TrailEvery=3 -- s between two looks at a trail that went out
+-- Pure (beta (50) note 2): may 2a's bubble show over the pet? The pet Lead.Clear studs or more from the player (flat),
+-- or the follow view up Lead.ClearWait s; no player position: yes.
+function NestLead.clear(root,petAt,shownFor)
+	if(tonumber(shownFor)or 0)>=Lead.ClearWait then return true end
+	if typeof(root)~="Vector3"or typeof(petAt)~="Vector3"then return true end
+	return Lead.flat(root,petAt)>=Lead.Clear
+end
 
 function NestLead.new(deps)
 	return setmetatable({d=deps,w=Lead.watcher(),gen=0,failures=0,retryAt=-math.huge,seenSeq=0,trailAt=-math.huge},NestLead)
@@ -162,7 +169,8 @@ function NestLead:keepTrail(now,nest)
 	end
 end
 -- One frame while the nest prompt is open. ctx: {shown (the bubble shows now), blocked (ThingsTips' reason, or nil)}.
--- Returns the view: {stage = "follow" | "tuck" | "parked", on = "pet" | "nest", head, sub (UICopy keys), icon}.
+-- Returns the view: {stage = "follow" | "tuck" | "parked", on = "pet" | "nest", head, sub (UICopy keys), icon; follow:
+-- clear (beta (50) note 2: false while the pet is still beside the player, the bubble waits; NestLead.clear)}.
 function NestLead:step(now,dt,ctx)
 	ctx=ctx or {}
 	local d=self.d
@@ -190,13 +198,15 @@ function NestLead:step(now,dt,ctx)
 	local speed=0
 	if typeof(root)=="Vector3"and typeof(self.lastRoot)=="Vector3"and(dt or 0)>0 then speed=Lead.flat(root,self.lastRoot)/dt end
 	self.lastRoot=root
-	if ctx.blocked~=nil then self:pause();return nil end
+	if ctx.blocked~=nil then self.followSince=nil;self:pause();return nil end
 	if self.parked then
+		self.followSince=nil
 		self:keepTrail(now,nest)
 		return {stage="parked",on="pet",icon="moon"}
 	end
 	local P=Lead.Prompts
 	if self.reached or not petAt or self.leaderless then
+		self.followSince=nil
 		-- 2b on the nest; no leader (stowed, refused): today's trail from the player
 		if self.leading and not petAt then self:stopLead()end
 		if not self.reached and not self.leading then self:keepTrail(now,nest)end
@@ -241,11 +251,15 @@ function NestLead:step(now,dt,ctx)
 			self:holdTrail(true,now)
 			call(d.hop);call(d.chirp)
 		elseif event=="park"then
+			self.followSince=nil
 			self:park(now)
 			return {stage="parked",on="pet",icon="moon"}
 		end
 	end
 	local head=if Lead.thisWay(self.w,now)then Lead.ThisWayCopy else P.follow.head
-	return {stage="follow",on="pet",head=head,sub=P.follow.sub,icon=P.follow.icon}
+	-- beta (50) note 2: clear = the bubble may show (the pet out from behind the player, or ClearWait s on)
+	self.followSince=self.followSince or now
+	local clear=NestLead.clear(root,petAt,now-self.followSince)
+	return {stage="follow",on="pet",head=head,sub=P.follow.sub,icon=P.follow.icon,clear=clear}
 end
 return NestLead

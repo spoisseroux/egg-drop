@@ -46,6 +46,14 @@ Lead.Rest=2            -- s between two prompts (was 4)
 Lead.AfterPet=table.freeze({rest=0,free=.1}) -- the first pet's close: no rest, and the lead asks once the garden is free
                        -- this long (BearNeeds' usual Return is 2.5 s): the Bear runs out of the petting screen
 Lead.Return=2.5        -- s free after a pause (the deck, a menu, leaving the garden) before it leads again
+-- Beta (50) note 2 ("this way! should be above the pet, and appear quicker"): the lead's own prompt (2a, "This way!")
+-- comes back this soon, after the prompt before it or anything that hid it (was Lead.Rest 2 s / Needs.Return 2.5 s).
+Lead.Quick=.2
+-- and it hangs over the pet, not the player: right after the petting the pet stands in front of the player, hidden by
+-- them, so a bubble over it read as the player's. 2a's bubble waits until the pet is Clear studs from the player (it
+-- runs out in about half a second), or ClearWait s at most (a pet beside the player, a lead the server is slow to take).
+Lead.Clear=3.5
+Lead.ClearWait=1.2
 Lead.Toast=3           -- s, the post-tuck toast
 Lead.Hops=table.freeze({count=1,height=.6,time=.35})          -- the start: one hop, while it turns (was two, then the turn)
 Lead.Beckon=table.freeze({every=2.5,height=.6,time=.35,wave=.5}) -- the look back: a hop, a paw wave, a chirp

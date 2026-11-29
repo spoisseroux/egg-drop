@@ -16,7 +16,8 @@
 --          so it taps on landing. Another ScreenGui: fade out .12 s, fade in .18 s there. First show: slides in 40 px
 --          along its axis and fades in .2 s.
 --   label  a white pill, ink, ExtraBold 16, above the target (below when there is no room); keyboard adds the key, the
---          gamepad its glyph. opts.noLabel: ring and hand only.
+--          gamepad its glyph. opts.noLabel: ring and hand only. Beta (50): never under the Roblox top bar (below the
+--          target instead), and the hand comes from whichever side keeps it on the screen (Pointer.tip).
 -- It never takes a tap or dims the garden: every piece is inactive and sits in the target's own ScreenGui, so it shares
 -- its coordinates. Reduced Motion: the ring and the label, no hand, no glide. Gamepad: no hand; focus goes to each new
 -- target once. Pure parts first (spec-checked: TeachLessons.spec), then the drawn pointer.
@@ -89,9 +90,36 @@ function Pointer.pad(t,reduced)
 	local u=(t%Pointer.Period)/Pointer.Period
 	return Pointer.Pad+(Pointer.PadPulse-Pointer.Pad)*(1-math.cos(u*2*math.pi))/2
 end
+-- Beta (50) note 4 ("the hand pointing at the pocket deck ui icon is cut off on the right"): the hand comes from the
+-- side that keeps it on the screen. Each side: the tip's offset signs and the Holder's rotation (the hand's axis).
+Pointer.Sides=table.freeze({
+	belowRight=table.freeze({sx=1,sy=1,rot=150}),belowLeft=table.freeze({sx=-1,sy=1,rot=-150}),
+	aboveLeft=table.freeze({sx=-1,sy=-1,rot=-30}),aboveRight=table.freeze({sx=1,sy=-1,rot=30}),
+})
+Pointer.Edge=2       -- px the hand keeps inside the screen's edge
+-- The hand's scale on a screen (a short one draws it at .8).
+function Pointer.handScale(screen)
+	local h=type(screen)=="table"and screen.h or nil
+	return if h and h<Pointer.Small then .8 else 1
+end
+-- Does the hand fit on the screen with its tip at (x, y), rotated `rot`? The mitten as a circle round its middle
+-- (Back + overshoot + half its height along the axis from the tip, half its height round), at the screen's hand scale.
+function Pointer.handFits(x,y,rot,screen)
+	if type(screen)~="table"or not screen.w or not screen.h then return true end
+	local k=Pointer.handScale(screen)
+	local ax,ay=Pointer.axis(rot)
+	local along=(Pointer.Back+4+Pointer.Canvas.h/2)*k
+	local r=Pointer.Canvas.h/2*k
+	local mx,my=x+ax*along,y+ay*along
+	local e=Pointer.Edge
+	return mx-r>=e and mx+r<=screen.w-e and my-r>=e and my+r<=screen.h-e
+end
 -- Where the fingertip goes for a target rect {x, y, w, h} on a screen {w, h}. -> x, y, rotation (the hand's Holder),
--- side ("belowRight" | "aboveLeft"). Round: the centre + (.2s, .2s); wide: (x + .68w, y + .6h), clear of the title and
--- the FREE badge. Near the bottom: from above-left, the tip mirrored about the centre.
+-- side ("belowRight" | "belowLeft" | "aboveLeft" | "aboveRight"). Round: the centre + (.2s, .2s); wide: (x + .68w,
+-- y + .6h), clear of the title and the FREE badge. Near the bottom: from above-left, the tip mirrored about the centre.
+-- Beta (50) note 4: a hand that would leave the screen comes from the inside instead: the other side across, then the
+-- other side up or down, then both (the tip mirrored the same way, so the fingertip stays on the target); none fits:
+-- the first choice.
 function Pointer.tip(rect,screen)
 	local cx,cy=rect.x+rect.w/2,rect.y+rect.h/2
 	local dx,dy
@@ -101,8 +129,15 @@ function Pointer.tip(rect,screen)
 		dx,dy=.18*rect.w,.1*rect.h
 	end
 	local h=type(screen)=="table"and screen.h or nil
-	if h and h-(rect.y+rect.h)<=Pointer.Bottom then return cx-dx,cy-dy,-30,"aboveLeft"end
-	return cx+dx,cy+dy,150,"belowRight"
+	local order=if h and h-(rect.y+rect.h)<=Pointer.Bottom then {"aboveLeft","aboveRight","belowLeft","belowRight"}
+		else {"belowRight","belowLeft","aboveRight","aboveLeft"}
+	for _,name in ipairs(order)do
+		local side=Pointer.Sides[name]
+		local x,y=cx+side.sx*dx,cy+side.sy*dy
+		if Pointer.handFits(x,y,side.rot,screen)then return x,y,side.rot,name end
+	end
+	local first=Pointer.Sides[order[1]]
+	return cx+first.sx*dx,cy+first.sy*dy,first.rot,order[1]
 end
 -- The hand's direction away from the tip (screen px per px) for a Holder rotation in degrees.
 function Pointer.axis(rotation)
@@ -157,15 +192,36 @@ function Pointer.words(text,kind,key,glyph)
 end
 -- Where the label goes for a target rect {x, y, w, h} on a screen {w, h}: centred over it, or under it when the top has
 -- no room, kept on the screen; `lift` px higher (the hand from above). -> x, y (the label's top left), side
-function Pointer.labelSpot(rect,screen,width,height,lift)
+-- Beta (50) note 5 ("the text is under the Roblox ui / notification area"): `top` px at the screen's top are the Roblox
+-- top bar's (Pointer.safeTop): a label that would reach into them goes under the target instead, and never above top.
+function Pointer.labelSpot(rect,screen,width,height,lift,top)
 	height=height or Pointer.LabelH
+	top=math.max(0,tonumber(top)or 0)
 	local above=rect.y-Pointer.Gap-height-Pointer.Hand*.6-(lift or 0)
-	local side=if above>=4 then "above"else "below"
+	local side=if above>=top+4 then "above"else "below"
 	local y=if side=="above"then above else rect.y+rect.h+Pointer.Gap
 	local x=rect.x+rect.w/2-width/2
 	x=math.clamp(x,4,math.max(4,(screen.w or 0)-width-4))
-	y=math.clamp(y,4,math.max(4,(screen.h or 0)-height-4))
+	y=math.clamp(y,top+4,math.max(top+4,(screen.h or 0)-height-4))
 	return x,y,side
+end
+-- Pure (beta (50) note 5): the top bar's bottom in a drawing's own px. topbarBottom: GuiService.TopbarInset.Max.Y (full
+-- screen px); insetTop: GuiService:GetGuiInset()'s top (where AbsolutePosition's 0 sits on the screen); rootY: the
+-- drawing's AbsolutePosition.Y. -> px from the drawing's top that the label keeps out of (0: none), with Margin.
+Pointer.TopMargin=6
+function Pointer.safeTopFrom(topbarBottom,insetTop,rootY)
+	local bottom=tonumber(topbarBottom)or 0
+	if bottom<=0 then return 0 end
+	return math.max(0,bottom-(tonumber(insetTop)or 0)-(tonumber(rootY)or 0)+Pointer.TopMargin)
+end
+-- The top bar's bottom over `root` (a GuiObject), from GuiService; 0 when it cannot be read.
+function Pointer.safeTop(root)
+	local ok,top=pcall(function()
+		local GuiService=game:GetService("GuiService")
+		local inset=GuiService:GetGuiInset()
+		return Pointer.safeTopFrom(GuiService.TopbarInset.Max.Y,inset.Y,root.AbsolutePosition.Y)
+	end)
+	return if ok and type(top)=="number"and top==top then top else 0
 end
 -- Is this target live (on screen, visible all the way up, inside a shown ScreenGui)?
 function Pointer.live(target)
@@ -432,7 +488,7 @@ function Pointer:step(dt)
 		local back=b.back+slide
 		v.hand.Position=UDim2.fromOffset(x+ax*back,y+ay*back)
 		v.hand.Rotation=rot
-		local base=if screen.h<Pointer.Small then .8 else 1
+		local base=Pointer.handScale(screen)
 		v.handScale.Scale=base*b.scale*glideScale
 		-- the shadow falls down the screen whatever the hand's turn
 		local r=math.rad(rot)
@@ -451,7 +507,8 @@ function Pointer:step(dt)
 	v.label.Text=Pointer.words(self.words,kind,o.key,o.glyph)
 	v.label.Visible=o.noLabel~=true
 	local width=math.max(60,v.label.AbsoluteSize.X)
-	local lx,ly=Pointer.labelSpot(rect,screen,width,nil,if handOn and side=="aboveLeft"then Pointer.Lift else 0)
+	local fromAbove=side=="aboveLeft"or side=="aboveRight"
+	local lx,ly=Pointer.labelSpot(rect,screen,width,nil,if handOn and fromAbove then Pointer.Lift else 0,Pointer.safeTop(v.root))
 	v.label.Position=UDim2.fromOffset(lx,ly)
 	setAlpha(v,"label",enter)
 	-- Gamepad: focus lands on each new lit target once (A acts, B backs out as the screen already does)

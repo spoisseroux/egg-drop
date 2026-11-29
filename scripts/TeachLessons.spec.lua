@@ -240,6 +240,46 @@ return function(client)
 		assert(Lessons.Keys.menu.key=="M"and Lessons.Keys.menu.glyph=="Y"and Lessons.Keys.throw.key=="F"and Lessons.Keys.throw.glyph=="R2"and Lessons.Keys.dress.glyph=="R1")
 	end)
 
+	-- Beta (50) notes 4 and 5 (artifacts/qa-2026-11-29-beta50, shots 90 and 91): the hand at the Pocket Deck button was
+	-- cut off by the right edge; the deck tour's last label sat under the Roblox top bar.
+	test("beta (50): the hand comes from the inside near an edge, the fingertip on the target; labels keep out of the top bar",function()
+		local function inside(x,y,rot,screen)return Pointer.handFits(x,y,rot,screen)end
+		-- a landscape phone (GUI px, under Small: the hand at .8): the deck button at the right edge, above the jump button
+		local phone={w=810,h=402}
+		local deck={x=752,y=253,w=48,h=48}
+		local x,y,rot,side=Pointer.tip(deck,phone)
+		assert(side=="belowLeft"and rot==-150,"the right edge: from below-left, got "..tostring(side))
+		assert(x>=deck.x and x<=deck.x+deck.w and y>=deck.y and y<=deck.y+deck.h,"the fingertip stays on the target")
+		assert(inside(x,y,rot,phone),"the whole hand on the screen")
+		local ax,ay=Pointer.axis(rot);assert(ax<0 and ay>0,"the hand lies down-left of the tip")
+		-- the default still wins where it fits; the Menu button rule (near the bottom) still comes from above-left
+		local _,_,r1,s1=Pointer.tip({x=100,y=100,w=60,h=60},{w=800,h=600});assert(r1==150 and s1=="belowRight")
+		local _,_,r2,s2=Pointer.tip({x=700,y=530,w=60,h=60},{w=800,h=600});assert(r2==-30 and s2=="aboveLeft")
+		-- the bottom-left corner: from above-right; the bottom-right: above-left
+		local bx,by,r3,s3=Pointer.tip({x=4,y=540,w=50,h=50},{w=800,h=600})
+		assert(s3=="aboveRight"and r3==30 and inside(bx,by,r3,{w=800,h=600}))
+		local _,_,r4,s4=Pointer.tip({x=746,y=546,w=50,h=50},{w=800,h=600});assert(s4=="aboveLeft"and r4==-30)
+		-- the top right: below-left; no side fits (a tiny screen): the first choice
+		local _,_,_,s5=Pointer.tip({x=760,y=4,w=36,h=36},{w=800,h=600});assert(s5=="belowLeft")
+		local _,_,r6,s6=Pointer.tip({x=10,y=10,w=20,h=20},{w=40,h=400});assert(r6==150 and s6=="belowRight")
+		assert(Pointer.handScale({w=800,h=402})==.8 and Pointer.handScale({w=1280,h=720})==1)
+		for name,side in pairs(Pointer.Sides)do assert(Pointer.Sides[name].rot==side.rot)end
+		-- the label: above the target unless that reaches into the top bar, then under it; never above `top`
+		local tile={x=200,y=98,w=130,h=50}
+		local _,ly,ls=Pointer.labelSpot(tile,phone,180)
+		assert(ls=="above"and ly<98,"no top bar: above as before")
+		local top=Pointer.safeTopFrom(58,58,-58) -- IgnoreGuiInset: the drawing's top is the screen's
+		assert(top==58+Pointer.TopMargin,"the bar's bottom in the drawing's px: "..top)
+		local _,ty,ts=Pointer.labelSpot(tile,phone,180,nil,nil,top)
+		assert(ts=="below"and ty==tile.y+tile.h+Pointer.Gap and ty>=top,"under the target, clear of the bar")
+		local _,ay2,as2=Pointer.labelSpot({x=200,y=200,w=130,h=50},phone,180,nil,nil,top)
+		assert(as2=="above"and ay2>=top+4,"room above the bar: above")
+		local _,cy=Pointer.labelSpot({x=200,y=20,w=130,h=10},phone,180,nil,nil,top);assert(cy>=top+4,"never above top")
+		assert(Pointer.safeTopFrom(58,58,0)==Pointer.TopMargin,"a drawing already under the bar: only the margin")
+		assert(Pointer.safeTopFrom(0,0,0)==0 and Pointer.safeTopFrom(nil,nil,nil)==0,"no bar: nothing kept out")
+		assert(Pointer.safeTopFrom(36,36,200)==0,"a drawing far down the screen")
+	end)
+
 	test("the pointer (code review, beta 43): hide() takes the drawing fading out of another ScreenGui with it (never frozen half-visible)",function()
 		local gone=0
 		local root={Parent=true,Visible=true,Destroy=function()gone+=1 end}

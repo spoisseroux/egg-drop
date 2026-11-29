@@ -1,7 +1,7 @@
 -- The gift chain on the client (ONBOARDING-FUN-PASS section 2, Onboard "gifts"; GIFT-CHAIN-PLAN). After the Bear, the
 -- pet has one idea at a time and every step ends in a hatch:
 --   paint   1.5 s after the tuck: "A gift for you!" the free Paint Egg, cranked at the machine, the Bear painted
---   pull    Stars first cover an egg: "You can hatch one!" (their own Stars, their own egg; done on a paid pull)
+--   pull    Stars first cover an egg: "You can hatch an egg!" (their own Stars, their own egg; done on a paid pull)
 --   toy     the free Toy Egg (two rounds after the Bear, or a later day): the Bear plays with it
 --   park    "Let's go play!" to the Pet Park, "Throw it!" there, then "{pet} learned Fetch!" on the first fetch
 --   dash    a later session, the park visited: "Race time!"; the first finish makes the Snack gift ready
@@ -33,7 +33,7 @@ Chain.NudgeAfter=8   -- s a bubble waits untapped before its one nudge
 Chain.ParkAfter=8    -- s after the nudge: parked
 Chain.Gap=180        -- s clear of the last reveal before the next invite (after step 1)
 Chain.PerSession=2   -- invites a session after step 1
-Chain.Near=12        -- studs from the machine: the bubble says "Tap the machine!" (a tap opens the shop on the gift)
+Chain.Near=12        -- studs from the machine: the bubble says "Open the egg machine!" (a tap opens the shop on the gift)
 Chain.Free=1         -- s free of every other prompt before a bubble shows
 Chain.Stuck=table.freeze({cranking=45,reveal=180}) -- s: a phase that never ended lets the garden go
 Chain.LeadPark=20    -- s of a gift's lead with no step closer to the machine: parked (code review: the guide resumes)
@@ -90,6 +90,20 @@ Chain.Exempt=table.freeze({paint=true,outfit=true,unseen=true})
 -- dash, nest) count, three a session, 90 s clear of the last reveal. Beta 44: the deck invite is exempt too.
 Chain.Teach=table.freeze({exempt=table.freeze({paint=true,toy=true,snack=true,outfit=true,unseen=true,deck=true}),perSession=3,gap=90})
 Chain.MaxDt=1 -- s: one step never adds more than this to a bubble's own clock (focus lost, a hitch)
+-- Beta (50) note 3 ("Tap the machine isn't specific enough? Maybe we need footsteps to it, and to make the egg machine
+-- glow"): while a gift's bubble is up (or its lead runs) the machine glows and the paw prints lead there (GiftGuide,
+-- deps.guide). Pure: -> {glow, trail}. active: the chain's step; near: at the machine; showing: its bubble is drawn now.
+-- Gifts only (an invite such as the pull leads on a tap, as before); never while the shop is open, it cranks or shows
+-- its card, or it is parked; no prints at the machine (the glow is the way there).
+Chain.GuidePhases=table.freeze({invited=true,nudged=true,leading=true})
+function Chain.guideWant(active,near,showing)
+	if type(active)~="table"or active.gift==nil or not Chain.GuidePhases[active.phase]then return{glow=false,trail=false}end
+	local up=active.phase=="leading"or showing==true
+	return{glow=up,trail=up and near~=true}
+end
+function Chain:guide(near)
+	if self.d.guide then pcall(self.d.guide,Chain.guideWant(self.active,near,self.active~=nil and self.active.showing==true))end
+end
 function Chain.rules(teach)
 	if teach==true then return Chain.Teach end
 	return {exempt=Chain.Exempt,perSession=Chain.PerSession,gap=Chain.Gap}
@@ -147,7 +161,7 @@ function Chain.next(f)
 	-- the daily rack: the Outfit gift is the first step, so the deck lesson may follow it before the Paint gift (which
 	-- now waits two rounds or a later day); off (no outfit record) exactly as before
 	if not(f.granted.paint or f.granted.outfit)then return nil end
-	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch one!" waits
+	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch an egg!" waits
 	-- for the course to be over (the tour seen)
 	if f.course and f.deckNext then return "deck"end
 	if not f.paid and f.stars>=Chain.cheapest()and not f.course then return "pull"end
@@ -174,7 +188,7 @@ function Chain.may(session,step,now,f,teach)
 	if not step or session.closed[step]then return false end
 	local owedTeach=teach==true and f~=nil and f.on==true
 	-- beta 44 (ARCH-REVIEW-SIMPLIFY 7): graduation now comes at about minute 5, so it ends only the deck invite (a
-	-- lesson); "You can hatch one!", the park, the Dash and the nest still invite after it
+	-- lesson); "You can hatch an egg!", the park, the Dash and the nest still invite after it
 	if owedTeach and f.graduated==true and step=="deck"then return false end
 	if f and f.veteran and not owedTeach then return false end
 	local r=Chain.rules(teach)
@@ -208,7 +222,8 @@ end
 --   replay(record) (an unseen gift out of the machine again), revealOpen() (a gift card or the Snack's reveal is up),
 --   inPark(), fetchCard(), throwTip(), event(name), mask(), park() -> false when this world has no Pet Park,
 --   teach() -> Onboard `teach` on; beta 44 (all optional): teachMask() (this session's latches), deckNext() (the deck
---   lesson may light), focused() (the window has focus: the bubble clocks), shopOpen() (the Hatch eggs screen is up)
+--   lesson may light), focused() (the window has focus: the bubble clocks), shopOpen() (the Hatch eggs screen is up);
+--   beta (50) (optional): guide({glow, trail}) every step (GiftGuide: the machine's glow and the prints to it)
 function Chain.new(deps)
 	local self=setmetatable({d=deps,session={closed={},count=0,replayed={}},active=nil,lastFree=nil,returned=nil,fetchedBefore=nil},Chain)
 	return self
@@ -360,6 +375,7 @@ function Chain:step(now)
 	if not f.on then
 		if self.active then self.active=nil;self:hide()end
 		self.d.ribbon(false);self.d.row(nil)
+		self:guide(false)
 		return
 	end
 	local a=self.active
@@ -396,11 +412,12 @@ function Chain:step(now)
 			showing=true
 		end
 		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock)
+		a.showing=showing
 		if showing then a.held=(a.held or 0)+held end
 		if a.phase=="invited"and a.held>=Chain.NudgeAfter then a.phase="nudged";a.held=0;self.d.bubble.hop()
 		elseif a.phase=="nudged"and a.held>=Chain.ParkAfter then self:park("ignored");a=nil end
 	elseif a and a.phase=="leading"and a.gift then
-		-- at the machine: the bubble says Tap the machine! (a tap opens the shop on the gift). Code review: a lead never holds the Bear's prompts for
+		-- at the machine: the bubble says Open the egg machine! (a tap opens the shop on the gift). Code review: a lead never holds the Bear's prompts for
 		-- long. Standing at the machine untapped parks like an ignored bubble; away from it, LeadPark s with no step
 		-- closer (Progress studs), or walking Away studs off from the closest point, parks it (the guide resumes).
 		if self.d.near()then
@@ -440,5 +457,8 @@ function Chain:step(now)
 	local parked=Chain.parked(f,self.active)
 	self.d.ribbon(parked~=nil)
 	self.d.row(parked)
+	-- beta (50) note 3: the machine's glow and the prints to it while the gift's step is up
+	local g=self.active
+	self:guide(g~=nil and g.gift~=nil and Chain.GuidePhases[g.phase]==true and self.d.near()==true)
 end
 return Chain

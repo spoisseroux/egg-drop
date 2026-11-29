@@ -6629,6 +6629,7 @@ do
      deckNext=function()return clientUI.teach~=nil and clientUI.teach:deckNext()==true end,
      focused=function()return require(script.WindowFocus).focused()end,
      shopOpen=function()return nurseryView:isOpen()end,
+     guide=require(script.GiftGuide).hook({trail=trail,machine=machine,place=function()return clientUI.eggCornerPlace and clientUI.eggCornerPlace()end,name=function()return Copy.get("r5.station.Eggs.name")end,reduced=reducedNow}), -- beta (50) note 3: the machine glows, prints lead there
      lead=function(target)
       if target=="Deck"then if not things.act("deck")then clientUI.playDeck()end;return end
       if target=="Eggs"then
