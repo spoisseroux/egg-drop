@@ -60,7 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (54) notes, pre-launch loose ends; starts 4:02 PM 2026-11-29** (`artifacts/qa-2026-11-29-beta54/FEEDBACK.md`; Spencer: "we're close to launching, tidy up loose ends"):
+- [ ] **Beta (54) notes, pre-launch loose ends; STARTED 4:02 PM 2026-11-29** (lanes: deck lag in Studio; small UI; Toy Egg; colour system plan then build) (`artifacts/qa-2026-11-29-beta54/FEEDBACK.md`; Spencer: "we're close to launching, tidy up loose ends"):
   - [ ] 1. Deck lag, worst in the first onboarding round: merges take a second, balls settle then teleport (client sim vs server snap?). Diagnose with the network simulator first.
   - [ ] 2. Bonus Egg card: a live 3D egg rotating endlessly with Z's floating out like an emote, looping.
   - [ ] 3. Wardrobe: the category tab bar can't be dragged (PC?); tabs run off the edge.
