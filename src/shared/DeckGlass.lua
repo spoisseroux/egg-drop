@@ -289,17 +289,21 @@ function Glass.tilePlan(T,name,card,s)
    out.small[i]={x=sx,y=y+big-small,w=small,h=small}
   end
  elseif name=="Difficulty"then
+  -- Spencer (beta 48): "the easy ui element isnt vertically centered": the bars and name row (and the chip under it,
+  -- when shown) are one block centred in the tile, never above the pill's row.
   out.bars={}
   local step,barW=s.barStep or 9,s.barW or 6
+  local blockH=T.pillH+(if s.chip then T.valueGap+s.chip else 0)
+  local top=math.max(T.pillY,math.floor((h-blockH)/2))
   local right=T.pad
   for i,bh in ipairs(s.bars or {})do
-   out.bars[i]={x=T.pad+(i-1)*step,y=T.pillY+T.pillH-bh,w=barW,h=bh}
+   out.bars[i]={x=T.pad+(i-1)*step,y=top+T.pillH-bh,w=barW,h=bh}
    right=T.pad+(i-1)*step+barW
   end
   local nameH=s.name or T.pillH
   local px=right+T.headGap
-  out.name={x=px,y=T.pillY+math.floor((T.pillH-nameH)/2),h=nameH,labelX=px+T.pillPad}
-  if s.chip then out.chip={x=T.pad,y=T.valueTop,h=s.chip}end
+  out.name={x=px,y=top+math.floor((T.pillH-nameH)/2),h=nameH,labelX=px+T.pillPad}
+  if s.chip then out.chip={x=T.pad,y=top+T.pillH+T.valueGap,h=s.chip}end
  elseif name=="WinPays"then
   local star=s.star or 0
   out.star={x=T.pad,y=T.valueTop+math.floor((v-star)/2),w=star,h=star}

@@ -238,7 +238,8 @@ function Blanket:hang(knot,drop,facing)
 	local yaw=facing or CFrame.new()
 	local center=top+down*.65
 	self.flat.Transparency=1;self.bag.Transparency=0;self.knot.Transparency=0;self.strap.Transparency=0
-	for _,e in ipairs(self.ears)do e.Transparency=0 end
+	-- Spencer (beta 48): the knot's two ears made the bundle look like it "has bunny ears": the knot stays, the ears never show
+	for _,e in ipairs(self.ears)do e.Transparency=1 end
 	self.bag.CFrame=CFrame.new(center)*yaw.Rotation
 	self.knot.CFrame=CFrame.new(top+Vector3.new(0,.05,0))*yaw.Rotation
 	self.ears[1].CFrame=CFrame.new(top+Vector3.new(0,.15,0))*yaw.Rotation*CFrame.Angles(0,0,math.rad(35))*CFrame.new(.22,0,0)

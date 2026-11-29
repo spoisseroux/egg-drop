@@ -308,8 +308,13 @@ return function(server)
 					assert(#plan.small==s.smalls)
 					if plan.then_ then assert(plan.then_.y==plan.big.y and plan.then_.labelX==plan.then_.x+T.pillPad)end
 				elseif name=="Difficulty"then
-					for _,b in ipairs(plan.bars)do assert(b.y+b.h==T.pillY+T.pillH and b.x>=T.pad,"bars stand on the pill row")end
-					assert(math.abs((plan.name.y+plan.name.h/2)-(T.pillY+T.pillH/2))<=.5,"the level's name centred on the pill row")
+					-- beta 48: the bars, name and chip are one block centred in the tile (never above the pill row)
+					local rowTop=plan.bars[1].y+plan.bars[1].h-T.pillH
+					assert(rowTop>=T.pillY,"never above the pill row")
+					for _,b in ipairs(plan.bars)do assert(b.y+b.h==rowTop+T.pillH and b.x>=T.pad,"bars stand on one row")end
+					assert(math.abs((plan.name.y+plan.name.h/2)-(rowTop+T.pillH/2))<=.5,"the level's name centred on that row")
+					local blockBottom=if plan.chip then plan.chip.y+plan.chip.h else rowTop+T.pillH
+					assert(math.abs((rowTop-0)-(r.h-blockBottom))<=1 or rowTop==T.pillY,"the block centred in the tile")
 					assert(plan.name.x>=plan.bars[#plan.bars].x+plan.bars[#plan.bars].w+T.headGap)
 					inside({x=plan.chip.x,y=plan.chip.y,h=plan.chip.h},"chip")
 				elseif name=="WinPays"then

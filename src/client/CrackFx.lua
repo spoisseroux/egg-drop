@@ -10,7 +10,7 @@ Fx.Pill=table.freeze({h=56,hPhone=40,text=22,textPhone=17,pad=26,pulse=.06,perio
 Fx.Ring=table.freeze({from=24,to=64,time=.2,thick=3})
 Fx.Flakes=table.freeze({counts={6,10,8},size={4,8},time=.5,speed={90,170},gravity=320})
 Fx.Crack=table.freeze({grow=.09,width=3,glow=2})
-Fx.HandAfter=.6;Fx.HandPeriod=.8
+Fx.HandAfter=.6;Fx.HandPeriod=.8;Fx.HandScale=1
 Fx.Z=400
 -- The crack per beat (1 crack one, 2 crack two, 3 the creak): polylines in egg heights from the egg's centre
 -- (x right, y down); the egg is about .75 egg heights wide. Beat 2's second line is the fork; glow marks a cream line.
@@ -50,14 +50,24 @@ function Fx.new(prompt,copy)
 	node("UIPadding",prompt,"Pad",{PaddingLeft=UDim.new(0,Fx.Pill.pad),PaddingRight=UDim.new(0,Fx.Pill.pad)})
 	node("UIStroke",prompt,"Edge",{Color=Fx.Ink,Thickness=2,Transparency=.6,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 	self.pulse=node("UIScale",prompt,"Pulse",{Scale=1})
-	-- the ghost hand (thumb, palm, two fingertips), passive
-	local hand=node("Frame",nil,"CrackGhostHand",{Size=UDim2.fromOffset(36,42),AnchorPoint=Vector2.new(.2,.05),
+	-- The ghost hand: the game's own mitten pointer (TeachPointer.Mitten: white mitten, pink cuff, one finger down),
+	-- drawn smaller, its fingertip on the anchor. Spencer (beta 48): the old four-box hand "looks really weird".
+	local Pointer=require(script.Parent.TeachPointer)
+	local C=Pointer.Canvas
+	local hand=node("Frame",nil,"CrackGhostHand",{Size=UDim2.fromOffset(C.w,C.h),AnchorPoint=Vector2.new(.5,1),
 		BackgroundTransparency=1,Active=false,Visible=false,ZIndex=prompt.ZIndex})
-	for i,p in ipairs({{9,15,23,23,-10},{2,11,12,22,-28},{13,2,8,23,0},{22,5,8,21,8}})do
-		local part=node("Frame",hand,"Hand"..i,{Position=UDim2.fromOffset(p[1],p[2]),Size=UDim2.fromOffset(p[3],p[4]),Rotation=p[5],
-			BackgroundColor3=Fx.Cream,BackgroundTransparency=.05,BorderSizePixel=0,ZIndex=prompt.ZIndex})
-		round(part)
-		node("UIStroke",part,"Edge",{Color=Fx.Ink,Thickness=2,Transparency=.2}) -- it shows on the cream egg
+	node("UIScale",hand,"Scale",{Scale=Fx.HandScale})
+	local function part(name,p,color,z,grow)
+		local r=p.rect
+		local f=node("Frame",hand,name,{BorderSizePixel=0,Active=false,ZIndex=z,BackgroundColor3=color,AnchorPoint=Vector2.new(.5,.5),
+			Position=UDim2.fromOffset(r[1]+r[3]/2,r[2]+r[4]/2),Size=UDim2.fromOffset(r[3]+grow*2,r[4]+grow*2),Rotation=p.rotation or 0})
+		node("UICorner",f,"Round",{CornerRadius=UDim.new(0,p.corner+grow)})
+		return f
+	end
+	for _,p in ipairs(Pointer.Mitten)do if p.ink then part(p.name.."Ink",p,Pointer.Ink,prompt.ZIndex,Pointer.InkGrow)end end
+	for _,p in ipairs(Pointer.Mitten)do
+		local f=part(p.name,p,Pointer.Fills[p.fill],prompt.ZIndex+1+(p.top or 0),0)
+		if p.fill=="white"then node("UIGradient",f,"Shade",{Rotation=90,Color=ColorSequence.new(Color3.fromHex("#FFFFFF"),Color3.fromHex("#E6ECF7"))})end
 	end
 	self.hand=hand
 	self.layer=node("Frame",nil,"CrackFxLayer",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Active=false,ZIndex=prompt.ZIndex-1})
@@ -81,7 +91,8 @@ function Fx:place(layer,spot,phone)
 	if self.prompt.Parent~=layer then self.prompt.Parent=layer end
 	-- over everything on that layer (the RevealStage sits at 71, the cinematic's skip button at 60)
 	local z=Fx.Z;self.prompt.ZIndex=z;self.layer.ZIndex=z-1;self.hand.ZIndex=z+1
-	for _,part in ipairs(self.hand:GetChildren())do if part:IsA("GuiObject")then part.ZIndex=z+1 end end
+	-- the mitten keeps its fill order above its ink (z+1 .. z+4)
+	for _,part in ipairs(self.hand:GetChildren())do if part:IsA("GuiObject")then part.ZIndex=z+1+(if string.match(part.Name,"Ink$")then 0 elseif part.Name=="CuffTrim"or part.Name=="PalmPad"then 3 elseif part.Name=="Cuff"then 2 else 1)end end
 	local h=if phone then Fx.Pill.hPhone else Fx.Pill.h
 	self.prompt.Size=UDim2.fromOffset(0,h);self.prompt.TextSize=if phone then Fx.Pill.textPhone else Fx.Pill.text
 	if spot and spot.pill then
@@ -154,7 +165,8 @@ function Fx:step(dt,waiting,waited,taps,reduced)
 		local center,eggH=self:center(layer)
 		local at=self:local_(layer,center)+Vector2.new(eggH*.12,eggH*.05)
 		local press=math.max(0,math.sin((waited-after)/Fx.HandPeriod*math.pi*2))
-		self.hand.Position=UDim2.fromOffset(at.X+10*(1-press),at.Y+10*(1-press))
+		-- the mitten taps down onto the egg: its fingertip on the point, lifting 10 px between taps
+		self.hand.Position=UDim2.fromOffset(at.X,at.Y-10*(1-press))
 	end
 	for _,c in ipairs(self.cracks)do
 		c.age+=dt
