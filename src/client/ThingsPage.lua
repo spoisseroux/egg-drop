@@ -144,28 +144,34 @@ function Page.rows(ctx)
 	return rows
 end
 -- Pure: where the rows and their parts sit on a W x H page (the hub's own panel or phone sheet). Rows that do not fit at
--- Hit + 2 px (four on the smallest phone) scroll: `scroll` = {y, h, canvas} is the window on the page, and the rows' y
--- are then in the canvas.
+-- RowMin scroll: `scroll` = {y, h, canvas} is the window on the page, and the rows' y are then in the canvas.
+-- Beta 49 note 5 ("the things to do each card is vertically too thin?"): a full list squeezed every card to Hit + 2 px,
+-- the title and its line crammed and the button the whole card tall. Each card is now at least RowMin tall (the title
+-- and line with room above and below), the button and ? are Hit tall and centred, the icon disc centred, and a long
+-- list scrolls instead of squeezing.
+Page.RowMin=table.freeze({desktop=76,phone=60})
+Page.RowMax=table.freeze({desktop=104,phone=76})
 function Page.layout(W,H,phone,count)
 	local x,y,bottom,gap=24,96,548,14
 	if phone then x,y,bottom,gap=20,64,H-22,6 end
 	local n=math.max(3,count)
-	local h=math.floor(math.clamp((bottom-y-(n-1)*gap)/n,Page.Hit+2,if phone then 76 else 132))
+	local kind=if phone then "phone"else "desktop"
+	local h=math.floor(math.clamp((bottom-y-(n-1)*gap)/n,Page.RowMin[kind],Page.RowMax[kind]))
 	local w=W-2*x
-	local pad=if phone then 10 else 20
-	local disc=math.min(if phone then 36 else 64,h-10)
-	local bw,bh=if phone then 112 else 190,if phone then Page.Hit else 52
-	local go={x=w-pad-bw,y=math.max(0,math.floor((h-bh)/2)-2),w=bw,h=bh}
+	local pad=if phone then 12 else 20
+	local disc=math.min(if phone then 36 else 52,h-20)
+	local bw,bh=if phone then 112 else 176,Page.Hit
+	local go={x=w-pad-bw,y=math.floor((h-bh)/2),w=bw,h=bh}
 	local help={x=go.x-8-Page.Hit,y=math.floor((h-Page.Hit)/2),w=Page.Hit,h=Page.Hit}
 	local tx=pad+disc+(if phone then 10 else 18)
-	local nameH,lineH=if phone then 22 else 30,if phone then 18 else 24
-	local ty=math.floor((h-nameH-lineH)/2)
+	local nameH,lineH,between=if phone then 20 else 28,if phone then 16 else 22,if phone then 2 else 4
+	local ty=math.floor((h-nameH-between-lineH)/2)
 	local rows,scroll={},nil
 	local total=count*h+math.max(0,count-1)*gap
 	if count>0 and y+total>bottom then scroll={y=y,h=bottom-y,canvas=total};y=0 end
 	for i=1,count do rows[i]={x=x,y=y+(i-1)*(h+gap),w=w,h=h}end
-	return{rows=rows,scroll=scroll,pad=pad,disc=disc,go=go,help=help,name={x=tx,y=ty,w=help.x-8-tx,h=nameH},line={x=tx,y=ty+nameH,w=help.x-8-tx,h=lineH},
-		nameSize=if phone then 17 else 24,lineSize=if phone then 13 else 17}
+	return{rows=rows,scroll=scroll,pad=pad,disc=disc,go=go,help=help,name={x=tx,y=ty,w=help.x-8-tx,h=nameH},
+		line={x=tx,y=ty+nameH+between,w=help.x-8-tx,h=lineH},nameSize=if phone then 17 else 24,lineSize=if phone then 13 else 17}
 end
 
 -- A one-line label that shrinks instead of cutting a long translation.
@@ -240,7 +246,7 @@ function Page:build(ctx)
 		view.chip=chip
 		if row.help then
 			local ask=Kit.button(card,"Help",{variant="secondary",text="?",size=Vector2.new(L.help.w,L.help.h),textSize=if self.o.phone then 17 else 20,selectable=false})
-			ask.Position=UDim2.fromOffset(L.help.x,L.help.y-2)
+			ask.Position=UDim2.fromOffset(L.help.x,L.help.y)
 			ask:SetAttribute("AccessibleLabel",UICopy.get("r3.help.button")..", "..row.name)
 			ask.Activated:Connect(function()self:focus(index,1);self:act()end)
 			view.ask=ask

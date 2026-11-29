@@ -88,7 +88,7 @@ function Trail.prints(points,count)
 			local yaw=Trail.heading(points,nextAt,total)or math.atan2(b.X-a.X,b.Z-a.Z)
 			local side=if #out%2==0 then 1 else -1
 			local at=a:Lerp(b,(nextAt-walked)/length)
-			table.insert(out,{position=at+Vector3.new(math.cos(yaw)*side*Trail.Side,0,-math.sin(yaw)*side*Trail.Side),yaw=yaw})
+			table.insert(out,{position=at+Vector3.new(math.cos(yaw)*side*Trail.Side,0,-math.sin(yaw)*side*Trail.Side),yaw=yaw,side=side,line=at})
 			nextAt+=gap
 		end
 		walked+=length
@@ -349,7 +349,8 @@ function Trail:layGlow(points)
 		local at=entry.position
 		local y=self.d.ground and self.d.ground(at)
 		if y and math.abs(y-at.Y)<=1.5 then at=Vector3.new(at.X,y,at.Z)end
-		-- entry.yaw turns a part's +Z along the way; the paw's toes are its -Z, so half a turn more.
+		-- entry.yaw turns a part's +Z along the way; half a turn more puts its -Z (LookVector) there, and TopFaceYaw
+		-- (-pi/2) then puts the paw's toes (the Top face GUI's top edge, the part's -X) along it.
 		steps:place(index,CFrame.new(at+Vector3.new(0,.04,0))*CFrame.Angles(0,entry.yaw+math.pi+steps.Glow.TopFaceYaw,0))
 		count=index
 	end

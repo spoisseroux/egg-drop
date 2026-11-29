@@ -40,8 +40,17 @@ Glow.BreatheLow=.15
 Glow.BreatheStep=.02 -- write the breath only when it has moved this much (a few writes a second, not every frame)
 -- Prints farther than this from the camera stay at rest (nothing to see swell from there).
 Glow.AnimateWithin=110
--- The paw art faces the SurfaceGui's top edge, the part's -Z (as PetTrail.TopFaceYaw).
-Glow.TopFaceYaw=0
+-- The paw art's toes face the SurfaceGui's top edge. On a Top face that edge is the part's -X, not its -Z (Studio
+-- check, beta 49 note 1: a Top SurfaceGui's top edge lay toward -X and its right edge toward -Z), so a part built
+-- looking along the way (LookVector = the way) turns a quarter more, -pi/2, to put its -X (the toes) there. Before
+-- this every print lay a quarter turn off, toes across the way. As PetTrail.TopFaceYaw.
+Glow.TopFaceYaw=-math.pi/2
+-- Pure: where a print's toes point (flat, unit), from its part's CFrame: the Top face's GUI top edge, the part's -X.
+function Glow.toes(frame)
+	local r=frame.RightVector
+	local flat=Vector3.new(-r.X,0,-r.Z)
+	return if flat.Magnitude>1e-6 then flat.Unit else flat
+end
 -- When a pet leads: its own prints pop in under its feet (0 to PopPeak to 1 in PopIn s) every LeadStep studs, left and
 -- right of its way, with a soft `pat` tick at most one per PatGap s. Prints the player walks over (within WalkOver
 -- studs) pop away (PopAway s) with Sparkles gold sparkles; prints the player has passed go quietly. At most LeadMax.

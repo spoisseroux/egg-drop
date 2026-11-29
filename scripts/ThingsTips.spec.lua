@@ -130,7 +130,9 @@ return function(client)
 				local L=Page.layout(W,H,phone,count)
 				local label=W.."x"..H.." "..count
 				local s=L.scroll
-				assert(count<=3 and s==nil or count==4,label.." up to three rows never scroll")
+				-- up to three rows never scroll (two on the 250 px phone sheet, where three cards at RowMin do not fit)
+				local fits=if phone and H<260 then 2 else 3
+				assert(count<=fits and s==nil or count>fits,label.." up to "..fits.." rows never scroll")
 				if s then assert(s.y>=(if phone then 64 else 84)and s.y+s.h<=H-(if phone then 20 else 60)and s.canvas>s.h,label.." the window")end
 				for i,r in ipairs(L.rows)do
 					if s then assert(r.x>=0 and r.x+r.w<=W and r.y>=0 and r.y+r.h<=s.canvas,label.." row in the canvas "..i)
@@ -143,6 +145,38 @@ return function(client)
 				assert(L.pad+L.disc<L.name.x and L.disc<=h)
 			end
 		end
+	end)
+	test("beta 49 note 5: every card is roomy (76-104 px desktop, 60-76 phone) at any count; button, ? and disc centred, not full height",function()
+		for _,case in ipairs({{568,250,true},{667,300,true},{844,312,true},{812,294,true},{848,608,false},{1180,608,false}})do
+			for _,count in ipairs({1,3,5,8,10,14})do
+				local W,H,phone=case[1],case[2],case[3]
+				local L=Page.layout(W,H,phone,count)
+				local label=W.."x"..H.." "..count
+				local h=L.rows[1].h
+				local lo,hi=if phone then 60 else 76,if phone then 76 else 104
+				assert(h>=lo and h<=hi,label.." card height "..h)
+				for _,r in ipairs(L.rows)do assert(r.h==h,label.." one height for every card")end
+				local gap=if count>1 then L.rows[2].y-(L.rows[1].y+h)else nil
+				for i=2,count do assert(L.rows[i].y-(L.rows[i-1].y+h)==gap,label.." even gaps")end
+				-- the buttons: Hit tall (a touch target), centred (within 1 px), at most 3/4 of the card, room above and below
+				for _,b in ipairs({L.go,L.help})do
+					local above,below=b.y,h-(b.y+b.h)
+					assert(b.h==Page.Hit and math.abs(above-below)<=1 and b.h<=h*.75 and above>=8,label.." button centred "..above.."/"..below)
+				end
+				-- the disc centred as the card draws it, with room round it
+				local dy=math.floor((h-L.disc)/2)
+				assert(math.abs(dy-(h-dy-L.disc))<=1 and dy>=10,label.." disc centred")
+				-- title and line: their sizes fit their boxes, the pair centred with breathing room, the line under the title
+				assert(L.name.h>=L.nameSize and L.line.h>=L.lineSize,label.." text boxes hold their sizes")
+				local top,bottom=L.name.y,h-(L.line.y+L.line.h)
+				assert(L.line.y>=L.name.y+L.name.h and top>=8 and bottom>=8 and math.abs(top-bottom)<=1,label.." text centred "..top.."/"..bottom)
+				-- a list longer than the page scrolls instead of squeezing
+				if L.scroll then assert(L.scroll.canvas==count*h+(count-1)*gap and L.scroll.h<L.scroll.canvas,label.." scrolls")end
+			end
+		end
+		-- the beta 49 shot: ten rows on the desktop panel scroll at the roomy height (they were squeezed to Hit + 2 = 46)
+		local L=Page.layout(848,608,false,10)
+		assert(L.scroll and L.rows[1].h>=76)
 	end)
 	return{passed=#cases,cases=cases}
 end

@@ -123,18 +123,100 @@ return function(client)
 		assert(r.trail:start(far)and r.trail.glowCount>3)
 		local points=r.trail.points
 		for i=2,#points do assert(Lead.blocker(points[i-1],points[i],{bush},Lead.Body,i==2,i==#points)==nil,"leg "..i)end
-		-- each paw's toes (its -Z, less TopFaceYaw: the LookVector) along the way ahead: within 50 degrees of the next paw
+		-- each paw's toes (Glow.toes: the Top face GUI's top edge, the part's -X) along the way ahead
 		for i=1,r.trail.glowCount-1 do
 			local a,b=r.trail.steps.route[i],r.trail.steps.route[i+1]
-			local frame=a.part.CFrame*CFrame.Angles(0,-Glow.TopFaceYaw,0)
-			local toes=frame.LookVector
 			local toward=Vector3.new(b.at.X-a.at.X,0,b.at.Z-a.at.Z)
 			if toward.Magnitude>1 then
-				local flatToes=Vector3.new(toes.X,0,toes.Z).Unit
-				assert(flatToes:Dot(toward.Unit)>math.cos(math.rad(50)),"paw "..i.." faces off the way")
+				assert(Glow.toes(a.part.CFrame):Dot(toward.Unit)>math.cos(math.rad(50)),"paw "..i.." faces off the way")
 			end
 		end
 		r.trail:destroy()
+	end)
+
+	-- Beta 49 note 1 ("the pawprints ... still arent facing the right way"): on a Top face the SurfaceGui's top edge (the
+	-- paw's toes) is the part's -X (Studio check), so the old TopFaceYaw 0 laid every print a quarter turn off. Each laid
+	-- paw's toes against the way's tangent there and toward the next paw's place on the line; the sides alternate.
+	local function tangentAt(points,p)
+		local best,dir=math.huge,nil
+		for i=2,#points do
+			local a,b=points[i-1],points[i]
+			local ab=Vector3.new(b.X-a.X,0,b.Z-a.Z)
+			if ab.Magnitude>1e-4 then
+				local t=math.clamp(Vector3.new(p.X-a.X,0,p.Z-a.Z):Dot(ab)/ab:Dot(ab),0,1)
+				local q=a+(b-a)*t
+				local d=Vector3.new(p.X-q.X,0,p.Z-q.Z).Magnitude
+				if d<best then best,dir=d,ab.Unit end
+			end
+		end
+		return dir
+	end
+	local function checkToes(points,label)
+		local r=rig(true)
+		r.trail.d.compute=function()return points end
+		r.trail.d.keepOut=function()return{}end
+		assert(r.trail:start({position=points[#points],name="Spot"})and r.trail.glowCount>3,label..": laid")
+		local entries=Things.prints(r.trail.points,Things.Parts)
+		assert(#entries==r.trail.glowCount,label..": one paw per print")
+		local up=Vector3.new(0,1,0)
+		for i,entry in ipairs(entries)do
+			local slot=r.trail.steps.route[i]
+			local toes=Glow.toes(slot.part.CFrame)
+			local way=tangentAt(r.trail.points,entry.line)
+			assert(toes:Dot(way)>.95,label.." paw "..i.." toes . tangent "..toes:Dot(way))
+			assert(slot.part.CFrame.UpVector.Y>.999,label.." paw "..i.." lies flat")
+			if i<#entries then
+				local ahead=entries[i+1].line-entry.line
+				ahead=Vector3.new(ahead.X,0,ahead.Z).Unit
+				assert(toes:Dot(ahead)>.95,label.." paw "..i.." toes toward the next print "..toes:Dot(ahead))
+				-- left, right, left: the offset lies across the way and flips side each print
+				local off=entry.position-entry.line;off=Vector3.new(off.X,0,off.Z)
+				local nextOff=entries[i+1].position-entries[i+1].line;nextOff=Vector3.new(nextOff.X,0,nextOff.Z)
+				-- (within ~12 degrees: on a bend the smoothed heading sits between the two legs' directions)
+				assert(math.abs(off.Unit:Dot(way))<.2,label.." paw "..i.." offset across the way")
+				local side=way:Cross(up):Dot(off)
+				local nextSide=tangentAt(r.trail.points,entries[i+1].line):Cross(up):Dot(nextOff)
+				assert(side*nextSide<0,label.." paws "..i.." and "..(i+1).." on the same side")
+			end
+		end
+		r.trail:destroy()
+	end
+	test("beta 49 #1: glow paws' toes along a straight way (toes . tangent > 0.95, and toward the next print), sides alternating",function()
+		checkToes({V(0,0),V(60,0)},"east")
+		checkToes({V(0,0),V(0,-48)},"north")
+		checkToes({V(0,0),V(-30,30)},"south-west")
+	end)
+	test("beta 49 #1: glow paws' toes along a curved way (toes . tangent > 0.95, and toward the next print), sides alternating",function()
+		local arc={}
+		for k=0,24 do
+			local a=math.rad(k*(180/24))
+			table.insert(arc,V(20-20*math.cos(a),20*math.sin(a)))
+		end
+		checkToes(arc,"arc")
+	end)
+	test("beta 49 #1: a leading pet's prints and PetTrail's paws put the toes along their way too",function()
+		local steps=Steps.new({parent=Instance.new("Folder")})
+		steps:lead(true)
+		local z=0
+		steps:leadStep(0,Vector3.new(0,3,z),Vector3.new(0,0,30),false,function()return 0 end)
+		for i=1,8 do
+			z-=2.3
+			steps:leadStep(i*.1,Vector3.new(0,3,z),Vector3.new(0,0,30),false,function()return 0 end)
+		end
+		local seen=0
+		for _,slot in ipairs(steps.leads)do
+			if slot.surface.Enabled then
+				seen+=1
+				assert(Glow.toes(slot.part.CFrame):Dot(Vector3.new(0,0,-1))>.95,"lead print toes along the pet's way")
+			end
+		end
+		assert(seen>=4,"lead prints laid: "..seen)
+		steps:destroy()
+		assert(Pet.TopFaceYaw==Glow.TopFaceYaw,"PetTrail's paws take the same turn")
+		for _,heading in ipairs({Vector3.new(1,0,0),Vector3.new(0,0,1),Vector3.new(-1,0,-1).Unit})do
+			local frame=Pet.frame(Vector3.zero,heading,Vector3.new(0,1,0))*CFrame.Angles(0,Pet.TopFaceYaw,0)
+			assert(Glow.toes(frame):Dot(heading)>.999,"PetTrail toes toward the pet")
+		end
 	end)
 
 	test("ThingsTrail guide: outlives Seconds, hides for a menu or a trip out and comes back; arrival ends it",function()
