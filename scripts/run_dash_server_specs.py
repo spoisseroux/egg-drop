@@ -220,7 +220,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # The Pocket Deck's one-tap buffer (Spencer 2026-11-28).
           "DropBuffer",
           # Beta (49) note 3: a wearable reveal shows the item alone, then on the pet's base look (WearReveal, GiftStage.wearDelay).
-          "WearReveal"]
+          "WearReveal",
+          # Beta 49 notes 4 and 6 (qa-2026-11-29-beta49): the world input switch (no click through the deck) and the
+          # deck's open without the per-frame layouts (DeckRide, DeckTransition's riders, DeckScreen's modes in the rise).
+          "WorldInput", "DeckOpen"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -337,7 +340,10 @@ def client_modules():
                     # Beta (46) notes 6 and 9: the ground seat and the napping egg's reveal.
                     "GroundProbe.lua", "NestReveal.lua", "DropBuffer.lua",
                     # Beta (49) note 3: the wearable reveal's clock (GiftStage requires it).
-                    "WearReveal.lua"):
+                    "WearReveal.lua",
+                    # Beta 49 notes 4 and 6: the world input switch; the deck's ride rules, its transition and screen geometry.
+                    "WorldInput.lua", "DeckRide.lua", "DeckTransition.lua", "PresentationPolicy.lua", "DeckScreen.lua",
+                    "DeckAssets.lua", "DeckBoot.lua", "JellySprite.lua", "ItemIcons.lua", "DeckLayout.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

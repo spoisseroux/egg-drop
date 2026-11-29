@@ -53,6 +53,8 @@ local Corner=require(Shared:WaitForChild("EggCorner"))
 local Land=require(Shared:WaitForChild("NestLandmark"))
 local GiftArt=require(Shared:WaitForChild("GiftArt"))
 local Probe=require(script.Parent:WaitForChild("GroundProbe"))
+-- Beta 49 note 4: the world takes no clicks while the Pocket Deck (or a full screen) is up (WorldInput).
+local World=require(script.Parent:WaitForChild("WorldInput"))
 local Client={};Client.__index=Client
 Client.Folder="EggDropSleepyNest"
 Client.Event="NestEvent"
@@ -976,7 +978,7 @@ function Client:buildHelp(egg)
 end
 -- The "?" card (the disc, the pill, or Peek): deps.help(self). False when there is nothing to explain.
 function Client:help()
-	if not self.isOpen or not self.view or not self.d.help then return false end
+	if not self.isOpen or not self.view or not self.d.help or World.blocked()then return false end
 	local ok,shown=pcall(self.d.help,self)
 	return ok and shown~=false
 end
@@ -1041,7 +1043,7 @@ function Client:paint(fresh)
 	elseif self.corner and(view.tucked or(self.tuck~=nil and self.tuck.t>=Client.TuckSeconds))then
 		action="peek" -- the egg corner: Peek opens the "?" card
 	end
-	local free=(self.d.free==nil or self.d.free()==true)and(self.d.busy==nil or self.d.busy()~=true)
+	local free=(self.d.free==nil or self.d.free()==true)and(self.d.busy==nil or self.d.busy()~=true)and not World.blocked()
 	local enabled=action~=nil and free and not self.waiting and not self.hatching and not self.revealing and self.clock>=(self.promptAfter or -math.huge)
 	self.action=action
 	local actionText=UICopy.get(if action=="hatch"then "onb3.nest.hatch"elseif action=="peek"then "onb3.nest.peek"else "onb3.nest.tuck")
@@ -1127,7 +1129,7 @@ end
 -- Actions ---------------------------------------------------------------------------------------------------------
 -- The prompt (or a spec): Tuck in or Hatch.
 function Client:act()
-	if not self.isOpen or not self.view or self.waiting or self.hatching or self.revealing then return false end
+	if not self.isOpen or not self.view or self.waiting or self.hatching or self.revealing or World.blocked()then return false end
 	if self.action=="tuck"then
 		if not self:send("tuck")then return false end
 		self.tuck={t=0,first=self.view.n==0}
@@ -1691,6 +1693,9 @@ function Client:paintPill()
 	for _,item in ipairs(self.beats)do if item.kind=="peek"and not item.keepPill then alpha=1 end end
 	if self.peeking and self.peeking.t<GiftArt.Peek.pill then alpha=1 end
 	if d.focus~=nil and d.focus()==true then alpha=1 end
+	-- Beta 49 note 4: the pill is an Active billboard in PlayerGui with clear buttons; behind the Pocket Deck it took the
+	-- Goals card's click and opened the "?" card. Off (Enabled false: no input at all) while the world is blocked.
+	if World.blocked()then alpha=1 end
 	if self:reduced()and alpha<1 then alpha=0 end
 	local key=row.row..":"..row.text..":"..row.size..":"..tostring(row.lift)..":"..tostring(row.help)
 	if egg.rowKey~=key then

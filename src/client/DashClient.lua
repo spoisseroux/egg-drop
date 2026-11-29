@@ -191,7 +191,7 @@ function Client:open()
 	prompt.KeyboardKeyCode,prompt.GamepadKeyCode=Enum.KeyCode.E,Enum.KeyCode.ButtonX
 	prompt.RequiresLineOfSight=false;prompt.HoldDuration=0;prompt.MaxActivationDistance=Client.PromptReach;prompt.Enabled=false
 	prompt.Parent=sign
-	on(prompt.Triggered,guarded(self.meadow))
+	on(prompt.Triggered,require(script.Parent.WorldInput).guard(guarded(self.meadow))) -- beta 49 note 4: never through the deck
 	self.prompt=prompt
 	require(script.Parent.NotificationRail).holder=function()return self:held()end
 	d.roomView.dash=self

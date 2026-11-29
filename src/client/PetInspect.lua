@@ -178,7 +178,7 @@ function Inspect.new(options)
  Kit.fixedText(key)
  local word=Kit.text(pill,"Small",UICopy.get("inspect.prompt"),"soft",{Name="Word",Size=UDim2.new(1,-34,1,0),Position=UDim2.fromOffset(30,0),TextSize=13})
  self.chip,self.chipKey,self.chipWord=chip,key,word
- pill.Activated:Connect(function()if self.candidate then self:open(self.candidate)end end)
+ pill.Activated:Connect(function()if self.candidate and self:allowed()then self:open(self.candidate)end end)
  local function watch(signal,fn)table.insert(self.connections,signal:Connect(fn))end
  local function tap(x,y,processed)
   if processed or self.card or not self:allowed()then return end
@@ -198,7 +198,9 @@ function Inspect.new(options)
 end
 function Inspect:allowed()
  local canOpen=self.options.canOpen
+ -- Beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput).
  return not self.destroyed and(canOpen==nil or canOpen()==true)and not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()
+  and not require(script.Parent.WorldInput).blocked()
 end
 local function localRoot()
  local character=Players.LocalPlayer.Character

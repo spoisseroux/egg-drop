@@ -2,6 +2,7 @@ local TweenService = game:GetService("TweenService")
 local Art = require(script.Parent.DeckArt)
 local Policy = require(script.Parent.PresentationPolicy)
 local Feel = require(script.Parent.DeckFeel)
+local Ride = require(script.Parent.DeckRide)
 local RunService = game:GetService("RunService")
 
 local Transition = {}
@@ -146,20 +147,65 @@ end
 
 -- The handheld's rest position is kept while a rise or a sink moves it; Transition:hide
 -- (every cancel path) puts it back.
+-- Beta 49 note 6 (DeckRide): while the handheld moves it "rides". The Backdrop carries DeckRiding (init.client's layout
+-- only notes one is owed, its DeckHost mirror waits) and every rider (`self.riders`: the deck screen's DeckHost, set by
+-- init.client) moves with it in the same frame, from where it rested, so the screen never trails the shell.
+function Transition:ride(on)
+	on = on == true
+	if self.riding == on then return end
+	self.riding = on
+	if on then
+		self.riderHomes = {}
+		for _, rider in ipairs(self.riders or {}) do
+			if typeof(rider) == "Instance" and rider.Parent then self.riderHomes[rider] = rider.Position end
+		end
+	end
+	if self.device then self.device:SetAttribute(Ride.Attribute, if on then true else nil) end
+end
+-- Riders at `offset` px below their rest, at `scale` (nil: leave the scale).
+function Transition:placeRiders(offset, scale)
+	for rider, home in pairs(self.riderHomes or {}) do
+		if rider.Parent then
+			rider.Position = home + UDim2.fromOffset(0, offset)
+			if scale then
+				local s = rider:FindFirstChild("FeelRise")
+				if not s and scale ~= 1 then s = Instance.new("UIScale"); s.Name = "FeelRise"; s.Parent = rider end
+				if s then s.Scale = scale end
+			end
+		end
+	end
+end
 function Transition:moveDevice(seconds, offset, style, direction)
 	local device = self.device
 	if not device then return nil end
 	self.home = self.home or device.Position
+	self:ride(true)
 	local motion = tween(device, seconds, { Position = self.home + UDim2.fromOffset(0, offset) }, style, direction)
 	self.motions[motion] = true
 	self.deviceMotion = motion
+	-- The riders get the same tween (same info, same start frame: the same position every frame).
+	self.riderMotions = self.riderMotions or {}
+	for rider, home in pairs(self.riderHomes or {}) do
+		if rider.Parent then
+			local paired = tween(rider, seconds, { Position = home + UDim2.fromOffset(0, offset) }, style, direction)
+			self.motions[paired] = true
+			table.insert(self.riderMotions, paired)
+		end
+	end
 	return motion
 end
 function Transition:restDevice()
 	-- Stop the move first: a tween on its last step would write its goal after this.
 	local motion = self.deviceMotion
 	if motion then self.deviceMotion = nil; self.motions[motion] = nil; motion:Cancel() end
+	for _, paired in ipairs(self.riderMotions or {}) do self.motions[paired] = nil; paired:Cancel() end
+	self.riderMotions = nil
 	if self.home and self.device then self.device.Position = self.home end
+	local scale = self.device and self.device:FindFirstChild("FeelRise")
+	if scale then scale.Scale = 1 end
+	self:placeRiders(0, 1)
+	self.riderHomes = nil
+	self:ride(false)
 	self.home = nil
 end
 function Transition:dropDistance()
@@ -199,7 +245,11 @@ function Transition:cover(fromDeck, token)
 end
 
 function Transition:reveal(toDeck, token)
-	if not self:owns(token) then return false end
+	if not self:owns(token) then
+		-- Beta 49 note 6: the open was cut, but the deck is shown: it is still laid out (init.client skipped its own pass).
+		if toDeck then self:prepare() end
+		return false
+	end
 	-- A sink ended under the opaque shade; the swap has hidden the deck, so it can rest again.
 	if self.sunk then
 		self.sunk = nil; self:restDevice()
@@ -214,9 +264,12 @@ function Transition:reveal(toDeck, token)
 		local T = timing()
 		local boot=self.deckBoot
 		boot:hold();self.heldBoot=boot
+		self:prepare()
 		if self.device then
 			self.home = self.home or self.device.Position
+			self:ride(true)
 			self.device.Position = self.home + UDim2.fromOffset(0, self:dropDistance())
+			self:placeRiders(self:dropDistance())
 		end
 		local rise = self:moveDevice(T.Rise, 0, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		if not self:motion(token,self.shade,T.Uncover,{BackgroundTransparency=1}) then return false end
@@ -238,6 +291,7 @@ function Transition:reveal(toDeck, token)
 		boot:fade(T.Lit,onDeck)
 		if not onDeck() or not self:owns(token) then return false end
 	elseif toDeck then
+		self:prepare()
 		self.boots += 1; self.shade:SetAttribute("Boots",self.boots)
 		self.logo.Visible=true;self.mark.GroupTransparency=1
 
@@ -277,6 +331,7 @@ function Transition:revealFeel(token)
 	self.boots += 1; self.shade:SetAttribute("Boots",self.boots)
 	local boot = self.deckBoot
 	boot:hold(); self.heldBoot = boot
+	self:prepare()
 	local device = self.device
 	local distance = self:dropDistance()
 	local scale
@@ -284,6 +339,7 @@ function Transition:revealFeel(token)
 		self.home = self.home or device.Position
 		scale = device:FindFirstChild("FeelRise")
 		if not scale then scale = Instance.new("UIScale"); scale.Name = "FeelRise"; scale.Parent = device end
+		self:ride(true)
 	end
 	local lift = tween(self.shade, O.uncover, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	self.motions[lift] = true
@@ -294,6 +350,7 @@ function Transition:revealFeel(token)
 		local y, s = Feel.riseAt(t, distance)
 		if device then device.Position = self.home + UDim2.fromOffset(0, math.round(y)) end
 		if scale then scale.Scale = s end
+		self:placeRiders(math.round(y), s)
 		if t >= O.rise then break end
 		RunService.Heartbeat:Wait()
 	end
@@ -326,9 +383,21 @@ function Transition:revealFeel(token)
 	return true
 end
 
+-- Beta 49 note 6: the deck's layout runs here, under the opaque shade (the cover has ended, the swap is done), so its cost
+-- lands on a frame nobody sees, before anything moves; the settle then lays out only when it is owed (DeckRide).
+function Transition:prepare()
+	if not self.onPrepare then return end
+	local started = os.clock()
+	local ok, problem = pcall(self.onPrepare)
+	if not ok then warn("[DeckTransition] prepare: " .. tostring(problem)) end
+	self.prepareMs = (os.clock() - started) * 1000
+	if self.shade then self.shade:SetAttribute("PrepareMs", math.floor(self.prepareMs * 10 + .5) / 10) end
+end
+
 -- Reduced Motion has no presentation token, so it gets the still logo:
 -- frame 21 for 0.4 s with deck_boot at 0 ms, on a real arrival only.
 function Transition:stillBoot(route)
+	self:prepare() -- beta 49 note 6: an open with no animation is laid out at its swap too
 	local boot=self.deckBoot
 	if not boot or not boot.host.Parent or not (self.deckVisible and self.deckVisible()) then return false end
 	local state=table.clone(self.presentationState and self.presentationState() or {mode="Board",reduced=self.reduce()})

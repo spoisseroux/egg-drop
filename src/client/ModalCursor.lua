@@ -18,6 +18,8 @@
 -- takes E before the card's ContextAction). While a registered card is open the client's
 -- ProximityPrompts are off (options.prompts, ProximityPromptService.Enabled), and the value from
 -- before is put back on the close edge (every close path: the edge is read each frame) or destroy.
+-- Beta 49 note 4: a full-screen screen is open, so the world takes no clicks (WorldInput "modal").
+local World=require(script.Parent.WorldInput)
 local Cursor={}
 Cursor.__index=Cursor
 Cursor.Action="EggDropModalCursor"
@@ -78,6 +80,7 @@ function Cursor:setOpen(open)
  if self.open==open then return end
  self.open=open
  if self.movement then self.movement:set("modal",open)end
+ World.set("modal",open)
 end
 -- A registered card's edge: the world's prompts off while it is open, back as they were after.
 function Cursor:setCard(card)
@@ -145,6 +148,7 @@ function Cursor:destroy()
  if self.actions and self.free then self.actions:UnbindAction(Cursor.Action)end
  self:setCard(false)
  if self.movement then self.movement:release("modal")end
+ if self.open then self.open=false;World.set("modal",false)end
  if self.gui then self.gui:Destroy()end
 end
 return Cursor

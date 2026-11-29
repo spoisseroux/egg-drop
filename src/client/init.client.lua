@@ -589,10 +589,11 @@ bleed.DisplayOrder=8
 clientUI.deckHost=make("Frame","DeckHost",{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},clientUI.deckGui)
 do
  local function mirror()
+  if backdrop:GetAttribute("DeckRiding")then return end -- beta 49 note 6: DeckTransition moves the host with the handheld
   local origin=backdrop.AbsolutePosition-clientUI.deckGui.AbsolutePosition
   clientUI.deckHost.Position=UDim2.fromOffset(origin.X,origin.Y);clientUI.deckHost.Size=UDim2.fromOffset(backdrop.AbsoluteSize.X,backdrop.AbsoluteSize.Y)
  end
- backdrop:GetPropertyChangedSignal("AbsolutePosition"):Connect(mirror);backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(mirror)
+ backdrop:GetPropertyChangedSignal("AbsolutePosition"):Connect(mirror);backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(mirror);backdrop:GetAttributeChangedSignal("DeckRiding"):Connect(mirror)
  clientUI.deckGui:GetPropertyChangedSignal("AbsolutePosition"):Connect(mirror);mirror()
 end
 -- Compact (UI-SPEC-COMPACT 1.1): on a phone-sized device root the board, deck
@@ -2186,7 +2187,10 @@ end
 roomView.transition.deckBoot=clientUI.deck.boot
 roomView.transition.deckVisible=function() return clientUI.deck.visible==true end
 -- QA v735 D2: the handheld has settled after its rise; lay it out at rest once.
-roomView.transition.onSettled=function() if layout then layout();updateHud() end end
+-- Beta 49 note 6 (DeckRide): once only an owed layout or a new size (the layout ran under the shade, onPrepare).
+roomView.transition.onSettled=function() if layout and require(script.DeckRide).settleWants(backdrop:GetAttribute("DeckLayoutOwed"),backdrop:GetAttribute("DeckLaidOut"),backdrop.AbsoluteSize) then layout();updateHud() end end
+roomView.transition.onPrepare=function() if layout then layout();updateHud() end end
+roomView.transition.riders={clientUI.deckHost}
 -- DECK-FEEL-BRIEF 5 (deckfeel): at the end of the close's Sink, under the opaque shade, the well forgets its balls, so a
 -- reopen always draws fresh. 1 step 4: the panels stagger up as the LCD content fades in.
 roomView.transition.onSunk=function()
@@ -2919,6 +2923,7 @@ updateHud = function()
 end
 
 layout = function()
+	if require(script.DeckRide).layoutCall(backdrop:GetAttribute("DeckRiding"))=="owe"then backdrop:SetAttribute("DeckLayoutOwed",true);return end;backdrop:SetAttribute("DeckLayoutOwed",nil);backdrop:SetAttribute("DeckLaidOut",backdrop.AbsoluteSize) -- beta 49 note 6
 	if rendererPresentation.jolt then rendererPresentation.jolt:reset()end
 	clearPlayInputs()
 	local screen=backdrop.AbsoluteSize
@@ -4885,11 +4890,11 @@ board:GetAttributeChangedSignal("Mode"):Connect(function()
 	-- landed), and again once the frame after has settled. Nothing is kept from the last open.
 	if mode=="Board"then
 		clientUI.feelBoard:arrive()
-		task.defer(function()if board:GetAttribute("Mode")=="Board"then layout();updateHud()end end)
+		task.defer(function()if board:GetAttribute("Mode")=="Board"and roomView.transition.policy.active==nil then layout();updateHud()end end) -- beta 49 note 6: an animated open lays out under its shade (onPrepare)
 		task.delay(.25,function()
 			-- Only if the screen or the keep-out moved after the first pass (a late safe-area inset).
 			local g=clientUI.deck.geometry;local size=backdrop.AbsoluteSize;local kx,kh=require(script.DeckKit).keepOut()
-			if board:GetAttribute("Mode")=="Board"and(not g or(g.phone and(g.W~=size.X or g.H~=size.Y or g.kx~=kx or g.kh~=kh)))then layout();updateHud()end
+			if board:GetAttribute("Mode")=="Board"and not backdrop:GetAttribute("DeckRiding")and(not g or(g.phone and(g.W~=size.X or g.H~=size.Y or g.kx~=kx or g.kh~=kh)))then layout();updateHud()end -- beta 49 note 6: mid-rise the size is the scaled one (the settle lays out a real change)
 		end)
 	end
 end)
@@ -4938,7 +4943,7 @@ for _,attribute in ipairs({"FieldObjective","RunSequence"})do
   layout();updateHud()
  end)
 end
-backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()if require(script.DeckRide).sizeWants(backdrop:GetAttribute("DeckRiding"),backdrop:GetAttribute("DeckLaidOut"),backdrop.AbsoluteSize)then layout()end end) -- beta 49 note 6: never per frame of the rise
 GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()task.defer(layout)end)
 Art.watchTextPreference(backdrop,function()return backdrop.Visible end,function()layout();updateHud()end)
 backdrop:GetPropertyChangedSignal("Visible"):Connect(function()if backdrop.Visible and backdrop:GetAttribute("TextPreferenceDirty") then layout();updateHud();backdrop:SetAttribute("TextPreferenceDirty",false)end end)

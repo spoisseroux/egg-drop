@@ -148,7 +148,8 @@ function Bubble.new(options)
 	button.AnchorPoint=art.AnchorPoint;button.Position=art.Position;button.Size=art.Size
 	button.BorderSizePixel=0;button.ZIndex=10;button.Parent=gui
 	local function tapped()
-		if self.shown and self.alpha<.6 and options.onTap then options.onTap()end
+		-- Beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput).
+		if self.shown and self.alpha<.6 and options.onTap and not require(script.Parent.WorldInput).blocked() then options.onTap()end
 	end
 	-- Signals only where they exist (the offline spec mocks have none; NestClient's pattern).
 	local function on(signal,fn)if typeof(signal)=="RBXScriptSignal"then return signal:Connect(fn)end;return nil end

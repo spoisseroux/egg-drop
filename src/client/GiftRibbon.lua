@@ -88,7 +88,8 @@ function Ribbon:build(parts)
 		words.Name="Words";words.BackgroundTransparency=1;words.Position=UDim2.fromOffset(28,0);words.Size=UDim2.new(1,-32,1,0)
 		words.Font=Enum.Font.BuilderSansExtraBold;words.TextSize=T.font;words.TextColor3=GiftArt.color("ink");words.Text=self.o.text or "Free egg!"
 		words.ZIndex=3;words.Parent=tag
-		tag.Activated:Connect(function()if self.shown and not self.untieAt and self.o.onTap then pcall(self.o.onTap)end end)
+		-- Beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput).
+		tag.Activated:Connect(function()if self.shown and not self.untieAt and self.o.onTap and not require(script.Parent.WorldInput).blocked() then pcall(self.o.onTap)end end)
 		board.Parent=gui
 		p.board,p.tag=board,tag
 	end
