@@ -2189,6 +2189,10 @@ roomView.transition.deckVisible=function() return clientUI.deck.visible==true en
 -- QA v735 D2: the handheld has settled after its rise; lay it out at rest once.
 -- Beta 49 note 6 (DeckRide): once only an owed layout or a new size (the layout ran under the shade, onPrepare).
 roomView.transition.onSettled=function() if layout and require(script.DeckRide).settleWants(backdrop:GetAttribute("DeckLayoutOwed"),backdrop:GetAttribute("DeckLaidOut"),backdrop.AbsoluteSize) then layout();updateHud() end end
+-- Code review (beta 50): an open or close cut off mid-rise never runs the settle; the ride clearing pays any owed layout
+backdrop:GetAttributeChangedSignal("DeckRiding"):Connect(function()
+ if not backdrop:GetAttribute("DeckRiding")and roomView.transition.onSettled then roomView.transition.onSettled()end
+end)
 roomView.transition.onPrepare=function() if layout then layout();updateHud() end end
 roomView.transition.riders={clientUI.deckHost}
 -- DECK-FEEL-BRIEF 5 (deckfeel): at the end of the close's Sink, under the opaque shade, the well forgets its balls, so a

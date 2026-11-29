@@ -1569,7 +1569,11 @@ function Room:driveModes(initial)
 		if token then self.transition:hide(token) end
 		self:setBusy(false)
 		self:updateControls()
-		if not ok then warn("Pocket Deck presentation:",problem) end
+		if not ok then
+			warn("Pocket Deck presentation:",problem)
+			-- Code review (beta 50): a failed open never leaves the garden's clicks blocked: hold only while the deck shows
+			WorldInput.set("deck",self.mode~=nil and self.mode~="Room")
+		end
 	end)
 end
 
