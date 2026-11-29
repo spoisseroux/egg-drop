@@ -429,26 +429,33 @@ function Rack.sheet(view,options)
 		columns=if options.phone then Rack.Columns.phone else Rack.Columns.desktop,live=if options.phone then Rack.Live.phone else Rack.Live.desktop}
 end
 
--- The pet wearing `itemId` over `appearance` (a preview, never saved). Beta 46 (Spencer, shot-79: "it can show the
--- current look but only show the outfit item that we got on it"): the pet's own paint, shine, charm and features stay,
--- but the item is the only thing worn (every other wearable off) and no toy is held, so the new piece is what you see.
--- Every reveal (the Outfit Egg, the Outfit gift, the napping egg's hat) and the Today's picks cards use this.
-function Rack.wearing(appearance,petId,itemId)
-	local a=table.clone(type(appearance)=="table"and appearance or {})
+-- Beta 49 note 3 (Spencer: "only that outfit item won on the base mesh of the pet and then that shows in the preview
+-- etc"): every wearable preview and reveal (the Outfit Egg's reveal, the Outfit gift's, the napping egg's hat, the
+-- Today's picks cards, Angel Wings' card) shows the pet's BASE look wearing only the item: the default body colour
+-- (both palettes), the default finish and no shine, no charm, no grown horns, claws or wings, no other clothes and no
+-- held toy. Display only: the save is never read for it nor written (an equip still sends slot + item).
+Rack.BaseLook=table.freeze({body="original",bodyRank=0,secondary="default",secondaryWhite=false,finish="standard",sheen=0,
+	jellyStage=0,charmShape="dot",charmVisible=false,toyId="none"})
+-- Pure: a fresh base look wearing `wearables` (slot key -> item id; nil: nothing).
+function Rack.baseLook(wearables)
+	local a=table.clone(Rack.BaseLook)
+	a.featureStages={horns=0,claws=0,wings=0}
+	a.wearables=if type(wearables)=="table"then table.clone(wearables)else {}
+	return a
+end
+-- The pet wearing `itemId` in its base look (a preview, never saved): the item's keys, nothing else. `appearance` (the
+-- pet's own look) is not used for it; it stays in the signature for the callers.
+function Rack.wearing(_appearance,petId,itemId)
 	local item=Rack.item(petId,itemId)
 	local worn={}
 	if item then
 		for _,key in ipairs(item.keys or {})do worn[key]=item.id end
 	end
-	a.wearables=worn
-	a.toyId="none"
-	return a
+	return Rack.baseLook(worn)
 end
--- The same look before the item goes on (the reveal's first beat): nothing worn.
-function Rack.without(appearance)
-	local a=table.clone(type(appearance)=="table"and appearance or {})
-	a.wearables={}
-	return a
+-- The same base look before the item goes on: nothing worn.
+function Rack.without(_appearance)
+	return Rack.baseLook(nil)
 end
 
 -- ── The Paint Egg's odds under its switches (ARCH-REVIEW-ROTATION 7, 8) ────────────────────────────────────────────
@@ -551,8 +558,8 @@ function Rack.mount(deps)
 			end
 		else
 			local item=Rack.item(petId,record.item)
-			local base=deps.appearance and deps.appearance(petId)or {}
-			options.wearAppearance=Rack.wearing(base,petId,record.item)
+			-- beta 49 note 3: the item alone, then on the pet's base look (Rack.wearing never reads the pet's own look)
+			options.wearAppearance=Rack.wearing(nil,petId,record.item)
 			options.act=function()
 				if item and deps.equip then deps.equip(petId,item.slot,record.item)end
 				if deps.toast then deps.toast(Copy.get(K.worn,{item=name}))end

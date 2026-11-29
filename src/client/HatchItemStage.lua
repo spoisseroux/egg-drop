@@ -1112,11 +1112,20 @@ end
 function Stage:currentSample()
  local reduced=self.reducedStart or self:reduced()
  local s=Stage.sample(self.age,reduced,self.tier)
- local delay=self.options and self.options.textDelay
- if type(delay)=="number"and delay>0 and not reduced then s=Stage.delayText(s,Stage.sample(self.age-delay,reduced,self.tier))end
+ local delay=Stage.textDelayFor(self.options and self.options.textDelay,self.tier,reduced,self.age)
+ if delay>0 then s=Stage.delayText(s,Stage.sample(self.age-delay,reduced,self.tier))end
  return s
 end
--- Beta 46 (shot-79): a new outfit pops onto the pet before the words arrive (GiftStage.WearTextDelay). Pure: the
+-- Pure: the words' wait for options.textDelay: a number (motion only), or GiftStage's function(tier, reduced) (beta 49
+-- note 3: a wearable's words wait for it to be on the pet, Reduced Motion too). 0: no wait, and none once the hatch
+-- clock is at its end (age): it stops there (a skip jumps there), so everything is up and settled.
+function Stage.textDelayFor(delay,tier,reduced,age)
+ if type(age)=="number"and age>=Rarity.timing(tier,"item",reduced==true).duration then return 0 end
+ if type(delay)=="function"then local ok,d=pcall(delay,tier,reduced==true);delay=if ok then d else nil
+ elseif reduced then delay=nil end
+ return if type(delay)=="number"and delay>0 and delay<math.huge then delay else 0
+end
+-- Beta 46 (shot-79): a new outfit lands on the pet before the words arrive (GiftStage.wearDelay). Pure: the
 -- sample `s` with its text, keys and input lanes taken from `later` (the same clock `delay` s behind); the burst,
 -- camera and well keep their own time.
 Stage.TextLanes=table.freeze({"named","input","settled","againLive","sticker","name","lines","tray","trayAlpha","buttons","buttonsAlpha","pity"})

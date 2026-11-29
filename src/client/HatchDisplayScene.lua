@@ -280,6 +280,8 @@ function Scene:layout()
 end
 function Scene:measureEnvelope()
  if self.destroyed or self.measuring then return end;self.measuring=true
+ -- beta 49 note 3: a wearable reveal counts its pop (the sound) only on the live clock, never in these test poses
+ if self.item then self.item.measuring=true end
  local saved=self.sample;local points={}
  if self.visual then
   local visual=self.visual;visual:setRevealPose(nil);visual.origin=Vector3.zero;visual.greeting=2;visual.poseDirty=true;visual:update(0)
@@ -326,6 +328,7 @@ function Scene:measureEnvelope()
   for _,p in ipairs(points)do lo=lo:Min(p);hi=hi:Max(p)end
   self.envelopePoints=points;self.envelopeCenter=(lo+hi)*.5
  end
+ if self.item then self.item.measuring=nil end
  self:layout();self:render(saved or Pose.sample(0,self.kind,false));self.measuring=false
 end
 function Scene:itemProjectionBounds()

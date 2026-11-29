@@ -80,7 +80,7 @@ function Reveal:openStage(recipe,result)
   sticker=if host.sticker then function()return host.sticker(result)end else nil,
   stoneColors=if host.stoneColors then function()return host.stoneColors(result)end else nil,
   ready=function()return c.nativeScene~=nil and c.nativeScene.ready==true end,lid=c.active==true,
-  textDelay=host.textDelay, -- beta 46: a new outfit pops on before the words (GiftStage.WearTextDelay)
+  textDelay=host.textDelay, -- beta 46 / 49: a new outfit lands on the pet before the words (GiftStage.wearDelay)
   onSkip=function()self:skip()end,onClose=host.close,consumeSkipInput=function()return self:consumeSkipInput()end})
  if not ok then warn("Item reveal stage could not open: "..tostring(stage));return false end
  self.stage=stage;c.borrowedStage=stage
@@ -88,6 +88,10 @@ function Reveal:openStage(recipe,result)
  -- decides whether a press may skip.
  c.clockHold=function()return self.stage==stage and stage.holdsClock~=nil and stage:holdsClock()end
  c.canSkip=function()return self.stage~=stage or stage.skippable~=false end
+ -- Beta 49 note 3: a wearable is still flying onto the pet after the receipt beat; a tap until it is on still skips
+ -- (to the pet wearing it). GiftStage's skipUntil(tier, reduced) -> the age it is on.
+ local tier=if c.rarityState then c.rarityState.tier else "Neutral"
+ c.skipUntil=if host.skipUntil then function()if self.stage~=stage then return nil end;return host.skipUntil(tier,c:reduced())end else nil
  if c.presentationSample then stage:updateExternal(c.age,c.presentationSample)end
  return true
 end

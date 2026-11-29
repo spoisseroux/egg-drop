@@ -24,13 +24,20 @@ Stage.ReducedShut=.15
 Stage.Teardown=.70     -- s after a key: the stage has left (LeaveTime .56), its gui goes
 Stage.DisplayOrder=40  -- GiftReveal's card's
 Stage.Action="EggDropGiftStage"
--- Beta 46 (Spencer on shot-79: "it can show the current look but only show the outfit item that we got on it. maybe
--- show the model at first in the preview, and then transition into it on the model?"): every wearable reveal (the
--- Outfit Egg, the Outfit gift, the napping egg's hat) shows the pet in its own look with only the new item
--- (RackShop.wearing), first without it, then the item pops on (HatchDisplayItem.WearPop: .6 s after the pet is out,
--- .35 s pop, sparks); the name, sticker and keys come WearTextDelay later than other items, after the pop. A soft
--- pop sound (PopCue, BoardAudio's equip pop voice) plays as it starts. Reduced Motion: no delay, the item is on.
-Stage.WearTextDelay=.6
+-- Beta 46 (Spencer on shot-79) and beta 49 note 3 (Spencer: "it needs to show the outfit item won from the egg first,
+-- by itself, and then put it on the pet; only that outfit item won on the base mesh of the pet"): every wearable reveal
+-- (the Outfit Egg, the Outfit gift, the napping egg's hat) shows the won item by itself first, then it flies onto the
+-- pet in its base look wearing only it (RackShop.wearing), and pops on (WearReveal's clock, HatchDisplayItem draws
+-- it); the name, sticker and keys wait for it (wearDelay: the stage's textDelay), and a tap until then skips to the pet
+-- wearing it (skipUntil). A soft pop sound (PopCue, BoardAudio's equip pop voice) plays as it lands. Reduced Motion:
+-- the item alone, a short cross-fade to the pet wearing it, then the words.
+local Wear=require(script.Parent.WearReveal)
+-- Pure: a wearable's words wait and its end, on a tier's clock T (HatchRarityCue.timing(tier, "item", reduced)) whose
+-- plain burst is baseBurst (HatchRarityCue.Base.burst). -> delay after T.ready, the age the pet is dressed.
+function Stage.wearDelay(T,baseBurst,reduced)
+	local shift=if reduced then 0 else(T.burst-baseBurst)
+	return Wear.textDelay(T.ready,shift,reduced),Wear.endAt(shift,reduced)
+end
 Stage.PopCue=table.freeze({name="egg_select",speed=1.3,volume=.55})
 local current=nil -- the open stage's entry
 
@@ -216,6 +223,10 @@ function Stage.show(playerGui,record,options)
 		flow.lose(why)
 	end
 	local words=Stage.words(record,options)
+	local function wearClock(tier,r)
+		local Rarity=require(script.Parent:WaitForChild("HatchRarityCue"))
+		return Stage.wearDelay(Rarity.timing(tier,"item",r==true),Rarity.Base.burst,r==true)
+	end
 	local ok,problem=pcall(function()
 		local ItemReveal=require(script.Parent:WaitForChild("HueItemReveal"))
 		gui=node("ScreenGui",playerGui,{Name="EggDropGiftStage",ResetOnSpawn=false,IgnoreGuiInset=true,ScreenInsets=Enum.ScreenInsets.None,
@@ -257,11 +268,12 @@ function Stage.show(playerGui,record,options)
 				return list
 			end,
 			close=function()flow.choose(false)end,gone=function()end,
-			textDelay=if result.wearableId then Stage.WearTextDelay else nil}
+			textDelay=if result.wearableId then function(tier,r)return(wearClock(tier,r))end else nil,
+			skipUntil=if result.wearableId then function(tier,r)local _,at=wearClock(tier,r);return at end else nil}
 		current=entry
 		reveal:show(result,true)
 		if not reveal.stage then error("the stage did not open")end
-		-- beta 46: the new outfit's pop on the pet (HatchDisplayItem counts pops) plays the soft pop once
+		-- the new outfit landing on the pet (HatchDisplayItem counts pops) plays the soft pop once
 		if result.wearableId and options.audio then
 			local heard=0
 			popWatch=game:GetService("RunService").RenderStepped:Connect(function()
