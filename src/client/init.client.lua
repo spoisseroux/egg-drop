@@ -1108,6 +1108,13 @@ nurseryView.appearanceFor=function(petId)
   local panel=clientUI.hueView and clientUI.hueView.toyPanel
   local okSkins,skins=pcall(function()return if panel then panel:shownSkins(state)else require(script.ToySkinLook).wornMap(state)end)
   if okSkins then a.toySkins=skins end
+  -- The colour system (DailyRack "colours"): the snapshot's worn picks (public.rack.paint.worn) over the published
+  -- token, so a new pick shows at once (ColourCatalog.dress puts a worn finish's look on the token).
+  local paint=type(state.rack)=="table"and state.rack.paint or nil
+  local w=type(paint)=="table"and type(paint.worn)=="table"and paint.worn[petId]or nil
+  if type(paint)=="table"then a.mainColour,a.secondaryColour,a.paintMat=nil,nil,nil end
+  if type(w)=="table"then a.mainColour,a.secondaryColour,a.paintMat=w.main,w.secondary,w.mat end
+  require(ReplicatedStorage.Shared.ColourCatalog).dress(a)
  end
  return a
 end
@@ -1144,6 +1151,17 @@ clientUI.potIntent=require(script.PaintPotIntent).new({id=function()return HttpS
   if clientUI.hueView then clientUI.hueView:refresh()end
   if nurseryView and nurseryView.shade and nurseryView.shade.Visible then nurseryView:renderBody()end
  end})
+-- The colour system (COLOUR-SYSTEM-PLAN.md, switch rack_colours): one single pick in flight (paintWear); answers ride
+-- WearableResult, the snapshot after it carries the worn pick.
+clientUI.paintWear=require(script.PaintWearIntent).new({id=function()return HttpService:GenerateGUID(false)end,clock=os.clock,
+ send=function(value)nurseryRequest:FireServer("paintWear",value,nurseryState and nurseryState.revision or 0)end,
+ changed=function()if clientUI.hueView then clientUI.hueView:refresh()end end})
+task.spawn(function()
+ local result=remotes:WaitForChild("WearableResult")
+ local connection=result.OnClientEvent:Connect(function(packet)pcall(clientUI.paintWear.receive,clientUI.paintWear,packet)end)
+ local beat=RunService.Heartbeat:Connect(function()pcall(clientUI.paintWear.step,clientUI.paintWear,os.clock())end)
+ gui.Destroying:Connect(function()connection:Disconnect();beat:Disconnect()end)
+end)
 clientUI.materialIntent=require(script.MaterialIntent).new({id=function()return HttpService:GenerateGUID(false)end,
  available=function()return clientUI.itemAvailable("material")end,send=function(action,value,revision)clientUI.sendNursery(action,value,revision)end,
  changed=function()if clientUI.hueView then clientUI.hueView:refresh()end;if clientUI.syncDirectHatch then clientUI.syncDirectHatch()end end})
@@ -1193,7 +1211,9 @@ clientUI.hueView=clientUI.HueEggView.new(safeOverlays,clientUI.hueIntent,{
   if actor.care.state~="Docked"then return false end
   return care:request("carePickup",nil,done)
  end,
- shop=function()if openNursery then openNursery();nurseryView:selectRecipe("look")end end, -- v816: the Material tab's egg link (the Hue Egg is retired)
+ shop=function()if openNursery then openNursery();nurseryView:selectRecipe(if require(script.ColourPanel).on(nurseryState)then "paint"else "look")end end, -- v816: the Material tab's egg link (the Hue Egg is retired); the colour system's Paint Egg while it is on
+ -- the colour system (switch rack_colours): the Colour and Shine tabs' single picks (paintWear)
+ paintWear=clientUI.paintWear,
  eggs=function()if openNursery then openNursery();nurseryView:selectRecipe("toy")end end,
  materialShop=function()if openNursery then openNursery();nurseryView:selectRecipe("material")end end,
  toyShop=function()if openNursery then openNursery();nurseryView:selectRecipe("toy")end end,
@@ -6551,7 +6571,9 @@ do
          -- Onboarding part 2 (lesson A, Onboard "teach"): "Paint {pet}!" opens the pet screen and lights Dress up, then
          -- Paint; the pot is used there. Off (or the screen cannot open: the fallback below): today's one tap.
          if clientUI.teach and teachOn()then lessonA={pot=r.item,hue=hue,deeper=deeper};return end
-         clientUI.hueIntent:use(petId(),"main",r.item,nil)
+         -- the colour system (rack_colours): the pot's colour as a single pick (paintWear), no dose
+         if require(script.ColourPanel).on(nurseryState)then clientUI.paintWear:wear(petId(),"main",r.item)
+         else clientUI.hueIntent:use(petId(),"main",r.item,nil)end
         elseif r.kind=="toy"then
          clientUI.toyIntent:equip(petId(),r.item,nil)
          haptic("settle")
@@ -6576,7 +6598,10 @@ do
         if how=="replaced"then
          -- Code review (beta 43): a newer gift's stage is taking over and its shot owns the camera now: nothing here hands
          -- the camera back or opens the pet screen. Paint pressed: today's one tap (the pot used; the lesson's fact)
-         if lesson then clientUI.hueIntent:use(petId(),"main",lesson.pot,nil)end
+         if lesson then
+          if require(script.ColourPanel).on(nurseryState)then clientUI.paintWear:wear(petId(),"main",lesson.pot)
+          else clientUI.hueIntent:use(petId(),"main",lesson.pot,nil)end
+         end
         elseif lesson then
          -- Beta (40) note 4 (ARCH-REVIEW-P2 3): the machine gives the camera back at once, then one Heartbeat, then the pet
          -- screen takes it (else it would record the shot's Scriptable camera and restore that on exit).
@@ -6593,8 +6618,9 @@ do
            task.wait(.5)
           end
           if door()then clientUI.teach:skip("dress");return end
-          -- `teach` or the Dress up door off: today's one-tap paint
-          clientUI.hueIntent:use(petId(),"main",lesson.pot,nil)
+          -- `teach` or the Dress up door off: today's one-tap paint (the colour system: its single pick)
+          if require(script.ColourPanel).on(nurseryState)then clientUI.paintWear:wear(petId(),"main",lesson.pot)
+          else clientUI.hueIntent:use(petId(),"main",lesson.pot,nil)end
           pcall(wipe.start,wipe,{pot=lesson.hue and lesson.hue.color or nil,colour=lesson.hue and lesson.hue.name or lesson.pot,pet=petName(),duplicate=lesson.deeper})
          end)
         elseif m then
@@ -6840,6 +6866,8 @@ do
      -- slice 2: the pet that is out (the toy and deck eggs bind it), the Toy Colour reveal's "Use it!" (toySkinWear,
      -- through the toy panel's one-at-a-time queue when it is there) and the Deck reveal's (the existing equip paths)
      petId=function()local shown=roomView.shownPet;return shown and shown.id or board:GetAttribute("CompanionId")end,
+     -- the colour system's Paint Egg reveal: "Use it!" wears the colour on the body or the finish (paintWear)
+     paint=function(petId,channel,id)if clientUI.paintWear then clientUI.paintWear:wear(petId,channel,id)end end,
      wearToy=function(toyId,skinId)
       local panel=clientUI.hueView and clientUI.hueView.toyPanel
       local queued=panel and panel.skinQueue and select(2,pcall(function()
@@ -6899,6 +6927,10 @@ do
      local main=type(row)=="table"and row.main or nil
      local n=0
      if type(main)=="table"then for _,v in pairs(main)do if type(v)=="number"then n+=v end end end
+     -- the colour system: a worn body colour counts as painted (lesson A ends on the single pick too)
+     local paint=nurseryState and type(nurseryState.rack)=="table"and nurseryState.rack.paint or nil
+     local worn=type(paint)=="table"and type(paint.worn)=="table"and paint.worn[petId]or nil
+     if type(worn)=="table"and type(worn.main)=="string"and worn.main~="original"then n+=1000 end
      return n
     end
     local function stockedPot()

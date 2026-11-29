@@ -45,6 +45,8 @@ local GiftEggs=require(ReplicatedStorage.Shared.GiftEggs)
 -- Paint Egg's daily splash / no-pity switches. Off (DailyRack.on false): nothing read, written or published.
 local DailyRack=require(ReplicatedStorage.Shared.DailyRack)
 local RackState=require(script.Parent.RackState)
+-- The colour system (DailyRack "colours"): paintWear's rules over rack.paint.
+local PaintRackState=require(script.Parent.PaintRackState)
 local BoardConfig=require(ReplicatedStorage.Shared.BoardConfig)
 local HeatPayout=require(ReplicatedStorage.Shared.HeatPayout)
 local StampCard=require(ReplicatedStorage.Shared.StampCard)
@@ -814,6 +816,10 @@ function Hatching.hueCommand(handle,action,value,revision)
 				-- Customization Egg: a stale pool version is closed; the switch, policy, price and
 				-- bound pool are checked against this handle (NotReady, PolicyChanged, PoolChanged).
 				if quote.poolVersion~=LookEgg.PoolVersion then return false,"LegacyPurchaseClosed"end
+				-- The colour system (DailyRack "colours", architect review 7): the Paint Egg is the rack egg "paint", so a new
+				-- lookBuy is NotReady. A saved receipt still replays (HueState.find above) and a reservation already in
+				-- flight still settles (the pending branches below).
+				if DailyRack.on("colours")then return false,"NotReady"end
 				-- The daily splash (DailyRack "lookdaily", ARCH-REVIEW-ROTATION 7): the day the client showed rides beside the
 				-- quote (`lookDay`) and must be today, else PoolChanged with no charge; the roll uses that day's table. No pity
 				-- ("looknopity"): never a guaranteed charm (misses still count, capped at MissesLimit). PoolVersion stays 1.
@@ -1401,6 +1407,33 @@ function Hatching.toySkinWear(handle, operationId, toyId, skinId)
 	if candidate.toyId ~= toyId or candidate.skinId ~= skinId then return false, "OperationConflict" end
 	local digest = "toyskin:" .. candidate.toyId .. ":" .. candidate.skinId
 	local ok, reason = transact(handle, signature, handle.state.revision, RackState.applyToyWear, candidate, signature, nil, digest)
+	if not ok and reason == "NoChange" then return true, reason end
+	return ok, reason
+end
+
+-- paintWear (the colour system, DailyRack "colours"; COLOUR-SYSTEM-PLAN.md): one pick on one pet's channel, free.
+-- channel "main" | "secondary" (an owned colour, "original" or "none") | "mat" (an owned finish, "standard" or "none").
+-- One write, idempotent by the client's operation id (signature `paintwear:<id>`, digest binds pet, channel and id); an
+-- unchanged pick is NoChange (a success, no write). PaintRackState.applyWear's refusals: RevealPending (Guard.other),
+-- RackBroken (a malformed rack or rack.paint, never written over), Unowned, NotOwned, InvalidPaint. Off: NotReady.
+function Hatching.paintWear(handle, operationId, petId, channel, id)
+	if type(operationId) ~= "string" or #operationId < 1 or #operationId > 80 or type(petId) ~= "string" or #petId > 32
+		or type(channel) ~= "string" or #channel > 16 or type(id) ~= "string" or #id > 32 then return false, "InvalidPaint" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local signature = "paintwear:" .. operationId
+	local resuming = handle.pending and handle.pending.signature == signature
+	if not resuming then
+		if not DailyRack.on("colours") then return false, "NotReady" end
+		if handle.pending then return false, "Pending" end
+		local _, why = PaintRackState.wearResult(handle.state, { petId = petId, channel = channel, id = id }, RackState.broken(handle.state))
+		if why == "NoChange" then return true, why end
+		if why then return false, why end
+	end
+	local candidate = resuming and handle.pending.candidate or table.freeze({ petId = petId, channel = channel, id = id, operationId = operationId })
+	if candidate.petId ~= petId or candidate.channel ~= channel or candidate.id ~= id then return false, "OperationConflict" end
+	local digest = "paintwear:" .. candidate.petId .. ":" .. candidate.channel .. ":" .. candidate.id
+	local apply = function(state, c) return PaintRackState.applyWear(state, c, RackState.broken(state)) end
+	local ok, reason = transact(handle, signature, handle.state.revision, apply, candidate, signature, nil, digest)
 	if not ok and reason == "NoChange" then return true, reason end
 	return ok, reason
 end

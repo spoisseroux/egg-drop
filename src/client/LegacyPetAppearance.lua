@@ -3,6 +3,7 @@
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Palette=require(Shared.PetPalette)
 local Hue=require(Shared.HueCatalog)
+local Colours=require(Shared.ColourCatalog)
 local Charms=require(script.Parent.PetCharms)
 local Face=require(script.Parent.PetFace)
 local Adapter={}
@@ -32,6 +33,10 @@ function Adapter.attach(visual,pet,appearance)
    local doses=self.appearance[if item.colorRole=="body"then "mainDoses"else "secondaryDoses"]
    local target=doses and Hue.resolveTarget(doses);local strength=doses and Hue.doseStrength(doses)or 0
    item.color=if target then Palette.tint(item.originalColor,target,strength)else item.originalColor
+   -- the colour system's single pick (a worn id wins its channel; "original" is the authored colour)
+   local worn=self.appearance[if item.colorRole=="body"then "mainColour"else "secondaryColour"]
+   if worn=="original"then item.color=item.originalColor
+   elseif Colours.colour(worn)then item.color=self.colors[if item.colorRole=="body"then "body"else "secondary"]end
    if item.role=="charm"then item.color=self.secondaryColor end
    item.part.Color=item.color
   end end

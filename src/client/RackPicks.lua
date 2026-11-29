@@ -31,6 +31,8 @@ end
 -- The look a card previews (nil: no preview, its colour swatch stays). A wearable: the base look wearing only it (beta 49 note 3).
 local function lookFor(card,petId,base)
 	if card.wear then return RackShop.wearing(base,petId,card.wear)end
+	-- the colour system's Paint Egg: the pet's base look in that colour, finish or charm (tap a row: see it on the pet)
+	if card.kind=="paint"and card.paintId then return RackShop.painted(petId,card.paintId)end
 	local Hue=nil
 	if card.paint or card.finishJar then Hue=require(script.Parent.HueEggView)end
 	if card.paint then return Hue.previewAppearance(base,"hue",card.paint,"main")end

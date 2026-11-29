@@ -93,10 +93,19 @@ function Stage.result(record,options)
 	if record.kind=="rackDeck"then
 		return {id=id,itemId=record.item,deckItem=record.item,deckKind=record.deckKind,rarity=record.rarity or "common"},"hue"
 	end
+	-- The colour system's Paint Egg (RackShop.stageRecord kind "rackPaint"): a colour or finish is the pet in its base
+	-- look wearing it (HatchDisplayItem's paintLook); an egg charm is its capsule, as the old Paint Egg showed it.
+	if record.kind=="rackPaint"then
+		options=options or {}
+		if record.paintKind=="charm"then return {id=id,itemId=record.item,rarity=record.rarity or "epic"},"hue"end
+		return {id=id,paintItem=record.item,paintLook=options.paintAppearance,wearPet=record.pet or options.petId,
+			rarity=record.rarity or "common"},"hue"
+	end
 	return nil
 end
 Stage.Picks=table.freeze({rack={description="rack.reveal.description",primary="rack.reveal.wear"},
-	rackToy={description="rack.toy.description",primary="rack.toy.use"},rackDeck={description="rack.deck.description",primary="rack.deck.use"}})
+	rackToy={description="rack.toy.description",primary="rack.toy.use"},rackDeck={description="rack.deck.description",primary="rack.deck.use"},
+	rackPaint={description="colours.reveal.description",primary="colours.reveal.use"}})
 -- Pure: the stage's words. -> {sticker, name, detail, primary, secondary (nil: one key), description?}
 function Stage.words(record,options)
 	local text=options.text
@@ -245,6 +254,16 @@ function Stage.show(playerGui,record,options)
 			builder=function(parent,r,position,size,z)
 				local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
 				local entry=require(script.Parent:WaitForChild("CardPreviewCache")).buildPet(Pets.byId[r.wearPet or "pip"],r.wearAppearance,.9)
+				if not entry then return nil end
+				entry.viewport.Position,entry.viewport.Size,entry.viewport.ZIndex=position,size,z
+				entry.viewport.Parent=parent
+				return entry.viewport
+			end
+		elseif result.paintLook then
+			-- the colour system's Paint Egg: the 2D fallback is the pet in its new colour or finish in a still viewport
+			builder=function(parent,r,position,size,z)
+				local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
+				local entry=require(script.Parent:WaitForChild("CardPreviewCache")).buildPet(Pets.byId[r.wearPet or "pip"],r.paintLook,.9)
 				if not entry then return nil end
 				entry.viewport.Position,entry.viewport.Size,entry.viewport.ZIndex=position,size,z
 				entry.viewport.Parent=parent

@@ -38,7 +38,7 @@ Rack.Live=table.freeze({phone=6,desktop=8}) -- previews on cards at once (ARCH-R
 -- The eggs, in tile order. Words are UICopy keys: name (the tile), title (the sheet), label / line (the pane's odds),
 -- rest / restButton (every pick owned), full / fullButton (the closet or shelf at its cap), done (a RackDone answer),
 -- use (the reveal's key) and worn (its toast). shell: the machine's drop; press: the buy action that cranks it.
-Rack.Tiles=table.freeze({"outfit","toycolour","deck","toy"})
+Rack.Tiles=table.freeze({"outfit","toycolour","deck","toy","paint"})
 Rack.Kinds=table.freeze({
 	outfit=table.freeze({name="hatch.egg.outfit.name",title="rack.title",label="rack.label",line="rack.line",rest="rack.rest",
 		restButton="rack.restButton",full="rack.answer.full",fullButton="rack.full",done="rack.answer.done",use="rack.reveal.wear",
@@ -52,6 +52,10 @@ Rack.Kinds=table.freeze({
 	toy=table.freeze({name="rack.toyEgg.name",title="rack.toyEgg.title",label="rack.toyEgg.label",line="rack.toyEgg.line",
 		rest="rack.toyEgg.rest",restButton="rack.toyEgg.restButton",full="rack.deck.full",fullButton="rack.deck.fullButton",
 		done="rack.toyEgg.rest",use="rack.toy.use",worn="rack.toyEgg.worn",shell="Toy",press="toyBuy",field="toyEgg"}),
+	-- The colour system (COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Paint Egg as a rack egg, public.rack.paint.
+	paint=table.freeze({name="hatch.egg.paint.name",title="colours.egg.title",label="colours.egg.label",line="colours.egg.line",
+		rest="colours.egg.rest",restButton="colours.egg.restButton",full="colours.egg.full",fullButton="colours.egg.fullButton",
+		done="colours.egg.rest",use="colours.reveal.use",worn="colours.reveal.worn",shell="Hue",press="lookBuy",field="paint"}),
 })
 -- Is `id` a rack tile in this snapshot (architect review 6: every caller passes `state`)? "toy" is one only while the
 -- snapshot carries the daily Toy Egg (`rack.toyEgg`); without it, "toy" is the flat Toy Egg. The others are rack eggs
@@ -63,6 +67,9 @@ function Rack.isTile(id,state)
 end
 local function kindOf(egg)return if type(egg)=="string"and Rack.Kinds[egg]then egg else Rack.Egg end
 Rack.kindOf=kindOf
+-- An egg this build does not know (a later build's, named in a saved `last` or an answer): its reveal is skipped, never
+-- shown as an Outfit Egg (architect review 8). No egg at all is still the Outfit Egg (slice 1's records).
+function Rack.unknownEgg(egg)return type(egg)=="string"and Rack.Kinds[egg]==nil end
 local function shared(name)
 	local module=Shared:FindFirstChild(name)
 	if not module then return nil end
@@ -130,11 +137,15 @@ function Rack.tiles(state)
 	if not daily and Rack.eggView(state,"toycolour")and Rack.ownsToy(state)then table.insert(out,"toycolour")end
 	if Rack.eggView(state,"deck")and Rack.snackDone(state)then table.insert(out,"deck")end
 	if daily then table.insert(out,"toy")end
+	if Rack.eggView(state,"paint")then table.insert(out,"paint")end
 	return out
 end
+-- The colour system: the old Paint Egg's tile ("look") stays on the list beside the new one only while a saved Paint
+-- Egg result is waiting to be opened (pendingHueResult), so it still reaches its reveal and acknowledge (review 7).
+function Rack.keepLook(state)return type(state)=="table"and state.pendingHueResult~=nil end
 -- The Hatch eggs list (`base`, EggHatchView's liveOrder) with this snapshot's rack tiles: the Outfit Egg before the
 -- Paint Egg (slice 1), the Toy Colour Egg right after the Toy Egg, the Deck Egg after the Paint Egg (before the Snacks).
-Rack.New=table.freeze({toycolour=true,deck=true}) -- tiles that wear the client-local "New" dot until first opened
+Rack.New=table.freeze({toycolour=true,deck=true,paint=true}) -- tiles that wear the client-local "New" dot until first opened
 function Rack.order(base,state)
 	local tiles=Rack.tiles(state)
 	if #tiles==0 then return base end
@@ -146,7 +157,13 @@ function Rack.order(base,state)
 	end
 	after("outfit","look",0)
 	after("toycolour","toy",1)
-	after("deck","look",1)
+	-- the colour system: the new Paint Egg takes the old one's place (which leaves unless its result waits: keepLook)
+	if table.find(tiles,"paint")then
+		after("paint","look",0)
+		local look=table.find(order,"look")
+		if look and not Rack.keepLook(state)then table.remove(order,look)end
+	end
+	after("deck",if table.find(order,"look")then "look"else "paint",1)
 	-- the daily Toy Egg takes the Toy Egg's own place (the same tile id); a list without it gets it first
 	if table.find(tiles,"toy")and not table.find(order,"toy")then table.insert(order,1,"toy")end
 	return order
@@ -173,6 +190,10 @@ function Rack.pickName(egg,petId,id,fallback)
 		return if type(fallback)=="string"and fallback~=""then fallback else tostring(id)
 	end
 	if type(fallback)=="string"and fallback~=""then return fallback end
+	if egg=="paint"then
+		local Colours=shared("ColourCatalog")
+		return if Colours then Colours.name(id)else tostring(id)
+	end
 	local module=shared(if egg=="toycolour"then "ToySkins"else "DeckRack")
 	local row=module and module.ById and module.ById[id]
 	return(row and row.name)or tostring(id)
@@ -233,6 +254,8 @@ local Said=table.freeze({ClosetFull="rack.answer.full",RevealPending="rack.answe
 Rack.Retry,Rack.Changed,Rack.Said=Retry,Changed,Said
 function Rack.outcome(packet,egg)
 	if type(packet)~="table"then return {kind="message",text=Copy.get("rack.answer.oops")}end
+	-- an egg this build does not know: no reveal (it would draw as an Outfit Egg), only a fresh snapshot (review 8)
+	if type(packet.rack)=="table"and Rack.unknownEgg(packet.rack.egg)then return {kind="refresh"}end
 	egg=kindOf(egg or(type(packet.rack)=="table"and packet.rack.egg)or nil)
 	local reason=packet.reason
 	if packet.status=="Saved"then
@@ -342,9 +365,11 @@ local function values(view,list)
 	end
 	return rounded==true
 end
--- The view's egg, read from its shape when no egg is named: toy items carry `toy`, deck items `kind`.
+-- The view's egg, read from its shape when no egg is named: toy items carry `toy`, deck items `kind`; a Paint Egg view
+-- names itself (view.egg, PaintRack.view).
 local function eggOfView(view,egg)
 	if type(egg)=="string"and Rack.Kinds[egg]then return egg end
+	if type(view)=="table"and view.egg=="paint"then return "paint"end
 	local first=type(view)=="table"and type(view.items)=="table"and view.items[1]or nil
 	if type(first)=="table"then
 		-- the daily Toy Egg's items say whether their toy is owned (`toyOwned`); the Toy Colour Egg's do not
@@ -376,8 +401,31 @@ function Rack.color(petId,e,egg)
 		end
 		return Rack.Pill[e.rarity]or Rack.Pill.common
 	end
+	if egg=="paint"then
+		-- a colour's own hex; a finish or a charm wears its rarity's pill
+		local Colours=shared("ColourCatalog")
+		local row=Colours and Colours.colour(e.id)
+		return e.hex or(row and row.hex)or Rack.Pill[e.rarity]or Rack.Pill.common
+	end
 	local item=Rack.item(petId,e.id)
 	return(item and item.color)or Rack.Pill[e.rarity]or Rack.Pill.common
+end
+-- The colour system: a Paint Egg pick on the pet's BASE look (as Rack.wearing: display only, the save is never read):
+-- a colour on the body, a finish's look, an egg charm shown. -> an appearance token.
+function Rack.painted(petId,id)
+	local look=Rack.baseLook(nil)
+	local Colours=shared("ColourCatalog")
+	if not Colours then return look end
+	local kind=Colours.kind(id)
+	if kind=="colour"then look.mainColour=id
+	elseif kind=="mat"then
+		local m=Colours.matLook(id);look.finish,look.sheen,look.jellyStage=m.finish,m.sheen,m.jellyStage;look.paintMat=id
+	elseif kind=="charm"then
+		local Look=shared("LookEggCatalog")
+		local shape=Look and Look.shape(id)
+		if shape then look.charmVisible=true;look.charmShape=shape end
+	end
+	return look
 end
 -- The pane's rows: {rows = {{id, name, value, rarity, pill, color, owned, locked, sparkle, tap}}, label, per, note,
 -- rounded, restricted, empty, egg}. Every row is a button (tap: the sheet on it).
@@ -461,6 +509,9 @@ function Rack.sheet(view,options)
 					card.kind=if e.deckKind=="ball"then "ball"else "plate"
 					if card.kind=="plate"then card.plate=e.id else card.ball=e.id end
 					card.accent=card.color
+				elseif egg=="paint"then
+					-- the pet in that colour, finish or charm (Rack.painted); deckKind holds the row's kind
+					card.kind="paint";card.paintKind=e.deckKind;card.paintId=e.id
 				else
 					card.wear=e.id
 				end
@@ -575,6 +626,10 @@ function Rack.stageRecord(record,egg)
 	elseif egg=="deck"then
 		local Deck=shared("DeckRack")
 		r.kind="rackDeck";r.deckKind=if record.kind=="plate"or record.kind=="ball"then record.kind else(Deck and Deck.kindOf(record.item))
+	elseif egg=="paint"then
+		-- the server's rack.last.kind ("colour" | "mat" | "charm"), else the catalogue's
+		local Colours=shared("ColourCatalog")
+		r.kind="rackPaint";r.paintKind=if record.kind=="colour"or record.kind=="mat"or record.kind=="charm"then record.kind else(Colours and Colours.kind(record.item))
 	end
 	return r,egg
 end
@@ -626,6 +681,15 @@ function Rack.mount(deps)
 					else deps.holdToy(petId,r.toy)end
 				end
 				if deps.toast then deps.toast(Copy.get(K.worn,{item=name}))end
+			end
+		elseif egg=="paint"then
+			-- the colour system: the pet in the new colour or finish (its base look), "Use it!" wears it on the body or as
+			-- the finish (paintWear); a charm waits in the Charm tab
+			options.paintAppearance=Rack.painted(petId,record.item)
+			options.act=function()
+				local channel=if r.paintKind=="colour"then "main"elseif r.paintKind=="mat"then "mat"else nil
+				if channel and deps.paint then deps.paint(petId,channel,record.item)end
+				if deps.toast then deps.toast(Copy.get(if channel then K.worn else "colours.reveal.charm",{item=name}))end
 			end
 		elseif egg=="deck"then
 			options.resultBuilder=deps.deckArt

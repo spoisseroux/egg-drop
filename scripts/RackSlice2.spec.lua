@@ -125,7 +125,7 @@ return function(server)
 		local p=Config.parse("/rack toys off");assert(p and p.features[1]=="toys"and p.value==false)
 		p=Config.parse("/rack wings clear");assert(p and p.features[1]=="wings"and p.value==nil)
 		p=Config.parse("/rack deck on");assert(p and p.features[1]=="deck"and p.value==true)
-		assert(same(Rack.Eggs,{"outfit","toycolour","deck","toy"}),"beta 54 adds the daily Toy Egg")
+		assert(same(Rack.Eggs,{"outfit","toycolour","deck","toy","paint"}),"beta 54 adds the daily Toy Egg and the Paint Egg")
 		Rack.inject(nil)
 	end)
 

@@ -177,6 +177,9 @@ State.Eggs.toy={price=Toys.Cost,switch="toydaily",
 		return true
 	end,
 	rarity=function(c,item)return Skins.dailyRarityOf(c.day,item)end}
+-- The colour system (COLOUR-SYSTEM-PLAN.md, switch "colours"): the Paint Egg over rack.paint (PaintRackState). Its entry
+-- adds kind(c, item) -> "colour" | "mat" | "charm", saved as rack.last.kind (architect review 3).
+State.Eggs.paint=require(script.Parent.PaintRackState).egg
 function State.price(egg)local entry=State.Eggs[egg];return entry and entry.price end
 function State.switch(egg)local entry=State.Eggs[egg];return entry and entry.switch end
 
@@ -220,7 +223,7 @@ function State.apply(state,c)
 	table.insert(ops,c.op)
 	while #ops>State.OpsKept do table.remove(ops,1)end
 	field.ops=ops
-	field.last={op=c.op,egg=egg,pet=c.petId,item=item,rarity=rarity,day=c.day}
+	field.last={op=c.op,egg=egg,pet=c.petId,item=item,rarity=rarity,day=c.day,kind=if entry.kind then entry.kind(c,item)else nil}
 	state.rack=field
 	return true
 end
@@ -261,7 +264,7 @@ end
 function State.publicLast(r)
 	if type(r)~="table"then return nil end
 	return {id=r.op,egg=r.egg,pet=r.pet,item=r.item,rarity=r.rarity,day=r.day,seen=r.seen==true,
-		kind=if r.egg=="deck"then DeckRack.kindOf(r.item)else nil}
+		kind=if r.egg=="deck"then DeckRack.kindOf(r.item)elseif r.egg=="paint"and type(r.kind)=="string"then r.kind else nil}
 end
 -- The snapshot (owner only, the rack switch on). pets: every owned pet with wearables. See DailyRack.view for a view.
 --   {day, price, mode, broken, last?, outfit = view of `outPet` (or nil), pets = {[petId] = view},
@@ -313,6 +316,12 @@ function State.public(state,day,restricted,outPet,pets)
 		egg.closet=true
 		if view.broken then egg.rest=true end
 		out.deck=egg
+	end
+	-- The colour system (switch "colours"): the Paint Egg's view, what the save owns and wears (PaintRackState.public).
+	if Rack.on("colours")then
+		local egg=require(script.Parent.PaintRackState).public(state,day,mode)
+		if view.broken then egg.rest=true;egg.broken=true end
+		out.paint=egg
 	end
 	return out
 end

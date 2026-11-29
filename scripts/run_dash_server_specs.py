@@ -116,7 +116,11 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # Beta 54 deck lag fix (qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the Welcome round on the client sim (the opener on
          # the shared sim's aim grid, the Welcome host, field parity with the live build, the switch, the server's clocks,
          # whole Welcome rounds through the client path at 0-300 ms with jitter and loss).
-         "WelcomeClientSim"]
+         "WelcomeClientSim",
+         # The colour system (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, switch rack_colours): the frozen catalogue, the
+         # daily deal and its per-tier rates, the save path (the Paint Egg, paintWear, lookBuy NotReady, Guard) and the
+         # live and base builds loading a save with rack.paint.
+         "ColourCatalog", "PaintRack", "PaintEgg", "PaintCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -243,7 +247,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # drag vs tap, the egg tile's "?" on the right edge, the onboarding notice on the picks sheet.
           "Beta54Polish",
           # Beta 54 note 5 (TOY-EGG-PLAN): the daily Toy Egg's tile, rows, preview sheet, reveal, Next row and words.
-          "ToyEggClient"]
+          "ToyEggClient",
+          # The colour system, the client half: the Paint Egg's tile, rows, sheet and reveal, the Colour and Shine tabs'
+          # cards, the wear intent, the worn colours and face ink in PetPalette.
+          "PaintClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -369,7 +376,9 @@ def client_modules():
                     # Beta (52): the info card (its pure layout; drawing needs the engine).
                     "InfoCard.lua",
                     # Beta (54) note 3: drag and wheel scrolling for a sideways strip (its pure tracker).
-                    "DragScroll.lua"):
+                    "DragScroll.lua",
+                    # The colour system: the Colour and Shine tabs' cards and the wear intent.
+                    "ColourPanel.lua", "PaintWearIntent.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")
@@ -388,6 +397,7 @@ def client_modules():
     out["client/InitModal"] = "return function(clientUI,isPickerOpen,journal,nurseryView,gameMenu,modal)\n" + modal + "\nreturn clientUI.anyModalOpen\nend"
     out["client/MovementLock"] = (ROOT / "src/client/MovementLock.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
+    out["client/EggHatchPending"] = egg_hatch_pending()
     out["client/WorldGroveFixture"] = grove_fixture()
     out["client/GroveKitMaterials"] = grove_kit_materials()
     return out
@@ -431,6 +441,24 @@ def egg_entry_scan():
     rows = ",".join(f'{action}={{{",".join(repr(p) for p in paths)}}}' for action, paths in buys.items())
     texts = ",".join(f"{name}={long(text)}" for name, text in sources.items())
     return f"return{{buys={{{rows}}},sources={{{texts}}}}}"
+
+
+def egg_hatch_pending():
+    """The colour system (PaintClient.spec, architect review 7): EggHatchView's saved-result routing as it is in the file
+    (ownField, fieldKind and View.ownPending, cut out: the rest of the view needs an engine), with hatchAction's text up
+    to its ownPending call, so the spec proves nothing gates an old Paint Egg result's open before that routing."""
+    text = (ROOT / "src/client/EggHatchView.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
+    a = text.index("local ownField=")
+    b = text.index("\n", text.index("local fieldKind="))
+    c = text.index("function View.ownPending(")
+    d = text.index("function View.hatchAction(")
+    e = text.index("local own,ownKind=View.ownPending(id,state)", d)
+    head = text[d:e]
+    level = 1
+    while f"]{'=' * level}]" in head:
+        level += 1
+    quoted = f"[{'=' * level}[\n{head}]{'=' * level}]"
+    return ("return function(liveOrder)\nlocal View={}\n" + text[a:b] + "\n" + text[c:d] + "\nreturn View," + quoted + "\nend")
 
 
 def git(*args):
