@@ -75,6 +75,12 @@ return function(client,parent)
    local x=Shop.tabReveal(5,plan,528,0);assert(x==0,"a tab already in view does not move")
    local seven=Shop.tabReveal(7,plan,528,0)
    assert(seven>0 and 4+6*84>=seven and 4+7*84<=seven+528,"tab 7 is inside the window")
+   -- beta 54 note 3: on a strip narrower than a tab and a half the tab itself still lands fully in view
+   local wide={track=1208,segment=120,scroll=true}
+   for i=1,10 do
+    local x=Shop.tabReveal(i,wide,160,600)
+    assert(4+(i-1)*120>=x and 4+i*120<=x+160,"tab "..i.." fully in a narrow window")
+   end
   end)
   for _,size in ipairs({Vector2.new(1280,720),Vector2.new(812,354)})do
    test(tostring(size).." built: tabs are the visible ones, Q / E cycle them, the strip keeps the front tab in view",function()

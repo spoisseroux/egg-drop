@@ -50,6 +50,20 @@ function Picks.open(host,model,options)
 	Kit.text(root,"Title",model.title,"text",{Name="Title",Position=UDim2.fromOffset(pad,14),Size=UDim2.fromOffset(W-pad*2,30),TextSize=if phone then 20 else 26})
 	Kit.text(root,"Body",model.line,"soft",{Name="Line",Position=UDim2.fromOffset(pad,46),Size=UDim2.fromOffset(W-pad*2,20),TextSize=if phone then 13 else 15})
 	local top,bottom=74,if phone then 64 else 76
+	-- Beta 54 note 6: in onboarding the picks below are what comes later (RackShop.laterNotice): a lemon banner on top
+	-- of the cards, so the gift's 100% and today's odds never read as the same thing.
+	if type(model.notice)=="string"and model.notice~=""then
+		local nh=if phone then 28 else 32
+		local notice=Kit.frame(root,"Notice","selected",UDim2.fromOffset(pad,top),UDim2.fromOffset(W-pad*2,nh),999)
+		notice.ZIndex=root.ZIndex+2;Kit.stroke(notice);Kit.setSurface(notice,"light")
+		local size=if phone then 13 else 15
+		local words=Kit.text(notice,"Strong",model.notice,"text",{Name="Words",Position=UDim2.fromOffset(12,0),Size=UDim2.new(1,-24,1,0),
+			TextSize=size,TextXAlignment=Enum.TextXAlignment.Center,TextScaled=true})
+		local fit=Instance.new("UITextSizeConstraint");fit.MaxTextSize=size;fit.MinTextSize=11;fit.Parent=words
+		words.ZIndex=notice.ZIndex+1
+		root:SetAttribute("Notice",model.notice)
+		top+=nh+8
+	end
 	local list=Instance.new("ScrollingFrame")
 	list.Name="Cards";list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ZIndex=root.ZIndex+1
 	list.Position=UDim2.fromOffset(pad-4,top);list.Size=UDim2.fromOffset(W-pad*2+8,H-top-bottom)

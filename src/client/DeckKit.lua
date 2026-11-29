@@ -2183,21 +2183,21 @@ function Kit.openHelp(id)
  if not ok then warn("HowItWorks unavailable: "..tostring(HowItWorks));return false end
  return HowItWorks.open(id)
 end
--- The ? circle: drawn 44 (36 compact) inside a 44 x 44 hit frame, like the header back.
-function Kit.helpButton(parent,compact,id)
- local drawn=if compact then 36 else 44
- local button=node("TextButton",parent,{Name="HelpButton",Text="",AutoButtonColor=false,Size=UDim2.fromOffset(44,44),BackgroundTransparency=1,ZIndex=60,Selectable=false})
- button:SetAttribute("AccessibleLabel",require(game:GetService("ReplicatedStorage").Shared.UICopy).get("r3.help.button"));button:SetAttribute("HelpId",id)
+-- The round cream "?" key (the header's help circle, beta 54 note 4: the Hatch eggs tiles use it too): a disc drawn
+-- `drawn` px in a `hit` x `hit` transparent TextButton (never Selectable), ink outline, cream 2 px lip, the "?" in the
+-- Title face at `textSize`; hover goes white, a press scales the disc. No Activated handler: the caller wires it.
+function Kit.roundMarkKey(parent,drawn,hit,textSize,name)
+ local button=node("TextButton",parent,{Name=name or "HelpButton",Text="",AutoButtonColor=false,Size=UDim2.fromOffset(hit,hit),BackgroundTransparency=1,ZIndex=60,Selectable=false})
  local disc=node("Frame",button,{Name="Disc",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(drawn,drawn),
   BorderSizePixel=0,BackgroundColor3=Color3.fromHex("#15171B"),BackgroundTransparency=.28,ZIndex=button.ZIndex,Active=false})
  Kit.corner(disc,999)
  local stroke=Kit.inner(node("UIStroke",disc,{Name="KitStroke",ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Thickness=2,Color=Kit.Color.ink,Transparency=0}))
  local keyLip=Kit.roundKeyLip(button,disc)
  Kit.setSurface(disc,"light")
- local mark=Kit.fixedText(Kit.text(disc,"Title","?","text",{Name="Mark",Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextSize=if compact then 18 else 22}))
+ local mark=Kit.fixedText(Kit.text(disc,"Title","?","text",{Name="Mark",Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,TextSize=textSize}))
  mark.ZIndex=button.ZIndex+1
  button:GetPropertyChangedSignal("ZIndex"):Connect(function()disc.ZIndex=button.ZIndex;mark.ZIndex=button.ZIndex+1 end)
- local api={root=button,disc=disc,mark=mark,id=id,lip=keyLip}
+ local api={root=button,disc=disc,mark=mark,lip=keyLip}
  local function repaint(hover)Kit.paintRoundKey(disc,stroke,keyLip,true,hover,false)end
  repaint(false)
  button.MouseEnter:Connect(function()repaint(true)end)
@@ -2206,6 +2206,14 @@ function Kit.helpButton(parent,compact,id)
  button.MouseLeave:Connect(function()repaint(false);if down then down=false;Kit.pressScale(disc,false,Kit.PressScale.round)end end)
  button.MouseButton1Down:Connect(function()down=true;Kit.pressScale(disc,true,Kit.PressScale.round)end)
  button.MouseButton1Up:Connect(function()if down then down=false;Kit.pressScale(disc,false,Kit.PressScale.round)end end)
+ return api
+end
+-- The ? circle: drawn 44 (36 compact) inside a 44 x 44 hit frame, like the header back.
+function Kit.helpButton(parent,compact,id)
+ local api=Kit.roundMarkKey(parent,if compact then 36 else 44,44,if compact then 18 else 22,"HelpButton")
+ local button=api.root
+ button:SetAttribute("AccessibleLabel",require(game:GetService("ReplicatedStorage").Shared.UICopy).get("r3.help.button"));button:SetAttribute("HelpId",id)
+ api.id=id
  button.Activated:Connect(function()Kit.openHelp(id)end)
  return api
 end

@@ -378,8 +378,18 @@ function Rack.rows(view,egg)
 	return {rows=rows,label=Copy.get(K.label),per=Copy.get(K.line),rounded=rounded,
 		note=if view.rest==true then Copy.get(K.rest)else nil,egg=egg}
 end
--- The Today's picks sheet: {kind (the egg), title, line, footer, button, cards, focus, columns, live}. options = {egg,
--- gift (the gift's item id, pinned first: "Your gift", 100%), focus (the tapped row's id), phone}. Cards: {id, name,
+-- Beta 54 note 6 ("In onboarding, the hat shows 100%; tapping it shows today's real odds"): while the player is in the
+-- onboarding gift path (options.gift pinned, or options.onboarding), the sheet carries a notice for its top saying the
+-- daily picks come after the tutorial. Pure: the notice text, or nil outside onboarding.
+function Rack.laterNotice(options)
+	options=options or {}
+	if type(options.gift)=="string"and options.gift~=""then return Copy.get("rack.gift.later")end
+	if options.onboarding==true then return Copy.get("rack.gift.laterAll")end
+	return nil
+end
+-- The Today's picks sheet: {kind (the egg), title, line, notice, footer, button, cards, focus, columns, live}. options =
+-- {egg, gift (the gift's item id, pinned first: "Your gift", 100%), onboarding (the gift path is on: notice), focus (the
+-- tapped row's id), phone}. Cards: {id, name,
 -- rarity, pill, pillColor, value, owned, sparkle, gift, color} plus, by egg:
 --   outfit     wear (the item worn in its preview)
 --   toycolour  kind "toy", toy, skin (the toy in that colour), locked (its toy comes from the Toy Egg: the line says so)
@@ -391,7 +401,7 @@ function Rack.sheet(view,options)
 	local petId=type(view)=="table"and view.pet or options.petId
 	local cards={}
 	if egg=="outfit"and type(options.gift)=="string"then
-		table.insert(cards,{id=options.gift,name=Rack.name(petId,options.gift),rarity="common",pill=Copy.get("rack.gift"),
+		table.insert(cards,{id=options.gift,name=Rack.name(petId,options.gift),rarity="common",pill=Copy.get("rack.yourGift"),
 			pillColor=Rack.Pill.legendary,value="100%",gift=true,wear=options.gift,color=Rack.color(petId,{id=options.gift,rarity="common"})})
 	end
 	if type(view)=="table"then
@@ -424,7 +434,7 @@ function Rack.sheet(view,options)
 	end
 	local focus=1
 	for i,c in ipairs(cards)do if c.id==options.focus then focus=i;break end end
-	return {kind=egg,petId=petId,title=Copy.get(K.title),line=Copy.get(K.line),footer=Copy.get("rack.back"),
+	return {kind=egg,petId=petId,title=Copy.get(K.title),line=Copy.get(K.line),notice=Rack.laterNotice(options),footer=Copy.get("rack.back"),
 		button=Copy.get(if options.gift and egg=="outfit"then "rack.gotIt"else "rack.close"),cards=cards,focus=focus,
 		columns=if options.phone then Rack.Columns.phone else Rack.Columns.desktop,live=if options.phone then Rack.Live.phone else Rack.Live.desktop}
 end
@@ -490,6 +500,7 @@ function Rack.paintSheet(rows,state,options)
 	local focus=1
 	for i,c in ipairs(cards)do if c.id==options.focus then focus=i;break end end
 	return {kind="paint",petId=options.petId,title=Copy.get("rack.paintTitle"),line=Copy.get(if t.day then "rack.paintDaily"else "rack.paintLine"),
+		notice=Rack.laterNotice({onboarding=options.onboarding}),
 		footer=Copy.get("rack.paintBack"),button=Copy.get("rack.close"),cards=cards,focus=focus,
 		columns=if options.phone then Rack.Columns.phone else Rack.Columns.desktop,live=if options.phone then Rack.Live.phone else Rack.Live.desktop}
 end

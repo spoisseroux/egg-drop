@@ -172,7 +172,7 @@ return function(client)
 		assert(last.owned and last.value==Copy.get("rack.yours"))
 		local phone=Rack.sheet(view,{phone=true,gift="beanie"})
 		assert(phone.columns==2 and phone.live==6 and phone.button==Copy.get("rack.gotIt"))
-		assert(phone.cards[1].gift and phone.cards[1].id=="beanie"and phone.cards[1].value=="100%"and phone.cards[1].pill==Copy.get("rack.gift"))
+		assert(phone.cards[1].gift and phone.cards[1].id=="beanie"and phone.cards[1].value=="100%"and phone.cards[1].pill==Copy.get("rack.yourGift"))
 		local beanies=0;for _,c in ipairs(phone.cards)do if c.id=="beanie"then beanies+=1 end end
 		assert(beanies==1,"the gift is never listed twice")
 		assert(Rack.sheet(nil,{gift="beanie",petId="pip"}).cards[1].id=="beanie","no rack view yet: the gift alone")
