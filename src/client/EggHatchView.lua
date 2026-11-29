@@ -1370,6 +1370,14 @@ function View:renderBody()
   n:SetAttribute("AccessibleLabel",recipe.name..", "..line.Text..", "..recipe.cost.." Stars")
   self:paintGiftTile(n,id,w,h)
   self:paintNewDot(n,id,w,h)
+  -- INFO-CARD-BRIEF 4: the "?" at the tile's top right; the price and the name step left of it
+  if self:paintInfoAsk(n,id,w,h,phone)then
+   local shift=View.InfoAsk.shift
+   cost.Position=UDim2.fromOffset(w-84-shift,0)
+   name.Size=UDim2.fromOffset(w-100-shift,name.Size.Y.Offset);line.Size=UDim2.fromOffset(w-100-shift,18)
+   while name.TextSize>11 and Kit.measure(name.Text,"Name",name.TextSize).X>w-100-shift do name.TextSize-=1 end
+   local sticker=n:FindFirstChild("GiftFree");if sticker then sticker.Position=UDim2.new(0,w-14-shift,0,h/2)end
+  end
   y+=h+rowGap
  end
  y+=if phone then 0 else 8
@@ -1412,6 +1420,59 @@ function View:paintNewDot(n,id,w,h)
  end
  dot.ZIndex=n.ZIndex+6;dot.Position=UDim2.fromOffset(4,math.max(4,math.floor(h/2-(if h<56 then 18 else 22))))
  n:SetAttribute("New",true)
+end
+-- INFO-CARD-BRIEF 4 (Spencer, beta 52 note 4: "add ?s next to each egg in the egg machine which click open a card
+-- explaining the egg"), with Alive `infocard`: a glass "?" disc at the tile's top right, inset 6, drawn 28 (24 on a
+-- phone) on a 44 x 44 pad anchored to the same corner, above the tile's own button and the gift veil, so a tap on it
+-- never selects or buys; in gift mode it stays lit on the dimmed tiles. It opens that egg's InfoCard. True when shown.
+View.InfoAsk=table.freeze({drawn=28,phone=24,hit=44,inset=6,shift=24})
+function View:paintInfoAsk(n,id,w,h,phone)
+ local InfoCard=require(script.Parent.InfoCard)
+ local ask=n:FindFirstChild("InfoAsk")
+ local on=InfoCard.on()and require(ReplicatedStorage.Shared.InfoCards).egg(id,{})~=nil
+ if not on then if ask then ask:Destroy()end;return false end
+ local drawn=if phone then View.InfoAsk.phone else View.InfoAsk.drawn
+ if ask and ask:GetAttribute("Drawn")~=drawn then ask:Destroy();ask=nil end
+ if not ask then
+  local I=View.InfoAsk
+  -- the disc sits `inset` from the tile's corner: in the pad's top right, (hit - drawn) / 2 ... moved by the anchor
+  ask=InfoCard.ask(n,{drawn=drawn,hit=I.hit,label=UICopy.get("info.ask"),anchor=Vector2.new(1,0),z=n.ZIndex+10})
+  ask:SetAttribute("Drawn",drawn)
+  local disc=ask:FindFirstChild("Disc")
+  if disc then disc.Position=UDim2.new(1,-I.inset,0,I.inset)end
+  ask.Activated:Connect(function()
+   if not liveShopTarget(n,self.shade)then return end
+   self:openInfo(id)
+  end)
+ end
+ ask.AnchorPoint=Vector2.new(1,0);ask.Position=UDim2.new(1,0,0,0)
+ ask.Size=UDim2.fromOffset(View.InfoAsk.hit,math.min(View.InfoAsk.hit,h))
+ ask:SetAttribute("AccessibleLabel",UICopy.get("info.ask")..", "..shopRecipe(id).name)
+ return true
+end
+-- Pure: an egg's info card context from the snapshot (prices and counts read now, never typed).
+function View.infoContext(id,state,gift,statPet)
+ state=state or {}
+ local recipe=shopRecipe(id)
+ -- a rack egg's price is the snapshot's (the server's number); the others' are their catalogues'
+ local price=if RackShop.isTile(id)then RackShop.price(state,id)else nil
+ local ctx={name=recipe.name,price=price or recipe.cost,free=gift==true,shell=shellOf(id),
+  restricted=NextItem.restricted(state),pity=StatEggCatalog.PityAt}
+ if id=="toy"then ctx.left=#ToyCatalog.remaining(state.toyUnlocks)end
+ if id=="look"then ctx.charms=#LookEgg.missing(state.charmUnlocks)end
+ if ctx.restricted then
+  local ok,odds=pcall(View.oddsRows,id,state,statPet)
+  local first=ok and type(odds)=="table"and odds.rows and odds.rows[1]
+  if first and first.id=="next"then ctx.next=first.name end
+ end
+ return ctx
+end
+function View:openInfo(id)
+ local Cards=require(ReplicatedStorage.Shared.InfoCards)
+ local giftTile=self.gift and View.GiftTile[self.gift]or nil
+ local spec=Cards.egg(id,View.infoContext(id,self.state,giftTile==id,self.statPet and self.statPet()))
+ if not spec then return false end
+ return require(script.Parent.InfoCard).open(spec)
 end
 function View:paintGiftTile(n,id,w,h)
  local giftTile=self.gift and View.GiftTile[self.gift]or nil

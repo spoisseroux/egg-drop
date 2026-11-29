@@ -145,5 +145,7 @@ return table.freeze({PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPi
  AliveDeckGlass=true,
  -- AliveGrove (GROVE-BUILD-PLAN, qa-2026-11-28-grove): the Hidden Grove round the island (GroveWorld); beta and Studio only.
  AliveGrove=true,
+ -- AliveInfoCard (INFO-CARD-BRIEF, qa-2026-11-29-beta52): the glass info card and its "?" discs (InfoCard); beta and Studio only.
+ AliveInfoCard=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,
  PetCatchup=true,FreshSaveCommand=true,Hush=false,WorldFeel=true,PlayerScale=true,Tier=true,PlayDen=true,ParkHollow=true,CliffDen=true,TierPets=true,ParkTopLawn=true,ThisWeek=true,DailyRack=true})

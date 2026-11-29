@@ -277,9 +277,53 @@ local function tickList(id)
  end)
 end
 
+-- ── The info card (INFO-CARD-BRIEF, Alive `infocard`) ─────────────────────────────────────────────────────────
+-- InfoCard draws it; this overlay hosts it (the ScreenGui, the shade stack, the keys, the cursor registration), so every
+-- "is a card open?" check (How.isOpen, openId) counts it. state.info = {spec, run, more, refresh}.
+local function buildInfo()
+ local info=state.info
+ local Card=require(script.Parent.InfoCard)
+ local ok,built=pcall(Card.build,state.root,info.spec,{close=function(reason)How.close(reason)end,accept=function()How.accept()end,
+  more=function()How.more()end})
+ if not ok then warn("[InfoCard] "..tostring(built));return nil end
+ state.infoBuilt=built
+ state.done=built.primary
+ return built.panel
+end
+-- The open card's live words, once a second (the Bonus Egg's clock; "Hatch me!" and its key once ready).
+local function tickInfo(serial)
+ task.spawn(function()
+  while state.open and state.info and state.infoSerial==serial and state.info.refresh do
+   task.wait(1)
+   local info=state.info
+   if not(state.open and info and state.infoSerial==serial)then return end
+   local ok,spec=pcall(info.refresh)
+   if not ok or type(spec)~="table"then How.close("gone");return end
+   local before=info.spec
+   info.spec=spec
+   local primaryChanged=(before.primary and before.primary.action)~=(spec.primary and spec.primary.action)
+   local hadPill=before.status~=nil and(before.status.text or "")~=""
+   local hasPill=spec.status~=nil and(spec.status.text or "")~=""
+   local built=state.infoBuilt
+   if primaryChanged or hadPill~=hasPill or(hasPill and(before.status.state~=spec.status.state))then How.build()
+   elseif built and built.label and hasPill and built.label.Text~=spec.status.text then
+    built.label.Text=spec.status.text
+    if built.fit then built.fit()end
+   end
+  end
+ end)
+end
+
 -- Builds the panel for the open set at the current size.
 function How.build()
  local root=state.root;if not root or not state.id then return nil end
+ if state.info then
+  if state.panel then state.panel:Destroy();state.panel=nil end
+  if state.stamp then state.stamp:destroy();state.stamp=nil end
+  state.panel=buildInfo()
+  if not state.panel then task.defer(How.close,"gone")end
+  return state.panel
+ end
  if state.list then
   if state.panel then state.panel:Destroy();state.panel=nil end
   if state.stamp then state.stamp:destroy();state.stamp=nil end
@@ -413,7 +457,8 @@ local function bind()
   -- Beta (17) U2: every card closes from the keyboard; E presses the main button too (Esc stays Roblox's menu).
   -- R13: the world's ProximityPrompts are off while a card is open (ModalCursor), so E reaches this.
   elseif key==Enum.KeyCode.Return or key==Enum.KeyCode.Space or key==Enum.KeyCode.KeypadEnter or key==Enum.KeyCode.E then How.accept()
-  elseif key==Enum.KeyCode.ButtonA then How.accept()end
+  elseif key==Enum.KeyCode.ButtonA then How.accept()
+  elseif(key==Enum.KeyCode.ButtonY or key==Enum.KeyCode.ButtonX)and state.info then How.more()end
   return Enum.ContextActionResult.Sink
  end,false,Enum.ContextActionPriority.High.Value+2000,
   Enum.KeyCode.ButtonB,Enum.KeyCode.Backspace,Enum.KeyCode.Return,Enum.KeyCode.Space,Enum.KeyCode.KeypadEnter,Enum.KeyCode.ButtonA,
@@ -426,6 +471,15 @@ end
 -- The primary button: a notice's "go there" when it has one, else "Got it".
 function How.accept()
  if not state.open then return false end
+ if state.info then
+  local spec,run=state.info.spec,state.info.run
+  local primary=spec.primary or {}
+  if primary.off then return false end
+  if primary.action~="go"and primary.action~="hatch"or not run then return How.close("done")end
+  How.close("go")
+  task.defer(run,primary.action)
+  return true
+ end
  local go=noticeGo()
  if not go then return How.close("done")end
  local run=state.notice.run
@@ -447,12 +501,61 @@ function How.openNotice(id,options)
  return How.open("notice:"..id,{onClosed=options.onClosed,
   notice={id=id,vars=options.vars,run=options.run,go=Notices.go(id)}})
 end
+-- The info card's "More" (Park and Dash keep their How it works sets behind it): the card closes, the set opens.
+function How.more()
+ local info=state.open and state.info
+ local more=info and info.spec.more
+ if not more then return false end
+ local custom=info.more
+ How.close("more")
+ task.defer(function()
+  if custom then custom(more.set)else How.open(more.set)end
+ end)
+ return true
+end
+-- Opens an info card (InfoCard.open): spec from Shared.InfoCards. options: run(action), more(set), refresh() -> spec,
+-- onClosed(id, reason). A tour or How it works set already showing is left alone; another info card is replaced.
+-- While it shows the world takes no clicks (WorldInput "infocard"; the card's root says BlocksWorld).
+function How.openInfo(spec,options)
+ options=options or {}
+ if type(spec)~="table"or type(spec.id)~="string"then return false end
+ if state.open and not state.info then return false end
+ if not ensureGui()then return false end
+ state.id=spec.id;state.onClosed=options.onClosed;state.notice=nil;state.list=nil
+ state.infoSerial=(state.infoSerial or 0)+1
+ state.info={spec=spec,run=options.run,more=options.more,refresh=options.refresh}
+ if not state.open then
+  state.previous=GuiService.SelectedObject
+  state.open=true
+  bind()
+ end
+ require(script.Parent.WorldInput).set("infocard",true)
+ state.root:SetAttribute("BlocksWorld",true)
+ How.build()
+ if not state.panel then return false end
+ if options.refresh then tickInfo(state.infoSerial)end
+ state.gui.Enabled=true
+ Kit.shadeOpen(owner,state.shade,nil,{overlay=true})
+ state.root:SetAttribute("HelpId",spec.id)
+ if gamepad()and state.done then GuiService.SelectedObject=state.done elseif state.previous then GuiService.SelectedObject=nil end
+ if How.onOpened then task.spawn(How.onOpened,spec.id)end
+ return true
+end
+-- The open info card's id (nil when none).
+function How.infoId()return if state.open and state.info then state.info.spec.id else nil end
+
 -- Opens the set `id` (a HowItWorks.Sets key). Returns true when the cards show.
 function How.open(id,options)
  options=options or {}
  if not options.notice and not How.has(id)then return false end
  if not ensureGui()then return false end
- if state.open and state.id==id and not options.notice then return true end
+ if state.open and state.id==id and not options.notice and not state.info then return true end
+ -- a set opening over an info card takes its place
+ if state.info then
+  state.info=nil;state.infoBuilt=nil
+  require(script.Parent.WorldInput).set("infocard",false)
+  if state.root then state.root:SetAttribute("BlocksWorld",nil)end
+ end
  state.id=id;state.onClosed=options.onClosed;state.notice=options.notice
  -- A list set (the egg corner's "?") needs its words: options.list() -> {title, live, lines, button, icon, drop}.
  local set=How.Sets[id]
@@ -481,6 +584,11 @@ function How.close(reason)
  if state.stamp then state.stamp:destroy();state.stamp=nil end
  if state.panel then state.panel:Destroy();state.panel=nil end
  state.done=nil;state.body=nil;state.goButton=nil;state.notice=nil;state.list=nil;state.live=nil;state.listModel=nil
+ if state.info then
+  state.info=nil;state.infoBuilt=nil
+  require(script.Parent.WorldInput).set("infocard",false)
+  if state.root then state.root:SetAttribute("BlocksWorld",nil)end
+ end
  local previous=state.previous;state.previous=nil
  if previous and previous.Parent and gamepad()then GuiService.SelectedObject=previous end
  local id,callback=state.id,state.onClosed

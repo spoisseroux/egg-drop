@@ -73,8 +73,9 @@ function Page.learn(state,live)
 		style={done=Coach.has(coach,"style"),owned=owned,total=styles},
 	}
 end
--- Pure: the learn rows from Page.learn's facts (nil: none), the undone first, each keeping its order.
-function Page.learnRows(learn)
+-- Pure: the learn rows from Page.learn's facts (nil: none), the undone first, each keeping its order. `keep` (the info
+-- card's order, INFO-CARD-BRIEF 5a): ticked rows stay where they are (the tick badge only), so the top never reshuffles.
+function Page.learnRows(learn,keep)
 	if type(learn)~="table"then return {}end
 	local undone,done={},{}
 	for _,id in ipairs(Page.LearnOrder)do
@@ -86,7 +87,7 @@ function Page.learnRows(learn)
 				elseif id=="style"then UICopy.get("things.style.line",{owned=f.owned or 0,total=f.total or 0})
 				else UICopy.get("things."..id..".line")
 			local row={id=id,icon=spec.icon,tint=spec.tint,name=UICopy.get("things."..id..".name"),line=line,button=UICopy.get(spec.button),tick=f.done==true}
-			table.insert(if f.done==true then done else undone,row)
+			table.insert(if f.done==true and not keep then done else undone,row)
 		end
 	end
 	for _,row in ipairs(done)do table.insert(undone,row)end
@@ -141,7 +142,35 @@ function Page.rows(ctx)
 			table.insert(rows,if rows[1]and rows[1].id=="gift"then 2 else 1,row)
 		else table.insert(rows,row)end
 	end
+	if ctx.info==true then return Page.infoOrder(rows,ctx)end
 	return rows
+end
+-- INFO-CARD-BRIEF 5 (Spencer, beta 52 note 3: customization, racing, the parks and stats nearer the top), with the
+-- Alive `infocard` switch (ctx.info): the rows in this order, ticked learn rows staying in place, the Dash lesson still
+-- leading (after a waiting gift), and every row's "?" opening its info card (help = its id).
+Page.InfoOrder=table.freeze({"gift","deck","customize","dress","stats","dash","park","finds","quests","book","style"})
+function Page.infoOrder(rows,ctx)
+	local byId={}
+	for _,row in ipairs(rows)do byId[row.id]=row end
+	-- the learn rows again, ticked ones in place
+	for _,row in ipairs(Page.learnRows(ctx.learn,true))do byId[row.id]=row end
+	local out={}
+	for _,id in ipairs(Page.InfoOrder)do
+		local row=byId[id]
+		if row then row.help=id;byId[id]=nil;table.insert(out,row)end
+	end
+	-- anything this order does not name keeps its place at the end (never dropped)
+	for _,row in ipairs(rows)do if byId[row.id]then row.help=row.id;byId[row.id]=nil;table.insert(out,row)end end
+	if ctx.dashLesson==true then
+		for index,row in ipairs(out)do
+			if row.id=="dash"then
+				table.remove(out,index)
+				table.insert(out,if out[1]and out[1].id=="gift"then 2 else 1,row)
+				break
+			end
+		end
+	end
+	return out
 end
 Page.RowMin=table.freeze({desktop=76,phone=60})
 Page.RowMax=table.freeze({desktop=104,phone=76})
@@ -236,6 +265,11 @@ function Page.navigate(at,action,cols,count,asks)
 	end
 	return nil
 end
+-- Pure (INFO-CARD-BRIEF 4): the glass "?" disc's drawn size in its 44 px help slot: 32 in two columns or on a phone.
+Page.AskDrawn=table.freeze({full=36,tight=32})
+function Page.askDrawn(L,phone)
+	return if phone or(L and L.cols==2)then Page.AskDrawn.tight else Page.AskDrawn.full
+end
 -- Pure: a card's title and line boxes. hasAsk: the card has a ? (its text stops before it); lineWidth: the line's width
 -- set on one line at L.lineSize. A line wider than its box wraps to two lines under the title, the three centred.
 function Page.textFor(L,hasAsk,lineWidth)
@@ -281,7 +315,9 @@ end
 function Page:build(ctx)
 	self.root:ClearAllChildren()
 	table.clear(self.views)
-	local rows=Page.rows(self:context(ctx))
+	ctx=self:context(ctx)
+	self.info=ctx.info==true
+	local rows=Page.rows(ctx)
 	local L=Page.layout(self.o.W,self.o.H,self.o.phone,#rows)
 	local holder=self.root
 	self.scroller=nil
@@ -316,7 +352,10 @@ function Page:build(ctx)
 		chip.root.Name="New";chip.root.Visible=false;chip.root.Active=false
 		view.chip=chip
 		if row.help then
-			local ask=Kit.button(card,"Help",{variant="secondary",text="?",size=Vector2.new(L.help.w,L.help.h),textSize=if self.o.phone then 17 else 20,selectable=false})
+			-- INFO-CARD-BRIEF 4: with the info card, the glass "?" disc (44 x 44, drawn 32 in two columns or on a phone)
+			local ask=if self.info then require(script.Parent.InfoCard).ask(card,{name="Help",drawn=Page.askDrawn(L,self.o.phone),hit=L.help.w,
+					label=UICopy.get("info.ask")})
+				else Kit.button(card,"Help",{variant="secondary",text="?",size=Vector2.new(L.help.w,L.help.h),textSize=if self.o.phone then 17 else 20,selectable=false})
 			ask.Position=UDim2.fromOffset(L.help.x,L.help.y)
 			ask:SetAttribute("AccessibleLabel",UICopy.get("r3.help.button")..", "..row.name)
 			ask.Activated:Connect(function()self:focus(index,1);self:act()end)
@@ -367,8 +406,12 @@ function Page:paint(rows)
 		view.card:SetAttribute("Line",row.line)
 	end
 	-- Code review: in a scrolled list the Dash row counts as seen only once it is inside the window (paint runs on the
-	-- refresh timer, so scrolling to it marks it within Page.Refresh).
-	if self.views[#rows]and rows[#rows].id=="dash"and self:inWindow(#rows)then self.o.things.seen("dash")end
+	-- refresh timer, so scrolling to it marks it within Page.Refresh). INFO-CARD-BRIEF 5b: keyed on the row's id, not on
+	-- it being last (the info order moves it up).
+	for index,row in ipairs(rows)do
+		if self.views[index]then self.views[index].row=row end
+		if row.id=="dash"and self.views[index]and(self.info or index==#rows)and self:inWindow(index)then self.o.things.seen("dash")end
+	end
 end
 function Page:inWindow(index)
 	local scroller,L=self.scroller,self.layoutCache
@@ -384,7 +427,7 @@ function Page:refresh()
 	local rows=Page.rows(ctx)
 	local ids={}
 	for _,row in ipairs(rows)do table.insert(ids,row.id)end
-	if table.concat(ids,",")~=self.ids then
+	if table.concat(ids,",")~=self.ids or(ctx.info==true)~=(self.info==true)then
 		local id=self.views[self.row]and self.views[self.row].id
 		self:build(ctx)
 		for index,view in ipairs(self.views)do if view.id==id then self.row=index end end
@@ -416,7 +459,7 @@ end
 function Page:act()
 	local view=self.views[self.row]
 	if not view or self.destroyed then return false end
-	if self.col==1 then return self.o.things.help(view.help)==true end
+	if self.col==1 then return self.o.things.help(view.help,view.row)==true end
 	if view.off then return false end
 	return self.o.things.act(view.id)==true
 end

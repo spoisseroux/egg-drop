@@ -570,6 +570,12 @@ function Vector.toy(h)
  ink(h,"Bar",.5,.5,S(.62,.2),-35,999)
  for i,k in ipairs(Kit.toyKnobs())do ink(h,"Knob"..i,k.X,k.Y,S(.24,.24),0,999)end
 end
+-- A gift (INFO-CARD-BRIEF, the Bonus Egg's "Inside" fact): a box under a wider lid, a gap for the ribbon, two bow loops.
+function Vector.gift(h,s,t)
+ ink(h,"BoxL",.33,.68,S(.26,.42),0,2);ink(h,"BoxR",.67,.68,S(.26,.42),0,2)
+ ink(h,"LidL",.31,.38,S(.32,.16),0,2);ink(h,"LidR",.69,.38,S(.32,.16),0,2)
+ outline(h,"BowL",.38,.2,S(.22,.18),t,999);outline(h,"BowR",.62,.2,S(.22,.18),t,999)
+end
 Kit.VectorIcons=Vector
 
 -- Icons: white art in 64 px cells, tinted with ImageColor3. The star is always gold.
