@@ -4,8 +4,8 @@
 -- with no shine, the blanket Fabric.
 --   stork: white ball body and head, dark wing tips, a long orange wedge beak in two halves (it clacks), thin orange
 --   legs, two black eyes with a white glint, a small blue delivery cap with a gold band. About 4 studs tall, 7 across
---   the wings. The bundle: a pale blue blanket with white dots, knotted, hanging from the beak, the egg's top showing;
---   on the ground it opens flat (1.2 stud radius) under the egg.
+--   the wings. The bundle: a pale blue cloth with pale dots, its folds gathered into a knot the beak holds (no strap),
+--   the egg's top showing at the front; on the ground it opens flat under the egg.
 -- Poses are pure CFrame maths on a root (the stork's feet point, facing its LookVector); the story drives them.
 local V2=require(script.Parent.OnboardV2)
 local S=V2.Stork
@@ -77,7 +77,7 @@ function Stork.new(parent)
 	self:setAlpha(0)
 	return self
 end
--- Where the beak tip is from the root (the bundle's knot hangs here), for a level head.
+-- Where the beak tip is from the root (the bundle's knot hangs here), for a level head; V2.beakTip(nod) for a bowed one.
 Stork.BeakTip=V2.Route.beak -- (OnboardV2: the route and the landing plan the hover from it)
 -- o: {flap (deg), nod (deg), clack (0 shut .. 1 open), legs (0 trailing .. 1 standing), fold (0 spread .. 1 folded)}
 function Stork:pose(root,o)
@@ -204,67 +204,139 @@ end
 function Egg:height()return 1.3*self.scale end
 function Egg:destroy()self.model:Destroy()end
 
--- ── The blanket: a knotted bundle under the beak, or open flat on the ground ─────────────────────────────────────────
+-- ── The blanket: a tied cloth bundle held in the beak, or open flat on the ground ────────────────────────────────────
+-- Spencer (beta 48): the knot's two ears read as "bunny ears"; (beta 49) with them hidden, the strap from the beak read
+-- as "a rope coming out the top of the egg" (the egg stood taller than the box bundle, so the strap met bare shell).
+-- The bundle now (Fable, beta 50), 18 parts with the open blanket and its dots, all Fabric but the dots:
+--   a round pouch (the egg's top third stands out of its mouth, facing the player), three soft folds of cloth rising
+--   from the pouch's back and sides over the egg to one gathered neck, a knot round the beak tip, and three short
+--   tufts: two tie ends drooping out and down, one nub. No strap: the stork itself brings the bundle to the ground
+--   (V2.setDown), and the whole bundle swings from the beak as one (sway).
+-- The hang frame: the origin is the grip (the beak tip), +Y up, -Z the open front (toward the player).
 local Blanket={};Blanket.__index=Blanket
 Stork.Blanket=Blanket
 Blanket.Dots=table.freeze({{0,1},{.7,.55},{-.7,.55},{.45,-.2},{-.45,-.2},{0,-.6},{.85,0},{-.85,0}})
+local H=V2.Bundle
+Blanket.Hang=table.freeze({
+	pouch=table.freeze({size=Vector3.new(1.8,1.3,1.8),at=Vector3.new(0,-(H.hang-.65),0)}),
+	gather=table.freeze({size=Vector3.new(.46,.42,.46),at=Vector3.new(0,-.33,0)}),
+	knot=table.freeze({size=Vector3.new(.52,.44,.5),at=Vector3.new(0,-.02,0)}),
+	-- the folds: azimuth from the front (deg, 90 = the bundle's right), width; each leans from the pouch to the neck
+	folds=table.freeze({{az=180,width=1.05},{az=115,width=.85},{az=-115,width=.85}}),
+	foldFoot=table.freeze({r=.78,y=-1.2}),foldTop=table.freeze({r=.16,y=-.3}),foldThick=.22,foldOver=1.28,foldAt=.45,
+	-- the tufts: roll (deg, about the front axis), pitch (deg, + toward the front), out (studs from the knot), size
+	tufts=table.freeze({
+		{roll=115,pitch=0,out=.3,size=Vector3.new(.2,.44,.18)},
+		{roll=-115,pitch=0,out=.3,size=Vector3.new(.2,.44,.18)},
+		{roll=0,pitch=35,out=.26,size=Vector3.new(.22,.3,.2)},
+	}),
+	-- the dots round the pouch: {azimuth, elevation} (deg)
+	dots=table.freeze({{0,12},{45,-25},{-45,-25},{90,12},{-90,12},{135,-25},{-135,-25},{180,12}}),
+	dotSize=.24,flatDot=.19,center=-1.3,
+})
 function Blanket.new(parent)
 	local model=Instance.new("Model");model.Name="OnboardBlanket"
-	local self=setmetatable({model=model,dots={}},Blanket)
-	local fabric={Color=S.blanket,Material=Enum.Material.Fabric}
-	self.bag=part(model,"Bundle",fabric,Vector3.new(1.75,1.35,1.75))
-	self.knot=part(model,"Knot",fabric,Vector3.new(.45,.4,.45))
-	self.ears={part(model,"KnotEar",fabric,Vector3.new(.42,.22,.26)),part(model,"KnotEar",fabric,Vector3.new(.42,.22,.26))}
-	self.strap=cylinder(model,"Strap",1,.09,S.blanket:Lerp(Color3.new(1,1,1),.25))
-	self.strap.Material=Enum.Material.Fabric
+	local self=setmetatable({model=model,dots={},folds={},tufts={},tie={}},Blanket)
+	local L=Blanket.Hang
+	local function cloth(name,size,color)
+		return part(model,name,{Color=color or S.blanket,Material=Enum.Material.Fabric},size)
+	end
+	self.bag=cloth("Bundle",L.pouch.size)
+	self.bagMesh=self.bag:FindFirstChildOfClass("SpecialMesh")
+	self.gather=cloth("Gather",L.gather.size)
+	self.knot=cloth("Knot",L.knot.size)
+	table.insert(self.tie,self.gather);table.insert(self.tie,self.knot)
+	for i=1,#L.folds do
+		local fold=cloth("Fold",Vector3.new(1,1,1))
+		self.folds[i]={part=fold,mesh=fold:FindFirstChildOfClass("SpecialMesh")}
+		table.insert(self.tie,fold)
+	end
+	-- the tie ends a shade paler (the cloth's other side), so the tie reads against the folds
+	local pale=S.blanket:Lerp(Color3.new(1,1,1),.22)
+	for i,t in ipairs(L.tufts)do self.tufts[i]=cloth("Tuft",t.size,pale);table.insert(self.tie,self.tufts[i])end
 	-- Fable B37 section 3: the open blanket 78% as wide and half as thick; the dots pale blue and smooth (in Fabric
 	-- white they read as grey pebbles)
 	local B=V2.Blanket
 	self.flat=cylinder(model,"OpenBlanket",B.thick,B.radius*2,S.blanket)
 	self.flat.Material=Enum.Material.Fabric
 	for i=1,#Blanket.Dots do
-		local dot=cylinder(model,"Dot",.02,.19,B.dots)
+		local dot=cylinder(model,"Dot",.02,L.flatDot,B.dots)
 		dot.Material=Enum.Material.SmoothPlastic
 		self.dots[i]=dot
 	end
 	model.Parent=parent
 	return self
 end
--- Hanging: knot = the beak tip (world), drop = studs of strap under it. Returns the bundle's centre (the egg sits in it
--- with its top showing).
-function Blanket:hang(knot,drop,facing)
-	local down=Vector3.new(0,-1,0)
-	local top=knot+down*(.2+drop)
-	local yaw=facing or CFrame.new()
-	local center=top+down*.65
-	self.flat.Transparency=1;self.bag.Transparency=0;self.knot.Transparency=0;self.strap.Transparency=0
-	-- Spencer (beta 48): the knot's two ears made the bundle look like it "has bunny ears": the knot stays, the ears never show
-	for _,e in ipairs(self.ears)do e.Transparency=1 end
-	self.bag.CFrame=CFrame.new(center)*yaw.Rotation
-	self.knot.CFrame=CFrame.new(top+Vector3.new(0,.05,0))*yaw.Rotation
-	self.ears[1].CFrame=CFrame.new(top+Vector3.new(0,.15,0))*yaw.Rotation*CFrame.Angles(0,0,math.rad(35))*CFrame.new(.22,0,0)
-	self.ears[2].CFrame=CFrame.new(top+Vector3.new(0,.15,0))*yaw.Rotation*CFrame.Angles(0,0,math.rad(-35))*CFrame.new(-.22,0,0)
-	local length=math.max(.05,(knot-top).Magnitude)
-	self.strap.Size=Vector3.new(length,.09,.09)
-	self.strap.CFrame=CFrame.new((knot+top)/2)*CFrame.Angles(0,0,math.rad(90))
-	-- the dots on the bundle's front and sides
+-- Pure: where every hanging piece is. grip: the beak tip (world); facing: the bundle's yaw (its front, -Z, toward the
+-- player); sway: degrees the bundle swings about the grip, side to side. Returns {frame, pouch, gather, knot (CFrames),
+-- folds = {{cf, size}}, tufts = {cf}, dots = {cf}, center (world, the camera's look), seat (the egg's base CFrame)}.
+function Blanket.layout(grip,facing,sway)
+	local L=Blanket.Hang
+	local frame=CFrame.new(grip)*(facing or CFrame.new()).Rotation*CFrame.Angles(0,0,math.rad(sway or 0))
+	local out={frame=frame,folds={},tufts={},dots={}}
+	out.pouch=frame*CFrame.new(L.pouch.at)
+	out.gather=frame*CFrame.new(L.gather.at)
+	out.knot=frame*CFrame.new(L.knot.at)
+	for i,f in ipairs(L.folds)do
+		local a=math.rad(f.az)
+		local dir,across=Vector3.new(math.sin(a),0,-math.cos(a)),Vector3.new(math.cos(a),0,math.sin(a))
+		local foot=dir*L.foldFoot.r+Vector3.new(0,L.foldFoot.y,0)
+		local top=dir*L.foldTop.r+Vector3.new(0,L.foldTop.y,0)
+		local up=(top-foot).Unit
+		out.folds[i]={cf=frame*CFrame.fromMatrix(foot+(top-foot)*L.foldAt,across,up,across:Cross(up)),
+			size=Vector3.new(f.width,(top-foot).Magnitude*L.foldOver,L.foldThick)}
+	end
+	for i,t in ipairs(L.tufts)do
+		out.tufts[i]=frame*CFrame.new(L.knot.at)*CFrame.Angles(math.rad(-t.pitch),0,math.rad(t.roll))*CFrame.new(0,t.out,0)
+	end
+	local r=L.pouch.size/2
+	for i,d in ipairs(L.dots)do
+		local az,el=math.rad(d[1]),math.rad(d[2])
+		local on=Vector3.new(r.X*math.cos(el)*math.sin(az),r.Y*math.sin(el),-r.Z*math.cos(el)*math.cos(az))
+		local normal=Vector3.new(on.X/(r.X*r.X),on.Y/(r.Y*r.Y),on.Z/(r.Z*r.Z)).Unit
+		local at=L.pouch.at+on+normal*.012
+		out.dots[i]=frame*(CFrame.lookAt(at,at+normal)*CFrame.Angles(0,math.rad(90),0))
+	end
+	out.center=frame*Vector3.new(0,L.center,0)
+	out.seat=frame*CFrame.new(0,-(H.hang-H.seat),0)
+	return out
+end
+-- Hanging from the beak: grip = the beak tip (world), sway in degrees. Returns the bundle's centre and the egg's base
+-- CFrame (the egg sits in the pouch with its top third showing, and swings with it).
+function Blanket:hang(grip,facing,sway)
+	local L=Blanket.Hang
+	local at=Blanket.layout(grip,facing,sway)
+	self.hung=true
+	self.flat.Transparency=1
+	self.bag.Transparency=0;self.bag.CFrame=at.pouch
+	if self.bagMesh then self.bagMesh.Scale=L.pouch.size end
+	self.gather.CFrame=at.gather;self.knot.CFrame=at.knot
+	for i,fold in ipairs(self.folds)do
+		local f=at.folds[i]
+		if fold.mesh then fold.mesh.Scale=f.size end
+		fold.part.CFrame=f.cf
+	end
+	for i,tuft in ipairs(self.tufts)do tuft.CFrame=at.tufts[i]end
+	for _,p in ipairs(self.tie)do p.Transparency=0 end
 	for i,dot in ipairs(self.dots)do
-		local d=Blanket.Dots[i]
-		local a=d[1]*1.3
-		local dir=(yaw.Rotation*CFrame.Angles(0,a,0)).LookVector*-1
-		local at=center+dir*.86+Vector3.new(0,d[2]*.35,0)
-		dot.CFrame=CFrame.lookAt(at,at+dir)*CFrame.Angles(0,math.rad(90),0)
+		dot.Size=Vector3.new(.02,L.dotSize,L.dotSize)
+		dot.CFrame=at.dots[i]
 		dot.Transparency=0
 	end
-	return center
+	return at.center,at.seat
 end
--- Open flat on the ground at `ground` (world point); u: 0 (still the bundle shape) .. 1 (flat).
+-- Open flat on the ground at `ground` (world point); u: 0 (still the bundle shape) .. 1 (flat). The tie lets go first
+-- (gone by a third of the way), the pouch sinks and spreads as it fades, the flat blanket grows under the egg.
 function Blanket:open(ground,u,facing)
 	u=math.clamp(u or 1,0,1)
+	local L=Blanket.Hang
 	local yaw=(facing or CFrame.new()).Rotation
-	self.strap.Transparency=1;self.knot.Transparency=1;for _,e in ipairs(self.ears)do e.Transparency=1 end
+	local tie=if self.hung then math.clamp(u*3,0,1)else 1
+	for _,p in ipairs(self.tie)do p.Transparency=tie end
+	local squash=1-.8*u
 	self.bag.Transparency=if u>=1 then 1 else u
-	self.bag.CFrame=CFrame.new(ground+Vector3.new(0,.6*(1-u),0))*yaw
+	if self.bagMesh then self.bagMesh.Scale=L.pouch.size*Vector3.new(1+.15*u,squash,1+.15*u)end
+	self.bag.CFrame=CFrame.new(ground+Vector3.new(0,L.pouch.size.Y/2*squash,0))*yaw
 	self.flat.Transparency=1-u
 	local B=V2.Blanket
 	local r=B.radius*(.4+.6*u)
@@ -273,6 +345,7 @@ function Blanket:open(ground,u,facing)
 	for i,dot in ipairs(self.dots)do
 		local d=Blanket.Dots[i]
 		local at=ground+yaw*Vector3.new(d[1]*r*.7,B.thick+.011,d[2]*r*.6)
+		dot.Size=Vector3.new(.02,L.flatDot,L.flatDot)
 		dot.CFrame=CFrame.new(at)*yaw*CFrame.Angles(0,0,math.rad(90))
 		dot.Transparency=1-u
 	end

@@ -1,7 +1,7 @@
 -- Onboarding v2 steps 2, 3 and 4 (Onboard "stork"; ONBOARDING-V2.md; Spencer: "the animation of the bear being dropped
 -- by a stork, in front of us after, and then we open like a petting screen for the egg and tap it 3 times to hatch it,
 -- and then we get the bear smash screen").
---   2  the deck tucks away; a stork glides in, lowers a knotted blanket to the ground 6 studs in front of the player and
+--   2  the deck tucks away; a stork glides in, bows a tied blanket bundle (in its beak, no strap) to the ground 6 studs in front of the player and
 --      lets go: the blanket opens and the Companion Egg settles on it. "A delivery!" Skip (bottom right, B, Esc).
 --   3  the camera comes close; "Tap the egg!": three taps crack it (CrackRitual, CrackFx at the egg's screen spot), the
 --      top flies off with the pop and the Bear stands in the blanket. No countdown: the hand helps at 3 s, the tap
@@ -402,8 +402,15 @@ function Story:stepStork(dt)
 		-- beta 42 note 12: the coo again with the nod, a little higher
 		if not self.cooNod and after>=L.nod then self.cooNod=true;self:play(Story.Sounds.coo,V2.StorkCoo.nodSpeed,V2.StorkCoo.gain)end
 	else
-		root=hoverRoot
-		opts.legs=.6
+		-- Beta 49 ("a rope coming out the top of the egg"): no strap. The stork brings the bundle down in its beak: it
+		-- sinks and bows until the bundle is on the ground (hover), lets go, then straightens back up (release).
+		local v=math.clamp((t-S.hover)/(S.release-S.hover),0,1)
+		local u=if phase=="hover"then V2.lower(t)else 1-smooth(v)
+		local sink,nod,lean=V2.setDown(u,hoverKnot.Y-self.land.Y)
+		root=hoverRoot*CFrame.new(0,-sink,-lean)
+		opts.nod=nod
+		opts.legs=.6+.4*u
+		if phase=="release"then opts.clack=math.sin(v*math.pi)*.7 end -- the beak opens to let go
 	end
 	-- beta 42 note 12 ("can the stork make a sound too?"): a coo as the glide ends and it hangs over the landing
 	if not self.cooGlide and t>=S.glide then self.cooGlide=true;self:play(Story.Sounds.coo,1,V2.StorkCoo.gain)end
@@ -412,14 +419,14 @@ function Story:stepStork(dt)
 	if beat~=self.lastBeat then self.lastBeat=beat;local list=Story.Sounds.flap;self:play(list[beat%#list+1],1,.35)end
 	if phase~="gone"then self.stork:pose(root,opts)end
 	-- The bundle: hanging under the beak until the release, then open on the ground.
-	local knot=root*Model.BeakTip
+	local grip=root*V2.beakTip(opts.nod or 0)
 	local facing=CFrame.lookAt(Vector3.zero,self.toPlayer)
 	local ground=CFrame.new(self.land)*facing
 	if t<S.hover then
-		local drop=V2.lower(t)*math.max(0,(hoverKnot.Y-self.land.Y)-1.55)
-		local center=self.blanket:hang(knot,drop,facing)
+		-- it swings gently from the beak, and comes to rest as it nears the ground
+		local center,seat=self.blanket:hang(grip,facing,V2.sway(t)*(1-V2.lower(t)))
 		self.bundleAt=center -- the camera's push-in looks here (V2.storkCamera)
-		self.egg:pose(CFrame.new(center-Vector3.new(0,.62,0))*facing,0,1,nil,0)
+		self.egg:pose(seat,0,1,nil,0)
 	else
 		self.bundleAt=nil
 		if not self.setDown then
