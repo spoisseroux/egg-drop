@@ -142,6 +142,8 @@ task.spawn(function()local ok,problem=pcall(function()require(script.ThisWeekCon
 -- The daily rack's switches (RackConfig: daily_rack, look_daily, look_nopity, rack_toys, rack_deck, rack_wings). With its
 -- build ceiling off nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.RackConfig).start()end);if not ok then warn("[DailyRack] config not started: "..tostring(problem))end end)
+-- Beta 54: the Welcome round on the client sim (WelcomeSimConfig: welcome_client_sim, missing = off). Ceiling off: nothing starts.
+task.spawn(function()local ok,problem=pcall(function()require(script.WelcomeSimConfig).start()end);if not ok then warn("[WelcomeSim] config not started: "..tostring(problem))end end)
 -- Garden hour off switch (GardenHourConfig): the same way, one key, but missing = off. With its build ceiling off nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.GardenHourConfig).start()end);if not ok then warn("[Hour] config not started: "..tostring(problem))end end)
 -- Island edges off switch (IslandBoundsConfig): the same way, one key. With its build ceiling off nothing starts.
@@ -953,9 +955,28 @@ local function reset(board, preset, sameField)
 	end
 	if board.welcome then board.welcome:destroy();board.welcome=nil end
 	if not field and not hasPet(board)then
-		ClientSim.begin(board) -- code review: a Welcome reset never keeps a lockstep round
-		board.sim=require(script.WelcomeSeed).create(Simulation,preset,board.sim and board.sim.serial)
+		-- Beta 54 (artifacts/qa-2026-11-29-beta54/DECK-LAG-PLAN.md): with lockstep on for the player, Onboard "opener" and
+		-- the WelcomeClientSim switch (read once, here) the Welcome round runs on the client sim (ClientSimHost.beginWelcome,
+		-- the opener on BoardRoundSim); a client that never says hello gets today's Welcome board (the opener, tick 0).
+		-- Off: exactly today's path.
+		do
+			local Seed,serial,lockstepWelcome=require(script.WelcomeSeed),board.sim and board.sim.serial,false
+			pcall(function()
+				lockstepWelcome=ClientSim.enabled(board.player)and require(ReplicatedStorage.Shared.Onboard).on("opener")
+					and require(script.WelcomeSimConfig).on(board.player)
+			end)
+			board.sim=lockstepWelcome and ClientSim.beginWelcome(board,preset,serial,Seed.Opener,function(fallbackSerial)
+				board.sim=Seed.create(Simulation,preset,fallbackSerial,0,true)
+				board.welcomeDemo=nil;board.folder:SetAttribute(require(script.WelcomeLockstep).DemoAttribute,nil)
+			end)or nil
+			if not board.sim then
+				ClientSim.begin(board) -- code review: a Welcome reset never keeps a lockstep round
+				board.sim=Seed.create(Simulation,preset,serial)
+			end
+		end
 		board.welcome=require(script.WelcomeState).new(board.runSequence)
+		board.welcomeDemo,board.welcomeDemoQueued=nil,nil
+		board.folder:SetAttribute(require(script.WelcomeLockstep).DemoAttribute,nil)
 		board.welcomeReplay=0;board.welcomeWindowActive=false
 		welcomeOpener(board)
 	else
@@ -1130,6 +1151,8 @@ local function addPlayer(player)
 		player.Chatted:Connect(function(message) pcall(function() require(script.IslandBoundsConfig).command(message) end) end)
 		-- "/finds <on|off|clear>": the Garden finds switch, this server only.
 		player.Chatted:Connect(function(message) pcall(function() require(script.FindsConfig).command(message) end) end)
+		-- "/welcomesim <on|off|testers|clear>": the Welcome round on the client sim (beta 54), this server only.
+		player.Chatted:Connect(function(message) pcall(function() require(script.WelcomeSimConfig).command(message) end) end)
 		-- "/thisweek <on|off|clear>": the This week wardrobe pick switch, this server only.
 		player.Chatted:Connect(function(message) pcall(function() require(script.ThisWeekConfig).command(message) end) end)
 		-- "/rack <rack|lookdaily|looknopity|toys|deck|wings|all> <on|off|clear>": the daily rack's switches, this server only.
@@ -3036,6 +3059,10 @@ end)
 local lockstepHooks
 lockstepHooks = {
 	drop = function(player, board, drops)
+		-- Beta 54: a Welcome round on the client sim (the demo, or the player's own drop).
+		if board.welcome and not hasPet(board) then
+			require(script.WelcomeLockstep).dropped(board, function(name) if board.firstSession then board.firstSession:record(name) end end)
+		end
 		board.runDay=RunDay.onDrop(board.runDay,drops,Daily.dayOf(board.nursery.adapter.now()))
 		if board.firstSession then
 			board.firstSession:hit("FirstDrop")
@@ -3047,9 +3074,15 @@ lockstepHooks = {
 			x = result.x, y = result.y, lostStar = result.lostStar ~= nil })
 	end,
 	merge = function(player, board, merge, score, chain, clears)
+		-- Beta 54: on a Welcome round the combos come from the server's own lockstep copy (and, as today's loop, the
+		-- opener's chain never opens Trials).
+		local welcomeCombo = board.welcome and board.welcome.combo
 		if canProgress(board) then
 			Progress.recordScore(board.profile, score)
-			Progress.recordTrials(board.profile, chain, score, clears)
+			if not welcomeCombo then Progress.recordTrials(board.profile, chain, score, clears) end
+		end
+		if welcomeCombo then
+			require(script.WelcomeLockstep).merged(board, merge, hasPet(board), function() grantWelcome(player, board) end)
 		end
 		if board.firstSession then board.firstSession:hit("FirstMerge") end
 		-- B4: on a live session the owner's mirror played this merge; the event is Studio-only there.
@@ -3214,7 +3247,27 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local lockstep=board.lockstep
 		if lockstep then
+			-- Beta 54: a Welcome round on the client sim keeps the Welcome block's clocks here (today's fixed-step loop
+			-- skips lockstep boards): real time, the failsafe Bear, the demo.
+			if lockstep.welcome and board.welcome and not hasPet(board)then
+				-- (the deps are made once a board: no per-Heartbeat garbage)
+				board.welcomeLockDeps=board.welcomeLockDeps or{
+					live=function()return not board.closing and board.mode=="Board"and not board.round.over and canProgress(board)end,
+					active=function()return not board.menuPaused and board.welcomeWindowActive==true end,
+					hasPet=function()return hasPet(board)end,
+					owed=function()return board.profile.rank>=1 or(board.welcome~=nil and board.welcome.grantPending==true)end,
+					grant=function()grantWelcome(player,board)end,
+					record=function(name)if board.firstSession then board.firstSession:record(name)end end,
+					serverInput=function(kind,value)ClientSim.serverInput(board,kind,value)end,
+					now=os.clock,demoAim=require(script.WelcomeSeed).DemoAim}
+				local okWelcome,welcomeProblem=pcall(require(script.WelcomeLockstep).step,board,dt,board.welcomeLockDeps)
+				if not okWelcome and not board.welcomeLockWarned then board.welcomeLockWarned=true;warn("[WelcomeSim] "..tostring(welcomeProblem))end
+			end
 			if ClientSim.advance(board,now,dt,lockstepHooks)then publishState(board)end
+			-- Beta 54 (telemetry): the session's takeover or fallback reason and its first resync, in the first-session funnel.
+			if board.firstSession then
+				for _,name in ipairs(ClientSim.funnelEvents(lockstep))do board.firstSession:record(name)end
+			end
 			-- The nursery-save wait holds the reward only, never the board.
 			if lockstep.rewardHeld and board.lockstep==lockstep and canProgress(board)and not board.closing then
 				lockstep.rewardHeld=false;lockstepHooks.over(player,board)

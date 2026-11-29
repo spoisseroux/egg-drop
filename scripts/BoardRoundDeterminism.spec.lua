@@ -204,6 +204,27 @@ return function(recordedJson)
 		assert(used > 0, "items were used")
 	end)
 
+	-- Beta 54 (DECK-LAG-PLAN): a Welcome round on both presets (the opener, the cyclic queue, combos, a refresh), in the
+	-- digest too. The opener is WelcomeSeed.Opener's (server only; copied here so the client datamodel runs it as well).
+	local opener = { { x = 1.142, y = .720, tier = 1 }, { x = -3.004, y = .722, tier = 1 }, { x = -1.277, y = 1.040, tier = 2 },
+		{ x = 2.871, y = 1.042, tier = 2 }, { x = .486, y = 2.767, tier = 3 }, { x = 2.636, y = 2.781, tier = 1 } }
+	local welcome = {}
+	for index, preset in ipairs({ "Springy", "Gentle" }) do
+		local random, inputs, tick = Random.new(5400 + index), {}, 0
+		for k = 1, 90 do
+			tick += random:NextInteger(20, 120)
+			table.insert(inputs, { n = k, tick = tick, kind = "drop", aim = random:NextInteger(0, Sim.AimSteps) })
+		end
+		local out = assert(RoundSim.replay(RoundSim.welcomeSpec(preset, 0, opener), inputs, { endTick = tick + 600 }))
+		for _, hash in ipairs(out.hashes) do table.insert(all, hash) end
+		table.insert(all, out.final)
+		welcome[index] = { preset = preset, final = out.final, merges = out.result.merges, combos = out.host.welcomeCombos,
+			refreshes = out.host.welcomeRefreshes, drops = out.result.drops, over = out.result.over }
+	end
+	test("Welcome rounds never end and count three combos", function()
+		for _, item in ipairs(welcome) do assert(not item.over and item.combos == RoundSim.WelcomeCombos, HttpService:JSONEncode(item)) end
+	end)
+
 	local recorded = nil
 	if recordedJson then
 		recorded = {}
@@ -215,7 +236,7 @@ return function(recordedJson)
 		end
 	end
 	return {
-		cases = cases, rounds = results, recorded = recorded, hashCount = #all,
+		cases = cases, rounds = results, welcome = welcome, recorded = recorded, hashCount = #all,
 		digest = Sim.hashBytes(table.concat(all)), hashes = table.concat(all, ","),
 		side = if game:GetService("RunService"):IsServer() then "Server" else "Client",
 	}

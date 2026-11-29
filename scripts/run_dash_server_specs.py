@@ -110,7 +110,11 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "FruitBoost", "FruitBoostCrossVersion",
          # Onboarding guardrails (qa-2026-11-29-beta52): the Welcome failsafe, the tuck waiver, the watchdog, the stuck
          # sessions, reconciliation at load, Skip the tips' bits and the welcome gift when the course is ended.
-         "OnboardGuard"]
+         "OnboardGuard",
+         # Beta 54 deck lag fix (qa-2026-11-29-beta54/DECK-LAG-PLAN.md): the Welcome round on the client sim (the opener on
+         # the shared sim's aim grid, the Welcome host, field parity with the live build, the switch, the server's clocks,
+         # whole Welcome rounds through the client path at 0-300 ms with jitter and loss).
+         "WelcomeClientSim"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.

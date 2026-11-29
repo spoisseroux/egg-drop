@@ -19,7 +19,8 @@ function Config.read(snapshot,switch)
   local out={}
   for _,feature in ipairs(switch.Features)do
    local value=snapshot:GetValue(switch.key(feature))
-   if type(value)=="boolean"then out[feature]=value end
+   -- switch.accept(feature, value) (optional, beta 54 WelcomeSimConfig): a non-boolean value the switch knows.
+   if type(value)=="boolean"or(switch.accept and switch.accept(feature,value)==true)then out[feature]=value end
   end
   return out
  end)
