@@ -3,6 +3,9 @@
 local Progress=require(game:GetService("ReplicatedStorage").Shared.WelcomeProgress)
 local V2=require(script.Parent.OnboardV2)
 local View={};View.__index=View
+-- Spencer, beta 53: "remove the skip tutorial button the pocket deck onboarding, its so quick anyways". The Welcome round
+-- shows no Skip tutorial; the server still grants the Bear at WelcomeState.GrantFailsafe (4 min), so nobody is held.
+View.ShowSkip=false
 local CREAM=Color3.fromHex("#FFF0D2")
 local MINT=Color3.fromHex("#94DFB7")
 local INK=Color3.fromHex("#24313B")
@@ -118,7 +121,7 @@ function View.new(hosts,d)
 	return self
 end
 function View:requestSkip()
-	if not self.alive or not self.active or not self.snapshot or not self.snapshot.skipReady or self.snapshot.grantPending or self.pending or not self.d.skip then return false end
+	if not View.ShowSkip or not self.alive or not self.active or not self.snapshot or not self.snapshot.skipReady or self.snapshot.grantPending or self.pending or not self.d.skip then return false end
 	self.pending=true;self:input();self.d.skip(self.snapshot.generation);self:paint();return true
 end
 function View:copy(key,vars)return self.d.copy(key,vars)end
@@ -133,8 +136,9 @@ function View:paint()
 	self.skipPill.Size=UDim2.new(1,0,0,math.ceil(34/scale));self.skipLabel.TextSize=14/scale
 	self.egg.Visible=wanted
 	for index,crack in ipairs(self.cracks)do crack.Visible=wanted and index<=(self.stage or 0)end
-	self.skip.Visible=wanted and s.skipReady==true and self.hosts.skip.AbsoluteSize.X>=71.999 and self.hosts.skip.AbsoluteSize.Y>=47.999
-	self.skip:SetAttribute("LayoutBlocked",wanted and s.skipReady==true and not self.skip.Visible)
+	local skipWanted=View.ShowSkip and wanted and s.skipReady==true
+	self.skip.Visible=skipWanted and self.hosts.skip.AbsoluteSize.X>=71.999 and self.hosts.skip.AbsoluteSize.Y>=47.999
+	self.skip:SetAttribute("LayoutBlocked",skipWanted and not self.skip.Visible)
 	self.skip.Interactable=not self.pending and not s.grantPending
 	self.skipLabel.Text=self:copy(if self.pending or s.grantPending then "onboarding.welcome.saving"else "onboarding.welcome.skip")
 	-- Fable (can wait): Skip tutorial at 60% so it does not compete with the egg

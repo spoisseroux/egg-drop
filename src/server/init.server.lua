@@ -2505,6 +2505,11 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		end
 		board.coachQueuedAt=os.clock()
 		flushCoach(player,board)
+		-- Spencer, beta 53: "Yes, pay it": Skip the tips pays the welcome gift owed, as the watchdog's end does (an ended
+		-- ask: due on a graduated save, once per save by its receipt)
+		if skipping then
+			if board.welcomeGiftRunning then board.welcomeGiftEnded=true else askWelcomeGift(player,board,true)end
+		end
 		return
 	end
 

@@ -2216,9 +2216,12 @@ function Screen:setWelcome(snapshot,dependencies)
  local available=ch-statusBottom-8
  local scale=math.max(.01,self.contentScale.Scale)
  local hitH=math.ceil(48/scale);local hitW=math.ceil(72/scale);local gap=math.ceil(4/scale)
- local fits=cw-16>=hitW and available>=hitH
+ -- beta 53 (Spencer): no Skip tutorial in the Welcome round; its well takes no room, so the instruction gets the card
+ local showSkip=require(script.Parent.WelcomePresentation).ShowSkip==true
+ if not showSkip then hitH=0 end
+ local fits=not showSkip or(cw-16>=hitW and available>=hitH)
  self.welcomeSkipHost.Position=UDim2.fromOffset(8,ch-hitH-gap)
- self.welcomeSkipHost.Size=UDim2.fromOffset(if fits then cw-16 else 0,if fits then hitH else 0)
+ self.welcomeSkipHost.Size=UDim2.fromOffset(if fits and showSkip then cw-16 else 0,if fits then hitH else 0)
  self.welcomeSkipHost:SetAttribute("LayoutBlocked",wanted and not fits)
  if wanted then
   h.status.Size=UDim2.fromOffset(cw-20,math.max(0,ch-hitH-gap-h.status.Position.Y.Offset-gap))

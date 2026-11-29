@@ -40,7 +40,7 @@ return function(client,parent)
 			local goals=screen.hudRoot:FindFirstChild("Goals")
 			assert(goals.AbsoluteSize.Y>=before[goals].Size.Y.Offset*screen.contentScale.Scale-1,"the coach card never shrinks")
 			local view=screen.welcomeView
-			assert(view.skip.Visible and inside(rect(view.skip),rect(h.welcomeCoach)),"Skip stays inside the coach card")
+			assert(not view.skip.Visible,"no Skip tutorial in the Welcome round (beta 53)")
 			assert(inside(rect(view.egg),rect(screen.welcomeMeterHost)),"the egg stays in its well")
 			assert(geometry.board.x==board.x and geometry.board.y==board.y and geometry.board.w==board.w and geometry.board.h==board.h,"the board never moves")
 			-- Beta 42 note 10 (C10): the deck feel's bob rest follows NEXT's re-centred ball (stepNext wrote the old one back).

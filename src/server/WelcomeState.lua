@@ -5,6 +5,7 @@ local Welcome={SkipAfter=3,ReplayAfter=8,DemoAfter=25}
 -- Onboarding guardrails (qa-2026-11-29-beta52, ONBOARDING-GUARDRAILS P0 1; Spencer: "no soft blocking"): the round's own
 -- clock, which counts whether or not the client says its window is active (a focus event that never came left a pet-less
 -- player on the board with no Skip). Skip is ready at SkipFailsafe s of it, and the host grants the Bear at GrantFailsafe s.
+-- Beta 53 (Spencer): the client shows no Skip tutorial any more (WelcomePresentation.ShowSkip), so GrantFailsafe is the net.
 Welcome.SkipFailsafe=120
 Welcome.GrantFailsafe=240
 Welcome.__index=Welcome

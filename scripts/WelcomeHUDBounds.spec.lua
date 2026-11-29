@@ -43,8 +43,8 @@ return function(client,parent,options)
 				authoredHit={x=view.skip.Size.X.Offset,y=view.skip.Size.Y.Offset},
 				authoredHost={x=screen.welcomeSkipHost.Size.X.Offset,y=screen.welcomeSkipHost.Size.Y.Offset},
 				layoutBlocked=screen.welcomeSkipHost:GetAttribute("LayoutBlocked"),phone=geometry.phone==true}
-			assert(view.skip.Visible and hit.w>=72 and hit.h>=48,"physical Skip target must fit existing coach well: "..Http:JSONEncode(diagnostic))
-			assert(inside(hit,rect(h.welcomeCoach)),"Skip leaves coaching card")
+			-- beta 53 (Spencer): no Skip tutorial; its well takes no room and nothing is layout-blocked
+			assert(not view.skip.Visible and screen.welcomeSkipHost:GetAttribute("LayoutBlocked")~=true,"no Skip tutorial: "..Http:JSONEncode(diagnostic))
 			assert(inside(egg,well,7.9),"mystery egg leaves 8px inset")
 			assert(not view.ghost.Active and not view.glyph.Active and view.glyph.Visible,"reduced touch is a passive static arrow")
 			assert(geometry.board.x==before.x and geometry.board.y==before.y and geometry.board.w==before.w and geometry.board.h==before.h,"Welcome must not move the tray")

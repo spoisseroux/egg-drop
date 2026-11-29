@@ -7035,8 +7035,13 @@ do
     local remote=remotes:WaitForChild("WelcomeGiftResult")
     local clock,asking,toaster={},false,nil
     remote.OnClientEvent:Connect(function(packet)
-     if not asking then return end
-     asking=false
+     -- an ended course's gift (the watchdog, Skip the tips) is the server's own ask: its +5 shows too
+     local ended=type(packet)=="table"and packet.ended==true
+     if not asking and not ended then return end
+     -- review: the All set card shows its own +5 for a reply it took; no second toast under it
+     local cardUp=player:FindFirstChild("PlayerGui")and player.PlayerGui:FindFirstChild("EggDropAllSet2")
+     if not asking and cardUp then return end
+     if asking then asking=false end
      if type(packet)=="table"and packet.status=="Saved"and packet.reason~="AlreadyGranted"and type(packet.stars)=="number"then
       toaster=toaster or require(script.DeckKit).toaster(overlayGui)
       toaster.show(Copy.get("onbAllSet.gift",{count=packet.stars}))

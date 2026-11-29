@@ -2,6 +2,10 @@
 return function(client,gui,modules)
 	modules=modules or {}
 	local View=modules.View or require(client.WelcomePresentation)
+	-- beta 53 (Spencer): no Skip tutorial in the Welcome round by default; the button's own rules are still tested with it on
+	assert(View.ShowSkip==false,"the Welcome round shows no Skip tutorial")
+	View.ShowSkip=true
+	local okRun,result=pcall(function()
 	local hosts={}
 	for _,name in ipairs({"meter","gesture","skip"})do
 		local frame=Instance.new("Frame");frame.Name="WelcomeTest_"..name;frame.Size=UDim2.fromOffset(120,80);frame.Parent=gui;hosts[name]=frame
@@ -47,4 +51,8 @@ return function(client,gui,modules)
 	view:destroy();view:destroy();assert(not view:requestSkip(),"destroyed view is inert")
 	for _,host in pairs(hosts)do host:Destroy()end
 	return {passed=5}
+	end)
+	View.ShowSkip=false -- always, so a failure never leaves the skip on for the other Welcome specs
+	if not okRun then error(result,0)end
+	return result
 end
