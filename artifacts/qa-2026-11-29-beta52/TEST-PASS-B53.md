@@ -36,12 +36,12 @@
 
 | Try | Look for |
 |---|---|
-| Welcome round, just wait | "Skip tutorial" shows by 2 minutes; at 4 minutes you get the Bear anyway. Alt-tabbed time counts. |
+| Welcome round | **Beta 54 (v182):** no Skip tutorial any more. If the round stalls, the Bear comes at 4 minutes anyway (alt-tabbed time counts). |
 | Ignore the pet's lead twice | Onboarding moves on: the tuck is waived and the next steps come. |
 | Tap the moon chip far from the nest | The egg tucks in, with the celebration. |
 | Leave within 10 s of the deck tour, rejoin | The tour doesn't replay. |
 | Wait on "You're all set" | It finishes on its own after 90 s. |
-| Settings | "Skip the tips" is always there during onboarding. |
+| Settings | "Skip the tips" is always there during onboarding. **Beta 54:** picking it pays the +5 welcome gift, with a "+5 Stars" toast. |
 | Stuck anywhere for 20 minutes, or 3 sessions on one step | The course ends and the welcome gift (+5) is paid. |
 
 ## Known gaps
