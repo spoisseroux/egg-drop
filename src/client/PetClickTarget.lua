@@ -8,6 +8,8 @@
 -- The pose bounds come from the rig pieces only, so the box never feeds back into
 -- framing. Only RoomView's own pet gets one: visitor pets are never pettable.
 local Bounds=require(script.Parent.PetRigBounds)
+-- Beta 49 note 4: no pet taps while the Pocket Deck (or a full screen) is up (WorldInput).
+local World=require(script.Parent.WorldInput)
 local Target={}
 Target.Name="PetClickTarget"
 Target.Margin=1.3
@@ -75,7 +77,7 @@ function Target.watch(handle,onTap,onRefused)
   return if ok and type(list)=="table"then list else {}
  end
  local function try(x,y,processed,gx,gy)
-  if not handle.part.Parent then return end
+  if not handle.part.Parent or World.blocked()then return end
   local camera=workspace.CurrentCamera
   local player=game:GetService("Players").LocalPlayer
   local root=player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")

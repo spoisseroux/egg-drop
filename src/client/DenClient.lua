@@ -63,6 +63,7 @@ function Client:open()
 		p:SetAttribute("DenPrompt",id)
 		p.Parent=anchor
 		table.insert(self.connections,p.Triggered:Connect(function()
+			if require(script.Parent.WorldInput).blocked() then return end -- beta 49 note 4: never through the Pocket Deck (WorldInput)
 			local ok,problem=pcall(self.use,self,id)
 			if not ok then warn("[Den] "..id..": "..tostring(problem))end
 		end))

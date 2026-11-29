@@ -1563,7 +1563,8 @@ function Life:shakePrompt(folder,i,tree)
 	local triggered=prompt.Triggered
 	if typeof(triggered)=="RBXScriptSignal"then
 		triggered:Connect(function(who)
-			if who==nil or who==Players.LocalPlayer then self:askShake(i)end
+			-- beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput)
+			if(who==nil or who==Players.LocalPlayer)and not require(script.Parent.WorldInput).blocked() then self:askShake(i)end
 		end)
 	end
 	return{anchor=anchor,prompt=prompt,on=false}

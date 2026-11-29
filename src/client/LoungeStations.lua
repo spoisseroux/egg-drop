@@ -1,6 +1,8 @@
 -- Client presentation/navigation only. Purchase and acknowledgment remain in EggHatchView.
 local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
 local Priority=require(script.Parent.JournalPromptPriority)
+-- Beta 49 note 4: no station acts while the Pocket Deck (or a full screen) is up (WorldInput).
+local World=require(script.Parent.WorldInput)
 local Stations={};Stations.__index=Stations
 local known={Eggs=true,Journal=true,Customize=true}
 -- Nodes must still belong to the live player UI, not merely retained Lua references.
@@ -171,7 +173,7 @@ function Stations:inReach()
 	return self:nearest(self.dependencies.read())~=nil
 end
 function Stations:dispatch(prompt,who)
-	if self.destroyed or who~=self.dependencies.player or not self.records[prompt] or not prompt.Enabled then return false end
+	if self.destroyed or who~=self.dependencies.player or not self.records[prompt] or not prompt.Enabled or World.blocked()then return false end
 	local state=self.dependencies.read()
 	if not self:eligible(prompt,state) or self:nearest(state)~=prompt then return false end
 	local route=self.dependencies.routes[prompt:GetAttribute("PocketClubStation")]

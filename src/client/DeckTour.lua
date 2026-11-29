@@ -45,6 +45,12 @@ Tour.CloseRetry=.25  -- s between two Back asks while the garden switch is busy
 Tour.CloseGiveUp=10  -- s of asking before the tour lets go of the hold (the player can still leave by hand)
 Tour.SkipGrace=.35   -- s the hold stays after Skip (the tap's own release never drops)
 Tour.MissingGrace=1  -- s a step's card may be missing (the HUD rebuilding) before the tour moves past it
+-- Beta 49 note 4: while a step shows, one clear Active frame over the whole screen (the tour's overlay, DisplayOrder 11)
+-- sinks every tap, so a tap on a lit card is Next and nothing under it (the deck's cards are plain Frames that never sink
+-- a click: the Goals card's tap reached the Bonus Egg's pill in the garden behind the deck). The tour still reads the tap
+-- (UserInputService.InputBegan fires for sunk input too) and finds the Skip pill under it by position. WorldInput holds
+-- the world off all the while the deck is up as well.
+Tour.Sink=table.freeze({name="EggDropTourSink",active=true,transparency=1,z=1})
 -- The Skip pill sinks its tap (a TextButton, Active); the Harder pays more line lets every tap through.
 Tour.Pills=table.freeze({skipPill=table.freeze({class="TextButton",active=true}),subPill=table.freeze({class="TextLabel",active=false})})
 
@@ -194,6 +200,24 @@ function Tour:pill(parent,name,text,z)
 	p.Text=text
 	return p
 end
+-- The step's tap sink in `gui` (the tour's overlay), or none (nil).
+function Tour:sink(gui)
+	local s=self.sinkFrame
+	if gui==nil then
+		if s then s:Destroy();self.sinkFrame=nil end
+		return nil
+	end
+	if not(s and s.Parent==gui)then
+		if s then s:Destroy()end
+		local S=Tour.Sink
+		s=Instance.new("Frame")
+		s.Name=S.name;s.Active=S.active;s.Selectable=false;s.BackgroundTransparency=S.transparency;s.BorderSizePixel=0
+		s.Size=UDim2.fromScale(1,1);s.Position=UDim2.fromScale(0,0);s.ZIndex=S.z
+		s.Parent=gui
+		self.sinkFrame=s
+	end
+	return s
+end
 function Tour:clearPills()
 	for _,name in ipairs({"skipPill","subPill"})do
 		if self[name]then self[name]:Destroy();self[name]=nil end
@@ -237,6 +261,7 @@ function Tour:finish(how)
 end
 function Tour:hide()
 	if self.d.pointer then self.d.pointer:hide()end
+	self:sink(nil)
 	self:clearPills()
 	self:dim(nil)
 	self:bind(false)
@@ -308,7 +333,7 @@ function Tour:step(now,dt)
 		elseif ctx.overlay==true then
 			-- a layer is up (the Pocket menu): the tour waits under it, drawn again when it closes
 			if d.pointer then d.pointer:hide()end
-			self:clearPills();self:dim(nil);self:bind(false)
+			self:sink(nil);self:clearPills();self:dim(nil);self:bind(false)
 			return
 		end
 	end
@@ -337,6 +362,7 @@ function Tour:step(now,dt)
 	if not card then
 		-- the HUD rebuilding: wait a moment, then on (never stuck on an invisible card); no pointer, no keys meanwhile
 		if d.pointer then d.pointer:hide()end
+		self:sink(nil)
 		self:clearPills()
 		self:bind(false)
 		a.missing=a.missing or now
@@ -350,6 +376,7 @@ function Tour:step(now,dt)
 	if d.pointer then
 		local opts=table.clone(Tour.Glyphs);opts.gui=self:overlayFor(card);opts.rect=true
 		d.pointer:show(card,line,opts);d.pointer:step(dt or 0)
+		self:sink(opts.gui)
 	end
 	local lit={[name]=true}
 	if s.also then lit[s.also]=true end
@@ -387,6 +414,7 @@ end
 function Tour:destroy()
 	self.active=nil;self.closing=nil;self.releaseAt=nil;self.pending=nil;self.noPlan=nil
 	self:hide()
+	self:sink(nil)
 	self:hold(false)
 	if self.listening then self.listening:Disconnect();self.listening=nil end
 	if self.overlay then self.overlay:Destroy();self.overlay=nil end

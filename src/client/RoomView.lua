@@ -27,6 +27,8 @@ local PetPrestige = require(script.Parent.PetPrestige)
 local PetReactions = require(script.Parent.PetReactions)
 local PetRigBounds=require(script.Parent.PetRigBounds)
 local PetClickTarget=require(script.Parent.PetClickTarget)
+-- Beta 49 note 4: the world takes no clicks while the Pocket Deck is up or on its way (the "deck" reason is held here).
+local WorldInput=require(script.Parent.WorldInput)
 local Art = require(script.Parent.DeckArt)
 local DeckTransition = require(script.Parent.DeckTransition)
 local Config = require(ReplicatedStorage.Shared.BoardConfig)
@@ -571,7 +573,7 @@ function Room:showPet(pet)
 	prompt.MaxActivationDistance, prompt.UIOffset = 9, Vector2.new(0, 22)
 	prompt.Enabled, prompt.Parent = false, body
 	prompt.Triggered:Connect(function(who)
-		if (who==nil or who==Players.LocalPlayer) and self.petPrompt==prompt and prompt.Enabled and not self:stationInReach() then self:interactPet() end
+		if (who==nil or who==Players.LocalPlayer) and self.petPrompt==prompt and prompt.Enabled and not WorldInput.blocked() and not self:stationInReach() then self:interactPet() end
 	end)
 	-- Clicks and taps land on an invisible box around the whole pet (PetClickTarget),
 	-- not only the small body part; the box goes with the pet's model.
@@ -581,7 +583,7 @@ function Room:showPet(pet)
 	-- so a tap that lands on both counts once.
 	local lastTap=0
 	local function tapPet()
-		if self.petClick ~= click or os.clock()-lastTap<.35 then return end
+		if self.petClick ~= click or os.clock()-lastTap<.35 or WorldInput.blocked() then return end
 		lastTap=os.clock();self:interactPet(true)
 	end
 	click.MouseClick:Connect(function(who) if who == Players.LocalPlayer then tapPet() end end)
@@ -1442,6 +1444,7 @@ function Room:show(mode, animate)
 	if mode == "Room" and self.boardCamera then self.boardCamera:release() end
 	-- QA v2 R2.1: the avatar never walks behind the Pocket Deck (W/S and Up/Down were free).
 	MovementLock.shared():set("deck", mode ~= "Room")
+	WorldInput.set("deck", mode ~= "Room")
 	if mode == "Room" then
         self.endedRoomSerial=if self.progress:GetAttribute("RoundOver")==true then self.progress:GetAttribute("ResetId")else nil
 		local meet = self.requestedPet ~= nil
@@ -1577,14 +1580,22 @@ function Room:setMode(mode)
 	end
 	if self.target~=mode then self.lastSwitchAt=os.clock() end
 	self.target=mode
+	self:holdWorldInput()
 	if mode~="Room"and self.dashHeld then self:leaveDash()end
 	self.transition:refresh()
 	if mode~="Room" and self.focusing then self:useRoomCamera(false) end
 	if not self.busy and self.mode~=mode then self:driveModes(false) end
 end
 
+-- Beta 49 note 4 (WorldInput "deck"): held from the first frame of an open (the shade over the garden) until the garden
+-- is shown again (show("Room") at the close's swap); a switch back to the garden before any swap lets go at once.
+function Room:holdWorldInput()
+	WorldInput.set("deck", self.target ~= "Room" or (self.mode ~= nil and self.mode ~= "Room"))
+end
+
 function Room:startPresentation(mode)
 	self.target=mode
+	self:holdWorldInput()
 	self:driveModes(true)
 end
 
@@ -1592,6 +1603,7 @@ function Room:destroy()
 	if self.destroyed then return end
 	if self.boardCamera then self.boardCamera:release() end
 	MovementLock.shared():release("deck")
+	WorldInput.set("deck", false)
 	if self.cameraClamp then self.cameraClamp:destroy();self.cameraClamp=nil end
  if self.care then self.care:destroy();self.care=nil end
  if self.careArms then self.careArms:destroy();self.careArms=nil end

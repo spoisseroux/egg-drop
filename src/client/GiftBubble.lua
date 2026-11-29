@@ -82,8 +82,10 @@ function Bubble.new(options)
 	local close=node("TextButton",pill,{Name="Close",Text="×",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,4,0,-4),Size=UDim2.fromOffset(28,28),
 		BackgroundColor3=Bubble.Ink,TextColor3=Bubble.Fill,Font=Enum.Font.GothamBold,TextSize=20,AutoButtonColor=true,BorderSizePixel=0,Selectable=true})
 	round(close)
-	on(pill.Activated,function()if self.shown and options.onTap then options.onTap()end end)
-	on(close.Activated,function()if self.shown and options.onClose then options.onClose()end end)
+	-- Beta 49 note 4: an Active billboard in PlayerGui; never through the Pocket Deck or a full screen (WorldInput).
+	local function free()return not require(script.Parent.WorldInput).blocked() end
+	on(pill.Activated,function()if self.shown and options.onTap and free()then options.onTap()end end)
+	on(close.Activated,function()if self.shown and options.onClose and free()then options.onClose()end end)
 	self.gui,self.pill=gui,pill
 	-- The un-animated anchor: a client-only part (never replicated, never hit by a ray), moved every rendered frame.
 	local ok,anchor=pcall(function()

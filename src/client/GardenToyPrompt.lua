@@ -27,7 +27,8 @@ function Toy.new(garden,part,options)
  local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundColor3=Color3.fromHex("#D7FFF1");label.TextColor3=Color3.fromHex("#193D32");label.BorderSizePixel=0;label.Font=Enum.Font.Nunito;label.TextSize=16;label.TextWrapped=true;label.Parent=status;self.statusLabel=label
  table.insert(self.connections,label:GetPropertyChangedSignal("TextBounds"):Connect(function()status.Size=UDim2.fromOffset(190,math.max(44,label.TextBounds.Y+12))end))
  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,12);corner.Parent=label
- table.insert(self.connections,prompt.Triggered:Connect(function(who)if who==nil or who==Players.LocalPlayer then self:activate()end end))
+ -- Beta 49 note 4: never through the Pocket Deck or a full screen (WorldInput).
+ table.insert(self.connections,prompt.Triggered:Connect(function(who)if(who==nil or who==Players.LocalPlayer)and not require(script.Parent.WorldInput).blocked() then self:activate()end end))
  local waiting
  local function bindResult(result)
   if self.destroyed or self.resultConnection or not result then return end
