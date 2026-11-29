@@ -33,12 +33,11 @@ Catalog.Mats=table.freeze({
 	table.freeze({id="glassy",name="Glassy",tier="epic",profile="BodySheenP3",look=table.freeze({sheen=3})}),
 })
 
--- [TUNABLE] Held out of the deal (owners, if any, keep wearing them). The 13 face-ink colours wait for the render
--- check of the ivory mouth (PALETTE.md "Readability"); Treasure Gold waits for Metallic; Glassy for the phone
--- side-by-side of Satin, Glossy and Glassy.
-Catalog.Hold=table.freeze({ruby_jam=true,raspberry=true,pine_tree=true,deep_sea=true,blueberry=true,ocean=true,
-	midnight=true,plum=true,galaxy=true,cinnamon=true,chocolate=true,charcoal=true,liquorice=true,
-	treasure_gold=true,glassy=true})
+-- [TUNABLE] Held out of the deal (owners, if any, keep wearing them). Render check 2026-11-29 (the authored Bear in
+-- Studio, artifacts/qa-2026-11-29-beta54/ink-check-authored.jpg): the face sits on the light muzzle, so the mouth reads on
+-- every colour and the eyes read by their highlights on 12 of the 13 dark ones; Liquorice (near black) keeps weak eyes
+-- and stays held. Treasure Gold waits for Metallic; Glassy for the phone side-by-side of Satin, Glossy and Glassy.
+Catalog.Hold=table.freeze({liquorice=true,treasure_gold=true,glassy=true})
 
 local byId,matById={},{}
 for _,row in ipairs(Rows.Rows)do

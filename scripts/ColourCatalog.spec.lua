@@ -2,7 +2,7 @@
 -- 55 colour ids frozen in order (saves hold them: never renamed, reused or removed), no id colliding with a material id,
 -- an egg charm id, the retired `reset` jar or a two-pot mix key; the tiers (31 common, 14 rare, 5 epic, 5 sparkle) and
 -- the finishes' (Matte common, Satin and Glossy rare, Jelly epic, Glassy epic and held; no Metallic, Pearl or Glitter
--- row); the face-ink flag on exactly the 13 face colours, all on the tunable Hold with Treasure Gold and Glassy.
+-- row); the face-ink flag on exactly the 13 face colours, Liquorice on the tunable Hold with Treasure Gold and Glassy (render check).
 -- Offline: scripts/run_dash_server_specs.py.
 return function()
 	local Shared=game:GetService("ReplicatedStorage").Shared
@@ -72,9 +72,10 @@ return function()
 		for _,row in ipairs(C.Rows)do if row.ink~=nil then assert(row.ink=="ivory");inked[row.id]=true end end
 		local count=0;for _ in pairs(inked)do count+=1 end
 		assert(count==13,"inked "..count)
-		for _,id in ipairs(FACE)do assert(inked[id],id.." lacks the flag");assert(C.Hold[id]==true and not C.dealable(id),id.." is dealt")end
+		-- render check 2026-11-29: the 13 keep the ivory-mouth flag; only Liquorice (weak eyes) stays held
+		for _,id in ipairs(FACE)do assert(inked[id],id.." lacks the flag");assert((C.Hold[id]==true)==(id=="liquorice"),id.." hold")end
 		local held=0;for _ in pairs(C.Hold)do held+=1 end
-		assert(held==15 and C.Hold.treasure_gold==true and not C.dealable("treasure_gold"))
+		assert(held==3 and C.Hold.treasure_gold==true and not C.dealable("treasure_gold"))
 		for _,row in ipairs(C.Rows)do if not inked[row.id]and row.id~="treasure_gold"then assert(C.dealable(row.id),row.id)end end
 	end)
 	test("dress: a worn finish's look on a token; an unknown finish id leaves it as it is",function()
