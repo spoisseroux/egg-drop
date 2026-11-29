@@ -143,35 +143,106 @@ function Page.rows(ctx)
 	end
 	return rows
 end
+Page.RowMin=table.freeze({desktop=76,phone=60})
+Page.RowMax=table.freeze({desktop=104,phone=76})
+-- Beta 50 note 6 ("the button on each things to do should be moved up a bit? looks a little bottom heavy"): a key's face
+-- is its box and its darker ledge hangs below the box (DeckKit Kit.buttonLip: primary 6, a compact secondary 3), so a
+-- centred box left the drawn key low. The key is now centred as drawn, face and ledge together. DeckKit is a stand-in
+-- offline, so the ledges are copied here.
+Page.Ledge=table.freeze({go=6,help=3})
+-- Beta 50 note 7 ("maybe we could have two columns for things to do on screen that fit it?"): two columns once the
+-- content is TwoColumns wide and each column at least ColumnMin (landscape phones and the desktop panel), one below.
+Page.TwoColumns=720
+Page.ColumnMin=340
+-- Pure: 1 or 2 columns for a content width (the page width less its sides) and the gap between columns.
+function Page.columns(width,gap)
+	return if width>=Page.TwoColumns and(width-gap)/2>=Page.ColumnMin then 2 else 1
+end
 -- Pure: where the rows and their parts sit on a W x H page (the hub's own panel or phone sheet). Rows that do not fit at
 -- RowMin scroll: `scroll` = {y, h, canvas} is the window on the page, and the rows' y are then in the canvas.
 -- Beta 49 note 5 ("the things to do each card is vertically too thin?"): a full list squeezed every card to Hit + 2 px,
 -- the title and its line crammed and the button the whole card tall. Each card is now at least RowMin tall (the title
 -- and line with room above and below), the button and ? are Hit tall and centred, the icon disc centred, and a long
 -- list scrolls instead of squeezing.
-Page.RowMin=table.freeze({desktop=76,phone=60})
-Page.RowMax=table.freeze({desktop=104,phone=76})
+-- Beta 50: `cols` 1 or 2; rows go row-major (left, right, the next row), every card one height and one width, the gap
+-- the same across as down. In two columns the card is tighter (smaller pad, disc, type and a narrower key). The parts
+-- (go, help, name, line) are in the card: `name`/`line` leave room for a ?, `wide` is the text width on a card with no ?,
+-- and `wrap` = {name, line} is the title over a two-line line, for a line too long for one.
 function Page.layout(W,H,phone,count)
 	local x,y,bottom,gap=24,96,548,14
 	if phone then x,y,bottom,gap=20,64,H-22,6 end
-	local n=math.max(3,count)
+	local content=W-2*x
+	local cols=Page.columns(content,gap)
+	local lines=math.ceil(count/cols)
+	local n=math.max(3,lines)
 	local kind=if phone then "phone"else "desktop"
 	local h=math.floor(math.clamp((bottom-y-(n-1)*gap)/n,Page.RowMin[kind],Page.RowMax[kind]))
-	local w=W-2*x
-	local pad=if phone then 12 else 20
-	local disc=math.min(if phone then 36 else 52,h-20)
-	local bw,bh=if phone then 112 else 176,Page.Hit
-	local go={x=w-pad-bw,y=math.floor((h-bh)/2),w=bw,h=bh}
-	local help={x=go.x-8-Page.Hit,y=math.floor((h-Page.Hit)/2),w=Page.Hit,h=Page.Hit}
-	local tx=pad+disc+(if phone then 10 else 18)
-	local nameH,lineH,between=if phone then 20 else 28,if phone then 16 else 22,if phone then 2 else 4
+	local two=cols==2
+	local w=if two then math.floor((content-gap)/2)else content
+	local pad=if two then(if phone then 10 else 14)else(if phone then 12 else 20)
+	local disc=math.min(if two then(if phone then 32 else 44)else(if phone then 36 else 52),h-20)
+	local bw=if two then(if phone then 92 else 104)else(if phone then 112 else 176)
+	local bh=Page.Hit
+	local go={x=w-pad-bw,y=math.floor((h-bh-Page.Ledge.go)/2),w=bw,h=bh,ledge=Page.Ledge.go}
+	local help={x=go.x-8-Page.Hit,y=math.floor((h-Page.Hit-Page.Ledge.help)/2),w=Page.Hit,h=Page.Hit,ledge=Page.Ledge.help}
+	local tx=pad+disc+(if two then(if phone then 8 else 12)else(if phone then 10 else 18))
+	local nameSize=if two then(if phone then 16 else 20)else(if phone then 17 else 24)
+	local lineSize=if two then(if phone then 12 else 15)else(if phone then 13 else 17)
+	local nameH,lineH=nameSize+(if phone then 3 else 4),lineSize+(if phone then 3 else 5)
+	local between=if phone then 2 else(if two then 3 else 4)
 	local ty=math.floor((h-nameH-between-lineH)/2)
+	-- the wrapped arrangement: two lines of the line at lineSize + 2 each, the three centred together
+	local wrapLine=2*(lineSize+2)
+	local wy=math.floor((h-nameH-2-wrapLine)/2)
+	local textW=help.x-8-tx
 	local rows,scroll={},nil
-	local total=count*h+math.max(0,count-1)*gap
+	local total=lines*h+math.max(0,lines-1)*gap
 	if count>0 and y+total>bottom then scroll={y=y,h=bottom-y,canvas=total};y=0 end
-	for i=1,count do rows[i]={x=x,y=y+(i-1)*(h+gap),w=w,h=h}end
-	return{rows=rows,scroll=scroll,pad=pad,disc=disc,go=go,help=help,name={x=tx,y=ty,w=help.x-8-tx,h=nameH},
-		line={x=tx,y=ty+nameH+between,w=help.x-8-tx,h=lineH},nameSize=if phone then 17 else 24,lineSize=if phone then 13 else 17}
+	for i=1,count do
+		local line,col=math.floor((i-1)/cols),(i-1)%cols
+		rows[i]={x=x+col*(w+gap),y=y+line*(h+gap),w=w,h=h,col=col+1,line=line+1}
+	end
+	return{rows=rows,cols=cols,gap=gap,scroll=scroll,pad=pad,disc=disc,go=go,help=help,
+		name={x=tx,y=ty,w=textW,h=nameH},line={x=tx,y=ty+nameH+between,w=textW,h=lineH},wide=go.x-8-tx,
+		wrap={name={x=tx,y=wy,w=textW,h=nameH},line={x=tx,y=wy+nameH+2,w=textW,h=wrapLine}},
+		nameSize=nameSize,lineSize=lineSize,keySize=if two then(if phone then 14 else 17)else(if phone then 15 else 18)}
+end
+-- Pure: the focus after a key on a grid of `count` cards in `cols` columns. at = {index, part}: part 1 is a card's ?,
+-- 2 its button; asks(index) says whether a card has a ?. Up and down keep the column (the part where it can); left and
+-- right walk the parts in the order they sit on screen, across a row's cards. Nil: nowhere to go.
+function Page.navigate(at,action,cols,count,asks)
+	local index,part=at.index,at.part
+	cols=math.max(1,cols or 1)
+	local function partFor(i,want)return if want==1 and not asks(i)then 2 else want end
+	if action=="up"or action=="down"then
+		local target=index+(if action=="up"then -cols else cols)
+		if target<1 then return nil end
+		if target>count then
+			-- an odd last row: down from the card above its empty slot lands on its last card
+			if math.ceil(target/cols)>math.ceil(count/cols)or math.ceil(index/cols)==math.ceil(count/cols)then return nil end
+			target=count
+		end
+		return{index=target,part=partFor(target,part)}
+	end
+	local col=(index-1)%cols+1
+	if action=="left"then
+		if part==2 and asks(index)then return{index=index,part=1}end
+		if col>1 then return{index=index-1,part=2}end
+		return nil
+	elseif action=="right"then
+		if part==1 then return{index=index,part=2}end
+		if col<cols and index+1<=count then return{index=index+1,part=partFor(index+1,1)}end
+		return nil
+	end
+	return nil
+end
+-- Pure: a card's title and line boxes. hasAsk: the card has a ? (its text stops before it); lineWidth: the line's width
+-- set on one line at L.lineSize. A line wider than its box wraps to two lines under the title, the three centred.
+function Page.textFor(L,hasAsk,lineWidth)
+	local w=if hasAsk then L.name.w else L.wide
+	local wrap=(tonumber(lineWidth)or 0)>w
+	local name,line=if wrap then L.wrap.name else L.name,if wrap then L.wrap.line else L.line
+	return{wrap=wrap,name={x=name.x,y=name.y,w=w,h=name.h},line={x=line.x,y=line.y,w=w,h=line.h}}
 end
 
 -- A one-line label that shrinks instead of cutting a long translation.
@@ -251,7 +322,7 @@ function Page:build(ctx)
 			ask.Activated:Connect(function()self:focus(index,1);self:act()end)
 			view.ask=ask
 		end
-		local go=Kit.button(card,"Go",{variant="primary",text=row.button,size=Vector2.new(L.go.w,L.go.h),textSize=if self.o.phone then 15 else 18,compact=self.o.phone,selectable=false})
+		local go=Kit.button(card,"Go",{variant="primary",text=row.button,size=Vector2.new(L.go.w,L.go.h),textSize=L.keySize,compact=self.o.phone,selectable=false})
 		go.Position=UDim2.fromOffset(L.go.x,L.go.y)
 		go:SetAttribute("AccessibleLabel",row.button..", "..row.name)
 		go.Activated:Connect(function()self:focus(index,2);self:act()end)
@@ -267,24 +338,31 @@ function Page:paint(rows)
 	local L=self.layoutCache
 	for index,row in ipairs(rows)do
 		local view=self.views[index]
+		local changed=view.name.Text~=row.name or view.line.Text~=row.line or row.new~=view.new
 		if view.name.Text~=row.name then view.name.Text=row.name end
 		if view.line.Text~=row.line then view.line.Text=row.line end
 		if view.off~=(row.off==true)then view.off=row.off==true;Kit.setEnabled(view.go,not view.off)end
 		if view.tick and view.tick.Visible~=(row.tick==true)then view.tick.Visible=row.tick==true end
 		view.card:SetAttribute("Ticked",row.tick)
-		if row.new~=view.new then
+		if changed or not view.placed then
+			view.placed=true
 			view.new=row.new
 			view.chip.root.Visible=row.new==true
-			local w=L.name.w
+			-- beta 50: the text runs to the button on a card with no ?, and a line too long for one line wraps to two
+			local t=Page.textFor(L,view.ask~=nil,Kit.measure(row.line,"Small",L.lineSize).X)
+			view.line.TextWrapped=t.wrap
+			view.line.Position=UDim2.fromOffset(t.line.x,t.line.y);view.line.Size=UDim2.fromOffset(t.line.w,t.line.h)
+			view.name.Position=UDim2.fromOffset(t.name.x,t.name.y)
+			local w=t.name.w
 			if row.new then
 				view.chip.set(UICopy.get("things.new"),"sticker",Kit.Color.stars)
 				local cw=view.chip.root.Size.X.Offset
 				-- Right after the name while there is room, else at the end of the name's line.
 				local nw=math.min(Kit.measure(row.name,"Name",L.nameSize).X,w-cw-8)
-				view.chip.root.Position=UDim2.fromOffset(L.name.x+nw+8,L.name.y+math.floor((L.name.h-20)/2))
+				view.chip.root.Position=UDim2.fromOffset(t.name.x+nw+8,t.name.y+math.floor((t.name.h-20)/2))
 				w=math.max(20,nw+2)
 			end
-			view.name.Size=UDim2.fromOffset(w,L.name.h)
+			view.name.Size=UDim2.fromOffset(w,t.name.h)
 		end
 		view.card:SetAttribute("Line",row.line)
 	end
@@ -345,16 +423,14 @@ end
 -- "left" | "right" | "up" | "down" | "open". True when something moved or opened.
 function Page:input(action)
 	if action=="open"then return self:act()end
-	local row,col=self.row,self.col
-	if action=="up"then row-=1 elseif action=="down"then row+=1
-	elseif action=="left"then col=1 elseif action=="right"then col=2 else return false end
-	if not self.views[row]then return false end
-	if col==1 and not self.views[row].ask then
-		if row==self.row then return false end
-		col=2
-	end
-	if row==self.row and col==self.col then return false end
-	self:focus(row,col)
+	local views=self.views
+	if not views[self.row]then return false end
+	-- beta 50: a grid when the page has two columns (Page.navigate); one column moves as it always has
+	local cols=self.layoutCache and self.layoutCache.cols or 1
+	local part=if self.col==1 and views[self.row].ask then 1 else 2
+	local at=Page.navigate({index=self.row,part=part},action,cols,#views,function(i)return views[i]~=nil and views[i].ask~=nil end)
+	if not at or(at.index==self.row and at.part==part)then return false end
+	self:focus(at.index,at.part)
 	return true
 end
 function Page:destroy()
