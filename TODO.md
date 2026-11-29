@@ -60,14 +60,12 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (54) notes, pre-launch loose ends; STARTED 4:02 PM 2026-11-29** (lanes: deck lag in Studio; small UI; Toy Egg; colour system plan then build) (`artifacts/qa-2026-11-29-beta54/FEEDBACK.md`; Spencer: "we're close to launching, tidy up loose ends"):
-  - [ ] 1. Deck lag, worst in the first onboarding round: merges take a second, balls settle then teleport (client sim vs server snap?). Diagnose with the network simulator first.
-  - [ ] 2. Bonus Egg card: a live 3D egg rotating endlessly with Z's floating out like an emote, looping.
-  - [ ] 3. Wardrobe: the category tab bar can't be dragged (PC?); tabs run off the edge.
-  - [ ] 4. Hatch eggs: each egg tile's "?" vertically centred, in the round cream "?" style.
-  - [ ] 5. Toy Egg: daily odds, toys in several colours, tap an odds row to preview the toy (as the Outfit Egg). Check why the Toy Colour Egg isn't showing.
-  - [ ] 6. Onboarding previews: a notice such as "Unlocked after the tutorial" where the hat shows 100% but its odds are today's.
-  - [ ] 7. Paint and colour system: many colours in ranges (light, medium, vivid blue...), a random daily selection, rarity fixed per colour (super rares show less), no levels (unlocked from eggs), materials the same and rare; decide on mixing. `lookdaily` / `looknopity` are off by default; HueCatalog holds 9 hues, MaterialCatalog 2. Spencer answered: single pick, no mixing; tiers common/rare/epic/sparkle, materials rarer except Matte (less rare); owned colours skipped, no duplicates.
+- [ ] **Beta (55), v191, 2026-11-29: all seven beta (54) notes shipped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta54/TEST-PASS-B54.md`, V3-TEST-PASS rows 94-97). [x] 1 deck lag (Welcome on the client sim) [x] 2 Bonus Egg 3D card [x] 3 Wardrobe tab drag [x] 4 round "?" [x] 5 daily Toy Egg [x] 6 onboarding notice [x] 7 colour system. Follow-ups:
+  - [ ] Live call (Spencer): the daily eggs and colours need the DailyRack ceiling and Alive `paint` opened live; WelcomeClientSim needs `welcome_client_sim` set live.
+  - [ ] Held colours: Liquorice (weak eyes), Treasure Gold (needs Metallic), Glassy (phone side-by-side); sparkle glows, Metallic/Pearl/Glitter not built.
+  - [ ] Fable: the palette reuses names PaintCopy.Banned bans (Rose, Tide, Citrus, Iris, Satin, Glassy).
+  - [ ] Dashboards: the toy egg's Stars-spent label is now ToyEgg (was toyBuy).
+  - [ ] Studio-only specs not run this pass: HuePalette, the four toy_daily-guarded specs; WelcomeHUDBounds/CalmDeck egg-inset check (old).
 
 - [ ] **Beta (53), v181, 2026-11-29: beta (52) notes shipped (world blocked under cards, info cards and "?"s, Things order, onboarding guardrails), waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta52/TEST-PASS-B53.md`, V3-TEST-PASS rows 91-93). Follow-ups: [ ] the Bonus Egg card and the guardrail timers not seen in Studio; [ ] gamepad can't reach an egg tile's "?" (Selectable=false) and Y isn't wired; [ ] the "?" on dimmed gift-mode tiles needs the tile Interactable; [ ] the card's close animation; [ ] Fable: "Tuck it in" words on the moon chip; [x] Skip the tips pays the +5 too (Spencer "Yes, pay it", beta 54, v182); [x] no Skip tutorial in the Welcome round (Spencer, beta 54); [ ] the Studio specs WelcomeHUDBounds and CalmDeck fail an old egg-inset check (the 3D Welcome egg; fails the same before beta 54).
 
