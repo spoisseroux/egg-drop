@@ -189,7 +189,7 @@ function View:openPicks(rowId)
  if self.selected==RackShop.Tile then
   local gift=if self:giftSelected()and self.gift=="outfit"then View.outfitGift(self.state)else nil
   model=RackShop.sheet(RackShop.view(self.state),{gift=gift,onboarding=onboarding,focus=rowId,phone=phone,petId=self:rackPet()})
- elseif RackShop.isTile(self.selected)then
+ elseif RackShop.isTile(self.selected,self.state)then
   -- slice 2: the Toy Colour Egg's toys in their colours, the Deck Egg's plates and ball themes
   model=RackShop.sheet(RackShop.eggView(self.state,self.selected),{egg=self.selected,onboarding=onboarding,focus=rowId,phone=phone,petId=self:rackPet()})
  elseif self.selected=="look"then
@@ -386,7 +386,7 @@ function View:actPrimary()
 		if route=="gift"then self:hatchGift();return end
 		local current = self.state
 		-- The Outfit Egg (daily rack): its own press (RackShop's buyer); short of Stars, the card.
-		if RackShop.isTile(self.selected)and not current.lastHatch then self:hatchOutfit(self.selected);return end
+		if RackShop.isTile(self.selected,current)and not current.lastHatch and not(self.selected=="toy"and current.pendingToyResult)then self:hatchOutfit(self.selected);return end
 		if not self.action.Interactable then return end
 		if self.selected=="stat"and not current.lastHatch then
 			local a=StatOdds.action(current,self.statPet and self.statPet())
@@ -810,7 +810,7 @@ function View:refreshFooter()
 	else
 		local planned = View.hatchAction(self.selected, state, self.statPet and self.statPet())
 		if self:giftSelected() then planned = {text=UICopy.get("onbGift.shop.hatch"), enabled=self.giftLatch==nil}
-		elseif RackShop.isTile(self.selected) and self.rackLatch then planned = {text="Saving…", enabled=false} end
+		elseif RackShop.isTile(self.selected,state) and self.rackLatch then planned = {text="Saving…", enabled=false} end
 		textValue, canAct = planned.text, planned.enabled
 		shortTap = type(planned.need)=="string" and planned.need~=""
 	end
@@ -910,7 +910,7 @@ function View.oddsRows(id,state,petId)
   if RackShop.on(state)and not odds.restricted then odds.tappable=true end
   return odds
  end
- if RackShop.isTile(id)then
+ if RackShop.isTile(id,state)then
   local odds=RackShop.rows(RackShop.eggView(state,id),id)
   odds.tappable=true;odds.calm=true
   return odds
@@ -1039,7 +1039,7 @@ end
 function View.hatchAction(id,state,petId)
  state=state or {}
  if id=="stat"then return StatOdds.action(state,petId)end
- if RackShop.isTile(id)then
+ if RackShop.isTile(id,state)and not(id=="toy"and state.pendingToyResult)then
   local a=RackShop.action(state,id)
   if a.short then return{text=a.text,enabled=false,need=require(script.Parent.ShopPriceState).need(RackShop.price(state,id)or 0,state.nectar)}end
   return{text=a.text,enabled=a.enabled,need=nil,note=a.note}
@@ -1456,10 +1456,10 @@ function View.infoContext(id,state,gift,statPet)
  state=state or {}
  local recipe=shopRecipe(id)
  -- a rack egg's price is the snapshot's (the server's number); the others' are their catalogues'
- local price=if RackShop.isTile(id)then RackShop.price(state,id)else nil
+ local price=if RackShop.isTile(id,state)then RackShop.price(state,id)else nil
  local ctx={name=recipe.name,price=price or recipe.cost,free=gift==true,shell=shellOf(id),
   restricted=NextItem.restricted(state),pity=StatEggCatalog.PityAt}
- if id=="toy"then ctx.left=#ToyCatalog.remaining(state.toyUnlocks)end
+ if id=="toy"then ctx.left=#ToyCatalog.remaining(state.toyUnlocks);ctx.daily=RackShop.isTile(id,state)end
  if id=="look"then ctx.charms=#LookEgg.missing(state.charmUnlocks)end
  if ctx.restricted then
   local ok,odds=pcall(View.oddsRows,id,state,statPet)
@@ -1595,7 +1595,7 @@ function View:paintEggPane()
  self.eggName.Text=recipe.name
  local promise=self.shopRoot and self.shopRoot:FindFirstChild("Promise",true)
  local statPet=self.statPet and self.statPet()
- if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif RackShop.isTile(id)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
+ if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif RackShop.isTile(id,self.state)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
  self.eggPrice.set("★ "..recipe.cost,"sticker",Kit.Color.stars) -- T6: the pane's one sticker
  local gift=self:giftSelected()
  if gift then
@@ -1603,6 +1603,8 @@ function View:paintEggPane()
   if promise then promise.Text=UICopy.get("onbGift.shop.from",{pet=self.giftPet and self.giftPet()or ""})end
  end
  self.eggDescription.Text=copy.description or ""
+ -- beta 54 note 5: the daily Toy Egg (toy_daily) says what it hatches now
+ if id=="toy"and not gift and RackShop.isTile(id,self.state)then self.eggDescription.Text=(View.EggCopy.toyDaily or {}).description or self.eggDescription.Text end
  if id=="look"then local shapes=View.lookOdds(self.state).shapes;if shapes then self.eggDescription.Text..=" "..shapes end end
  if id=="stat"then self.eggDescription.Text..=" "..StatOdds.stockLine(self.state)end
  local odds=if gift then View.giftOdds(self.gift,self.state)else View.oddsRows(id,self.state,statPet)
@@ -1612,7 +1614,7 @@ function View:paintEggPane()
  for _,child in ipairs(self.oddsHolder:GetChildren())do child:Destroy()end
  local a=View.hatchAction(id,self.state,statPet)
  if gift then a={text=UICopy.get("onbGift.shop.hatch"),enabled=self.giftLatch==nil,need=nil}end
- local rackLine=if RackShop.isTile(id)and not gift then(self.rackNote or a.note or odds.note)else nil
+ local rackLine=if RackShop.isTile(id,self.state)and not gift then(self.rackNote or a.note or odds.note)else nil
  local need=self.statusText or rackLine or a.need
  -- Beta 43 note: the gift line above Hatch free! sat under the pointer's ring; the pane's footer already says "A gift
  -- from {pet}!", so the gift has no line here (a status, e.g. Busy, still shows).
@@ -1669,7 +1671,7 @@ function View:paintEggPane()
  end
  self.oddsHolder.Size=UDim2.fromOffset(self.oddsW,perCol*pitch)
  self.needLine.Position=UDim2.fromOffset(self.oddsX,self.buttonY-20)
- local text=if self.pending or self.giftLatch or(RackShop.isTile(id)and self.rackLatch)then "Saving…"else a.text
+ local text=if self.pending or self.giftLatch or(RackShop.isTile(id,self.state)and self.rackLatch)then "Saving…"else a.text
  Kit.setText(self.hatchButton,text)
  -- the gift's button: no static ring (beta 42 note 3); the pointer rings it once the tile is picked
  local giftRing=self.hatchButton:FindFirstChild("GiftButtonRing")

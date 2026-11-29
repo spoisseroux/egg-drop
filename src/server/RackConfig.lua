@@ -5,8 +5,9 @@
 -- snapshot keeps the last good values. With the build ceiling off (live) nothing starts: no attribute is written and
 -- ConfigService is never asked. Owned items stay owned and wearable either way.
 -- Slice 2 (ROTATION-2-BRIEF 4): rack_toys, rack_deck, rack_wings (missing = on; each also needs daily_rack).
--- Owner chat on the beta and in Studio: /rack <rack|lookdaily|looknopity|toys|deck|wings|all> <on|off|clear>, this
--- server only.
+-- Beta 54 note 5: toy_daily, the daily Toy Egg (missing = on; needs rack_toys).
+-- Owner chat on the beta and in Studio: /rack <rack|lookdaily|looknopity|toys|deck|wings|toydaily|all> <on|off|clear>,
+-- this server only.
 local Rack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
 local Publisher=require(script.Parent.AliveConfig)
 local Config={}

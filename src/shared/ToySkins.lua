@@ -215,4 +215,109 @@ function Skins.rarityOf(day,id)
 	local current=list and list[(day//Skins.Period)%#list+1]
 	return if current and current.id==id then row.rarity else nil
 end
+
+-- ── The daily Toy Egg (beta 54 note 5, switch toy_daily; artifacts/qa-2026-11-29-beta54/TOY-EGG-PLAN.md) ──────────
+-- One egg for toys and their colours (the Toy Colour Egg folds into it). Each toy has 5 entries: its original colour
+-- (id = the toy id, common, `original` = true) and its 4 skins above. Pure and shared, like the rest of this module:
+--   period  P = ceil(#Toys / DailyPerDay) days (DailyPerDay = every toy: P = 1); cycle c = floor(day / P), k = day - c P
+--   deal    toys sorted by hash("toyegg:" .. c, toyId); day k deals sorted[k N + 1 .. k N + N] (N = DailyPerDay)
+--   colour  each toy's entries sorted by hash(0, id); cycle c shows list[(c mod 5) + 1]: every colour back within 5 P days
+--   pool    today's picks the player does not own: an original while its toy is not unlocked, a skin while it is not in
+--           rack.toy.owned (its toy may be locked: the grant gives the toy and the colour). Nothing is locked; an
+--           empty pool rests the egg (no duplicates, ever: at most N eggs a day).
+--   odds    DailyRack.Weights over the pool, exact integers (Rack.roll). No sparkle pick.
+--   fixed   restricted players (PaidRandomPolicy): `next` is the unowned pick of the lowest rarity, an original first on a
+--           tie, then deal order. Never a roll.
+-- The price is the Toy Egg's (ToyCatalog.Cost). Saves: nothing new (toyUnlocks and rack.toy, as the gift and the Toy
+-- Colour Egg already write them).
+Skins.DailyPerDay=#Skins.Toys -- [PLACEHOLDER] every toy every day (Spencer may pick fewer)
+local dailyById,dailyCycle={},{}
+for _,toy in ipairs(Skins.Toys)do
+	local list={table.freeze({id=toy,toy=toy,part=Skins.Parts[toy],rarity="common",name=Toys.ById[toy].name,original=true})}
+	dailyById[toy]=list[1]
+	for _,row in ipairs(byToy[toy])do table.insert(list,row);dailyById[row.id]=row end
+	table.sort(list,function(a,b)
+		local x,y=hash(0,a.id),hash(0,b.id)
+		if x~=y then return x<y end
+		return a.id<b.id
+	end)
+	dailyCycle[toy]=table.freeze(list)
+end
+-- A daily entry (an original or a skin row), or nil.
+function Skins.dailyRow(id)return if type(id)=="string"then dailyById[id]else nil end
+-- A toy's daily entries in cycle order.
+function Skins.dailyColours(toyId)return dailyCycle[toyId]or {}end
+function Skins.dailyPeriod()return math.ceil(#Skins.Toys/math.clamp(Skins.DailyPerDay,1,#Skins.Toys))end
+-- Today's picks: rows {id, toy, part, rarity, weight, name, hex?, original?} in deal order.
+function Skins.dailyPicks(day)
+	if not Rack.wholeDay(day)then return {}end
+	local n=#Skins.Toys
+	local per=math.clamp(Skins.DailyPerDay,1,n)
+	local period=Skins.dailyPeriod()
+	local cycle=day//period
+	local k=day-cycle*period
+	local sorted=table.clone(Skins.Toys)
+	local salt="toyegg:"..cycle
+	table.sort(sorted,function(a,b)
+		local x,y=hash(salt,a),hash(salt,b)
+		if x~=y then return x<y end
+		return a<b
+	end)
+	local out={}
+	for j=0,per-1 do
+		local toy=sorted[(k*per+j)%n+1]
+		local list=dailyCycle[toy]
+		local row=list[cycle%#list+1]
+		table.insert(out,{id=row.id,toy=row.toy,part=row.part,rarity=row.rarity,weight=Rack.Weights[row.rarity],name=row.name,
+			hex=row.hex,original=row.original})
+	end
+	return out
+end
+-- Does the save own this daily entry? An original: its toy unlocked; a skin: in `owned` (a set).
+function Skins.dailyOwned(id,unlocks,owned)
+	local row=dailyById[id]
+	if not row then return false end
+	if row.original then return Toys.owns(unlocks,row.toy)end
+	return type(owned)=="table"and owned[id]==true
+end
+local function dailyKey(unowned)return string.format("%08x",hash("toyegg:"..table.concat(unowned,","),""))end
+Skins.dailyKey=dailyKey
+-- The daily Toy Egg on one day. `unlocks`: the save's toyUnlocks; `owned`: a set of owned skin ids; `mode`: "random" |
+-- "fixed". -> {day, mode, rest, next?, total, poolKey, items = {{id, toy, rarity, weight, units, percent, owned,
+-- toyOwned, original?, name, hex?}}}. units / total is the exact chance; owned picks have 0 units. Rack.roll rolls it.
+function Skins.dailyView(day,unlocks,owned,mode)
+	mode=if mode=="fixed"then "fixed"else "random"
+	local picks=Skins.dailyPicks(day)
+	local W,unowned,mine=0,{},{}
+	for index,row in ipairs(picks)do
+		mine[index]=Skins.dailyOwned(row.id,unlocks,owned)
+		if not mine[index]then W+=row.weight;table.insert(unowned,row.id)end
+	end
+	local nextId=nil
+	if W>0 then
+		local best=nil
+		for index,row in ipairs(picks)do
+			if not mine[index]then
+				local b=best and picks[best]
+				if b==nil or Rack.rank[row.rarity]<Rack.rank[b.rarity]
+					or(Rack.rank[row.rarity]==Rack.rank[b.rarity]and row.original==true and b.original~=true)then best=index end
+			end
+		end
+		nextId=picks[best].id
+	end
+	local total=if mode=="fixed"then(if nextId then 1 else 0)else W
+	local items={}
+	for index,row in ipairs(picks)do
+		local units=0
+		if not mine[index]then units=if mode=="fixed"then(if row.id==nextId then 1 else 0)else row.weight end
+		table.insert(items,{id=row.id,toy=row.toy,rarity=row.rarity,weight=row.weight,name=row.name,hex=row.hex,original=row.original,
+			owned=mine[index],toyOwned=Toys.owns(unlocks,row.toy),units=units,percent=if total>0 then units/total*100 else 0})
+	end
+	return {day=day,mode=mode,rest=W==0,next=if mode=="fixed"then nextId else nil,total=total,poolKey=dailyKey(unowned),items=items}
+end
+-- The rarity of a daily entry on `day`'s egg (nil when it is not dealt that day).
+function Skins.dailyRarityOf(day,id)
+	for _,row in ipairs(Skins.dailyPicks(day))do if row.id==id then return row.rarity end end
+	return nil
+end
 return table.freeze(Skins)

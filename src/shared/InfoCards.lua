@@ -47,14 +47,18 @@ end
 -- ── The eggs ───────────────────────────────────────────────────────────────────────────────────────────────────
 -- ctx: {name (the tile's own name, so the paint switch's Paint Egg / Snack Egg follow it), price, free (the gift's
 --       tile in gift mode), left (toys not owned yet), charms (charms still missing), pity (StatEggCatalog.PityAt),
---       restricted (paid random items restricted), next ("Next: ..." for a restricted player), shell}
+--       restricted (paid random items restricted), next ("Next: ..." for a restricted player), shell, daily (the Toy
+--       Egg is the daily Toy Egg: toy_daily)}
 function Cards.egg(id,ctx)
 	ctx=type(ctx)=="table"and ctx or {}
 	local price=if ctx.free then {icon="star",text=get("info.free")}else fact("star","info.price",{price=count(ctx.price)or 0})
 	local restricted=ctx.restricted==true
 	local facts,status={},nil
 	local function add(f)if f then table.insert(facts,f)end end
-	if id=="toy"then
+	if id=="toy"and ctx.daily==true then
+		-- beta 54 note 5 (toy_daily): the daily Toy Egg, today's toys in colours (no "toys left": colours come too)
+		add(fact("ball","info.egg.toyDaily.per"));add(price);add(fact("sparkle","info.egg.daily"))
+	elseif id=="toy"then
 		local left=count(ctx.left)
 		add(fact("egg","info.egg.toy.per"));add(price)
 		if left and left>1 then add(fact("sparkle","info.egg.toy.left",{count=left}))
@@ -79,7 +83,8 @@ function Cards.egg(id,ctx)
 		return nil
 	end
 	if restricted and type(ctx.next)=="string"and ctx.next~=""then status={text=ctx.next}end
-	return{id="egg:"..id,kind="egg",title=ctx.name or id,tagline=get("info.egg."..id..".tagline"),status=status,facts=facts,
+	local tagline=if id=="toy"and ctx.daily==true then get("info.egg.toyDaily.tagline")else get("info.egg."..id..".tagline")
+	return{id="egg:"..id,kind="egg",title=ctx.name or id,tagline=tagline,status=status,facts=facts,
 		hero={kind="egg",shell=ctx.shell or id,ground="floor"},primary={text=get("info.gotIt"),action="close"}}
 end
 

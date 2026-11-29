@@ -2218,7 +2218,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 				wearableResult:FireClient(player,{id=opId,action=action,petId=petId,itemId=record and record.item,status=status,reason=reason,rack=record,revision=board.nursery.state.revision})
 			end
 		end
-		-- Slice 2: egg = "outfit" | "toycolour" | "deck" (DailyRack.Eggs), each behind its own switch (RackState.switch).
+		-- Slice 2: egg = "outfit" | "toycolour" | "deck" | "toy" (DailyRack.Eggs; "toy": the daily Toy Egg, beta 54), each
+		-- behind its own switch (RackState.switch).
 		local egg=if type(v.egg)=="string"and table.find(Rack.Eggs,v.egg)then v.egg else nil
 		if not opId or not petId or not egg then reply("Rejected","InvalidRack");return end
 		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true}
@@ -2235,17 +2236,29 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if board.nurseryBusy or board.payoutPending then reply("Rejected","Busy");return end
 		board.nurseryBusy=true;publishNursery(board)
 		local walletBefore=board.nursery.state.nectar
+		local toysBefore=if egg=="toy"then table.clone(board.nursery.state.toyUnlocks or {})else nil
 		local called,ok,reason,record=pcall(Nursery.rackEgg,board.nursery,egg,request)
 		if not called then warn("[DailyRack] "..tostring(ok));ok,reason,record=false,"Unavailable",nil end
 		if ok and reason=="Saved"and type(record)=="table"then
-			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg"}
+			-- the daily Toy Egg's Stars-spent label is "ToyEgg" (the flat Toy Egg's was "toyBuy")
+			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg",toy="ToyEgg"}
 			Economy.command(player,names[egg],walletBefore,board.nursery.state.nectar,board.nursery.state)
-			Economy.event(player,"EggOpened_"..egg,1,{tostring(record.item),tostring(record.rarity)})
+			if egg=="toy"then
+				-- Beta 54 note 5 (architect review 4): the toy funnel as the flat Toy Egg's. EggOpened_toy carries the toy
+				-- (field 1, as before) and its colour (field 2: the skin's colour, or "original"); a toy the save did not
+				-- have counts as bought, so the first equip after it is still "ToyGiven".
+				local row=require(ReplicatedStorage.Shared.ToySkins).dailyRow(record.item)
+				local toyId=if row then row.toy else tostring(record.item)
+				Economy.event(player,"EggOpened_toy",1,{toyId,if row and row.colour then row.colour else "original"})
+				if row and toysBefore[toyId]~=true and(board.nursery.state.toyUnlocks or {})[toyId]==true then board.toyBought=true end
+			else
+				Economy.event(player,"EggOpened_"..egg,1,{tostring(record.item),tostring(record.rarity)})
+			end
 		end
 		board.nurseryBusy=false;if boards[player]~=board then return end
 		publishNursery(board);publishState(board)
 		-- A worn item or toy colour replicates to the garden (the toy colour only while rack_toys is on: PetAppearance).
-		if ok and(request.equip or egg=="toycolour")then publishPetAppearance(board)end
+		if ok and(request.equip or egg=="toycolour"or egg=="toy")then publishPetAppearance(board)end
 		reply(if ok then "Saved"elseif reason=="Retrying"or reason=="Pending"then "Retrying"else "Rejected",reason,record);return
 	end
 

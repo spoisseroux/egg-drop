@@ -6847,6 +6847,8 @@ do
        nurseryRequest:FireServer("toySkinWear",{id=HttpService:GenerateGUID(false),toyId=toyId,skinId=skinId},nurseryState and nurseryState.revision or 0)
       end
      end,
+     -- beta 54 note 5: the daily Toy Egg's "Use it!" puts the toy out with the pet (the typed toyEquip, no result id)
+     holdToy=function(petId,toyId)pcall(function()clientUI.toyIntent:equip(petId,toyId)end)end,
      useDeck=function(kind,id)
       if kind=="plate"then
        if clientUI.appearanceIntent then clientUI.appearanceIntent:choose("theme",id)end

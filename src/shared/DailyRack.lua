@@ -33,6 +33,10 @@
 -- Angel Wings (review 1, 2): an egg-only BASE (WearableCatalog.EggBases: under math.huge only, in `eggBases`, never in
 -- `order`), so it is never one of the daily 8; on a wings day it replaces the sparkle pick until the pet owns it, at the
 -- same flat 1%, never on the fixed path. With rack_wings off: the slice 1 schedule exactly.
+-- Beta 54 note 5 (artifacts/qa-2026-11-29-beta54/TOY-EGG-PLAN.md): one more part, needing rack_toys (and so daily_rack):
+--   DailyRack.on("toydaily")    toy_daily:   the Toy Egg is daily (ToySkins.dailyView: every toy in today's colour, a
+--                                            colour of an unowned toy gives both); the Toy Colour Egg folds into it
+-- Off: the flat Toy Egg and the Toy Colour Egg exactly as before (missing = on, under the beta-only ceiling).
 local RunService=game:GetService("RunService")
 local Shared=script.Parent
 local Flags=require(Shared.FeatureFlags)
@@ -42,22 +46,22 @@ local Variants=require(Shared.WearableVariants)
 local Rack={Version=1}
 local function wholeDay(day)return type(day)=="number"and day==day and day%1==0 and math.abs(day)<=1e9 end
 Rack.PlaceId=107705084891479 -- Pocket Pals Beta
-Rack.Eggs=table.freeze({"outfit","toycolour","deck"})
+Rack.Eggs=table.freeze({"outfit","toycolour","deck","toy"})
 Rack.Price=25 -- [PLACEHOLDER] Stars an Outfit Egg
 Rack.PerDay=8
 Rack.Weights=table.freeze({common=18,uncommon=12,rare=6,epic=2}) -- [PLACEHOLDER] until played
 Rack.SparkleShare=100 -- the sparkle pick is 1 / SparkleShare (a flat 1%)
 Rack.RarityOrder=table.freeze({"common","uncommon","rare","epic","legendary"})
 Rack.TierRarity=table.freeze({common="common",rare="rare",showcase="epic"})
-Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings"})
+Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings","toydaily"})
 Rack.Attributes=table.freeze({rack="DailyRack_on",lookdaily="LookDaily_on",looknopity="LookNoPity_on",
-	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on"})
-Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings"})
-Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=false,toys=true,deck=true,wings=true})
--- A part that also needs another part on (slice 2's three sit under daily_rack).
-Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack"})
+	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on"})
+Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings",toydaily="toy_daily"})
+Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=false,toys=true,deck=true,wings=true,toydaily=true})
+-- A part that also needs another part on (slice 2's three sit under daily_rack; the daily Toy Egg under rack_toys).
+Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys"})
 -- The egg each slice 2 part opens (Rack.on(Rack.EggSwitch[egg]) is the egg's switch).
-Rack.EggSwitch=table.freeze({outfit="rack",toycolour="toys",deck="deck"})
+Rack.EggSwitch=table.freeze({outfit="rack",toycolour="toys",deck="deck",toy="toydaily"})
 -- Angel Wings' days (ROTATION-2-BRIEF 3): day mod 9 == 4, nine so it drifts through the weekdays.
 Rack.WingsEvery=9
 Rack.WingsDay=4
@@ -307,14 +311,14 @@ function Rack.resolve(feature,configValue,override,ceiling)
 	return Rack.Defaults[feature]==true
 end
 -- Server only (RackConfig): the resolved values every server check reads. Off until they are set.
-local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false}
+local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false,toydaily=false}
 function Rack.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true
 	return true
 end
 function Rack.changed(feature)return workspace:GetAttributeChangedSignal(Rack.Attributes[feature or "rack"])end
--- Spec seam, refused outside Studio. env = {flags, studio, place, rack, lookdaily, looknopity, toys, deck, wings} (a part is on when its
+-- Spec seam, refused outside Studio. env = {flags, studio, place, rack, lookdaily, looknopity, toys, deck, wings, toydaily} (a part is on when its
 -- key is true; missing = its default); nil clears it.
 function Rack.inject(env)
 	if not RunService:IsStudio()then return false end

@@ -5,6 +5,17 @@
 -- old saves and veterans never get it; a malformed field never fails a load. Isolated adapters only.
 -- Offline: scripts/run_dash_server_specs.py. Studio: require(ServerScriptService.Server.ZZSpecs.WelcomeGift)(Server).
 return function(server)
+	-- Beta 54 note 5: while the daily Toy Egg is on (Studio's toy_daily default) a NEW flat Toy Egg is closed
+	-- (LegacyPurchaseClosed); these cases are the flat egg's, so they run with every other switch as it is and
+	-- toy_daily off. Offline (no RackConfig) it is already off: nothing changes. Cleared before returning.
+	local FlatRack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
+	local flatToys=nil
+	if FlatRack.on("toydaily")then
+		flatToys={flags={DailyRack=true},studio=true}
+		for _,f in ipairs(FlatRack.Features)do flatToys[f]=FlatRack.on(f)end
+		flatToys.toydaily=false
+		FlatRack.inject(flatToys)
+	end
 	local H=require(server.HatchProgress)
 	local Host=require(server.WelcomeGiftHost)
 	local Shared=game:GetService("ReplicatedStorage").Shared
@@ -268,5 +279,6 @@ return function(server)
 		d=deps({answers={{true,"AlreadyGranted"}}});assert(Host.request(d)=="AlreadyGranted"and d.replies[1].status=="Saved")
 	end)
 
+	if flatToys then FlatRack.inject(nil)end
 	return {passed=#cases,cases=cases}
 end
