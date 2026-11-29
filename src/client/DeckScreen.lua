@@ -2183,6 +2183,9 @@ function Screen:setWelcome(snapshot,dependencies)
   local meter=Kit.frame(h.welcomeMeter,"WelcomeMeterWell",nil,UDim2.new(),UDim2.fromScale(1,1),30)
   local skip=Kit.frame(h.welcomeCoach,"WelcomeSkipWell",nil,UDim2.fromOffset(0,0),UDim2.fromOffset(0,0),30)
   meter.Active,skip.Active=false,false
+  -- Kit.frame's last argument is the corner radius, so the well sat at the default ZIndex under the Welcome
+  -- instruction cover (ZIndex 29) and the 120 s Skip tutorial failsafe never showed (beta 53 Studio check).
+  skip.ZIndex=31
   local d=table.clone(dependencies);d.scale=function()return self.contentScale.Scale end
   self.welcomeView=require(script.Parent.WelcomePresentation).new({meter=meter,gesture=self.welcomeGesture,skip=skip},d)
   self.welcomeView:restore(checkpoint);self.welcomeHud=h

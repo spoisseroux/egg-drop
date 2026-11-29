@@ -82,7 +82,7 @@ ui.coach.fillLine.line,Keep the pile under the line. Stay over it too long and t
 ui.coach.fillLine.short,Keep the pile under the line,,First-round coaching
 ui.coach.fillLine.title,Fill line,,First-round coaching; also ui.notice.fillLine.title
 ui.coach.firstStars.toast,First round cleared,,First-round coaching
-ui.coach.gotIt,Got it,,"First-round coaching; also ui.onb3.nest.help.button, ui.r3.help.done, ui.rack.gotIt, ui.stats.guide.earned"
+ui.coach.gotIt,Got it,,"First-round coaching; also ui.info.gotIt, ui.onb3.nest.help.button, ui.r3.help.done, ui.rack.gotIt"
 ui.coach.hatch.line,Spend Stars on eggs. The odds are on every label.,,First-round coaching
 ui.coach.hatch.title,Hatch eggs,,"First-round coaching; also ui.hub.tile.hatch.name, ui.onboarding.spend.hatch, ui.r3.help.companions.d.title, ui.r3.help.hatch.title"
 ui.coach.hub.key,"Press M for every machine, any time.",,First-round coaching
@@ -287,7 +287,7 @@ ui.hatch.display.owned,Already owned,,Hatch eggs screen
 ui.hatch.display.refund,Already owned · {count} Stars back,,Hatch eggs screen; e.g. Already owned · 3 Stars back
 ui.hatch.display.wait,A little surprise,,Hatch eggs screen
 ui.hatch.egg.deck.description,Hatches one of today's plates or ball themes for your Pocket Deck. Tap a pick to see it.,,Hatch eggs screen
-ui.hatch.egg.deck.line,New picks every day,,"Hatch eggs screen; also ui.rack.closet.promise, ui.rack.deck.line, ui.rack.line"
+ui.hatch.egg.deck.line,New picks every day,,"Hatch eggs screen; also ui.info.egg.daily, ui.rack.closet.promise, ui.rack.deck.line, ui.rack.line"
 ui.hatch.egg.deck.name,Deck Egg,,Hatch eggs screen; also ui.rack.deck.title
 ui.hatch.egg.deck.per,1 deck pick per egg,,Hatch eggs screen
 ui.hatch.egg.feature.description,Something pointy is growing in here. Hatches one feature item to grow on any pet.,,Hatch eggs screen
@@ -309,14 +309,14 @@ ui.hatch.egg.outfit.per,1 outfit per egg,,Hatch eggs screen
 ui.hatch.egg.stat.description,Hatches one Stat Snack. Feed it to your pet: the next XP it earns in that stat counts extra.,,Hatch eggs screen
 ui.hatch.egg.stat.line,A snack that speeds up training,,Hatch eggs screen
 ui.hatch.egg.stat.name,Stat Egg,,Hatch eggs screen
-ui.hatch.egg.stat.per,1 snack per egg,,Hatch eggs screen
+ui.hatch.egg.stat.per,1 snack per egg,,Hatch eggs screen; also ui.info.egg.stat.per
 ui.hatch.egg.toy.description,Something is rattling around in here. Hatches one toy your pet can carry and play with.,,Hatch eggs screen
 ui.hatch.egg.toy.line,A toy to carry and chase,,Hatch eggs screen
-ui.hatch.egg.toy.per,1 toy per egg,,Hatch eggs screen
+ui.hatch.egg.toy.per,1 toy per egg,,Hatch eggs screen; also ui.info.egg.toy.per
 ui.hatch.egg.toycolour.description,Hatches a new colour for a toy you own. Tap a pick to see it.,,Hatch eggs screen
 ui.hatch.egg.toycolour.line,New colours every day,,Hatch eggs screen; also ui.rack.toy.line
 ui.hatch.egg.toycolour.name,Toy Colour Egg,,Hatch eggs screen; also ui.rack.toy.title
-ui.hatch.egg.toycolour.per,1 colour per egg,,Hatch eggs screen
+ui.hatch.egg.toycolour.per,1 colour per egg,,Hatch eggs screen; also ui.info.egg.toycolour.per
 ui.hatch.footer.desktop,Give one a shake. The odds are on the label.,,Hatch eggs screen
 ui.hatch.footer.phone,The odds are on the label,,Hatch eggs screen
 ui.hatch.look.allCharms,All egg charms found,,Hatch eggs screen
@@ -354,7 +354,7 @@ ui.hatch.material.fixed,16 Stars · one guaranteed material. No duplicates.,,Hat
 ui.hatch.material.nextPromise,No duplicates. Your next material is shown above.,,Hatch eggs screen
 ui.hatch.material.oddsPromise,No duplicates. Odds update with your collection.,,Hatch eggs screen
 ui.hatch.material.random,16 Stars · one unowned material. No duplicates.,,Hatch eggs screen
-ui.hatch.next.done,All collected,,Hatch eggs screen; also ui.hatch.result.allFound
+ui.hatch.next.done,All collected,,"Hatch eggs screen; also ui.hatch.result.allFound, ui.info.egg.toy.all"
 ui.hatch.next.label,Next item,,Hatch eggs screen
 ui.hatch.next.line,Next: {item},,Hatch eggs screen; e.g. Next: Squeaky Bone
 ui.hatch.odds.rounded,"Rounded, so the odds may not add up to exactly 100%.",,Hatch eggs screen
@@ -370,11 +370,11 @@ ui.hatch.result.pouchFull,Pouch is full. Feed a snack first.,,Hatch eggs screen
 ui.hatch.result.soldOut,Back tomorrow,,Hatch eggs screen; also ui.hatch.stat.soldOut
 ui.hatch.result.stamp.rare,RARE!,,Hatch eggs screen
 ui.hatch.result.stockNest,{count} left in today's nest,,Hatch eggs screen; e.g. 3 left in today's nest
-ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 toys left to find
+ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 toys left to find; also ui.info.egg.toy.left
 ui.hatch.result.tapToSkip,Tap to skip,,Hatch eggs screen
 ui.hatch.result.youGot,YELLOW = YOU GOT,,Hatch eggs screen
 ui.hatch.reveal.banner,{tier} {kind},,Hatch eggs screen; e.g. {tier} {kind}
-ui.hatch.reveal.close,Close,,"Hatch eggs screen; also ui.inspect.close, ui.names.egg.close, ui.r3.help.close, ui.rack.close"
+ui.hatch.reveal.close,Close,,"Hatch eggs screen; also ui.info.close, ui.inspect.close, ui.names.egg.close, ui.r3.help.close"
 ui.hatch.reveal.describe.charm.dot,A tiny snowflake that never melts.,,Hatch eggs screen
 ui.hatch.reveal.describe.charm.pebble,"A lucky pebble, smoothed by a very old river.",,Hatch eggs screen
 ui.hatch.reveal.describe.charm.ring,A little ring that floats in its own orbit.,,Hatch eggs screen
@@ -429,7 +429,7 @@ ui.hatch.stat.hatch,★ Hatch {count},,Hatch eggs screen; e.g. ★ Hatch 3; also
 ui.hatch.stat.next,Next: {stat} {size},,Hatch eggs screen; e.g. Next: {stat} {size}
 ui.hatch.stat.noPet,Hatch a pet first,,Hatch eggs screen
 ui.hatch.stat.notReady,Stat Eggs are not ready yet.,,Hatch eggs screen; also ui.hatch.stat.reason.Disabled
-ui.hatch.stat.pity,A Feast within {count} eggs,,Hatch eggs screen; e.g. A Feast within 3 eggs
+ui.hatch.stat.pity,A Feast within {count} eggs,,Hatch eggs screen; e.g. A Feast within 3 eggs; also ui.info.egg.stat.feast
 ui.hatch.stat.pityOne,Next egg: a Feast,,Hatch eggs screen
 ui.hatch.stat.pityRule,"If 7 eggs pass without a Feast, the 8th is a Feast.",,Hatch eggs screen
 ui.hatch.stat.pouchFull,Pouch full · feed a snack,,Hatch eggs screen
@@ -455,7 +455,7 @@ ui.hatch.stat.size.feast,Feast · 3x 120 XP,,Hatch eggs screen
 ui.hatch.stat.size.nibble,Nibble · 2x 50 XP,,Hatch eggs screen
 ui.hatch.stat.size.snack,Snack · 2x 120 XP,,Hatch eggs screen
 ui.hatch.stat.today,{count} of {total} left in today's nest,,Hatch eggs screen; e.g. 3 of 12 left in today's nest
-ui.hub.chip.book,{percent}% found,,Pocket menu (machine hub); e.g. {percent}% found; also ui.things.book.line
+ui.hub.chip.book,{percent}% found,,"Pocket menu (machine hub); e.g. {percent}% found; also ui.info.thing.book.found, ui.things.book.line"
 ui.hub.chip.outfits,{owned}/{total} outfits,,Pocket menu (machine hub); e.g. 3/12 outfits
 ui.hub.chip.quests,{done}/{total} today,,Pocket menu (machine hub); e.g. {done}/12 today; also ui.things.quests.line
 ui.hub.chip.stamp,Stamp {count}/{total},,Pocket menu (machine hub); e.g. Stamp 3/12
@@ -473,6 +473,69 @@ ui.hub.tile.settings.name,Settings,,"Pocket menu (machine hub); also ui.pause.se
 ui.hub.tile.style.line,"Faceplates, backgrounds and balls",,Pocket menu (machine hub); also ui.r5.station.Customize.line
 ui.hub.tile.style.short,Style,,Pocket menu (machine hub)
 ui.hub.week,This week,,"Pocket menu (machine hub); also ui.thisWeek.chip, ui.thisWeek.tab"
+ui.info.ask,What is this?,,Menu text; also ui.onb3.nest.helpAsk
+ui.info.egg.deck.per,1 plate or ball theme,,Menu text
+ui.info.egg.deck.tagline,A new look for your Pocket Deck.,,Menu text
+ui.info.egg.look.charm,"Now and then, a rare charm",,Menu text
+ui.info.egg.look.odds,Pick it to see the odds,,Menu text
+ui.info.egg.look.per,1 paint pot or 1 shine,,Menu text
+ui.info.egg.look.tagline,Paint and shine for your pet.,,Menu text
+ui.info.egg.outfit.per,1 outfit from today's picks,,Menu text
+ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text
+ui.info.egg.outfit.tagline,"Hats, tees and more for your pet.",,Menu text
+ui.info.egg.stat.tagline,A snack that speeds up training.,,Menu text
+ui.info.egg.stat.xp,Extra XP in one stat,,Menu text
+ui.info.egg.toy.leftOne,1 toy left to find,,Menu text
+ui.info.egg.toy.tagline,A toy to carry and chase.,,Menu text
+ui.info.egg.toycolour.tagline,A new colour for a toy you own.,,Menu text
+ui.info.free,Free,,"Menu text; also ui.onbGift.card.free, ui.onbGift.shop.price, ui.paint.free, ui.r4.hue.free"
+ui.info.hatch,Hatch,,"Menu text; also ui.onb3.nest.hatch, ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
+ui.info.more,More,,Menu text
+ui.info.nest.free,Always free,,Menu text
+ui.info.nest.inside,Inside: {item} and {stars} Stars,,Menu text; e.g. Inside: Squeaky Bone and {stars} Stars
+ui.info.nest.insideKind,Inside: {kind} and {stars} Stars,,Menu text; e.g. Inside: {kind} and {stars} Stars
+ui.info.nest.insideStars,Inside: {stars} Stars,,Menu text; e.g. Inside: {stars} Stars
+ui.info.nest.naps,"Naps {hours} hours, even while you're away",,"Menu text; e.g. Naps 7 hours, even while you're away"
+ui.info.nest.next,Hatch it and a new one naps,,Menu text
+ui.info.nest.tagline,"A free egg, napping in the nest.",,Menu text
+ui.info.price,{price} Stars,,Menu text; e.g. {price} Stars
+ui.info.thing.book.pages,Fill pages for Stars,,Menu text
+ui.info.thing.book.tagline,Every find goes in your book.,,Menu text
+ui.info.thing.customize.from,Pots come from the {egg},,Menu text; e.g. Pots come from the Toy Egg
+ui.info.thing.customize.pot,Pick a paint pot,,Menu text
+ui.info.thing.customize.shine,Add a shine,,Menu text
+ui.info.thing.customize.tagline,Paint it. Make it shine.,,Menu text
+ui.info.thing.dash.others,Race other players,,Menu text
+ui.info.thing.dash.prizes,Stars races today: {done} of {total},,Menu text; e.g. Stars races today: {done} of 12; also ui.things.dash.prizes
+ui.info.thing.dash.run,"Run, jump and dash",,Menu text
+ui.info.thing.dash.tagline,Race your pet. It's free!,,"Menu text; also ui.notice.dashIntro.what, ui.r5.station.Dash.line"
+ui.info.thing.deck.best,Beat your best score,,Menu text
+ui.info.thing.deck.merge,Matching balls merge,,Menu text
+ui.info.thing.deck.stars,Stars buy eggs,,Menu text
+ui.info.thing.deck.tagline,"Drop balls, win Stars.",,Menu text
+ui.info.thing.dress.buy,Outfits cost Stars,,Menu text
+ui.info.thing.dress.from,Most outfits come from the {egg},,Menu text; e.g. Most outfits come from the Toy Egg
+ui.info.thing.dress.tagline,"Try on hats, tees and more.",,Menu text
+ui.info.thing.dress.wear,Tap an outfit to wear it,,Menu text
+ui.info.thing.finds.tagline,Little surprises hide in the garden.,,Menu text
+ui.info.thing.finds.trail,Follow the trail,,Menu text
+ui.info.thing.gift.tagline,A free egg is waiting for you.,,Menu text
+ui.info.thing.gift.where,It's at the egg machine,,Menu text
+ui.info.thing.park.dates,Play dates: {count} of {target},,Menu text; e.g. Play dates: 3 of 3
+ui.info.thing.park.meet,Meet other pets,,Menu text
+ui.info.thing.park.pay,Play dates pay Stars,,Menu text
+ui.info.thing.park.tagline,Pets play together here.,,Menu text
+ui.info.thing.quests.miss,"Miss a day, lose nothing",,Menu text
+ui.info.thing.quests.pay,Quests pay Stars,,Menu text
+ui.info.thing.quests.tagline,"Small jobs, nice rewards.",,Menu text
+ui.info.thing.quests.today,{done} of {total} done today,,Menu text; e.g. {done} of 12 done today
+ui.info.thing.stats.snacks,Snacks help a stat grow faster,,Menu text
+ui.info.thing.stats.tagline,See how your pet is growing.,,Menu text
+ui.info.thing.stats.which,"Heart, speed and more",,Menu text; also ui.things.stats.line
+ui.info.thing.style.buy,New styles cost Stars,,Menu text
+ui.info.thing.style.from,Most new styles come from the {egg},,Menu text; e.g. Most new styles come from the Toy Egg
+ui.info.thing.style.owned,{owned} of {total} styles,,Menu text; e.g. 3 of 12 styles
+ui.info.thing.style.tagline,Dress up your Pocket Deck.,,Menu text
 ui.input.action.browse,Browse,,Menu text; also ui.stats.hint.browse
 ui.input.action.confirm,Pick,,Menu text
 ui.input.action.tab,Switch tab,,Menu text
@@ -598,7 +661,6 @@ ui.notice.customize.next,Open Companions and pick Customize or Wardrobe. New pie
 ui.notice.customize.title,Customize your pet,,Menu text; also ui.things.customize.name
 ui.notice.customize.what,"Colour jars, charms, toys and outfits change how {pet} looks. Looks only.",,"Menu text; e.g. Colour jars, charms, toys and outfits change how Bear looks. Looks only."
 ui.notice.dashIntro.next,Tap Show me and follow the trail to the race.,,Menu text
-ui.notice.dashIntro.what,Race your pet. It's free!,,Menu text; also ui.r5.station.Dash.line
 ui.notice.dashNew.next,Race your pet. It's free! Tap Show me to find it.,,Menu text
 ui.notice.dashNew.title,New in the garden,,Menu text; also ui.onb3.new.title
 ui.notice.dashNew.what,Garden Dash is open.,,Menu text
@@ -685,7 +747,6 @@ ui.onb3.nest.chipMinutes,Egg {minutes} min,,"First-session onboarding: pet bubbl
 ui.onb3.nest.chipReady,Hatch egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.count,Egg {count} of 7,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 3 of 7"
 ui.onb3.nest.got,{item} from the Bonus Egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Squeaky Bone from the Bonus Egg!"
-ui.onb3.nest.hatch,Hatch,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
 ui.onb3.nest.help.free,It's always free. You never need Stars for it.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.gift,"When it wakes up, come back and hatch it for a gift.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.next,"Hatch it, and a new egg starts its nap.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
@@ -693,7 +754,6 @@ ui.onb3.nest.help.time,"It naps for {hours} hours, even when you're not playing.
 ui.onb3.nest.help.title,Bonus Egg,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.nest.title"
 ui.onb3.nest.help.wait,"Naps can't be hurried. Go play, it will be here.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.help.what,"A free bonus egg, asleep in the nest. It's not one of the eggs at the machine.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
-ui.onb3.nest.helpAsk,What is this?,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.hours,Hatches in {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 7 h"
 ui.onb3.nest.how,{pet}'s egg naps for {hours} hours. Come back to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg naps for 7 hours. Come back to hatch a gift."
 ui.onb3.nest.howPlain,This egg naps for {hours} hours. Come back to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. This egg naps for 7 hours. Come back to hatch a gift."
@@ -771,7 +831,6 @@ ui.onbGift.atMachineSub,Your free egg is inside,,Menu text
 ui.onbGift.bring,Bring {pet} out first.,,Menu text; e.g. Bring Bear out first.
 ui.onbGift.busy,Try again in a moment.,,Menu text; also ui.rack.answer.busy
 ui.onbGift.card.deeper,Deeper {name}!,,Menu text; e.g. Deeper Pet Park!
-ui.onbGift.card.free,Free,,"Menu text; also ui.onbGift.shop.price, ui.paint.free, ui.r4.hue.free"
 ui.onbGift.card.from,A gift from {pet}!,,Menu text; e.g. A gift from Bear!; also ui.onbGift.shop.from
 ui.onbGift.card.keep,Keep it,,Menu text
 ui.onbGift.card.paint,Paint {pet}!,,Menu text; e.g. Paint Bear!
@@ -1391,7 +1450,6 @@ ui.things.customize.line,Paint and shine,,Things to do page
 ui.things.dash.gather,Race: {count} of 8,,Things to do page; e.g. Race: 3 of 8
 ui.things.dash.idle,Start a race,,Things to do page
 ui.things.dash.live,A race is on,,Things to do page
-ui.things.dash.prizes,Stars races today: {done} of {total},,Things to do page; e.g. Stars races today: {done} of 12
 ui.things.den.line,Games inside the cave,,Things to do page
 ui.things.dress.line,Try on outfits,,Things to do page
 ui.things.finds.done,All found today,,Things to do page
@@ -1402,7 +1460,6 @@ ui.things.finds.waiting,{count} finds waiting,,Things to do page; e.g. 3 finds w
 ui.things.new,New,,Things to do page
 ui.things.play,Play,,Things to do page
 ui.things.quests.name,Finish quests,,Things to do page
-ui.things.stats.line,"Heart, speed and more",,Things to do page
 ui.things.stats.name,See your pet's stats,,Things to do page
 ui.things.style.name,Change your deck style,,Things to do page
 ui.things.tile.line,Every game in the garden,,Things to do page
