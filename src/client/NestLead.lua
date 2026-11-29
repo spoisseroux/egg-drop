@@ -212,7 +212,10 @@ function NestLead:step(now,dt,ctx)
 		if not self.reached and not self.leading then self:keepTrail(now,nest)end
 		-- beta (40): the sub-line counts down to the hatch ("It hatches in 7 h"), never "tomorrow"
 		local sub,subVars=Lead.hatchWords("sub",call(d.hatchLeft))
-		return {stage="tuck",on="nest",head=P.tuck.head,sub=sub,subVars=subVars,icon=P.tuck.icon}
+		-- beta (51) note 3: over the egg in the nest while the player is near it, over the pet when they walk off
+		local distance=if typeof(root)=="Vector3"and typeof(nest)=="Vector3"then Lead.flat(root,nest)else nil
+		self.tuckOn=Lead.tuckOn(self.tuckOn,distance,petAt~=nil)
+		return {stage="tuck",on=self.tuckOn,head=P.tuck.head,sub=sub,subVars=subVars,icon=P.tuck.icon}
 	end
 	-- 2a: the pet leads
 	local lead,actor=self:serverLead()

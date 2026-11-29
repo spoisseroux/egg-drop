@@ -292,5 +292,37 @@ return function(client)
 		p:hide();assert(gone==1,"twice: nothing more")
 	end)
 
+	-- Beta (51) note 2 (shot-95): "The radial highlight on the pocket deck ui icon on the let's play a game onboarding gets
+	-- cut off on the right side": the dock keeps the Deck button 12 px from its gui's edge, the gui clips there, and the
+	-- ring (pad 6 to 12, the pop's 20, a 7 px stroke outside it) crossed it.
+	test("beta (51): the ring and the ripple stay inside the screen for a button at the bottom-right corner (812x375, 667x375)",function()
+		for _,screen in ipairs({{w=812,h=375},{w=667,h=375},{w=812,h=330}})do
+			for _,margin in ipairs({12,4,0})do
+				local target={x=screen.w-48-margin,y=screen.h-48-90,w=48,h=48}
+				local function inside(pad,what)
+					local x0,y0,x1,y1=Pointer.ringBox(target,pad)
+					assert(x0>=0 and y0>=0 and x1<=screen.w and y1<=screen.h,
+						string.format("%s at %dx%d margin %d: ring %.1f..%.1f x %.1f..%.1f",what,screen.w,screen.h,margin,x0,x1,y0,y1))
+				end
+				for t=0,Pointer.Period,.05 do inside(Pointer.fitPad(target,Pointer.pad(t,false),screen),"the breath")end
+				inside(Pointer.fitPad(target,Pointer.PopPad,screen),"the pop")
+				inside(Pointer.fitPad(target,Pointer.Pad,screen),"at rest")
+				-- the tap ripple at the fingertip, at its widest
+				local x,y=Pointer.tip(target,screen)
+				local d=Pointer.fitRipple(Pointer.Ripple.to,x,y,screen)
+				local k=d/2+Pointer.Ripple.stroke
+				assert(x-k>=0 and x+k<=screen.w and y-k>=0 and y+k<=screen.h,"the ripple inside")
+			end
+		end
+		-- room to spare: exactly as before (the full breath and pop)
+		local mid={x=300,y=150,w=48,h=48};local screen={w=812,h=375}
+		assert(Pointer.fitPad(mid,Pointer.PadPulse,screen)==Pointer.PadPulse and Pointer.fitPad(mid,Pointer.PopPad,screen)==Pointer.PopPad)
+		assert(Pointer.fitRipple(Pointer.Ripple.to,324,174,screen)==Pointer.Ripple.to)
+		-- 12 px from the edge (the dock): the ring hugs the button, still outside it
+		local dock={x=812-48-12,y=200,w=48,h=48}
+		local pad=Pointer.fitPad(dock,Pointer.PadPulse,screen)
+		assert(pad>=0 and pad<=3,"hugs: "..pad)
+	end)
+
 	return {passed=#cases,cases=cases}
 end

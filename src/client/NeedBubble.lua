@@ -35,7 +35,17 @@ Bubble.IconIds=table.freeze({hand=125214220825448,ball=107242483076374,deck=8340
  paws=80004221456977,egg=116751717038768}) -- flat icons (beta 17 U7), uploaded 2026-11-25; a glyph if one is missing
 Bubble.Size=72        -- px, the drawn bubble
 Bubble.HitSize=108    -- px, the tap target round it
-Bubble.Lift=2.2       -- studs over the top of the pet
+Bubble.Lift=2.2       -- studs over the top of the pet (before beta 51; kept for older callers)
+-- Beta (51) note 1 ("the This way! and Tuck it in are still not high enough above the bear"): the billboard was centred
+-- on its anchor (top + Lift), so the tail and the gold arrow hung 40 to 60 px under it, and at a phone's distance
+-- (13 px a stud at 20 studs) that is 3 to 4 studs: the tip sat at or below the Bear's head, the body over the player.
+-- Now the billboard is raised by its own size (SizeOffset) so the tip of the arrow (or the icon bubble's tail) is the
+-- anchor, and the anchor sits TipLift + TipScale x the pet's height over its top: the tip just over the head, the body
+-- wholly above it, at any distance.
+Bubble.TipLift=.6     -- studs from the pet's top to the tip
+Bubble.TipScale=.25   -- plus this much of the pet's height (a taller pet, a little more air)
+-- Beta (51) note 3: a change of anchor (the pet to the egg in the nest and back) glides over Glide s (smoothstep).
+Bubble.Glide=.45
 Bubble.Fade=.2
 Bubble.HopTime=.45;Bubble.HopHeight=.6
 Bubble.Snap=Follow.Snap -- studs: further than this is a teleport, the bubble snaps
@@ -62,6 +72,30 @@ function Bubble.wordWidth(text,measure,sub)
 	return math.ceil(62+w+16)
 end
 
+-- Pure (beta 51): studs from the pet's top (`top`, studs over its origin) to the bubble's tip.
+function Bubble.tipLift(top)
+	return Bubble.TipLift+Bubble.TipScale*math.max(0,tonumber(top)or 0)
+end
+-- Pure (beta 51): px from the billboard's centre down to the lowest drawn point, for a drawn bubble `h` px tall: with
+-- words the gold arrow (8 px under the bubble, 14 px tall, bouncing ArrowPx lower), else the tail (a 16 px square at
+-- 45 degrees, its centre 3 px inside the bubble, a 2 px edge). The drawn bubble is centred 6 px over the billboard's.
+function Bubble.tipPx(h,words)
+	if words then return h/2-6+8+14+Bubble.ArrowPx end
+	return h/2-6-3+math.ceil(8*math.sqrt(2))+2
+end
+-- Pure (beta 51): the billboard's SizeOffset that puts the tip on the anchor (SizeOffset is in the billboard's size).
+function Bubble.raise(h,words,guiH)
+	guiH=tonumber(guiH)or Bubble.HitSize
+	if guiH<=0 then return Vector2.zero end
+	return Vector2.new(0,Bubble.tipPx(h,words)/guiH)
+end
+-- Pure (beta 51): a glide from `from` to `to` at u (0..1), smoothstep; u >= 1 is `to`.
+function Bubble.glideAt(from,to,u)
+	if typeof(from)~="Vector3"or typeof(to)~="Vector3"then return to end
+	u=math.clamp(tonumber(u)or 1,0,1)
+	local e=u*u*(3-2*u)
+	return from:Lerp(to,e)
+end
 -- Pure: where the bubble hangs now. state = {at} (kept by the caller), target = over the pet now (BubbleFollow.toward:
 -- X and Z exactly, the height lightly smoothed, a teleport snaps; beta 40: no dead zone, no spring).
 Bubble.follow=Follow.toward
@@ -101,6 +135,7 @@ function Bubble.new(options)
 	gui.Name="EggDropNeedBubble";gui.Adornee=anchor;gui.Size=UDim2.fromOffset(Bubble.HitSize,Bubble.HitSize)
 	gui.AlwaysOnTop=true;gui.Active=true;gui.LightInfluence=0;gui.ResetOnSpawn=false;gui.Enabled=false;gui.MaxDistance=140
 	gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+	gui.SizeOffset=Bubble.raise(Bubble.Size,false,Bubble.HitSize) -- beta 51: the tail's tip on the anchor
 	-- The drawn bubble, centred in the hit area, its tail below it.
 	local art=Instance.new("Frame")
 	art.Name="Art";art.AnchorPoint=Vector2.new(.5,.5);art.Position=UDim2.new(.5,0,.5,-6);art.Size=UDim2.fromOffset(Bubble.Size,Bubble.Size)
@@ -175,7 +210,9 @@ function Bubble.new(options)
 			local base=self.gui.Adornee or self.anchor
 			local point,onScreen=camera:WorldToViewportPoint(base.Position+self.gui.StudsOffsetWorldSpace)
 			local drawn=Vector2.new(self.art.Size.X.Offset,self.art.Size.Y.Offset)
-			if onScreen and point.Z>0 and Bubble.hits(Vector2.new(position.X,position.Y),Vector2.new(point.X,point.Y),drawn)then tapped()end
+			-- beta 51: the billboard is raised by SizeOffset (its tip on the anchor): its centre is that much higher
+			local up=self.gui.SizeOffset.Y*Bubble.HitSize
+			if onScreen and point.Z>0 and Bubble.hits(Vector2.new(position.X,position.Y),Vector2.new(point.X,point.Y-up),drawn)then tapped()end
 		end)
 	end
 	-- Onboarding v2 step 5 (the guide): the prompt in words beside the icon, and a gold arrow bouncing under the bubble.
@@ -265,6 +302,7 @@ function Bubble:setWords(text,sub)
 	local h=if two then Bubble.TwoH elseif on then Bubble.WordH else Bubble.Size
 	self.art.Size=UDim2.fromOffset(w,h);self.lip.Size=self.art.Size;self.button.Size=self.art.Size
 	self.gui.Size=UDim2.fromOffset(math.max(Bubble.HitSize,w+16),Bubble.HitSize)
+	self.gui.SizeOffset=Bubble.raise(h,on,Bubble.HitSize)
 	self.words.Visible=on;self.arrow.Visible=on
 	self.art.BackgroundColor3=if on then Bubble.WordFill else Bubble.Fill
 	self.tail.BackgroundColor3=self.art.BackgroundColor3
@@ -334,7 +372,9 @@ function Bubble:over(part,memo)
 		memo.part,memo.origin=part,origin~=nil
 		memo.top=Follow.top(part,origin,1.5)
 	end
-	return origin or part.Position,(memo.top or 1.5)+Bubble.Lift
+	-- beta 51: the bubble's anchor is its tip (Bubble.raise), tipLift over the top; the parked chip hangs there too
+	local top=memo.top or 1.5
+	return origin or part.Position,top+Bubble.tipLift(top)
 end
 -- Every rendered frame (BubbleFollow.bind): the anchors over the pet. A finger on the bubble holds it still.
 function Bubble:place(dt)
@@ -342,9 +382,23 @@ function Bubble:place(dt)
 	local reduced=self:reduced()
 	self.measure=self.measure or {}
 	local base,height=self:over(self.options.adornee and self.options.adornee()or nil,self.measure)
+	-- beta 51 note 3: a new anchor (the pet to the egg in the nest, and back) glides there from where the bubble was
+	local part=self.measure.part
+	if part~=self.anchorPart then
+		if self.anchorPart~=nil and part~=nil and self.gui.Enabled and typeof(self.lastAt)=="Vector3"and not reduced then
+			self.glide={from=self.lastAt,t=0}
+		else self.glide=nil end
+		self.anchorPart=part
+	end
 	if base and not self.holding then
 		local at=Follow.step(self.spot,base,height,dt,reduced)
-		if at then self.anchor.CFrame=CFrame.new(at)end
+		local g=self.glide
+		if at and g then
+			g.t+=math.max(0,tonumber(dt)or 0)
+			local u=g.t/Bubble.Glide
+			if u>=1 or reduced then self.glide=nil else at=Bubble.glideAt(g.from,at,u)end
+		end
+		if at then self.anchor.CFrame=CFrame.new(at);self.lastAt=at end
 	end
 	if self.chipAnchor and self.chipOn then
 		self.chipMeasure=self.chipMeasure or {}
@@ -401,13 +455,16 @@ function Bubble:step(dt)
 			-- beside the bubble when both hang over the pet, else where the bubble would be (the anchor carries the height)
 			local beside=self.gui.Enabled and self.measure~=nil and self.measure.part==chipAt
 			local px=if beside then self.gui.Size.X.Offset*.5+Bubble.ChipHit*.5 else 0
-			self.chipGui.SizeOffset=Vector2.new(-px/Bubble.ChipHit,0)
+			-- beta 51: beside, level with the bubble's body (raised by its SizeOffset, drawn 6 px over its centre);
+			-- alone, its foot on the anchor (just over the head)
+			local up=if beside then(self.gui.SizeOffset.Y*Bubble.HitSize-6)/Bubble.ChipHit else .5
+			self.chipGui.SizeOffset=Vector2.new(-px/Bubble.ChipHit,up)
 			self.chipGui.StudsOffsetWorldSpace=Vector3.zero
 			self.chipScale.Scale=if reduced then 1 else 1+.075*(1-math.cos(self.time*math.pi*2/1.2))
 		else self.chipSpot.at=nil end
 	end
 	-- Out of sight: the next showing starts over the pet exactly, not where it was.
-	if not self.gui.Enabled then self.spot.at=nil end
+	if not self.gui.Enabled then self.spot.at=nil;self.glide=nil;self.lastAt=nil end
 end
 function Bubble:destroy()
 	if self.worldTap then self.worldTap:Disconnect();self.worldTap=nil end

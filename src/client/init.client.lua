@@ -6131,7 +6131,10 @@ do
      nestPart.Anchored,nestPart.CanCollide,nestPart.CanQuery,nestPart.CanTouch,nestPart.CastShadow=true,false,false,false,false
      nestPart.Parent=nestHolder;nestHolder.Parent=workspace
     end
-    local want=at+Vector3.new(0,1.5,0)
+    -- beta (51) note 3: over the egg itself (its top; the part's own top, 1 over its centre, is what the bubble reads)
+    local nest=clientUI.nest
+    local ok,top=pcall(function()return nest and nest.eggTop and nest:eggTop()end)
+    local want=if ok and typeof(top)=="Vector3"then top-Vector3.new(0,1,0)else at+Vector3.new(0,1.5,0)
     if(nestPart.Position-want).Magnitude>.05 then nestPart.CFrame=CFrame.new(want)end
     return nestPart
    end
@@ -6317,7 +6320,7 @@ do
      end
      ring.Visible=true
      local u=if reduceEffects()then .3 else(os.clock()%1)
-     ring.Grow.Scale=1+.35*u;ring.Line.Transparency=u
+     ring.Grow.Scale=1+.2*u;ring.Line.Transparency=u -- beta (51) note 2: grows inside the 12 px the dock keeps from the edge
     end,
     firstPet=function()pcall(function()require(script.Haptics).play("settle")end)end,
     allSet=function()

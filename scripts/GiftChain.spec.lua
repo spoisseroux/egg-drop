@@ -411,7 +411,7 @@ return function(client)
 		local f0,o0=Guide.pulse(0);assert(math.abs(f0-Guide.Fill.low)<1e-6 and math.abs(o0-Guide.Outline.low)<1e-6,"from the faint end")
 		local f1,o1=Guide.pulse(Guide.Period/2);assert(math.abs(f1-Guide.Fill.high)<1e-6 and math.abs(o1-Guide.Outline.high)<1e-6)
 		local fr,orr=Guide.pulse(.3,true);assert(fr==Guide.Still.fill and orr==Guide.Still.outline)
-		assert(Guide.Fill.high>=.6 and Guide.Outline.high>=0,"soft: never a solid fill")
+		assert(Guide.Fill.high>=.45 and Guide.Outline.high>=0,"soft: never a solid fill")
 		assert(Guide.fade(0,true,Guide.Fade/2)==.5 and Guide.fade(1,false,Guide.Fade)==0 and Guide.fade(0,true,0,true)==1)
 		assert(Guide.blend(.5,1)==.5 and Guide.blend(.5,0)==1)
 		-- the controller: a fake trail and a model
@@ -451,6 +451,44 @@ return function(client)
 		-- no machine model: no glow, no error
 		local none=Guide.new({machine=function()return nil end,clock=function()return now end});none:set({glow=true});assert(none.light==nil)
 		g:destroy();assert(g.light==nil)
+	end)
+
+	-- Beta (51) note 4 (artifacts/qa-2026-11-29-beta51): "there's still no highlight or footprints to the egg machine on
+	-- that step of onboarding?" The Paint gift opens at the nest, 12 to 16 studs from the machine's prompt point (Studio,
+	-- beta place: the nest's landmark 15.7 from Corner.trailEnd), so near() (Chain.Near, 12) held from the first frame and
+	-- guideWant never asked for prints; the trail that did start would arrive (ThingsTrail.Arrive, 8) at once.
+	test("beta (51): the gift opens at the nest 14 studs from the machine: the glow, and prints until PrintsNear",function()
+		local r=rig(snapshot({gifts={owed=true,granted={},ready="paint"}}))
+		local distance=14
+		r.near=distance<=Chain.Near
+		r.chain.d.distance=function()return distance end
+		local wants={}
+		r.chain.d.guide=function(w)table.insert(wants,w)end
+		r.run(Chain.PaintDelay+Chain.Free+1)
+		assert(r.shown and r.chain.active and r.chain.active.phase=="invited","the bubble up")
+		local last=wants[#wants]
+		assert(last.glow and last.trail,"at the nest: the machine glows and the prints lead there")
+		-- the failing case before: near() true (within 12) and no distance dep: no prints at all
+		distance=11;r.near=true;r.run(.25)
+		assert(r.head=="onbGift.atMachine","the bubble says open it")
+		assert(wants[#wants].glow and wants[#wants].trail,"still prints at 11 studs (they end at PrintsNear)")
+		distance=Chain.PrintsNear-.5;r.run(.25)
+		assert(wants[#wants].glow and not wants[#wants].trail,"at the machine: the glow alone")
+		-- pure: the prints' end
+		assert(Chain.printsEnd(Chain.PrintsNear)and not Chain.printsEnd(Chain.PrintsNear+.1)and Chain.printsEnd(nil,true)and not Chain.printsEnd(nil,false))
+		-- GiftGuide's trail arrives inside PrintsNear (never stops on arrival and restarts on the spot)
+		local Guide=require(client.GiftGuide)
+		assert(Guide.Arrive<Chain.PrintsNear)
+		local trail={starts={}};function trail:active()return self.target~=nil end
+		function trail:start(t)table.insert(self.starts,t);self.target=t;return true end;function trail:stop()self.target=nil end
+		local g=Guide.new({trail=trail,place=function()return Vector3.new(1,2,3)end,clock=function()return 0 end})
+		g:set({glow=false,trail=true})
+		assert(trail.starts[1].arrive==Guide.Arrive and trail.starts[1].giftGuide==true,"its own arrival distance")
+		local Trail=require(client.ThingsTrail)
+		assert(Trail.arriveOf({arrive=Guide.Arrive})==Guide.Arrive and Trail.arriveOf({})==Trail.Arrive and Trail.arriveOf(nil)==Trail.Arrive)
+		-- the glow reads on a cream shell in daylight: a real wash and a solid rim at the breath's top
+		local f,o=Guide.pulse(Guide.Period/2)
+		assert(f<=.55 and o<=.05,"visible: fill "..f..", rim "..o)
 	end)
 
 	return {passed=#cases,cases=cases}

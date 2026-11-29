@@ -54,6 +54,11 @@ Lead.Quick=.2
 -- runs out in about half a second), or ClearWait s at most (a pet beside the player, a lead the server is slow to take).
 Lead.Clear=3.5
 Lead.ClearWait=1.2
+-- Beta (51) note 3 ("Tuck it in should also move above the bonus egg when the character approaches the egg"): 2b's
+-- bubble hangs over the egg in the nest while the player is within EggNear studs of the nest's prompt, over the pet once
+-- they are EggAway studs off (between: where it was, so it never flickers at the edge). No pet out: on the nest.
+Lead.EggNear=9
+Lead.EggAway=12
 Lead.Toast=3           -- s, the post-tuck toast
 Lead.Hops=table.freeze({count=1,height=.6,time=.35})          -- the start: one hop, while it turns (was two, then the turn)
 Lead.Beckon=table.freeze({every=2.5,height=.6,time=.35,wave=.5}) -- the look back: a hop, a paw wave, a chirp
@@ -104,6 +109,14 @@ end
 local function finite(n)return type(n)=="number"and n==n and math.abs(n)<1e6 end
 local function vec(v)return typeof(v)=="Vector3"and finite(v.X)and finite(v.Y)and finite(v.Z)end
 function Lead.flat(a,b)return Vector2.new(a.X-b.X,a.Z-b.Z).Magnitude end
+-- Pure (beta 51 note 3): where 2b's bubble hangs, "nest" or "pet", for the player `distance` studs (flat) from the
+-- nest's prompt; prev: where it hung (nil: none yet); petOut false: no pet to hang on.
+function Lead.tuckOn(prev,distance,petOut)
+	if petOut==false or type(distance)~="number"then return "nest"end
+	if distance<=Lead.EggNear then return "nest"end
+	if distance>=Lead.EggAway then return "pet"end
+	return if prev=="pet"then "pet"else "nest"
+end
 local flat=Lead.flat
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 

@@ -84,6 +84,35 @@ function Pointer.shape(w,h,corner,pad,rect)
 	local rw,rh=w+pad*2,h+pad*2
 	return {circle=false,w=rw,h=rh,corner=math.min((corner or Pointer.NoCorner)+pad,rh/2)}
 end
+-- Beta (51) note 2 ("the radial highlight on the pocket deck ui icon ... gets cut off on the right side", shot-95): the
+-- drawing lives in the target's ScreenGui, which clips to the device's safe area, and the dock's Deck button sits a few
+-- px from that edge, so the breathing ring (pad up to 12, the pop's 20, a 7 px white stroke outside it) was cut. The
+-- ring's pad now never takes it past the drawing's edge (less Edge px): near the edge it breathes less, at it the ring
+-- hugs the button (down to a quarter of the button inside it). The tap ripple keeps inside the same way.
+Pointer.RingInk=7    -- px: the white under-stroke, drawn outside the ring's box (UIStroke Border)
+-- Pure: the largest pad (at most `pad`) that keeps the ring and its stroke inside the screen {w, h} for a target rect
+-- {x, y, w, h}; rect: the shape is never a circle (Pointer.shape's rect).
+function Pointer.fitPad(target,pad,screen,rect)
+	if type(screen)~="table"or not screen.w or not screen.h then return pad end
+	local cx,cy=target.x+target.w/2,target.y+target.h/2
+	local hw,hh=target.w/2,target.h/2
+	if rect~=true and Pointer.round(target.w,target.h)then hw=math.max(target.w,target.h)/2;hh=hw end
+	local room=math.min(cx-hw,cy-hh,screen.w-(cx+hw),screen.h-(cy+hh))-Pointer.RingInk-Pointer.Edge
+	return math.min(pad,math.max(room,-math.min(target.w,target.h)/4))
+end
+-- Pure: the ring's outer box (stroke included) for a target at `pad`: x0, y0, x1, y1.
+function Pointer.ringBox(target,pad,rect)
+	local s=Pointer.shape(target.w,target.h,nil,pad,rect)
+	local cx,cy=target.x+target.w/2,target.y+target.h/2
+	local k=Pointer.RingInk
+	return cx-s.w/2-k,cy-s.h/2-k,cx+s.w/2+k,cy+s.h/2+k
+end
+-- Pure: the tap ripple's diameter at (x, y), kept inside the screen (its stroke too).
+function Pointer.fitRipple(d,x,y,screen)
+	if type(screen)~="table"or not screen.w or not screen.h then return d end
+	local room=math.min(x,y,screen.w-x,screen.h-y)-Pointer.Ripple.stroke-Pointer.Edge
+	return math.max(0,math.min(d,room*2))
+end
 -- The ring's pad at `t` s: a smooth 6 to 12 px and back every Period; 6 under Reduced Motion.
 function Pointer.pad(t,reduced)
 	if reduced then return Pointer.Pad end
@@ -460,7 +489,8 @@ function Pointer:step(dt)
 	local corner=cornerOf(target)
 	local cx,cy=rect.x+rect.w/2,rect.y+rect.h/2
 	-- (its breath keeps its own phase: from pad 6 at a show or the end of a pop, so it never jumps)
-	local pad=Pointer.pad(self.ringTime or 0,reduced)
+	local rectOnly=self.opts and self.opts.rect
+	local pad=Pointer.fitPad(rect,Pointer.pad(self.ringTime or 0,reduced),screen,rectOnly)
 	local ringAlpha=enter
 	local sw=self.swap
 	if sw then
@@ -470,14 +500,14 @@ function Pointer:step(dt)
 			local r=sw.ring
 			placeRing(v,r.x,r.y,r.shape);ringAlpha=old
 		else
-			placeRing(v,cx,cy,Pointer.shape(rect.w,rect.h,corner,popPad,self.opts and self.opts.rect));ringAlpha=new
+			placeRing(v,cx,cy,Pointer.shape(rect.w,rect.h,corner,Pointer.fitPad(rect,popPad,screen,rectOnly),rectOnly));ringAlpha=new
 		end
 		if age>=Pointer.RingPopAt+Pointer.RingPop then self.swap=nil;self.ringTime=0 end
 	else
 		self.ringTime=(self.ringTime or 0)+dt
-		placeRing(v,cx,cy,Pointer.shape(rect.w,rect.h,corner,pad,self.opts and self.opts.rect))
+		placeRing(v,cx,cy,Pointer.shape(rect.w,rect.h,corner,pad,rectOnly))
 	end
-	self.ringNow={x=cx,y=cy,shape=Pointer.shape(rect.w,rect.h,corner,Pointer.Pad,self.opts and self.opts.rect)}
+	self.ringNow={x=cx,y=cy,shape=Pointer.shape(rect.w,rect.h,corner,Pointer.fitPad(rect,Pointer.Pad,screen,rectOnly),rectOnly)}
 	setAlpha(v,"ring",ringAlpha)
 	v.overStroke.Color=if b.flash then Pointer.White else Pointer.Pink
 	-- the hand: along its own axis from the tip; Reduced Motion and the gamepad: none
@@ -498,6 +528,7 @@ function Pointer:step(dt)
 	-- the tap ripple at the touch
 	if handOn and b.ripple then
 		local d,alpha=Pointer.ripple(b.ripple)
+		d=Pointer.fitRipple(d,x,y,screen)
 		v.ripple.Visible=true
 		v.ripple.Position=UDim2.fromOffset(x,y);v.ripple.Size=UDim2.fromOffset(d,d)
 		v.rippleStroke.Transparency=1-(1-alpha)*enter

@@ -206,7 +206,7 @@ return function(client)
 		bubble:set("moon",true,"Tuck it in!","It hatches in 7 h");bubble:step(1/60)
 		assert(bubble.gui.Adornee==bubble.anchor,"on its own anchor, never the pet's part")
 		local over=bubble.anchor.CFrame.Position
-		assert(math.abs(over.Y-(origin.Y+1.2+Bubble.Lift))<1e-4 and over.X==0 and over.Z==0,"over the origin by the top and the lift: "..tostring(over))
+		assert(math.abs(over.Y-(origin.Y+1.2+Bubble.tipLift(1.2)))<1e-4 and over.X==0 and over.Z==0,"over the origin by the top and the lift: "..tostring(over))
 		-- the waddle: the Body sways and bobs every frame, the origin walks straight; the words go with the origin only
 		for i=1,120 do
 			origin=Vector3.new(i*.1,4,0)
@@ -233,8 +233,60 @@ return function(client)
 		local nest={Position=Vector3.new(10,5,10),Size=Vector3.new(1,2,1),FindFirstAncestorWhichIsA=function()return nil end}
 		local onNest=Bubble.new({parent=host,world=world,adornee=function()return nest end,origin=function()return nil end})
 		onNest:set("moon",true,"Tuck it in!");onNest:step(1/60)
-		assert((onNest.anchor.CFrame.Position-Vector3.new(10,5+1+Bubble.Lift,10)).Magnitude<1e-4,"on the nest")
+		assert((onNest.anchor.CFrame.Position-Vector3.new(10,5+1+Bubble.tipLift(1),10)).Magnitude<1e-4,"on the nest")
 		onNest:destroy();bubble:destroy();bubble:destroy()
+	end)
+	-- Beta (51) note 1 (artifacts/qa-2026-11-29-beta51, shots 93 and 94): "the This way! and Tuck it in are still not high
+	-- enough above the bear". The billboard was centred on its anchor, so the arrow hung 50 to 60 px under it (3 to 4
+	-- studs at a phone's distance): at or below the head. Now its tip is the anchor, just over the head.
+	test("beta (51): the bubble's tip is its anchor, just over the pet's head; the body wholly above it, at any distance",function()
+		local host,world=Instance.new("Folder"),Instance.new("Folder")
+		local origin=Vector3.new(0,4,0)
+		local pet={Position=Vector3.new(0,4.6,0),Size=Vector3.new(1.2,1.2,1.2),FindFirstAncestorWhichIsA=function()return nil end}
+		local bubble=Bubble.new({parent=host,world=world,adornee=function()return pet end,origin=function(part)return if part==pet then origin else nil end})
+		bubble:set("paws",true,"This way!","A new egg is waiting");bubble:step(1/60)
+		local top=origin.Y+1.2
+		local tip=bubble.anchor.CFrame.Position.Y
+		assert(tip>top and tip-top<=1.2,"the tip just over the head: "..(tip-top))
+		-- the billboard is raised so its arrow's lowest point (the bounce's too) is on the anchor, never under it
+		local h=Bubble.TwoH -- two lines (the billboard is always HitSize tall)
+		local up=bubble.gui.SizeOffset.Y*Bubble.HitSize
+		local arrowLow=-6+h/2+8+14+Bubble.ArrowPx -- px under the billboard's centre
+		assert(math.abs(up-arrowLow)<1e-6,"raised by the arrow's reach: "..up.." vs "..arrowLow)
+		-- so the body's bottom edge is over the anchor by (up - (h/2 - 6)) px: above the head at any px a stud
+		assert(up-(h/2-6)>=20,"the body clear over the tip")
+		-- the icon bubble: its tail's tip on the anchor the same way
+		bubble:set("ball",true,nil);bubble:step(1/60)
+		local iconUp=bubble.gui.SizeOffset.Y*Bubble.HitSize
+		assert(iconUp>Bubble.Size/2 and iconUp<Bubble.Size/2+12,"the tail's tip: "..iconUp)
+		bubble:destroy()
+	end)
+	test("beta (51): a new anchor (the pet to the egg in the nest and back) glides there, never pops",function()
+		local host,world=Instance.new("Folder"),Instance.new("Folder")
+		local origin=Vector3.new(0,4,0)
+		local pet={Position=Vector3.new(0,4.6,0),Size=Vector3.new(1.2,1.2,1.2),FindFirstAncestorWhichIsA=function()return nil end}
+		local egg={Position=Vector3.new(8,5,0),Size=Vector3.new(1,2,1),FindFirstAncestorWhichIsA=function()return nil end}
+		local on=pet
+		local bubble=Bubble.new({parent=host,world=world,adornee=function()return on end,origin=function(part)return if part==pet then origin else nil end})
+		bubble:set("moon",true,"Tuck it in!","It hatches in 7 h");bubble:step(1/60)
+		local from=bubble.anchor.CFrame.Position
+		on=egg
+		local last=from
+		local frames=0
+		for _=1,60 do
+			bubble:step(1/60);frames+=1
+			local at=bubble.anchor.CFrame.Position
+			assert((at-last).Magnitude<=1.2,"no pop: a step of "..(at-last).Magnitude)
+			last=at
+		end
+		local want=Vector3.new(8,5+1+Bubble.tipLift(1),0)
+		assert((last-want).Magnitude<1e-3,"settled over the egg: "..tostring(last))
+		-- and back to the pet the same way
+		on=pet;bubble:step(1/60)
+		assert((bubble.anchor.CFrame.Position-want).Magnitude<1.2,"glides back")
+		for _=1,60 do bubble:step(1/60)end
+		assert((bubble.anchor.CFrame.Position-from).Magnitude<1e-3,"back over the pet")
+		bubble:destroy()
 	end)
 	test("each one tap away: the ball lays the prints, the deck opens a round",function()
 		local r=rig({state={coachMask=Coach.with(0,"needHi")}})

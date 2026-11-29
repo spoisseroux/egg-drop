@@ -3,23 +3,28 @@
 -- is up (GiftChain.guideWant: its bubble drawn, or its lead running) the egg machine wears a soft warm rim that breathes,
 -- and the Things trail's paw prints (ThingsTrail, a guide trail: hidden under a menu, never timed out) lead from the
 -- player to it. Both end the moment the step does: the shop opens, the gift cranks or shows its card, it parks.
---   glow    one client-only Highlight on the machine's model: a cream fill over the matte shell (.86 to .68 see-through)
---           and a gold rim (.5 to .08) breathing every 1.4 s, fading in and out over .25 s; occluded by the world (never
+--   glow    one client-only Highlight on the machine's model: a warm gold wash (.78 to .5 see-through, beta 51)
+--           and a gold rim (.3 to 0) breathing every 1.4 s, fading in and out over .25 s; occluded by the world (never
 --           through a wall); no Neon, no light. Reduced Motion: still, at the middle of the breath.
 --   prints  a guide trail to the machine when no other trail is showing (never over the lead's or a Show me), at most
---           one start every 2 s; none within GiftChain.Near of the machine (the glow is the way there). Prints this
+--           one start every 2 s; none within GiftChain.PrintsNear of the machine (the glow is the way there). Prints this
 --           laid stop when they are no longer wanted; any trail to the machine stops when the step ends.
 -- deps: trail (ThingsTrail), machine() -> EggMachineClient (or its model), place() -> the machine's prompt point,
 --   name() -> the pin's words, reduced() -> bool, clock() (default os.clock). Pure parts first (spec-checked: GiftChain).
+-- Beta (51) note 4 ("there's still no highlight or footprints to the egg machine on that step"): the rim did render
+-- (Studio, beta place: EggDropGiftGlow on the machine, Enabled) but a cream fill at .86 to .68 over the cream shell and
+-- a half-clear 1 px rim read as nothing on a phone in daylight. Now a warm gold wash (.78 to .5) and a solid gold rim
+-- (.3 to 0), still breathing, still occluded by the world. The prints: see GiftChain.PrintsNear; they arrive at Arrive.
 local Guide={};Guide.__index=Guide
 Guide.Period=1.4
-Guide.Fill=table.freeze({low=.86,high=.68})     -- FillTransparency through the breath (see-through to fuller)
-Guide.Outline=table.freeze({low=.5,high=.08})   -- OutlineTransparency through the breath
-Guide.Still=table.freeze({fill=.77,outline=.29}) -- Reduced Motion: the middle of the breath
+Guide.Fill=table.freeze({low=.78,high=.5})      -- FillTransparency through the breath (see-through to fuller)
+Guide.Outline=table.freeze({low=.3,high=0})     -- OutlineTransparency through the breath
+Guide.Still=table.freeze({fill=.64,outline=.15}) -- Reduced Motion: the middle of the breath
 Guide.Fade=.25
 Guide.Retry=2
-Guide.Cream=Color3.fromHex("#FFF4DC")
-Guide.Gold=Color3.fromHex("#FFD86B")
+Guide.Arrive=4 -- studs: the prints to the machine end this close (inside GiftChain.PrintsNear)
+Guide.Cream=Color3.fromHex("#FFE08A") -- the wash: warm gold (beta 51: cream on the cream shell did not show)
+Guide.Gold=Color3.fromHex("#FFC83D")
 Guide.Name="EggDropGiftGlow"
 
 -- ── Pure ────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,7 +99,7 @@ function Guide:prints(want,on,now)
 			if at then
 				self.startedAt=now
 				local name=self.d.name and self.d.name()or nil
-				pcall(trail.start,trail,{position=at,name=name,guide=true,giftGuide=true})
+				pcall(trail.start,trail,{position=at,name=name,guide=true,giftGuide=true,arrive=Guide.Arrive})
 			end
 		end
 	elseif type(target)=="table"then
