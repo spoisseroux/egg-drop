@@ -25,6 +25,9 @@ Wiring.AllSetAfter=.6 -- s in the free garden after the tour before the card
 Wiring.ShowFor=12     -- s a Show me ring waits on one target (focused time) before it goes
 Wiring.ColourSeen=1.5 -- s the Colour tab is ringed while already open before Show me counts it seen
 Wiring.MarkAfter=1.5  -- s after Things opened the book or Deck style before its coach bit is sent (its own card first)
+-- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 4): the card owed waits at most this long (focused time) for a free
+-- garden (an open card, a docked pet, a reveal that never cleared); then the course finishes silently.
+Wiring.AllSetWait=90
 
 -- Pure: the Show me ring's target now. kind "customize" | "dress" | "stats"; view: {hueOpen, tab, wardrobe, statsOpen}.
 -- -> "dressUp" | "tab" | "stats" | "done". The Colour tab is the paint screen's first, so for Customize it is ringed a
@@ -74,18 +77,33 @@ end
 -- The Garden Dash lesson is a Things row now (beta 44): the row never leads the list for it.
 function Wiring:dashOpen()return false end
 -- Settings > Skip the tips (graduation rule 2): one confirm; the row shows only while there is something to skip.
+-- Onboarding guardrails (P1 9): "something to skip" is the course open whatever the `teach` switch says: the lessons'
+-- course, or the Bear's guide still running this session (Wiring.courseOpen). The server ends it and waives the tuck.
+-- Pure: is there a course to skip? f: the lessons' facts; guide: {running, done} of the Bear's guide (BearNeeds).
+function Wiring.courseOpen(f,teachOn,guide)
+	if type(f)=="table"and f.graduated==true then return false end
+	if teachOn==true and type(f)=="table"and f.on==true then return true end
+	return type(guide)=="table"and guide.running==true and guide.done~=true
+end
+function Wiring:guideState()
+	local needs=self.d.clientUI and self.d.clientUI.needs
+	if type(needs)~="table"then return nil end
+	return {running=needs.guide==true and not needs.dead,done=needs.allSet==true}
+end
 function Wiring:settings()
 	local picker=self.d.picker
 	if not picker then return end
 	picker.skipTipsShown=function()
-		local f=self.d.lessons:read()
-		return self:on()and f.on and not f.graduated
+		return Wiring.courseOpen(self.d.lessons:read(),self:on(),self:guideState())
 	end
 	picker.onSkipTips=function()
 		local Confirm=require(script.Parent.ConfirmDialog)
 		local handle=Confirm.ask({title=self.d.text("teach.skipTitle"),line=self.d.text("teach.skipLine"),confirm=self.d.text("teach.skipYes"),
 			onConfirm=function()
-				if self.d.lessons:skipAll()then
+				if self.d.lessons:skipAll(true)then
+					-- the Bear's guide goes for this session too (with `teach` off its bubbles do not read the latch)
+					local needs=self.d.clientUI and self.d.clientUI.needs
+					if needs and not self:on()and needs.abandon then pcall(needs.abandon,needs)end
 					self.tour:destroy()
 					if self.d.toast then pcall(self.d.toast,"teach.skipDone")end
 					if picker.skipTipsButton then picker.skipTipsButton.Visible=false;pcall(picker.layout,picker)end
@@ -183,15 +201,21 @@ function Wiring:opened(id)
 end
 
 -- ── The all-set card (ONBOARD-SIMPLIFY-BRIEF 4, ARCH-REVIEW-SIMPLIFY 5) ─────────────────────────────────────────────
-function Wiring:stepAllSet(now)
+function Wiring:stepAllSet(now,dt)
 	if self.allSetDone then return end
 	local d=self.d
 	local Lessons=require(script.Parent.TeachLessons)
 	local owed=Lessons.allSet(d.lessons:read())
-	if not owed then self.freeSince=nil;return end
+	if not owed then self.freeSince=nil;self.allSetWaited=0;return end
 	if owed=="silent"then self.allSetDone=true;d.lessons:finish();return end
 	local free=not self.tour:busy()and d.board:GetAttribute("Mode")=="Room"and(d.gardenFree==nil or d.gardenFree()==true)
-	if not free then self.freeSince=nil;return end
+	if not free then
+		self.freeSince=nil
+		-- guardrails: owed, but the garden never frees up: finish the course quietly after AllSetWait s of focus
+		self.allSetWaited=(self.allSetWaited or 0)+Lessons.tick(dt,self:focusedNow())
+		if self.allSetWaited>=Wiring.AllSetWait then self.allSetDone=true;d.lessons:finish()end
+		return
+	end
 	self.freeSince=self.freeSince or now
 	if now-self.freeSince<Wiring.AllSetAfter then return end
 	self.allSetDone=true
@@ -220,8 +244,9 @@ function Wiring:step(now,dt)
 	local ok,tourWhy=pcall(self.tour.step,self.tour,now,dt)
 	-- Code review (beta 45): a tour that throws lets go of the drop hold at once (destroy releases hold, keys, veils)
 	if not ok then warn("[DeckTour] "..tostring(tourWhy));pcall(self.tour.destroy,self.tour)end
-	local okSet,setWhy=pcall(self.stepAllSet,self,now)
-	if not okSet then self.allSetDone=true;warn("[Teach] all set: "..tostring(setWhy))end
+	local okSet,setWhy=pcall(self.stepAllSet,self,now,dt)
+	-- guardrails (P0 4): an error still ends the course (it never stays open with the card gone for the session)
+	if not okSet then self.allSetDone=true;pcall(d.lessons.finish,d.lessons);warn("[Teach] all set: "..tostring(setWhy))end
 end
 function Wiring:destroy()
 	self.tour:destroy()

@@ -107,7 +107,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "RackSlice2",
          # Beta (46) note 12: the fruit's little training boost (the rule, the save, the transaction, the host) and older
          # builds loading a save that holds it.
-         "FruitBoost", "FruitBoostCrossVersion"]
+         "FruitBoost", "FruitBoostCrossVersion",
+         # Onboarding guardrails (qa-2026-11-29-beta52): the Welcome failsafe, the tuck waiver, the watchdog, the stuck
+         # sessions, reconciliation at load, Skip the tips' bits and the welcome gift when the course is ended.
+         "OnboardGuard"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -226,7 +229,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "WorldInput", "DeckOpen",
           # Beta (52) notes 1, 3, 4, 5 (INFO-CARD-BRIEF): the info card's layout per size, every egg's and Things row's
           # card, and the Things to do order.
-          "InfoCard"]
+          "InfoCard",
+          # Onboarding guardrails (qa-2026-11-29-beta52): the gift chain's breaker, the all-set ceiling, Skip the tips, the
+          # tuck waiver on the client and the parked chip's Tuck it in.
+          "OnboardGuardClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]

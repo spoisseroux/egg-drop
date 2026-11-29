@@ -261,8 +261,31 @@ function Chain:focused()return self.d.focused==nil or self.d.focused()~=false en
 function Chain:teaching()return self.d.teach~=nil and self.d.teach()==true end
 -- True while the chain holds the garden's prompts back (BearNeeds and the tips read it through the gate).
 function Chain:holds()
+	if self.dead then return false end
 	local a=self.active
 	return a~=nil and a.phase~="parked"
+end
+-- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 3): the circuit breaker. A frame that throws counts; MaxErrors in a row
+-- shut the chain down for the session (no step, no bubble, no hold: the Bear's prompts and the tips go on; the gifts
+-- stay in the save and on the Things row). A good frame resets the count. -> true when this error shut it down.
+Chain.MaxErrors=3
+function Chain:healthy()self.errors=0 end
+function Chain:failed()
+	if self.dead then return false end
+	self.errors=(self.errors or 0)+1
+	if self.errors<Chain.MaxErrors then return false end
+	self:shutdown()
+	return true
+end
+function Chain:shutdown()
+	if self.dead then return end
+	self.dead=true
+	self.active=nil
+	local d=self.d
+	pcall(function()d.bubble.set(false)end)
+	pcall(function()d.ribbon(false)end)
+	pcall(function()d.row(nil)end)
+	pcall(self.guide,self,false)
 end
 function Chain:event(name)if self.d.event then pcall(self.d.event,name)end end
 function Chain:hide()self.d.bubble.set(false)end
@@ -291,6 +314,7 @@ function Chain:atMachine()
 end
 -- A tap on the bubble: a gift at the machine opens the shop on it; otherwise the lead starts (the bubble stays).
 function Chain:tap()
+	if self.dead then return false end
 	local a=self.active
 	if not a or a.phase=="cranking"or a.phase=="reveal"then return false end
 	if a.gift and self.d.near()then return self:atMachine()end
@@ -306,6 +330,7 @@ end
 -- A tap on the ribbon or the Things row: start the parked gift (a closed step may restart from these). It leads; at the
 -- machine it opens the shop (an unseen gift comes out again).
 function Chain:resume()
+	if self.dead then return false end
 	local f=self:read()
 	local kind=Chain.parked(f,self.active)
 	if not kind then return false end
@@ -319,6 +344,7 @@ end
 -- The shop's "Hatch free!" (ARCH-REVIEW-P2 2): the parked gift without a lead, then the same crank the chip used. A shop
 -- opened from the Menu has no active step: one is built first. False when that gift is not the shop's to give now.
 function Chain:shopCrank(kind)
+	if self.dead then return false end
 	self:hide() -- beta 44 note 3: the bubble goes the moment Hatch free! is pressed, whatever the answer
 	if Chain.shopGift(self:read(),self.active)~=kind then return false end
 	local a=self.active
@@ -329,11 +355,12 @@ function Chain:shopCrank(kind)
 	return self:crank()
 end
 -- The gift the shop offers now (gift mode), or nil.
-function Chain:offer()return Chain.shopGift(self:read(),self.active)end
+function Chain:offer()if self.dead then return nil end;return Chain.shopGift(self:read(),self.active)end
 -- An unseen gift's card again, from anywhere (the shop opened from the Menu): true when it replays. Beta 41 review: once
 -- per gift a session; a server that never records it seen (the client stopped retrying giftSeen) then lets the shop open
 -- as usual, never a replay on every open with Hatch eggs out of reach.
 function Chain:replayUnseen()
+	if self.dead then return false end
 	local f=self:read()
 	if not(f.on and f.unseen)then return false end
 	if self.session.replayed[Chain.recordKey(f.unseen)]then return false end
@@ -382,6 +409,7 @@ function Chain:revealed()
 	self:event("GiftDone")
 end
 function Chain:step(now)
+	if self.dead then return end
 	local f=self:read()
 	-- The first fetch this session (the park's "Throw it!"): "{pet} learned Fetch!", once.
 	if self.fetchedBefore==nil then self.fetchedBefore=f.fetched

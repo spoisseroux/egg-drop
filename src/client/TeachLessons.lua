@@ -195,9 +195,11 @@ function Lessons:latch(id)
 	return true
 end
 -- Settings > Skip the tips (graduation rule 2): the server saves `done`; this session stops at once.
-function Lessons:skipAll()
-	if not self:teaching()then return false end
-	self.live=Teach.with(self.live,"done")
+-- Onboarding guardrails (P1 9): `anyway` asks with `teach` off too (TeachWiring shows the row while the Bear's guide still
+-- runs); the server takes it for a save in the course and waives the tuck with it.
+function Lessons:skipAll(anyway)
+	if not self:teaching()and anyway~=true then return false end
+	self.live=Teach.with(Teach.with(self.live,"done"),"tuckWaived") -- this session, as the server saves it
 	self:send("done:skipped")
 	self:hide()
 	return true

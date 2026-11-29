@@ -24,6 +24,10 @@ Teach.Bits=table.freeze({
 	done=16,    -- graduated: no lesson, tour or lesson tip again, in this build or any later one
 	needs=17,   -- the need bubbles are over (ARCH-REVIEW-TEACH 3: "You're all set!" is not graduation)
 	bonusEgg=18, -- beta (51) note 6: the Bonus Egg's card after the first tuck was shown (once a save)
+	-- Onboarding guardrails (qa-2026-11-29-beta52): the tuck no longer holds anything back (the server's own latch: two
+	-- parked leads or TuckAfter s of play, Skip the tips, the watchdog). Read whatever the switches say: the gift chain,
+	-- the welcome gift and the guide count it as tucked. The nest itself is untouched (a later tuck still works).
+	tuckWaived=19,
 })
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.
@@ -70,9 +74,10 @@ function Teach.doneBits()return bit32.bor(Teach.bit("done"),Teach.bit("needs"))e
 -- Latches the server takes only while the board is on the deck (ARCH-REVIEW-SIMPLIFY 6: the tour stands in for a round
 -- in the welcome gift).
 Teach.OnDeck=table.freeze({deckTour=true})
--- A latch the client may ask for by name: a known id, never `done` (asked with a reason) or the reserved bit.
+-- A latch the client may ask for by name: a known id, never `done` (asked with a reason), the reserved bit or the
+-- server's own tuck waiver.
 function Teach.validId(id)
-	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"
+	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"
 end
 -- The teachMark request (a string): "<id>", "done:<finished|skipped>" or "park:<lesson>".
 -- -> {kind = "mark" | "done" | "park", id, reason}, or nil.
@@ -107,6 +112,28 @@ function Teach.parkStep(parked,id)
 	local m=Teach.mask(parked)
 	local low=2^(2*slot)
 	return(if bit32.band(m,low)==0 then low else 2^(2*slot+1)),0
+end
+
+-- ── The stuck-step thermometer (onboarding guardrails: the watchdog) ────────────────────────────────────────────────
+-- Two bits per onboarding step in teachParked, after the lessons' slots (bits 20 to 27): the sessions that spent
+-- Stall.minimum s on that step without passing it. The third such session ends the course (OnboardGuard). OR-only like the
+-- lessons' own, so an older build keeps them.
+Teach.Stalls=table.freeze({hi=10,tuck=11,tour=12,allset=13})
+function Teach.stallCount(parked,step)
+	local slot=Teach.Stalls[step]
+	if slot==nil then return 0 end
+	local m=Teach.mask(parked)
+	return(if bit32.band(m,2^(2*slot))~=0 then 1 else 0)+(if bit32.band(m,2^(2*slot+1))~=0 then 1 else 0)
+end
+-- The bit one more stuck session on `step` sets (0 when both are set or the step is unknown).
+function Teach.stallBit(parked,step)
+	local slot=Teach.Stalls[step]
+	if slot==nil then return 0 end
+	local m=Teach.mask(parked)
+	local low,high=2^(2*slot),2^(2*slot+1)
+	if bit32.band(m,low)==0 then return low end
+	if bit32.band(m,high)==0 then return high end
+	return 0
 end
 
 -- ── Facts read from the save ───────────────────────────────────────────────────────────────────────────────────────
@@ -149,6 +176,19 @@ function Teach.veteran(state)
 	if not ok or type(view)~="table"then return false end
 	return view.owed~=true and view.broken~=true
 end
+-- The gift chain already gave a gift the tuck opens (the Outfit or the Paint record): onboarding guardrails' reconciliation.
+function Teach.chainPastTuck(state)
+	local g=type(state)=="table"and state.gifts or nil
+	return type(g)=="table"and(type(g.outfit)=="table"or type(g.paint)=="table")
+end
+-- The tuck is done or waived: the nest says tucked (or an egg hatched), or the server's waiver is saved. `teach`: teach
+-- bits held but not saved yet (optional).
+function Teach.tucked(state,teach)
+	if type(state)~="table"then return false end
+	local nest=type(state.nest)=="table"and state.nest or nil
+	if nest and(nest.tucked==true or((tonumber(nest.n)or 0)>=1))then return true end
+	return Teach.has(Teach.merge(state.teachMask,teach),"tuckWaived")
+end
 -- The need bubbles are over: a veteran's wins, or the guide's three truly done (Pet, Play, and the nest when there is one).
 function Teach.needsOver(state)
 	if Coach.veteran(tonumber(state.totalWins)or 0)then return true end
@@ -188,11 +228,16 @@ function Teach.backfill(state)
 	set("park",(tonumber(stats.fetches)or 0)>0)
 	set("dash",Teach.raced(state))
 	set("snacks",Teach.snacked(state))
-	set("deck",rounds>=1)
-	set("deckTour",rounds>=1);set("tipNext",rounds>=1);set("tipGoal",rounds>=1)
+	-- onboarding guardrails (join-time reconciliation): a round won counts as the tour seen too
+	local played=rounds>=1 or(tonumber(state.totalWins)or 0)>0
+	set("deck",played)
+	set("deckTour",played);set("tipNext",played);set("tipGoal",played)
 	set("level",rounds>=2)
 	set("quests",Coach.has(state.coachMask,"quests")or Coach.has(state.coachMask,"questDone"))
-	set("needs",Teach.needsOver(state))
+	-- the welcome gift paid: "You're all set!" was reached, so the need bubbles are over
+	set("needs",Teach.needsOver(state)or(type(state.welcomeGift)=="number"and state.welcomeGift>0))
+	-- a gift the tuck opens already given (Outfit or Paint): the tuck is behind the save, whatever its nest says now
+	set("tuckWaived",Teach.chainPastTuck(state))
 	if m==before then return 0 end
 	state.teachMask=m
 	return m-before
