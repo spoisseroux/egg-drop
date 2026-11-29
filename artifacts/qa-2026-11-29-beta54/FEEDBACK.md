@@ -37,3 +37,9 @@ Shots: `shot-bonus-card.webp` (the Bonus Egg info card), `shot-wardrobe.webp` (W
 - **Mixing:** check how painting combines colours today. Should colours be single picks, with no mixing? (Recommended: no mixing; one colour per part.)
 - **Tiers:** For colours, should the tiers be common, rare, epic and sparkle, with materials always epic or above?
 - **Owned colours:** When a colour you own comes up, is it skipped like owned outfits (no duplicates)?
+
+## Spencer's answers (2026-11-29, before the 4:02 PM start)
+
+1. **Mixing:** none. A colour is a single pick.
+2. **Tiers:** common, rare, epic, sparkle for colours, with materials rarer, except **Matte**, which is less rare ("kinda lame").
+3. **Owned colours:** skipped like owned outfits; no duplicates.
