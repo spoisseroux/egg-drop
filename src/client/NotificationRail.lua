@@ -25,7 +25,9 @@ Rail.MoreWidth=20
 Rail.Gap=0
 Rail.Gutter=8 -- the row's x inside the free top bar (and its right margin)
 Rail.CardGap=6
-Rail.MinWidth=96
+-- Beta (63) row 5 (Spencer: "on the bonus egg notification thing it has too much dead space on the right of the time
+-- left"): a short line ("8 h") was stretched to 96 px; tickets now fit their words down to 72.
+Rail.MinWidth=72
 Rail.MaxWidth=260
 Rail.NarrowMaxWidth=220 -- when the free bar is narrower than NarrowBar
 Rail.NarrowBar=600

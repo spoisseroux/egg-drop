@@ -1380,7 +1380,9 @@ function View:renderBody()
    n.Activated:Connect(function()
     if not liveShopTarget(n,self.shade)then return end
     if self:pickGift(id,n)then return end
-    if self.selected==id then self:actPrimary()else self:selectRecipe(id);Kit.boing(n)end
+    -- Beta (63) row 4 (Spencer: "it must always require a hatch egg button press from the right"): a second tap on the
+    -- chosen egg never hatches; only the Hatch button does
+    if self.selected~=id then self:selectRecipe(id)end;Kit.boing(n)
    end)
    n.SelectionGained:Connect(function()if self.selected~=id and liveShopTarget(n,self.shade)then self:selectRecipe(id)end end)
    local name=Kit.text(n,"Name",recipe.name,"text",{Name="RecipeName",TextTruncate=Enum.TextTruncate.AtEnd})

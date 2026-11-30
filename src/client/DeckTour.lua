@@ -59,7 +59,11 @@ Tour.CloseRetry=.25  -- s between two Back asks while the garden switch is busy
 Tour.CloseGiveUp=10  -- s of asking before the tour lets go of the hold (the player can still leave by hand)
 Tour.SkipGrace=.35   -- s the hold stays after Skip (the tap's own release never drops)
 Tour.MissingGrace=1  -- s a step's card may be missing (the HUD rebuilding) before the tour moves past it
-Tour.Settle=1        -- beta 61 row 8: s after the deck opened, and after each step shows, before anything moves the tour
+Tour.Settle=1        -- beta 61 row 8: s after the deck opened before anything moves the tour (taps then are ignored)
+-- Beta (63) row 2 (Spencer: "on the pocket deck onboarding i had to click twice on some parts to get it to progress?"):
+-- each step held taps for the full second, so a quick tap did nothing. A step's own settle is a short beat now, and a
+-- tap inside it is remembered and acts when the beat ends (one tap, one step). The 1 s after the deck opens stays.
+Tour.StepSettle=.35
 Tour.TouchGap=.3     -- beta 61 row 8: s after the last finger left the screen before A / Enter count
 Tour.Targets=table.freeze({"box","card","a"}) -- beta 62 row 16: the tap targets that mean Next
 Tour.TargetZ=998     -- over the sink (1) and the pointer's own drawing
@@ -143,8 +147,12 @@ end
 -- Beta 61 row 8: has the tour settled? Settle s since the deck opened and since this step showed.
 function Tour.settled(now,openedAt,shownAt)
 	if type(now)~="number"then return false end
-	if type(shownAt)~="number"or now-shownAt<Tour.Settle then return false end
-	return type(openedAt)~="number"or now-openedAt>=Tour.Settle
+	if type(shownAt)~="number"or now-shownAt<Tour.StepSettle then return false end
+	return Tour.opened(now,openedAt)
+end
+-- The deck has been open Settle s (taps before that are ignored, never remembered).
+function Tour.opened(now,openedAt)
+	return type(openedAt)~="number"or(type(now)=="number"and now-openedAt>=Tour.Settle)
 end
 -- Is the Harder pays more line on this step? Only on step 3, only on an unguided round (a guided one has no level).
 function Tour.subOn(step,guided)return step~=nil and step.sub~=nil and guided~=true end
@@ -300,7 +308,11 @@ end
 function Tour:press(action)
 	local a=self.active
 	if not a or action==nil then return false end
-	if not Tour.settled(self.now,self.gate and self.gate.openedAt,a.shownAt)then return false end
+	if action~="next"then return false end -- beta 62 row 16: there is no Skip, so nothing else ever acts
+	local openedAt=self.gate and self.gate.openedAt
+	if not Tour.opened(self.now,openedAt)then return false end
+	-- beta 63 row 2: inside the step's short beat the tap is remembered (step() acts on it when the beat ends)
+	if not Tour.settled(self.now,openedAt,a.shownAt)then a.queued=action;return false end
 	self:act(action)
 	return true
 end
@@ -319,7 +331,7 @@ function Tour:act(action)
 	if nextAt then
 		a.at=nextAt
 		a.missing=nil
-		a.shownAt=nil -- beta 61 row 8: the next step's own Settle starts when it shows
+		a.shownAt=nil;a.queued=nil -- beta 61 row 8: the next step's own Settle starts when it shows
 		return
 	end
 	self:finish(if action=="skip"then "skip"else "done")
@@ -452,6 +464,9 @@ function Tour:step(now,dt)
 	end
 	a.missing=nil
 	a.shownAt=a.shownAt or now -- beta 61 row 8: this step's Settle runs from here
+	if a.queued and Tour.settled(now,self.gate and self.gate.openedAt,a.shownAt)then
+		local queued=a.queued;a.queued=nil;self:act(queued);return
+	end
 	self:listen();self:bind(true)
 	local count=d.text("teach.count",{n=a.at,of=#a.plan})
 	local line=Tour.label(d.text(s.words),count)

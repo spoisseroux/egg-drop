@@ -217,15 +217,22 @@ return function(client)
 		assert(Tour.keyOk(0,nil,5)and not Tour.keyOk(1,nil,5),"a finger on the screen: A never acts")
 		assert(not Tour.keyOk(0,4.9,5)and Tour.keyOk(0,5-Tour.TouchGap-.01,5),"nor just after it lifted")
 		assert(Tour.Settle==1 and not Tour.settled(1.5,1,1)and not Tour.settled(2.9,2,2.5)and Tour.settled(3.5,2,2.5))
+		assert(not Tour.settled(3.5,2,3.3)and Tour.settled(3.7,2,3.3),"beta 63 row 2: a step's own beat is StepSettle")
 		assert(not Tour.settled(10,nil,nil),"a step not shown yet: nothing")
 		-- the controller: presses in the first second after the step shows do nothing; then the box walks it
 		local r=rig(facts())
 		r.boot();r.run(.75);assert(r.at==r.cards.Goals)
 		assert(not r.tour:press("next")and r.tour.active.at==1,"under a second after it showed: nothing")
 		assert(not r.tour:press("skip")and r.tour.active~=nil,"nor Skip")
-		r.run(1);assert(r.tour:press("next")and r.tour.active.at==2,"settled: the box goes on")
-		r.run(.25);assert(r.at==r.cards.EggsLeft and not r.tour:press("next")and r.tour.active.at==2,"each step settles again")
-		r.run(1);assert(r.tour:press("next")and r.tour.active.at==3)
+		-- beta 63 row 2: that early tap either fell before the deck's first second (dropped) or inside the step's beat
+		-- (remembered, it acts by itself): never two steps for one tap
+		r.run(1);if r.tour.active.at==1 then assert(r.tour:press("next"),"settled: the box goes on")end
+		assert(r.tour.active.at==2,"one tap, one step")
+		-- beta 63 row 2: a tap inside a step's short beat is remembered and acts when the beat ends (no second tap)
+		r.run(1);assert(r.tour:press("next")and r.tour.active.at==3,"settled: the box goes on")
+		r.run(.15);assert(r.at==r.cards.WinPays and not r.tour:press("next")and r.tour.active.at==3,"inside the beat: not yet")
+		r.run(.4);assert(r.tour.active.at==4,"the remembered tap went on by itself")
+		assert(Tour.StepSettle<.5,"a short beat")
 		-- the deck's controls: a board tap, the d-pad, Space, B never move it (no action to press)
 		for _,name in ipairs({"Space","ButtonB","ButtonL1","ButtonR1","DPadLeft","Left"})do
 			r.run(1.25);local at=r.tour.active.at
@@ -233,9 +240,9 @@ return function(client)
 			assert(r.tour.active~=nil and r.tour.active.at==at,name.." never moves it")
 		end
 		r.run(1.25);local action=Tour.tapAction(nil);if action then r.tour:press(action)end
-		assert(r.tour.active.at==3,"a tap off the box: nothing")
-		assert(not r.tour:press(Tour.tapAction("skip"))and r.tour.active.at==3,"beta 62 row 16: no Skip")
-		assert(r.tour:press(Tour.tapAction("a"))and r.tour.active.at==4,"the on-screen A goes on")
+		assert(r.tour.active.at==4,"a tap off the box: nothing")
+		assert(not r.tour:press(Tour.tapAction("skip"))and r.tour.active.at==4,"beta 62 row 16: no Skip")
+		assert(r.tour:press(Tour.tapAction("a"))and r.tour.active.at==5,"the on-screen A goes on")
 	end)
 
 	test("the Skip pill (code review, beta 43): an Active button, so its tap is consumed; the Harder pays more line lets taps through",function()

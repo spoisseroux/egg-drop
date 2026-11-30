@@ -136,7 +136,9 @@ function Shot.captureFocusedSubject(pet)
 	for _,key in ipairs(keys)do pet[key]=saved[key]end
 	pet:update(0)
 	local worldBody=CFrame.new(saved.origin)*CFrame.Angles(0,saved.yaw or 0,0)*CFrame.new(bodyCenter)
- local envelope={points=points,names=names,center=(low+high)*.5,size=high-low,targetFraction=.58,sweepSamples=17,motionBoundsVersion=IdleMotion.Version}
+	-- Beta (63) row 1 (Spencer: "I think the petting screen should be more zoomed in on the pet?"): the motion envelope fills
+	-- .72 of the safe height (was .58), so the pet itself reads big on a phone.
+	local envelope={points=points,names=names,center=(low+high)*.5,size=high-low,targetFraction=.72,sweepSamples=17,motionBoundsVersion=IdleMotion.Version}
 	pet.focusEnvelopeCache=pet.focusEnvelopeCache or {}
 	pet.focusEnvelopeCache[key]={center=bodyCenter,size=bodySize,body=bodyPoints,envelope=envelope}
 	return worldBody,bodySize,bodyPoints,envelope,false
