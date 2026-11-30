@@ -9,6 +9,8 @@ no outside assets, no type).
 
 Run: python build_icon_m.py
  ->  icon-M1..M4.png (512), icon-M*-1024.png, ICON-COMPARE.png
+     python build_icon_m.py final
+ ->  icon-FINAL.png, icon-FINAL-1024.png, ICON-FINAL-ROW.png (M2a without the Star Studs)
      python build_icon_m.py dressed
  ->  icon-M2a..M2c.png, their -1024s, ICON-COMPARE-M2-DRESSED.png (needs outfit-layers/, from render_outfit_layers.py)
 """
@@ -285,6 +287,11 @@ def icon_m2c():
     return m2_dressed([dict(name="specs", tint=CHERRY, clip=True), dict(name="partyhat", grow=1.35, nudge=(0, -8))])
 
 
+def icon_final():
+    """Spencer's final pick: M2a without the Star Studs. Pom Beanie only."""
+    return m2_dressed([BEANIE])
+
+
 DRESSED = (("M2a", "M2a  Pom Beanie + Star Studs", icon_m2a),
            ("M2b", "M2b  Pom Beanie + Midnight Round Specs + Star Studs", icon_m2b),
            ("M2c", "M2c  Party Hat + Cherry Round Specs", icon_m2c))
@@ -360,6 +367,13 @@ if __name__ == "__main__":
             save(key, icons[label])
         compare(icons).save(os.path.join(HERE, "ICON-COMPARE-M2-DRESSED.png"))
         print("wrote ICON-COMPARE-M2-DRESSED.png")
+        sys.exit()
+    if "final" in sys.argv[1:]:
+        big = icon_final().convert("RGB")
+        big.save(os.path.join(HERE, "icon-FINAL-1024.png"))
+        big.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, "icon-FINAL.png"))
+        compare({"L1  live now": live, "FINAL  M2a, Pom Beanie, no studs": big}).save(os.path.join(HERE, "ICON-FINAL-ROW.png"))
+        print("wrote icon-FINAL.png, icon-FINAL-1024.png, ICON-FINAL-ROW.png")
         sys.exit()
     icons = {"L1  live now": live}
     for key, label, fn in VARIANTS:

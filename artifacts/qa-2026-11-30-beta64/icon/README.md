@@ -86,3 +86,15 @@ reads as a blue dot at 100 px.
   eyes are uncovered in all three.
 - No neck item: the neck sits inside the egg in this pose, so a collar or beads would not show.
 - Lighting on the outfit pieces is Blender's, not Studio's, so they are slightly flatter than the Bear.
+
+---
+
+# Final (round 3)
+
+Spencer: "m2a but without the star ear rings". `icon-FINAL.png` (512) and `icon-FINAL-1024.png`: M2a with the
+Star Studs removed, nothing else changed (Pom Beanie only). Built by `python build_icon_m.py final`, which
+leaves the studs layer out rather than painting over it. `ICON-FINAL-ROW.png` is the phone-row check beside L1.
+
+Checked: the only pixels that differ from M2a are two patches on the ears where the studs were (about 75 x 90 px
+each on the 1024), and both ears are clean there, outline included. Not uploaded. The fit caveats from round 2
+still apply (the beanie is placed by eye and drawn 1.2x; no Studio capture of the dressed Bear was made).
