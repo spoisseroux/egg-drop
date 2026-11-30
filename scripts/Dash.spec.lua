@@ -20,7 +20,8 @@ return function(server)
 				assert(Dash.resolve(case[1],case[2],true)==case[3])
 				assert(Dash.resolve(case[1],case[2],false)==false)
 			end
-			for _,case in ipairs({{nil,nil,false},{"true",nil,false},{1,nil,false},{true,nil,true},{false,nil,false},{nil,true,true},{true,false,false}})do
+			-- beta 66: prizes default on (a missing or malformed value is on; only an explicit false turns them off)
+			for _,case in ipairs({{nil,nil,true},{"true",nil,true},{1,nil,true},{true,nil,true},{false,nil,false},{nil,true,true},{true,false,false}})do
 				assert(Dash.resolve(case[1],case[2],true,"prizes")==case[3]and not Dash.resolve(case[1],case[2],false,"prizes"))
 			end
 		end)

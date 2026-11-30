@@ -39,7 +39,7 @@ return function(server)
 		assert(r.is(false,false)and table.concat(r.log,",")=="hold race false,set Dash_race false,hold prizes false,set Dash_prizes false")
 	end)
 	test("once loaded a missing race key is on and prizes need an explicit true; each key turns its own part off; no other key is read",function()
-		for _,case in ipairs({{nil,nil,true,false},{false,nil,false,false},{nil,false,true,false},{nil,true,true,true},{false,false,false,false},{"x",0,true,false},{nil,"true",true,false},{nil,1,true,false},{true,true,true,true}})do
+		for _,case in ipairs({{nil,nil,true,true},{false,nil,false,false},{nil,false,true,false},{nil,true,true,true},{false,false,false,false},{"x",0,true,true},{nil,"true",true,true},{nil,1,true,true},{true,true,true,true}})do -- beta 66: prizes default on
 			local s=snapshot({garden_dash=case[1],garden_dash_prizes=case[2],levels_matter=false})
 			local r=rig(of(s));r.config.start();assert(r.is(case[3],case[4]))
 			for _,key in ipairs(s.asked)do assert(key=="garden_dash"or key=="garden_dash_prizes",key)end

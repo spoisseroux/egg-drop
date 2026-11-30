@@ -21,6 +21,13 @@ local Rotation=require(Shared.QuestRotation)
 
 local State={}
 State.Stars=2
+-- Beta (66) (Spencer: "Win bonus + finish / more for ranked?"): a paid race adds a place bonus, 1st +3, 2nd +2, 3rd +1
+-- (so 5 / 4 / 3 / 2 Stars), still at most DailyLimit paid races a day (25 Stars a day at most).
+State.PlaceBonus=table.freeze({3,2,1})
+function State.payFor(result)
+	local place=type(result)=="table"and result.place or nil
+	return State.Stars+(State.PlaceBonus[place]or 0)
+end
 State.DailyLimit=5
 State.TitleRibbons=5
 State.MinInputs=3
@@ -43,7 +50,7 @@ local function canonicalDay(value)
 end
 local function op(value)return type(value)=="string"and #value>=1 and #value<=100 end
 local function receiptOf(value)
-	if type(value)~="table"or not op(value.op)or not integer(value.stars,0,State.Stars*State.DailyLimit)
+	if type(value)~="table"or not op(value.op)or not integer(value.stars,0,(State.Stars+State.PlaceBonus[1])*State.DailyLimit)
 		or not integer(value.balance,0,State.Wallet)then return nil end
 	return{op=value.op,stars=value.stars,balance=value.balance,
 		seed=if integer(value.seed,0,4294967295)then value.seed else nil,
@@ -177,7 +184,8 @@ function State.apply(state,candidate,today)
 			end
 			if State.earns(result)and entry.paid<State.DailyLimit then
 				entry.paid+=1
-				if state.nectar+State.Stars<=State.Wallet then state.nectar+=State.Stars;stars+=State.Stars end
+				local pay=State.payFor(result)
+				if state.nectar+pay<=State.Wallet then state.nectar+=pay;stars+=pay end
 			end
 		end
 	end

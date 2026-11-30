@@ -31,9 +31,10 @@ return function(server)
 	local function saved(db)return db.player_1.hatching end
 	test("one flight: 2 Stars, the ribbon, the receipt and starsEarned, in one revision",function()
 		local h,db=fixture();local wallet,revision=h.state.nectar,h.state.revision;local earned=h.state.stats.starsEarned or 0
-		assert(H.dashResults(h,"f1",{race(2)})and saved(db).nectar==wallet+2 and h.state.revision==revision+1)
-		assert(saved(db).dash.ribbons.silver==1 and H.dashCommitted(h,"f1")and H.dashReceipt(h,"f1").balance==wallet+2)
-		assert((h.state.stats.starsEarned or 0)==earned+2 and H.valid(h.state))
+		-- beta 66: 2nd place pays 2 + 2
+		assert(H.dashResults(h,"f1",{race(2)})and saved(db).nectar==wallet+4 and h.state.revision==revision+1)
+		assert(saved(db).dash.ribbons.silver==1 and H.dashCommitted(h,"f1")and H.dashReceipt(h,"f1").balance==wallet+4)
+		assert((h.state.stats.starsEarned or 0)==earned+4 and H.valid(h.state))
 	end)
 	test("1, 2, 3 and 8 worst-case results all save, replay and retry",function()
 		for _,n in ipairs({1,2,3,8})do

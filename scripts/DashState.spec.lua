@@ -13,10 +13,10 @@ return function(server)
 	end
 	local function trial(us,prize)return{kind="trial",mode="trial",place=1,us=us,inputs=9,seed=3,prize=prize~=false}end
 	local function write(state,id,results,day)return S.apply(state,{id=id,results=results},day or DAY)end
-	test("a first race: 2 Stars whatever the place, one ribbon, a receipt and the proof",function()
+	test("a first race: 2 Stars plus the place bonus (beta 66: 1st +3, 2nd +2, 3rd +1), one ribbon, a receipt and the proof",function()
 		for place,id in ipairs({"gold","silver","bronze","green","green","green","green","green"})do
 			local state={nectar=10}
-			assert(write(state,"op"..place,{race(place)})and state.nectar==12 and state.dash.paid==1 and state.dash.day==DAY)
+			assert(write(state,"op"..place,{race(place)})and state.nectar==10+S.payFor({place=place})and state.dash.paid==1 and state.dash.day==DAY)
 			assert(state.dash.ribbons[id]==1 and state.dash.weekRibbons==1,id)
 			assert(S.committed(state,"op"..place)and not S.committed(state,"other"))
 			local receipt=S.receipt(state,"op"..place)

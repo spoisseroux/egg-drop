@@ -17,7 +17,10 @@ Dash.Features=table.freeze({"race","prizes"})
 Dash.Attributes=table.freeze({race="Dash_race",prizes="Dash_prizes"})
 Dash.Keys=table.freeze({race="garden_dash",prizes="garden_dash_prizes"})
 -- What a missing or malformed value means, per part.
-Dash.Default=table.freeze({race=true,prizes=false})
+-- Beta (66) (Spencer: "Should we give stars on winning the garden race?" then "Win bonus + finish / more for ranked?"):
+-- prizes on by default (the build ceiling still keeps the Dash to the beta place and Studio; `/dash prizes off` or the
+-- config key false still turns them off).
+Dash.Default=table.freeze({race=true,prizes=true})
 function Dash.attribute(feature)return Dash.Attributes[feature]end
 function Dash.key(feature)return Dash.Keys[feature]end
 
