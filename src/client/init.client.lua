@@ -6266,6 +6266,8 @@ do
    clientUI.allSetCard=function(tourEnd)
     local shown=roomView.shownPet
     local card=require(script.AllSetCard).show(player:WaitForChild("PlayerGui"),{
+     -- beta 60 (Onboard `order3`): at the course's end it is "Tutorial complete!" (four stamps, the +5 welcome gift)
+     course=tourEnd==true and Onboard.order3On(),
      copy=function(key,vars)
       if tourEnd and key=="onbAllSet.sub"then return Copy.get("onbAllSet.things",vars)end
       return Copy.get(key,vars)
@@ -6310,6 +6312,7 @@ do
    needs=Needs.new({bubble=bubble,clock=os.clock,state=function()return nurseryState end,owned=function()return board:GetAttribute("OwnedPets")or 0 end,
     mask=function()return clientUI.coach.mask end,mark=function(id)clientUI.coach:mark(id)end,finishIntro=function()clientUI.coach:finishGarden()end,
     teach=function()return Onboard.on("teach")end,teachMask=function()return clientUI.teach and clientUI.teach.live and clientUI.teach.live()end,
+    order3=function()return Onboard.order3On()end, -- beta 60: the tuck waits for the deck tour
     follow=function()return Onboard.sessionFollow()end,needs=function()return Onboard.on("needs")end,returning=function()return things.returning==true end,
     nestFirst=function()return Onboard.on("nestfirst")and Onboard.on("needs")and Onboard.on("nest")end, -- the First Hatch
     -- Onboarding v2 step 5 (Onboard "guide"): the worded prompts, the trail to the far nest, the deck button's pulse,
@@ -6759,6 +6762,7 @@ do
      deckNext=function()return clientUI.teach~=nil and clientUI.teach:deckNext()==true end,
      focused=function()return require(script.WindowFocus).focused()end,
      shopOpen=function()return nurseryView:isOpen()end,
+     order3=function()return require(ReplicatedStorage.Shared.Onboard).order3On()end, -- beta 60: the new order
      guide=require(script.GiftGuide).hook({trail=trail,machine=machine,place=function()return clientUI.eggCornerPlace and clientUI.eggCornerPlace()end,name=function()return Copy.get("r5.station.Eggs.name")end,reduced=reducedNow}), -- beta (50) note 3: the machine glows, prints lead there
      lead=function(target)
       if target=="Deck"then if not things.act("deck")then clientUI.playDeck()end;return end
@@ -6998,6 +7002,8 @@ do
      wipe=function()local w=clientUI.giftWipe;return w~=nil and w:running()end,
      visit=function()return wiring and wiring.visit or 0 end,
      focused=function()return require(script.WindowFocus).focused()end, -- beta 44 note 13: alt-tab never parks a lesson
+     -- beta 60 (PLAN-ONBOARD-ORDER): the new order and its stamp book lesson; the nest off counts as tucked
+     order3=function()return OnboardSwitch.order3On()end,nestOn=function()return OnboardSwitch.on("nest")end,
      target=function(id,f)
       if anyCard()then return nil end
       if id=="dress"then
@@ -7025,7 +7031,7 @@ do
      toast=function(key)require(script.DeckKit).toaster(overlayGui).show(Copy.get(key))end,
      -- beta 44 (ONBOARD-SIMPLIFY-BRIEF 2 and 4, ARCH-REVIEW-SIMPLIFY 4 and 11): the tour's close, the all-set card's moment,
      -- the Things rows' Show me ring (a pointer of its own) and the window's focus
-     close=function()return clientUI.leaveDeck()end,gardenFree=gardenFree,
+     close=function()return clientUI.leaveDeck()end,gardenFree=gardenFree,menu=function()return gameMenu end, -- beta 60: the stamp book's hub
      allSet=function()return clientUI.allSetCard~=nil and clientUI.allSetCard(true)==true end,
      focused=function()return require(script.WindowFocus).focused()end,
      showPointer=require(script.TeachPointer).new({reduced=reducedNow,input=function()return Glyphs.kindOf(UserInputService:GetLastInputType())end})})
@@ -7142,7 +7148,8 @@ do
      if type(state)~="table"or state.welcomeGift~=0 then clock.doneSince=nil;return end
      local playerGui=player:FindFirstChild("PlayerGui")
      if playerGui and playerGui:FindFirstChild("EggDropAllSet2")then return end -- the card asks itself
-     if Welcome.shouldAsk(state,Onboard.on("nest"),clientUI.coach.mask,clock,os.clock())then
+     -- beta 60 (`order3`): it waits for the stamp book too, so +5 is "Tutorial complete!"'s, never a toast before it
+     if Welcome.shouldAsk(state,Onboard.on("nest"),clientUI.coach.mask,clock,os.clock(),Onboard.order3On(),clientUI.teach and clientUI.teach.live and clientUI.teach.live())then
       clock.lastAsk=os.clock();asking=true
       nurseryRequest:FireServer("welcomeGift")
       task.delay(40,function()asking=false end)

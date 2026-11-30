@@ -13,6 +13,9 @@
 --                 session stuck on one step: the course ends (`done`, `needs` and `tuckWaived` in one write) and the
 --                 welcome gift owed is paid (HatchProgress.welcomeGift, exactly once by its own receipt).
 --   Stuck marks   a session that spent StallMinimum s of play on a step marks it in teachParked (TeachMarks.Stalls).
+--   The new order (beta 60, Onboard `order3`, PLAN-ONBOARD-ORDER): hi -> tour (the egg machine's gift counts inside it,
+--                 through the score) -> tuck -> stamp (the stamp book) -> allset -> gifts. Stamp waiver: the stamp step owed
+--                 for StampAfter s of play, or StampParks ignored pointers this session: TeachMarks `stampWaived`.
 -- "Play" is time in the server with the window focused (the client says when it is not: alt-tab never counts).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Coach=require(Shared.CoachMarks)
@@ -28,9 +31,12 @@ Guard.StallSessions=3 -- the third session stuck on one step ends the course
 Guard.StallMinimum=60 -- s of play on a step before this session counts as stuck on it
 Guard.MaxDt=1         -- one tick counts at most this much (a stalled server never jumps a clock)
 Guard.Ladder=table.freeze({"hi","tuck","tour","allset"})
+Guard.Ladder3=table.freeze({"hi","tour","tuck","stamp","allset"}) -- Onboard `order3`
+Guard.StampParks=2    -- ignored stamp pointers this session (the client's "park:stamp")
+Guard.StampAfter=180  -- s of play on the stamp step (3 minutes)
 
 -- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
---        parked (teachParked bits the same)}
+--        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order)}
 local function masks(state,ctx)
 	ctx=ctx or {}
 	return Coach.merge(state.coachMask,ctx.coach),Teach.merge(state.teachMask,ctx.teach),Teach.merge(state.teachParked,ctx.parked)
@@ -60,13 +66,21 @@ function Guard.facts(state,ctx)
 		tucked=ctx.nest==false or Teach.tucked(state,ctx.teach),
 		tour=Teach.has(teach,"deckTour")or rounds>=1,
 		allset=Teach.has(teach,"needs"),
+		stamp=Teach.stamped(state,ctx.teach),
 		records=records,seen=seen,rounds=math.min(rounds,Gifts.ToyRounds),
 	}
 end
--- The step the save is on now ("hi", "tuck", "tour", "allset", "gifts"), or nil with the course closed.
+-- The step the save is on now ("hi", "tuck", "tour", "stamp" (order3), "allset", "gifts"), or nil with the course closed.
 function Guard.step(state,ctx)
 	if not Guard.open(state,ctx)then return nil end
 	local f=Guard.facts(state,ctx)
+	if type(ctx)=="table"and ctx.order3==true then
+		for _,step in ipairs(Guard.Ladder3)do
+			local fact=if step=="tuck"then f.tucked else f[step]
+			if not fact then return step end
+		end
+		return "gifts"
+	end
 	if not f.hi then return "hi"end
 	if not f.tucked then return "tuck"end
 	if not f.tour then return "tour"end
@@ -78,6 +92,7 @@ function Guard.score(state,ctx)
 	local f=Guard.facts(state,ctx)
 	local n=0
 	for _,key in ipairs({"hi","tucked","tour","allset"})do if f[key]then n+=1 end end
+	if type(ctx)=="table"and ctx.order3==true and f.stamp then n+=1 end
 	return n+f.records+f.seen+f.rounds
 end
 -- At join: the save already spent StallSessions-1 sessions stuck on the step it is on (this is the next one).
@@ -88,17 +103,22 @@ function Guard.stuckAtJoin(state,ctx)
 	return Teach.stallCount(parked,step)>=Guard.StallSessions-1
 end
 -- The bits that end the course: graduated, the need bubbles over, the tuck waived.
-function Guard.endBits()return bit32.bor(Teach.doneBits(),Teach.bit("tuckWaived"))end
+function Guard.endBits()return bit32.bor(Teach.doneBits(),Teach.bit("tuckWaived"),Teach.bit("stampWaived"))end
 
 -- ── The session tracker ───────────────────────────────────────────────────────────────────────────────────────────
 function Guard.new()
-	return setmetatable({idle=0,tuckFor=0,parks=0,score=nil,step=nil,stepFor=0,marked={},waived=false,ended=false,joined=false},Guard)
+	return setmetatable({idle=0,tuckFor=0,parks=0,stampFor=0,stampParks=0,score=nil,step=nil,stepFor=0,marked={},waived=false,
+		stampWaived=false,ended=false,joined=false},Guard)
 end
 -- A lead to the nest was parked (the client's LeadParked event); counted only while the tuck is owed.
 function Guard:parked(state,ctx)
 	if Guard.step(state,ctx)=="tuck"then self.parks+=1 end
 end
--- One tick: dt of server time, playing (focused and in the game). -> actions {join, waive, stall = step, graduate}, each
+-- Beta 60 (`order3`): a stamp pointer was ignored (the client's "park:stamp"); counted only while the stamp is owed.
+function Guard:stampParked(state,ctx)
+	if Guard.step(state,ctx)=="stamp"then self.stampParks+=1 end
+end
+-- One tick: dt of server time, playing (focused and in the game). -> actions {join, waive, waiveStamp, stall = step, graduate}, each
 -- at most once a session; nil when there is nothing to do.
 function Guard:tick(dt,state,ctx,playing)
 	if self.ended or type(state)~="table"then return nil end
@@ -124,6 +144,13 @@ function Guard:tick(dt,state,ctx,playing)
 		if not self.waived and(self.parks>=Guard.TuckParks or self.tuckFor>=Guard.TuckAfter)then
 			self.waived=true
 			act("waive")
+		end
+	end
+	if step=="stamp"then
+		self.stampFor+=dt
+		if not self.stampWaived and(self.stampParks>=Guard.StampParks or self.stampFor>=Guard.StampAfter)then
+			self.stampWaived=true
+			act("waiveStamp")
 		end
 	end
 	if self.idle>=Guard.StallAfter then

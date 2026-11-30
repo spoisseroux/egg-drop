@@ -28,15 +28,26 @@ Teach.Bits=table.freeze({
 	-- parked leads or TuckAfter s of play, Skip the tips, the watchdog). Read whatever the switches say: the gift chain,
 	-- the welcome gift and the guide count it as tucked. The nest itself is untouched (a later tuck still works).
 	tuckWaived=19,
+	-- Beta 60 rows 12 and 13 (Onboard `order3`, PLAN-ONBOARD-ORDER): the stamp book lesson seen to its end (stamp 1, or the
+	-- "A new stamp every day!" ring), and the server's own waiver of it (StampAfter s of play or two ignored pointers).
+	stampBook=20,
+	stampWaived=21,
 })
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.
 -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): the course is the deck tour; everything after it is a Things to do row. The other
 -- lessons' bits stay (never renumbered) and are still read where they were saved.
 Teach.Course=table.freeze({"deckTour"})
+-- Beta 60 (Onboard `order3`): the course is the deck tour, then the stamp book (the tuck and its Bonus Egg card between).
+-- Course stays the off path's list exactly.
+Teach.Course3=table.freeze({"deckTour","stampBook"})
+function Teach.course(order3)return if order3==true then Teach.Course3 else Teach.Course end
 -- The lessons that can be ignored (parked), each with its slot in teachParked (bits 2*slot and 2*slot+1). The tour and the
 -- level step never park (they wait for the player); tips never ask.
 Teach.Parkable=table.freeze({dress=0,reset=1,deck=2,menu=3,quests=4,park=5,dash=6,snacks=7,stats=8,wardrobe=9})
+-- Beta 60 (`order3`): an ignored stamp pointer is told to the server ("park:stamp") but has no thermometer slot (the
+-- last free pair is the stamp's stall): OnboardGuard counts them this session toward `stampWaived`.
+Teach.GuardParks=table.freeze({stamp=true})
 Teach.ParkSessions=3 -- ignored in this many sessions: latched (a garden-only player would get it forever)
 Teach.MovedOn=12     -- saved stats.rounds at or above this: graduated ("moved on"; a play count, not a clock)
 Teach.Reasons=table.freeze({finished=true,skipped=true,veteran=true,movedOn=true})
@@ -77,7 +88,7 @@ Teach.OnDeck=table.freeze({deckTour=true})
 -- A latch the client may ask for by name: a known id, never `done` (asked with a reason), the reserved bit or the
 -- server's own tuck waiver.
 function Teach.validId(id)
-	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"
+	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"and id~="stampWaived"
 end
 -- The teachMark request (a string): "<id>", "done:<finished|skipped>" or "park:<lesson>".
 -- -> {kind = "mark" | "done" | "park", id, reason}, or nil.
@@ -86,7 +97,7 @@ function Teach.parse(value)
 	local reason=string.match(value,"^done:(%a+)$")
 	if reason then return if Teach.ClientReasons[reason]then {kind="done",id="done",reason=reason}else nil end
 	local parked=string.match(value,"^park:(%a+)$")
-	if parked then return if Teach.Parkable[parked]~=nil then {kind="park",id=parked}else nil end
+	if parked then return if Teach.Parkable[parked]~=nil or Teach.GuardParks[parked]then {kind="park",id=parked}else nil end
 	if Teach.validId(value)then return {kind="mark",id=value}end
 	return nil
 end
@@ -118,7 +129,7 @@ end
 -- Two bits per onboarding step in teachParked, after the lessons' slots (bits 20 to 27): the sessions that spent
 -- Stall.minimum s on that step without passing it. The third such session ends the course (OnboardGuard). OR-only like the
 -- lessons' own, so an older build keeps them.
-Teach.Stalls=table.freeze({hi=10,tuck=11,tour=12,allset=13})
+Teach.Stalls=table.freeze({hi=10,tuck=11,tour=12,allset=13,stamp=14}) -- stamp (beta 60, `order3`): bits 28 and 29, the last pair
 function Teach.stallCount(parked,step)
 	local slot=Teach.Stalls[step]
 	if slot==nil then return 0 end
@@ -196,6 +207,14 @@ function Teach.tucked(state,teach)
 	if nest and(nest.tucked==true or((tonumber(nest.n)or 0)>=1))then return true end
 	return Teach.has(Teach.merge(state.teachMask,teach),"tuckWaived")
 end
+-- Beta 60 (`order3`): the stamp book is behind the save: a stamp on the card (stamps >= 1), its lesson's latch, or the
+-- server's waiver. `teach`: teach bits held but not saved yet (optional).
+function Teach.stamped(state,teach)
+	if type(state)~="table"then return false end
+	if(tonumber(state.stamps)or 0)>=1 then return true end
+	local m=Teach.merge(state.teachMask,teach)
+	return Teach.has(m,"stampBook")or Teach.has(m,"stampWaived")
+end
 -- The need bubbles are over: a veteran's wins, or the guide's three truly done (Pet, Play, and the nest when there is one).
 function Teach.needsOver(state)
 	if Coach.veteran(tonumber(state.totalWins)or 0)then return true end
@@ -219,8 +238,8 @@ function Teach.latch(state)
 	return m-before
 end
 -- The load-time rules (ARCH-REVIEW-TEACH 2), inside the acquire callback: OR-only, idempotent, no write of their own.
--- -> bits added.
-function Teach.backfill(state)
+-- opts (optional) = {order3 (Onboard `order3` on)}. -> bits added.
+function Teach.backfill(state,opts)
 	if type(state)~="table"then return 0 end
 	state.teachMask=Teach.sanitize(state.teachMask)
 	state.teachParked=Teach.sanitize(state.teachParked)
@@ -243,8 +262,11 @@ function Teach.backfill(state)
 	set("quests",Coach.has(state.coachMask,"quests")or Coach.has(state.coachMask,"questDone"))
 	-- the welcome gift paid: "You're all set!" was reached, so the need bubbles are over
 	set("needs",Teach.needsOver(state)or(type(state.welcomeGift)=="number"and state.welcomeGift>0))
-	-- a gift the tuck opens already given (Outfit or Paint): the tuck is behind the save, whatever its nest says now
-	set("tuckWaived",Teach.chainPastTuck(state))
+	-- a gift the tuck opens already given (Outfit or Paint): the tuck is behind the save, whatever its nest says now.
+	-- Beta 60 (`order3`): not under the new order, where the gift comes at the hello, before the tuck (every new-order save
+	-- would get its tuck waived on rejoin and lose the Bonus Egg's card); there a stamp on the card is the stamp book seen.
+	if type(opts)=="table"and opts.order3==true then set("stampBook",(tonumber(state.stamps)or 0)>=1)
+	else set("tuckWaived",Teach.chainPastTuck(state))end
 	if m==before then return 0 end
 	state.teachMask=m
 	return m-before

@@ -176,7 +176,8 @@ local function since(f,r)return f.rounds-(if type(r)=="table"and integer(r.round
 local function laterDay(today,r)return canonicalDay(today)and tonumber(today)>tonumber(r.day)end
 
 -- Pure: may `kind` be granted on this save now? -> true, or false and the reason. ctx = {nest (false: the nest is off
--- in this world), mask, rack (DailyRack "rack" on: the Outfit order), petId (the pet that is out, for the Outfit)}. `today` is the server day ("20000"). No veteran check: a save owed the chain (`v`) is a new
+-- in this world), mask, rack (DailyRack "rack" on: the Outfit order), petId (the pet that is out, for the Outfit),
+-- order3 (beta 60, Onboard `order3`: the first gift opens at the hello, before the tuck, which now follows the deck)}. `today` is the server day ("20000"). No veteran check: a save owed the chain (`v`) is a new
 -- save by construction, and a few wins must never cancel its later gifts (architect review 2); the client's leads
 -- skip veterans. Reasons: AlreadyGranted (a record, or a broken field), NotOwed, MeetPipFirst, NotDue, AllOwned,
 -- InvalidGift. The Snack's deliverability (switch, pouch, stats) is the server's (HatchProgress.giftReady).
@@ -191,7 +192,7 @@ function Gifts.due(state,kind,today,ctx)
 	if not view.owed then return false,"NotOwed"end
 	local f=Gifts.facts(state,ctx.mask,ctx.teach)
 	if not f.pet then return false,"MeetPipFirst"end
-	local opening=if ctx.nest==false then f.hello else f.tucked
+	local opening=if ctx.nest==false or ctx.order3==true then f.hello else f.tucked
 	if kind=="outfit"then
 		if not opening then return false,"NotDue"end
 		local block=Gifts.outfitBlock(state,ctx.petId)

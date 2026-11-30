@@ -391,7 +391,8 @@ function Hatching.load(userId, profile, adapter)
 			if state.teachMask ~= nil then state.teachMask = TeachMarks.sanitize(state.teachMask) end
 			if state.teachParked ~= nil then state.teachParked = TeachMarks.sanitize(state.teachParked) end
 			if TeachMarks.allows() then
-				local backfilled, problem = pcall(TeachMarks.backfill, state)
+				-- beta 60 (Onboard `order3`): the new order's load rules (no tuck waiver from a gift; stamp 1 is the book seen)
+				local backfilled, problem = pcall(TeachMarks.backfill, state, { order3 = Onboard.order3On() })
 				if not backfilled then warn("Egg Drop: dropped teach marks at load:", problem); state.teachMask = nil; state.teachParked = nil end
 			end
 		end
@@ -1257,13 +1258,15 @@ function Hatching.welcomeGift(handle, ctx)
 	local resuming = handle.pending and handle.pending.signature == signature
 	if not resuming and WelcomeGift.paid(handle.state) then return true, "AlreadyGranted" end
 	local candidate = if resuming then handle.pending.candidate
-		else table.freeze({ nest = ctx.nest ~= false, mask = Coach.mask(ctx.mask), teach = Coach.mask(ctx.teach), ended = ctx.ended == true })
+		else table.freeze({ nest = ctx.nest ~= false, mask = Coach.mask(ctx.mask), teach = Coach.mask(ctx.teach), ended = ctx.ended == true,
+			order3 = ctx.order3 == true })
 	local ok, reason = transact(handle, signature, handle.state.revision, function(state, captured)
 		-- Code review: never under another open reservation or reveal (the write would not validate, InvalidData, and
 		-- operationSeq must not move under a saved toy or look reservation): RevealPending, which the host waits on.
 		if Guard.other(state, nil) then return false, "RevealPending" end
 		-- beta 44 (ARCH-REVIEW-SIMPLIFY 6): ctx.teach, the board's queued teach latches (the deck tour stands in for a round)
-		local due, why = WelcomeGift.due(state, captured.nest, captured.mask, captured.teach, captured.ended)
+		-- beta 60 (Onboard `order3`): the stamp book is a fourth fact (the gift is "Tutorial complete!"'s, after it)
+		local due, why = WelcomeGift.due(state, captured.nest, captured.mask, captured.teach, captured.ended, captured.order3)
 		if not due then return false, why end
 		if state.nectar + WelcomeGift.Bonus > 1000000000 then return false, "BalanceLimit" end
 		WelcomeGift.apply(state)
@@ -1307,12 +1310,14 @@ function Hatching.giftEgg(handle, kind, ctx)
 		local fixed = isRestricted(handle)
 		candidate = table.freeze({ kind = kind, op = handle.adapter.guid(), day = dayOf(handle.adapter.now()), nest = ctx.nest ~= false,
 			mask = Coach.mask(ctx.mask), fixed = fixed, unit = if fixed then nil else handle.adapter.random(),
-			rack = rack, pet = if rack then (ctx.petId or statPet(handle) or "pip") else nil })
+			rack = rack, pet = if rack then (ctx.petId or statPet(handle) or "pip") else nil,
+			-- beta 60 (Onboard `order3`): the first gift opens at the hello (frozen with the candidate, as the rack)
+			order3 = Onboard.order3On() })
 	end
 	local found -- the record the authoritative snapshot already holds (a stale copy here, another server's grant)
 	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
 		if Guard.other(state, nil) then return false, "RevealPending" end
-		local due, why = GiftEggs.due(state, c.kind, dayOf(handle.adapter.now()), { nest = c.nest, mask = c.mask, rack = c.rack, petId = c.pet })
+		local due, why = GiftEggs.due(state, c.kind, dayOf(handle.adapter.now()), { nest = c.nest, mask = c.mask, rack = c.rack, petId = c.pet, order3 = c.order3 })
 		if not due then
 			if why == "AlreadyGranted" then found = GiftEggs.record(state, c.kind) end
 			return false, why
@@ -1386,8 +1391,9 @@ function Hatching.giftReady(handle, ctx)
 	local today = dayOf(handle.adapter.now())
 	local rack = DailyRack.on("rack")
 	local outPet = ctx.petId or statPet(handle) or "pip"
+	local order3 = Onboard.order3On()
 	for _, kind in ipairs(GiftEggs.kinds(rack)) do
-		local due = GiftEggs.due(state, kind, today, { nest = ctx.nest, mask = ctx.mask, rack = rack, petId = outPet })
+		local due = GiftEggs.due(state, kind, today, { nest = ctx.nest, mask = ctx.mask, rack = rack, petId = outPet, order3 = order3 })
 		if due and kind == "snack" then
 			local petId = ctx.petId or statPet(handle) or "pip"
 			due = StatEggCatalog.Enabled == true and #StatEggs.pouch(state) < StatEggCatalog.PouchSize

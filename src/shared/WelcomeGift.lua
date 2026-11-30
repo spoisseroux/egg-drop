@@ -64,6 +64,9 @@ function Gift.facts(state,mask,teach)
 		-- onboarding guardrails: the server's tuck waiver (TeachMarks `tuckWaived`) counts as tucked
 		nest=(nest~=nil and(nest.tucked==true or(integer(nest.n,1e9)and nest.n>0)))or Teach.has(Teach.merge(state.teachMask,teach),"tuckWaived"),
 		stars=(integer(stats.rounds,1e15)and stats.rounds>=Gift.Rounds)or toured,
+		-- beta 60 (Onboard `order3`): the stamp book (a stamp on the card, its lesson's latch or the server's waiver);
+		-- read only under the new order, where the gift is the course's end, after the stamp
+		stamp=Teach.stamped(state,teach),
 	}
 end
 -- Pure: may the gift be paid on this save now? -> true, or false and the reason:
@@ -71,7 +74,8 @@ end
 -- nestRequired false: the nest is off in this world, so Pet and Stars only (as BearNeeds.trulyDone).
 -- ended (onboarding guardrails, the server's watchdog only): the course was ended for the player, so the gift owed is
 -- paid without the three facts, and only on a save that is graduated (`done`, saved or in `teach`).
-function Gift.due(state,nestRequired,mask,teach,ended)
+-- order3 (beta 60, Onboard `order3`): the stamp book is a fourth fact ("Tutorial complete!" comes after it).
+function Gift.due(state,nestRequired,mask,teach,ended,order3)
 	if type(state)~="table"then return false,"NotOwed"end
 	if Gift.paid(state)then return false,"AlreadyGranted"end
 	if not Gift.owed(state)then return false,"NotOwed"end
@@ -79,6 +83,7 @@ function Gift.due(state,nestRequired,mask,teach,ended)
 	if ended==true and Teach.has(Teach.merge(state.teachMask,teach),"done")then return true end
 	local f=Gift.facts(state,mask,teach)
 	if not f.pet or not f.stars or(nestRequired~=false and not f.nest)then return false,"NotDone"end
+	if order3==true and not f.stamp then return false,"NotDone"end
 	return true
 end
 -- Inside the gift's transaction, after due: the Stars it pays, with the save marked paid.
@@ -95,9 +100,12 @@ Gift.Wait=table.freeze({NotDone=true,Busy=true,Pending=true,Retrying=true,Revisi
 Gift.AskAfter=30
 Gift.AskEvery=20
 -- Pure: should the client ask now? `clock` = {doneSince, lastAsk} (kept by the caller; this updates doneSince).
--- `state` is the owner snapshot (welcomeGift, coachMask, nest, stats, totalWins, lastPetAward).
-function Gift.shouldAsk(state,nestRequired,mask,clock,now)
-	if not Gift.due(state,nestRequired,mask)then clock.doneSince=nil;return false end
+-- `state` is the owner snapshot (welcomeGift, coachMask, nest, stats, totalWins, lastPetAward, stamps, teachMask).
+-- order3 (beta 60): waits for the stamp book too, so the retry never pays +5 as a toast before "Tutorial complete!".
+-- teach: this session's teach latches (optional).
+function Gift.shouldAsk(state,nestRequired,mask,clock,now,order3,teach)
+	if order3~=true then teach=nil end -- off: exactly as before (the snapshot's saved bits only)
+	if not Gift.due(state,nestRequired,mask,teach,nil,order3)then clock.doneSince=nil;return false end
 	clock.doneSince=clock.doneSince or now
 	if now-clock.doneSince<Gift.AskAfter then return false end
 	return clock.lastAsk==nil or now-clock.lastAsk>=Gift.AskEvery

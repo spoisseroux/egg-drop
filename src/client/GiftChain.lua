@@ -22,6 +22,10 @@
 -- An unseen gift skips the shop: the egg comes out again, then its card. With Onboard `teach` on, gift steps no longer
 -- count toward the session's invites (three a session, 90 s clear of the last reveal) and the Dash invite drops its
 -- "later session" condition.
+-- Beta 60 rows 12 and 13 (artifacts/qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER.md, Onboard `order3`): the egg machine's
+-- gift comes at the hello (the server's GiftEggs.due), the deck invite follows it ("Let's learn to play!", also with no
+-- gift given when none can come), and the toy, snack, park, Dash and nest invites are held, not dropped, until the course
+-- ends (graduated).
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
@@ -146,8 +150,11 @@ function Chain.facts(state,live)
 	local function latched(index)return bit32.band(teachMask,2^index)~=0 end
 	local graduated=live.teach==true and latched(16)
 	local deckDone=latched(1)or latched(5)or(tonumber(stats.rounds)or 0)>=1
+	local order3=live.order3==true
 	return{
 		course=live.teach==true and g~=nil and g.owed==true and not graduated and not deckDone,
+		-- beta 60 (`order3`): the new order, and the course not over yet (the later invites wait for its end)
+		order3=order3,held=order3 and live.teach==true and g~=nil and g.owed==true and not graduated,
 		deckNext=live.deckNext==true,
 		on=g~=nil and g.owed==true,
 		ready=g and g.ready or nil,
@@ -172,15 +179,18 @@ end
 function Chain.next(f)
 	if not f.on then return nil end
 	if f.unseen then return "unseen"end
-	if f.nestReady and f.returned then return "nest"end
+	if f.nestReady and f.returned and not f.held then return "nest"end -- beta 60: held in the course too
 	if f.ready=="outfit"then return "outfit"end
 	if f.ready=="paint"then return "paint"end
 	-- the daily rack: the Outfit gift is the first step, so the deck lesson may follow it before the Paint gift (which
 	-- now waits two rounds or a later day); off (no outfit record) exactly as before
-	if not(f.granted.paint or f.granted.outfit)then return nil end
+	-- beta 60 (`order3`): the deck lesson may also follow a gift that can never come (TeachLessons.ready says when)
+	if not(f.granted.paint or f.granted.outfit or f.order3)then return nil end
 	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch an egg!" waits
 	-- for the course to be over (the tour seen)
 	if f.course and f.deckNext then return "deck"end
+	-- beta 60 (`order3`): the toy, snack, park, Dash and nest invites wait for the course's end ("Tutorial complete!")
+	if f.held then return nil end
 	-- beta 58 (Spencer: "get rid of the you can hatch an egg! over the pet after onboarding"): no "pull" invite; the
 	-- step's words stay in Steps for older callers, but the chain never offers it.
 	if f.ready=="toy"then return "toy"end
@@ -192,6 +202,12 @@ function Chain.next(f)
 	return nil
 end
 -- The gift kind a step cranks (paint, toy, snack), or for `unseen` the unseen record's kind; nil for an invite.
+-- Pure (beta 60): the bubble's headline for `step` (the deck invite says "Let's learn to play!" under `order3`).
+function Chain.head(step,f)
+	if step=="deck"and type(f)=="table"and f.order3==true then return "teach.deckLearn"end
+	local s=Chain.Steps[step]
+	return s and s.head or nil
+end
 function Chain.giftOf(step,f)
 	if step=="unseen"then return f.unseen and f.unseen.kind or nil end
 	local s=Chain.Steps[step]
@@ -254,7 +270,8 @@ function Chain:read()
 	end
 	local d=self.d
 	return Chain.facts(state,{returned=self.returned,mask=d.mask and d.mask(),park=d.park and d.park(),teach=self:teaching(),
-		teachMask=d.teachMask and d.teachMask(),deckNext=d.deckNext~=nil and d.deckNext()==true})
+		teachMask=d.teachMask and d.teachMask(),deckNext=d.deckNext~=nil and d.deckNext()==true,
+		order3=d.order3~=nil and d.order3()==true}) -- beta 60 (optional dep): Onboard `order3`
 end
 -- The window has focus (deps.focused; none: always). Beta 44 (ARCH-REVIEW-SIMPLIFY 10): a bubble's nudge and park clocks
 -- count only focused time.
@@ -454,7 +471,7 @@ function Chain:step(now)
 		else
 			local s=Chain.Steps[a.step]
 			local near=a.gift~=nil and self.d.near()
-			self.d.bubble.set(true,if near then "onbGift.atMachine"else s.head,if near then "onbGift.atMachineSub"else s.sub)
+			self.d.bubble.set(true,if near then "onbGift.atMachine"else(Chain.head(a.step,f)or s.head),if near then "onbGift.atMachineSub"else s.sub)
 			showing=true
 		end
 		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock)

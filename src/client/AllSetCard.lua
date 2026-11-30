@@ -1,6 +1,6 @@
 -- "You're all set!" (onboarding v3 brief section 3, switch Onboard "allset2"; Spencer's beta 37 note 7: "the youre all
 -- set should be more fun and exciting too"). Shows only when Pet, Nest and Stars are truly done, in the garden, with no
--- menu open (BearNeeds waits for that). 5 s; any tap, B or Esc closes it once it has been up 0.4 s.
+-- menu open (BearNeeds waits for that). 5 s; any tap, B or Esc closes it once it has settled (beta 60 row 14, below).
 --   0.0  the Bear jumps and spins (the server's leadCheer, every screen); 24 Aero bubbles and 16 confetti dots rise
 --        from the bottom edge; `charge` at 1.0; a tick buzz
 --   0.15 the card pops (0.85 -> 1.05 -> 1.0 over 0.3 s), the pet's headshot poking over its top edge
@@ -19,6 +19,12 @@
 --        becomes "A welcome gift from {pet}.". A late answer keeps the card up Gift.hold s more (at most T.lifeMax).
 --        Refused, slow or never: the card is exactly the one above, never held.
 -- Reduced Motion: no confetti, spin or sweep (and the gift's count lands at once); the sound and the buzz stay.
+-- Beta 60 row 14 (Spencer: "thing with the 5 extra stars wait at least a second after its animation finishes before it
+-- can be clicked closed"): taps, B/Esc and the button do nothing until SettleGap s after the last beat (Card.settled:
+-- the button at T.sub with no gift; the last Star's landing and the pill's punch with one; Reduced Motion: the gift's
+-- start). Re-read on every tap, so a late gift pushes it back. The card's own 5 to 7 s life always ends later.
+-- Beta 60 row 13 (Onboard `order3`, deps.course): "Tutorial complete!", the course's end card: four stamps (Hatch,
+-- Play, Nest, Stamp) and the +5 welcome gift as the course-end gift; the rest as above.
 -- The top half is pure (spec-checked offline); show() builds the card.
 --   AllSetCard.show(playerGui, {copy(key, vars), pet (name), petId, appearance, play(cue, speed, gain), haptic(name),
 --     reduced(), cheer() (the server's jump-spin), next() (opens Things to do), done(),
@@ -37,10 +43,25 @@ Card.Button=Color3.fromHex("#FFC14D")
 Card.Confetti=table.freeze({Color3.fromHex("#22B8F2"),Color3.fromHex("#FFB52A"),Color3.fromHex("#2FCB5A"),Color3.fromHex("#FF6FA8")})
 Card.Bubbles=24;Card.Dots=16;Card.Rise=1.8
 Card.Stamps=table.freeze({{key="onbAllSet.pet",icon="hand"},{key="onbAllSet.nest",icon="moon"},{key="onbAllSet.stars",icon="deck"}})
+-- beta 60 (`order3`): the course's four, each 0.08 s after the one before (the fourth at 0.54, still before the title)
+Card.CourseStamps=table.freeze({{key="onbAllSet.hatchStamp",icon="egg"},{key="onbAllSet.play",icon="deck"},{key="onbAllSet.nest",icon="moon"},
+	{key="onbAllSet.stamp",glyph="★"}})
+Card.CourseStampAt=table.freeze({.3,.38,.46,.54})
+Card.CourseGap=70 -- px between the four stamps' centres (the three's is Size.stampGap)
 -- The sounds and buzzes, in time (existing cues only): {at, cue, speed} and {at, haptic}.
 Card.Cues=table.freeze({{at=0,cue="charge",speed=1},{at=.3,cue="charge",speed=1.12},{at=.38,cue="charge",speed=1.26},
 	{at=.46,cue="charge",speed=1.5},{at=.6,cue="rarity_common",speed=1}})
 Card.Buzz=table.freeze({{at=0,haptic="settle"},{at=.3,haptic="land"},{at=.38,haptic="land"},{at=.46,haptic="land"},{at=.6,haptic="pop"}})
+Card.CourseCues=table.freeze({{at=0,cue="charge",speed=1},{at=.3,cue="charge",speed=1.12},{at=.38,cue="charge",speed=1.26},
+	{at=.46,cue="charge",speed=1.4},{at=.54,cue="charge",speed=1.55},{at=.6,cue="rarity_common",speed=1}})
+Card.CourseBuzz=table.freeze({{at=0,haptic="settle"},{at=.3,haptic="land"},{at=.38,haptic="land"},{at=.46,haptic="land"},{at=.54,haptic="land"},{at=.6,haptic="pop"}})
+-- Pure: the stamps, their landing times, cues, buzzes and title for the card (course: the `order3` course's end).
+function Card.layout(course)
+	if course==true then
+		return{stamps=Card.CourseStamps,at=Card.CourseStampAt,cues=Card.CourseCues,buzz=Card.CourseBuzz,title="onbAllSet.done",gap=Card.CourseGap}
+	end
+	return{stamps=Card.Stamps,at=Card.T.stamps,cues=Card.Cues,buzz=Card.Buzz,title="onbAllSet.title",gap=Card.Size.stampGap}
+end
 -- Pure: the button's words: "Hatch one!" when the Stars cover the cheapest egg, else "What's next?".
 function Card.buttonKey(canHatch)return if canHatch==true then "onbAllSet.hatch"else "onbAllSet.next"end
 local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
@@ -54,10 +75,10 @@ function Card.cardScale(t)
 	if u<.6 then return T.popFrom+(T.popPeak-T.popFrom)*smooth(u/.6)end
 	return T.popPeak+(1-T.popPeak)*smooth((u-.6)/.4)
 end
--- Pure: stamp i's scale at t (nil before it lands).
-function Card.stampScale(i,t)
+-- Pure: stamp i's scale at t (nil before it lands). times: the landing times (default T.stamps).
+function Card.stampScale(i,t,times)
 	local T=Card.T
-	local at=T.stamps[i]
+	local at=(times or T.stamps)[i]
 	if not at or t<at then return nil end
 	local u=math.clamp((t-at)/T.stamp,0,1)
 	return T.stampFrom+(1-T.stampFrom)*smooth(u)
@@ -76,7 +97,19 @@ function Card.sweep(t,reduced)
 	return(t-T.title)/T.sweep
 end
 -- Pure: may a tap or B/Esc close it at t? And is it over by itself (life: Card.life's, default T.life)?
-function Card.closable(t)return t>=Card.T.closeAfter end
+-- Beta 60 row 14: settled once the last beat is over (the button at T.sub with no gift; with one, the last flying Star's
+-- landing and the pill's punch; Reduced Motion, the gift's start, where its count lands at once); closable SettleGap s
+-- after that. A gift too late to show (at or after T.life) is none.
+Card.SettleGap=1
+function Card.settled(arrived,total,reduced)
+	local at=Card.giftAt(arrived)
+	if not at or at>=Card.T.life then return Card.T.sub end
+	if reduced then return math.max(Card.T.sub,at)end
+	local n=Card.giftFlying(total)
+	local done=if n>0 then Card.giftLand(n,at)+Card.Gift.punchTime else at+Card.Gift.pop
+	return math.max(Card.T.sub,done)
+end
+function Card.closable(t,arrived,total,reduced)return t>=Card.settled(arrived,total,reduced)+Card.SettleGap end
 function Card.over(t,life)return t>=(life or Card.T.life)end
 
 -- The welcome gift. `arrived`: the card's clock when the server's Saved landed (nil: no gift, the card as before).
@@ -253,8 +286,10 @@ build=function(self,gui,deps)
 	local ok,Bubble=pcall(require,script.Parent.NeedBubble)
 	-- the fun pass: 44 px stamps (were 64), so the gift below them is the card's hero
 	local stampPx=S.stamp
-	for i,entry in ipairs(Card.Stamps)do
-		local x=(i-2)*S.stampGap
+	local layout=Card.layout(deps.course==true)
+	self.layout=layout
+	for i,entry in ipairs(layout.stamps)do
+		local x=(i-(#layout.stamps+1)/2)*layout.gap
 		local holder=node("Frame",card,{Name="Stamp"..i,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,x,0,86),Size=UDim2.fromOffset(stampPx,stampPx),
 			BackgroundTransparency=1,Visible=false,ZIndex=6})
 		local disc=node("Frame",holder,{Name="Disc",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(stampPx-6,stampPx-6),
@@ -263,7 +298,10 @@ build=function(self,gui,deps)
 		node("UIStroke",disc,{Color=Card.Ink,Thickness=2})
 		local id=ok and Bubble.IconIds[entry.icon]
 		if id then node("ImageLabel",disc,{BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.66,.66),
-			Image="rbxassetid://"..id,ZIndex=7})end
+			Image="rbxassetid://"..id,ZIndex=7})
+		elseif entry.glyph then node("TextLabel",disc,{Name="Glyph",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+			Size=UDim2.fromScale(.7,.7),Text=entry.glyph,TextScaled=true,Font=Enum.Font.BuilderSansExtraBold,TextColor3=Card.Gold,TextStrokeColor3=Card.Ink,
+			TextStrokeTransparency=.2,ZIndex=7})end
 		local tick=node("TextLabel",holder,{Name="Tick",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(1,-4,0,6),Size=UDim2.fromOffset(18,18),
 			BackgroundColor3=Card.Gold,Text="✓",TextColor3=Color3.new(1,1,1),Font=Enum.Font.BuilderSansExtraBold,TextSize=12,BorderSizePixel=0,ZIndex=8})
 		node("UICorner",tick,{CornerRadius=UDim.new(.5,0)})
@@ -273,7 +311,10 @@ build=function(self,gui,deps)
 	end
 	-- the title, the sub-line and the button
 	self.title=node("TextLabel",card,{Name="Title",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,0,52),Size=UDim2.new(1,-24,0,34),BackgroundTransparency=1,
-		Font=Enum.Font.BuilderSansExtraBold,TextSize=28,TextColor3=Card.Ink,Text=copy("onbAllSet.title"),Visible=false,ZIndex=6})
+		Font=Enum.Font.BuilderSansExtraBold,TextSize=28,TextColor3=Card.Ink,Text=copy(layout.title),Visible=false,ZIndex=6,
+		-- "Tutorial complete!" is longer: it shrinks to fit rather than run past the glass
+		TextScaled=deps.course==true})
+	if deps.course==true then node("UITextSizeConstraint",self.title,{MaxTextSize=28,MinTextSize=18})end
 	self.titleScale=node("UIScale",self.title,{Scale=1})
 	-- the welcome gift's gold pill under the stamps (hidden until the server's Saved)
 	-- the fun pass: the gift is the hero, a bigger pill the Stars fly into from the headshot
@@ -300,13 +341,13 @@ build=function(self,gui,deps)
 		BorderSizePixel=0,Visible=false,Selectable=true,ZIndex=7})
 	node("UICorner",self.button,{CornerRadius=UDim.new(0,19)})
 	self.button.Activated:Connect(function()
-		if not self.open then return end
+		if not self.open or not self:canClose()then return end
 		local hatch=self.hatchReady==true
 		self:close()
 		-- "Hatch one!": the way to the egg machine (its crank and emerge play before any reveal); else Things to do
 		if hatch and deps.hatch then pcall(deps.hatch)elseif deps.next then pcall(deps.next)end
 	end)
-	local function tryClose()if Card.closable(self.t)then self:close()end end
+	local function tryClose()if self:canClose()then self:close()end end
 	-- the full-screen tap catcher last (under everything: ZIndex 1), once the rest is built
 	local hit=node("TextButton",gui,{Name="TapToClose",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),AutoButtonColor=false,ZIndex=1})
 	hit.Activated:Connect(tryClose)
@@ -329,6 +370,11 @@ build=function(self,gui,deps)
 		if not good then warn("[AllSet] "..tostring(problem));self:close()end
 	end)
 end
+-- Beta 60 row 14: may a tap, B/Esc or the button act now? (re-read each time: a late gift pushes it back)
+function Card:canClose()
+	local reduced=self.deps.reduced~=nil and self.deps.reduced()==true
+	return Card.closable(self.t,self.giftArrived,self.giftStars,reduced)
+end
 -- The server's Saved landed: show the gift from now (once; nothing after the card's own end or once it closed).
 function Card:gift(stars)
 	if not self.open or self.giftArrived or self.t>=Card.T.life then return false end
@@ -338,8 +384,9 @@ end
 function Card:step(dt,last,reduced)
 	self.t+=dt
 	local t,d=self.t,self.deps
-	for _,entry in ipairs(Card.due(Card.Cues,last,t))do if d.play then pcall(d.play,entry.cue,entry.speed,.5)end end
-	for _,entry in ipairs(Card.due(Card.Buzz,last,t))do if d.haptic then pcall(d.haptic,entry.haptic)end end
+	local layout=self.layout or Card.layout(false)
+	for _,entry in ipairs(Card.due(layout.cues,last,t))do if d.play then pcall(d.play,entry.cue,entry.speed,.5)end end
+	for _,entry in ipairs(Card.due(layout.buzz,last,t))do if d.haptic then pcall(d.haptic,entry.haptic)end end
 	for _,bit in ipairs(self.bits)do
 		local age=t-bit.delay
 		local y=1.05-age*bit.speed
@@ -350,7 +397,7 @@ function Card:step(dt,last,reduced)
 	self.card.Visible=scale~=nil
 	if scale then self.cardScale.Scale=if reduced then 1 else scale end
 	for i,stamp in ipairs(self.stamps)do
-		local s=Card.stampScale(i,t)
+		local s=Card.stampScale(i,t,layout.at)
 		stamp.holder.Visible=s~=nil
 		if s then stamp.scale.Scale=if reduced then 1 else s end
 	end

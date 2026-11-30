@@ -46,7 +46,8 @@ return function(client)
 		assert(Lessons.next(facts({petHues=painted,teachMask=reset}),{})=="deck","painted: the deck")
 		-- beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): the course ends at the deck; menu, park, Dash, snacks, stats and the wardrobe
 		-- are Things to do rows, never a pointer
-		assert(table.concat(Lessons.Order,",")=="dress,reset,deck")
+		-- beta 60: the stamp book after it, under Onboard `order3` only (OnboardOrder3.spec)
+		assert(table.concat(Lessons.Order,",")=="dress,reset,deck,stamp")
 		assert(Lessons.next(facts({petHues=painted,teachMask=reset,stats={rounds=1}}),{})==nil,"a field round: nothing more")
 		assert(Lessons.next(facts({petHues=painted,teachMask=latched("reset","deckTour")}),{})==nil,"the tour seen: the deck lesson is done")
 		assert(Lessons.done("deck",facts({teachMask=latched("deckTour")}))and Lessons.done("deck",facts({teachMask=latched("deck")})),"the tour, or its ignored latch")
