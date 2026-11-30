@@ -1699,7 +1699,8 @@ local function onBoardRequest(player, action, value, sticker)
 			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
 			local Guard=require(script.OnboardGuard)
 			board.onbGuard=board.onbGuard or Guard.new()
-			board.onbGuard:parked(board.nursery.state,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending})
+			local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
+			board.onbGuard:parked(board.nursery.state,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true})
 		end
 		return
 	elseif action=="windowFocus"then
@@ -2086,7 +2087,10 @@ local function askWelcomeGift(player,board,ended)
 				local walletBefore=board.nursery.state.nectar
 				board.nurseryBusy=true
 				local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
-				local called,granted,why=pcall(Nursery.welcomeGift,board.nursery,{nest=not okNest or nestOn==true,mask=board.coachPending,teach=board.teachPending,ended=ended==true})
+				-- beta 60 (Onboard `order3`): the stamp book is a fourth fact
+				local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
+				local called,granted,why=pcall(Nursery.welcomeGift,board.nursery,{nest=not okNest or nestOn==true,mask=board.coachPending,teach=board.teachPending,ended=ended==true,
+					order3=okOrder and order3==true})
 				board.nurseryBusy=false -- always freed, even when the call threw
 				if not called then warn("[WelcomeGift] "..tostring(granted));return false,"Unavailable"end
 				local after=board.nursery.state.nectar
@@ -2110,7 +2114,8 @@ local function guardOnboarding(player,board,dt)
 	local Guard=require(script.OnboardGuard)
 	board.onbGuard=board.onbGuard or Guard.new()
 	local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
-	local ctx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending}
+	local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
+	local ctx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending,order3=okOrder and order3==true}
 	local playing=board.windowAway~=true and canProgress(board)
 	-- the welcome gift owed on an ended course: asked once no other ask of it is running (a card's own ask may be)
 	if board.welcomeGiftEnded and not board.welcomeGiftRunning then board.welcomeGiftEnded=nil;askWelcomeGift(player,board,true)end
@@ -2124,6 +2129,11 @@ local function guardOnboarding(player,board,dt)
 	if actions.waive then
 		board.teachPending=TeachMarks.with(board.teachPending,"tuckWaived");queued=true
 		if board.firstSession then board.firstSession:record("OnbTuckWaived")end
+	end
+	-- beta 60 (`order3`): the stamp book waived (StampAfter s of play, or two ignored pointers): Tutorial complete goes on
+	if actions.waiveStamp then
+		board.teachPending=TeachMarks.with(board.teachPending,"stampWaived");queued=true
+		if board.firstSession then board.firstSession:record("OnbStampWaived")end
 	end
 	if actions.graduate then
 		board.teachPending=TeachMarks.merge(board.teachPending,Guard.endBits());queued=true
@@ -2581,6 +2591,22 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		local saved=board.nursery.state
 		local mask=TeachMarks.merge(saved.teachMask,board.teachPending)
 		if TeachMarks.has(mask,"done")then return end -- graduated: nothing more to remember
+		-- beta 60 (`order3`): an ignored stamp pointer has no thermometer; it counts toward the guard's stamp waiver (one
+		-- every 5 s at most, as the parked leads)
+		if request.kind=="park"and TeachMarks.GuardParks[request.id]then
+			if os.clock()-(board.stampParkedAt or -math.huge)<5 then return end
+			board.stampParkedAt=os.clock()
+			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
+			local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
+			local Guard=require(script.OnboardGuard)
+			board.onbGuard=board.onbGuard or Guard.new()
+			board.onbGuard:stampParked(saved,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true})
+			return
+		end
+		-- the stamp book's latch only once it is behind the save: a stamp on the card, or today's already claimed (the
+		-- lesson's show-only ring)
+		if request.kind=="mark"and request.id=="stampBook"and(tonumber(saved.stamps)or 0)<1
+			and not((tonumber(saved.dailyClaimDay)or -math.huge)>=(tonumber(Daily.dayOf(board.nursery.adapter.now()))or math.huge))then return end
 		if request.kind=="park"then
 			board.teachParkedSession=board.teachParkedSession or {}
 			if board.teachParkedSession[request.id]or TeachMarks.has(mask,request.id)then return end

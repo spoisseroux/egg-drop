@@ -31,28 +31,44 @@
 -- (their bits stay, read where saved, never asked for). The deck lesson is done by the tour (`deckTour`) or a round. The
 -- client no longer asks "done:finished" by itself: the all-set card does, at the tour's end (Lessons.allSet). The ignore
 -- clock counts only time the window has focus (alt-tabbing never parks a lesson).
+-- Beta 60 rows 12 and 13 (artifacts/qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER.md, Onboard `order3`; Spencer: "the stamp
+-- book (important bc it teaches the player to use the pocket menu, and the stamps (a reason to come back)"):
+--   deck   also ready once the Bear said hi and no gift is coming (a blocked Outfit never stalls it)
+--   stamp  the stamp book, once the tour is seen and the egg tucked (or waived), in the garden, nothing up: "Open the
+--          Menu!" on the Menu button, "Your daily stamp!" on the hub's Quests tile, "Tap to stamp!" on the Stamp button,
+--          then "A new stamp every day!" on the stamp card for StampSeen s (show-only)
+--          done: the stamp book latch (`stampBook`), the server's waiver (`stampWaived`) or a stamp on the card
+--          ignored: the pointer fades for StampRest s and the server counts it (two: `stampWaived`); never session-parked
+--   allSet waits for the tuck and the stamp book too ("Tutorial complete!")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Teach=require(Shared:WaitForChild("TeachMarks"))
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
 local Lessons={};Lessons.__index=Lessons
-Lessons.Order=table.freeze({"dress","reset","deck"})
+Lessons.Order=table.freeze({"dress","reset","deck","stamp"}) -- stamp: `order3` only (Lessons.ready)
 Lessons.MaxDt=.25 -- s: one frame never adds more than this to the ignore clock (a hitch, a throttled background window)
 Lessons.Ignore=12 -- s a pointer shows untouched before it fades (back once next session)
 Lessons.ResetSeen=1.5 -- s the Back to white card is on screen, ringed, before the reset lesson is saved
+Lessons.StampSeen=1.5 -- s "A new stamp every day!" rings the stamp card before the stamp book is saved
+Lessons.StampRest=30  -- s an ignored stamp pointer stays away before it comes back (the server counts each ignore)
 Lessons.Words=table.freeze({dress="teach.dress",paint="teach.paint",deck="teach.deck",menu="teach.menu",things="teach.things",
 	throw="teach.throw",go="teach.go",more="teach.more",reset="teach.reset",quests="teach.quests",snack="teach.snack",feed="teach.feed",
-	stats="teach.stats",outfits="teach.outfits"})
+	stats="teach.stats",outfits="teach.outfits",
+	-- beta 60 (`order3`): the stamp book's four steps
+	stampMenu="teach.menu",stampQuests="teach.stampQuests",stampTap="teach.stampTap",stampDaily="teach.stampDaily"})
 -- Keyboard keys and gamepad glyphs the labels add (brief section 3; teach more: Stats Y, Snacks X).
 Lessons.Keys=table.freeze({menu={key="M",glyph="Y"},things={glyph="A"},dress={glyph="R1"},paint={key="ENTER",glyph="A"},
 	deck={glyph="A"},throw={key="F",glyph="R2"},go={key="ENTER",glyph="A"},more={glyph="R1"},snack={glyph="X"},feed={glyph="A"},
-	stats={glyph="Y"},outfits={glyph="A"}})
+	stats={glyph="Y"},outfits={glyph="A"},stampMenu={key="M",glyph="Y"},stampQuests={glyph="A"},stampTap={glyph="A"}})
+-- The stamp book's pointer steps (TeachWiring:target answers one of these words for "stamp"); the last is show-only.
+Lessons.StampSteps=table.freeze({stampMenu=1,stampQuests=2,stampTap=3,stampDaily=4})
 
 -- ── Pure ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 local function painted(state)return Teach.painted(state)end
 Lessons.painted=painted
 -- The facts from the owner snapshot. live = {teach, mask (this session's coach bits), teachMask (this session's latches),
--- park (false: no Pet Park here), wipe (lesson A's wipe is playing), visit (the pet screen's opening number)}.
+-- park (false: no Pet Park here), wipe (lesson A's wipe is playing), visit (the pet screen's opening number),
+-- order3 (beta 60, Onboard `order3`), nestOn (false: the nest is off in this world)}.
 function Lessons.facts(state,live)
 	state=if type(state)=="table"then state else {}
 	live=live or {}
@@ -85,6 +101,13 @@ function Lessons.facts(state,live)
 		parkOn=live.park~=false,
 		pouch=if type(egg.pouch)=="table"then #egg.pouch else 0,
 		wipe=live.wipe==true,visit=live.visit,
+		-- beta 60 (`order3`): the new order's facts. hello: the snapshot's own (saved) hello, so its gifts.ready already
+		-- reflects it; gift: a gift the hello opens is ready or waiting to be seen (the egg machine first)
+		order3=live.order3==true,
+		hello=Coach.has(state.coachMask,"needHi")or state.lastPetAward~=nil,
+		gift=g~=nil and(g.ready=="outfit"or g.ready=="paint"or unseen~=nil),
+		tucked=live.nestOn==false or Teach.tucked(state,live.teachMask),
+		stamps=tonumber(state.stamps)or 0,
 	}
 end
 -- Each lesson's latch or its fact (ARCH-REVIEW-P2 1, ARCH-REVIEW-TEACH 1 and 9). deckTour and level are DeckTour's.
@@ -101,6 +124,8 @@ function Lessons.done(id,f)
 	if id=="park"then return f.fetched==true or f.parkOn==false end -- no Pet Park on this place: done
 	if id=="dash"then return f.raced==true or f.dashOn==false end -- no Garden Dash: done
 	if id=="reset"or id=="snacks"or id=="stats"or id=="wardrobe"then return false end -- latched only
+	-- beta 60: the stamp book (its latch, the server's waiver, above) or a stamp on the card
+	if id=="stamp"then return l.stampBook==true or l.stampWaived==true or(f.stamps or 0)>=1 end
 	return true
 end
 -- Is the lesson's trigger true? session = {skipped = {[id] = true} ("Later"), asked = {[id] = true} (a card asked for it),
@@ -113,7 +138,13 @@ function Lessons.ready(id,f,session)
 	if id=="reset"then return Lessons.done("dress",f)and f.wipe~=true end
 	-- the daily rack: the Outfit gift seen opens the deck lesson too (the Paint gift then waits for two rounds, which need
 	-- the deck: without this the course would wait for a later day)
-	if id=="deck"then return Lessons.done("dress",f)or skipped.dress==true or asked.deck==true or f.outfitSeen==true end
+	if id=="deck"then
+		if Lessons.done("dress",f)or skipped.dress==true or asked.deck==true or f.outfitSeen==true then return true end
+		-- beta 60 (`order3`): after the hello with no gift coming (a blocked Outfit never stalls the deck)
+		return f.order3==true and f.hello==true and f.gift~=true
+	end
+	-- beta 60 (`order3`): the stamp book after the tour and the tuck (the Bonus Egg's card between them)
+	if id=="stamp"then return f.order3==true and Lessons.done("deckTour",f)and f.tucked==true end
 	if id=="menu"then return Lessons.done("deck",f)or asked.menu==true end
 	if id=="quests"then return(f.rounds or 0)>=1 and Lessons.done("level",f)end
 	if id=="park"then return f.parkOn~=false and f.toyDone==true end
@@ -137,9 +168,12 @@ function Lessons.candidates(f,session)
 	return out
 end
 function Lessons.next(f,session)return Lessons.candidates(f,session)[1]end
--- Every lesson of the course done (graduation rule 1: this build's own list, TeachMarks.Course).
+-- Every lesson of the course done (graduation rule 1: this build's own list, TeachMarks.Course; beta 60: Course3 under
+-- `order3`, whose stampBook is the stamp lesson).
 function Lessons.finished(f)
-	for _,id in ipairs(Teach.Course)do if not Lessons.done(id,f)then return false end end
+	for _,id in ipairs(Teach.course(f.order3==true))do
+		if not Lessons.done(if id=="stampBook"then "stamp"else id,f)then return false end
+	end
 	return true
 end
 -- The ignore clock: has this pointer shown `shown` s on the same target untouched? (never for a lesson that is done)
@@ -162,6 +196,8 @@ function Lessons.allSet(f)
 	local seen=l.deckTour==true or Lessons.done("deckTour",f)
 	-- the deck lesson ignored in three sessions (its `deck` latch) graduates too, without the card
 	if not seen then return if l.deck then "silent"else nil end
+	-- beta 60 (`order3`): "Tutorial complete!" waits for the tuck (or its waiver) and the stamp book (or its waiver)
+	if f.order3==true and not(f.tucked==true and Lessons.done("stamp",f))then return nil end
 	return if l.needs then "silent"else "card"
 end
 
@@ -174,10 +210,12 @@ function Lessons.new(deps)
 	return setmetatable({d=deps,session={skipped={},asked={},parked={}},shown=nil,doneSent={},seenSent={},live=0,sent={}},Lessons)
 end
 function Lessons:teaching()return self.d.teach~=nil and self.d.teach()==true end
+-- deps (beta 60, optional): order3() (Onboard `order3`), nestOn() (Onboard `nest`)
 function Lessons:read()
 	local d=self.d
 	return Lessons.facts(d.state(),{teach=self:teaching(),mask=d.mask and d.mask(),park=d.park and d.park(),
-		teachMask=self.live,wipe=d.wipe~=nil and d.wipe()==true,visit=d.visit and d.visit()})
+		teachMask=self.live,wipe=d.wipe~=nil and d.wipe()==true,visit=d.visit and d.visit(),
+		order3=d.order3~=nil and d.order3()==true,nestOn=if d.nestOn then d.nestOn()~=false else nil})
 end
 function Lessons:current()return Lessons.next(self:read(),self.session)end
 -- One request to the server, once a session (it ORs bits in, so a repeat would cost nothing anyway).
@@ -261,6 +299,16 @@ function Lessons:step(now,dt)
 		local ok,t,w=pcall(self.d.target,"reset",f)
 		if ok and t and w=="reset"then id,target,words="reset",t,w else self.session.resetHold=nil end
 	end
+	-- Beta 60 (`order3`): the stamp just landed (its pointer was up, stamp 1 now on the card): "A new stamp every day!" still
+	-- rings the card for StampSeen s before the book is saved. The quest log closed first: saved at once.
+	local stampDone=Lessons.done("stamp",f)
+	if f.on and f.order3 and self.session.stampOwed and stampDone and not self.session.stampRung then
+		local ok,t,w=pcall(self.d.target,"stamp",f)
+		if not id and ok and t and w=="stampDaily"then id,target,words="stamp",t,w
+		else self.session.stampRung=true;self:latch("stampBook")end
+	end
+	-- an ignored stamp pointer comes back after its rest
+	if self.session.stampBack and now>=self.session.stampBack then self.session.stampBack=nil;self.session.parked.stamp=nil end
 	if not id then
 		for _,candidate in ipairs(Lessons.candidates(f,self.session))do
 			local ok,t,w=pcall(self.d.target,candidate,f)
@@ -284,6 +332,26 @@ function Lessons:step(now,dt)
 	-- the reset lesson is show-only: saved once its ringed card has been on screen a moment (never asks for the tap)
 	local showOnly=id=="reset"and words=="reset"
 	if showOnly and s.shownFor>=Lessons.ResetSeen and not self.session.resetHold then self:latch("reset");self.session.resetHold=true end
+	-- beta 60: the stamp's own last step is show-only too (after stamp 1, or today's stamp already claimed)
+	if id=="stamp"then
+		if words~="stampDaily"and not stampDone then self.session.stampOwed=true end
+		if words=="stampDaily"then
+			showOnly=true
+			if s.shownFor>=Lessons.StampSeen then
+				self.session.stampRung=true;self:latch("stampBook")
+				self:hide()
+				return nil
+			end
+		end
+	end
+	if id=="stamp"and Lessons.ignored(s.shownFor)and not showOnly then
+		-- untouched: it fades for StampRest s (never the whole session) and the server counts it toward its waiver
+		self.session.parked.stamp=true
+		self.session.stampBack=now+Lessons.StampRest
+		if self.d.send then pcall(self.d.send,"park:stamp")end
+		self:hide()
+		return nil
+	end
 	if Lessons.ignored(s.shownFor)and not showOnly then
 		-- untouched: it fades, and this lesson waits for the next session (the third such session latches it)
 		self.session.parked[id]=true

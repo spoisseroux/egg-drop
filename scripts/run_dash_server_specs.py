@@ -248,6 +248,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Onboarding guardrails (qa-2026-11-29-beta52): the gift chain's breaker, the all-set ceiling, Skip the tips, the
           # tuck waiver on the client and the parked chip's Tuck it in.
           "OnboardGuardClient",
+          # Beta 60 rows 12 to 14 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the new order, the stamp book
+          # lesson, Tutorial complete and the +5 card's settle gate.
+          "OnboardOrder3",
           # Beta (54) notes 2, 3, 4, 6: the Bonus Egg card's turning egg and Z's (and its loop's stop), the tab bar's
           # drag vs tap, the egg tile's "?" on the right edge, the onboarding notice on the picks sheet.
           "Beta54Polish",

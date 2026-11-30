@@ -63,7 +63,8 @@ return function(server)
 		return out
 	end
 	local ok,problem=pcall(function()
-		Onboard.inject({flags={OnboardingV3=true},studio=true})
+		-- today's order (beta 60: `order3` off; its cases inject it on, below)
+		Onboard.inject({flags={OnboardingV3=true},studio=true,order3=false})
 
 		test("the Welcome failsafe: the round's own clock runs unfocused; Skip at 120 s, the Bear due at 240 s, once in flight",function()
 			assert(Welcome.SkipFailsafe==120 and Welcome.GrantFailsafe==240)
@@ -224,6 +225,92 @@ return function(server)
 			local ready=rejoin(n,ndb,nc,{coachMask=hi,nest={at=nc.now,n=0,tucked=true,pet="pip"}})
 			assert(H.welcomeGift(ready,{nest=true,mask=0,teach=Teach.with(0,"deckTour")}))
 			assert(Teach.has(ready.state.teachMask,"deckTour")and Teach.has(ndb.player_1.hatching.teachMask,"deckTour"),"the tour it read is saved")
+		end)
+
+		-- Beta 60 rows 12 and 13 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the server half of the new order.
+		test("beta 60 order3: the ladder hi -> tour -> tuck -> stamp -> allset, the gift at the hello, the +5 after the stamp",function()
+			Onboard.inject({flags={OnboardingV3=true},studio=true}) -- the beta: a missing key is on
+			assert(Onboard.on("order3")and table.find(Onboard.Features,"order3")==#Onboard.Features)
+			local ctx,old={nest=true,order3=true},{nest=true}
+			local tuckedNest={at=1700000000,n=0,tucked=true,pet="pip"}
+			local tour=Teach.with(0,"deckTour")
+			assert(Guard.step(save({nest=untucked}),ctx)=="hi")
+			local hello=save({coachMask=hi,nest=untucked})
+			assert(Guard.step(hello,ctx)=="tour"and Guard.step(hello,old)=="tuck","after the hello: the deck first (today: the tuck)")
+			assert(Gifts.due(hello,"paint","19675",{nest=true,order3=true}),"the egg machine's gift opens at the hello")
+			assert(select(2,Gifts.due(hello,"paint","19675",{nest=true}))=="NotDue","today's order: it waits on the tuck")
+			assert(not Gifts.due(save({nest=untucked}),"paint","19675",{nest=true,order3=true}),"never before the hello")
+			local toured=save({coachMask=hi,nest=untucked,teachMask=tour})
+			assert(Guard.step(toured,ctx)=="tuck","the tour seen: the tuck (its Bonus Egg card after it)")
+			local tucked=save({coachMask=hi,nest=tuckedNest,teachMask=tour})
+			assert(Guard.step(tucked,ctx)=="stamp"and Guard.step(tucked,old)=="allset","tucked: the stamp book (today: All set)")
+			assert(select(2,Gift.due(tucked,true,nil,nil,nil,true))=="NotDone","the +5 waits for the stamp")
+			assert(Gift.due(tucked,true),"today's order: due at once")
+			local stamped=copy(tucked);stamped.stamps=1
+			assert(Guard.step(stamped,ctx)=="allset"and Gift.due(stamped,true,nil,nil,nil,true),"stamp 1: All set, and the +5")
+			assert(Gift.due(tucked,true,nil,Teach.with(0,"stampBook"),nil,true),"the lesson's latch queued on the board counts")
+			assert(Guard.score(stamped,ctx)==Guard.score(tucked,ctx)+1 and Guard.score(stamped,old)==Guard.score(tucked,old),"the stamp moves the score (new order only)")
+			assert(Guard.step(copy(stamped),{nest=false,order3=true})=="allset","the nest off: no tuck step")
+			-- the egg machine's gift counts inside the tour step, through the score
+			local gifted=save({coachMask=hi,nest=untucked,gifts={v=1,paint={op="p1",item="rose",day="19675",rev=3,seq=3}}})
+			assert(Guard.step(gifted,ctx)=="tour"and Guard.score(gifted,ctx)>Guard.score(hello,ctx))
+			-- Skip the tips and the watchdog: the +5 owed pays once on the graduated save, stamp or not
+			assert(Gift.due(save({coachMask=0,teachMask=Teach.doneBits()}),true,nil,nil,true,true),"ended: paid without the stamp")
+			assert(not Guard.open(save({teachMask=Teach.doneBits()}),ctx),"graduated: nothing")
+			local bits=Guard.endBits()
+			assert(Teach.has(bits,"stampWaived")and Teach.has(bits,"tuckWaived")and Teach.has(bits,"done"))
+		end)
+
+		test("beta 60 order3: the stamp waiver (StampAfter s of play or StampParks ignored pointers), its stall slot, never the client's",function()
+			Onboard.inject({flags={OnboardingV3=true},studio=true})
+			assert(Guard.StampAfter==180 and Guard.StampParks==2)
+			local ctx={nest=true,order3=true}
+			local tucked=save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"},teachMask=Teach.with(0,"deckTour")})
+			local g=Guard.new()
+			assert(not run(g,tucked,ctx,179).waiveStamp,"not before 3 minutes")
+			assert(not run(g,tucked,ctx,600,false).waiveStamp,"alt-tabbed away: the clock stops")
+			assert(run(g,tucked,ctx,1).waiveStamp,"3 minutes of play on the stamp step")
+			assert(not run(g,tucked,ctx,5).waiveStamp,"once a session")
+			local p=Guard.new()
+			p:stampParked(save({coachMask=hi,nest=untucked}),ctx);assert(p.stampParks==0,"not the stamp step: not counted")
+			p:stampParked(tucked,ctx);assert(not run(p,tucked,ctx,1).waiveStamp,"one ignored pointer: not yet")
+			p:stampParked(tucked,ctx);assert(run(p,tucked,ctx,1).waiveStamp,"two ignored pointers")
+			local waived=copy(tucked);waived.teachMask=Teach.with(waived.teachMask,"stampWaived")
+			assert(Guard.step(waived,ctx)=="allset"and Gift.due(waived,true,nil,nil,nil,true),"waived: All set and the +5 go on")
+			assert(not Teach.validId("stampWaived")and Teach.parse("stampWaived")==nil,"the client can never ask for the waiver")
+			local park=Teach.parse("park:stamp");assert(park and park.kind=="park"and park.id=="stamp","an ignored pointer is told")
+			assert(Teach.Parkable.stamp==nil and Teach.parkStep(0,"stamp")==0,"no thermometer of its own")
+			assert(Teach.validId("stampBook")and Teach.Bits.stampBook==20 and Teach.Bits.stampWaived==21,"appended, nothing renumbered")
+			-- the stall slot: the third session stuck on the stamp ends the course at join
+			assert(Teach.Stalls.stamp==14)
+			local one=Teach.stallBit(0,"stamp");local two=Teach.stallBit(one,"stamp")
+			assert(one==2^28 and two==2^29,"bits 28 and 29")
+			assert(not(Guard.new():tick(1,save({coachMask=hi,nest=tucked.nest,teachMask=tucked.teachMask,teachParked=one}),ctx,true)or {}).graduate)
+			local third=Guard.new():tick(1,save({coachMask=hi,nest=tucked.nest,teachMask=tucked.teachMask,teachParked=one+two}),ctx,true)
+			assert(third and third.graduate=="sessions","the third session on the stamp step ends the course")
+			local s=Guard.new();assert(run(s,tucked,ctx,Guard.StallMinimum).stall=="stamp","a minute on the stamp step marks the session")
+		end)
+
+		test("beta 60 order3: the load rules keep the new-order tuck (no waiver from the gift) and read stamp 1 as the book seen; old saves mid-course",function()
+			Onboard.inject({flags={OnboardingV3=true},studio=true})
+			local ctx={nest=true,order3=true}
+			local function back(over,order3)local s=save(over);Teach.backfill(s,{order3=order3});return Teach.mask(s.teachMask)end
+			local gift={v=1,outfit={op="o1",item="beanie",day="19675",rev=3,seq=3,pet="pip"}}
+			assert(not Teach.has(back({coachMask=hi,nest=untucked,gifts=gift},true),"tuckWaived"),"the gift came at the hello: the tuck is still owed")
+			assert(Teach.has(back({coachMask=hi,nest=untucked,gifts=gift},false),"tuckWaived"),"today's order: as before")
+			assert(Teach.has(back({stamps=1},true),"stampBook")and not Teach.has(back({stamps=0},true),"stampBook"))
+			assert(not Teach.has(back({stamps=3},false),"stampBook"),"off: nothing new")
+			-- through a real load: a new-order save with its gift given and the egg not tucked rejoins with the tuck owed
+			local h,db,c=fresh()
+			local again=rejoin(h,db,c,{coachMask=hi,nest=untucked,teachMask=Teach.with(0,"deckTour"),gifts={v=1,paint={op="p1",item="rose",day="19675",rev=3,seq=3}}})
+			assert(not Teach.has(again.state.teachMask,"tuckWaived"),"the tuck is not waived on rejoin (the Bonus Egg's card stays)")
+			assert(Guard.step(again.state,ctx)=="tuck")
+			-- old saves mid-course re-sequence from their facts
+			local atTuck=save({coachMask=hi,nest=untucked}) -- today's tuck step, no gift yet
+			assert(Guard.step(atTuck,ctx)=="tour"and Gifts.due(atTuck,"paint","19675",{nest=true,order3=true}),"at the tuck: the gift, the deck, then the tuck")
+			local pastTour=save({coachMask=hi,nest={at=1,n=1,tucked=false,pet="pip"},teachMask=Teach.with(0,"deckTour")})
+			assert(Guard.step(pastTour,ctx)=="stamp","past the tour (tucked): the stamp, then Tutorial complete")
+			assert(Guard.step(save({coachMask=hi,teachMask=Teach.doneBits()}),ctx)==nil,"graduated: nothing")
 		end)
 	end)
 	Onboard.inject(nil)

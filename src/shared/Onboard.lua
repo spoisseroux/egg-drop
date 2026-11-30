@@ -47,6 +47,13 @@
 --                           round's deck tour and tips (DeckTour), the reset, quests, snacks, stats and wardrobe
 --                           lessons, Settings > Skip the tips, and "done for good" (TeachMarks: `teachMask`). Off is
 --                           beta (42): the saved latches are kept but never read.
+-- Beta 60 rows 12 to 14 (artifacts/qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER.md; Spencer: "the order of the onboarding
+-- (after the first hatch) should be egg machine, then the pocket deck tutorial ..., and then the bonus egg, and then the
+-- stamp book"):
+--   Onboard.on("order3")    after the Bear's hello: the egg machine's gift, the Pocket Deck ("Let's learn to play!"),
+--                           the tuck and its Bonus Egg card, the stamp book lesson (Menu, Quests, Stamp), then
+--                           "Tutorial complete!" with the +5 welcome gift; the toy, snack, park, Dash and nest invites
+--                           wait for the course's end. Off is today's order (hi, tuck, gift, deck, all set).
 -- ConfigService keys `onboard_follow`, `onboard_needs`, `onboard_nest` (server OnboardConfig): off until the config has
 -- loaded once, then missing or malformed = on. The server publishes `Onboard_<feature>` as its own value AND Things.on()
 -- and republishes when Things changes, so the attribute alone is the truth for clients; on() checks Things too, so a
@@ -58,11 +65,11 @@ local Flags=require(script.Parent.FeatureFlags)
 local Things=require(script.Parent.Things)
 local Onboard={}
 Onboard.PlaceId=107705084891479 -- Pocket Pals Beta
-Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach"})
+Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3"})
 Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",nest="Onboard_nest",corner="Onboard_corner",landmark="Onboard_landmark",capsule="Onboard_capsule",opener="Onboard_opener",crack="Onboard_crack",nestfirst="Onboard_nestfirst",
-	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach"})
+	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
-	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach"})
+	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
 -- for a save that owns a pet). EggTapped, BearMet, FirstPet and NestTucked are already recorded where they happen.
 -- Onboarding v3 brief (switch `lead`): LeadStarted, LeadParked, NestReached.
@@ -103,7 +110,7 @@ function Onboard.resolve(configValue,override,ceiling)
 end
 -- Server only (OnboardConfig): the resolved values every server check reads. Off until they are set.
 local switches={follow=false,needs=false,nest=false,corner=false,landmark=false,capsule=false,opener=false,crack=false,nestfirst=false,
-	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false}
+	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false}
 function Onboard.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true
@@ -134,6 +141,8 @@ function Onboard.on(feature)
 end
 -- Onboarding v2 steps 2 and 3 need the Welcome opener (the egg hatches on 3 combos) and the crack (three taps).
 function Onboard.storyOn()return Onboard.on("stork")and Onboard.on("opener")and Onboard.on("crack")end
+-- Beta 60: the new order rides the lessons (the deck lesson, the stamp book, the course's end): `order3` and `teach` on.
+function Onboard.order3On()return Onboard.on("order3")and Onboard.on("teach")end
 -- The v3 brief's lead rides the v2 guide's prompts (BearNeeds reads both once a session).
 function Onboard.leadOn()return Onboard.on("lead")and Onboard.on("guide")end
 -- May a coach card that belongs to this part be shown and saved now? (CoachMarks.allows)

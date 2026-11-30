@@ -115,6 +115,7 @@ Beta (60), 2026-11-30: the reveal card tidied and tone-on-tone colours (row 103)
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| 60.12-14 | Onboarding order, the stamp book, "Tutorial complete!", the +5 card's close | (60) | A fresh save: Pet Bear!, the egg machine's free egg, "Let's learn to play!" and the deck tour, Tuck the egg in and the Bonus Egg card, then Menu → Quests → Stamp ("A new stamp every day!"), then "Tutorial complete!" with +5. Tap the card right after the Stars land: it waits about a second. Toy, park, Dash and nest invites only after it | `onboard_order3` (missing = on) |
 
 ## Scoped, not built
 

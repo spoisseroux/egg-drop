@@ -426,14 +426,19 @@ local Table={
   -- to do Customize row's ring on the Colour tab.
   deckInvite="Let's try playing a game!",tourPays="A win pays Stars ★",tourHarder="Harder pays more",
   tourScore="Your high score. Goals win Stars!",tourChain="Merge fast for a chain!",tourQuests="Tap here for quests ★",
-  colour="Pick a colour!"},
+  colour="Pick a colour!",
+  -- Beta 60 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the pet's deck invite in the new order, and the
+  -- stamp book lesson's pointer (after "Open the Menu!": the hub's Quests tile, the Stamp button, the stamp card).
+  deckLearn="Let's learn to play!",stampQuests="Your daily stamp!",stampTap="Tap to stamp!",stampDaily="A new stamp every day!"},
  -- Section 3 (Onboard "allset2"): the celebration card.
  -- gift: the one-time welcome gift's pill under the stamps, its Stars landing one by one up to 5 (shown only once the
  -- server paid it); giftSub replaces `sub` with it. hatch: the button when the Stars cover the cheapest egg (the fun pass).
  onbAllSet={title="You're all set!",pet="Pet",nest="Nest",stars="Stars",sub="{pet} loves it here.",next="What's next?",gift="+{count} ★ Welcome gift!",
   giftSub="A welcome gift from {pet}.",hatch="Hatch one!",
   -- beta 44: the card at the deck tour's end (its sub-line)
-  things="More to try in Things to do!"},
+  things="More to try in Things to do!",
+  -- beta 60 (`order3`): the course's end card, its four stamps
+  done="Tutorial complete!",hatchStamp="Hatch",play="Play",stamp="Stamp"},
  -- v1 track A onboarding: coach cards (CoachCards.lua), each shown once ever (coachMask).
  -- A title of three words or fewer and one short line; the game assumes merge-game players.
  coach={effortPay="Good effort",

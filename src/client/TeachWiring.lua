@@ -16,10 +16,14 @@
 --             grow!") until the Stats panel opens; the panel open (from anywhere) latches `stats`, which ticks the row
 --   book, style  opened from Things to do: their coach bits, once the first-visit card had its moment (Things ticks)
 -- The old lessons' targets (quests, snacks, stats, wardrobe) and the round tips are gone; their bits stay.
+-- Beta 60 (Onboard `order3`, PLAN-ONBOARD-ORDER): the stamp book lesson's targets (Wiring:target "stamp"), only in the
+-- garden (a round's Menu is the Pocket menu): the Menu button, the hub's Quests tile, the quest log's Stamp button, then
+-- the stamp card ("A new stamp every day!"); and the all-set card at the course's end is "Tutorial complete!".
 -- deps: lessons (TeachLessons), teach() -> on, clientUI, roomView, board, attr(name), playerGui(), text(key, vars),
 --   live(node) (TeachPointer.live), pointer (a TeachPointer for the tour), showPointer (a TeachPointer for Show me),
 --   picker (the Settings screen, DeckPicker), toast(key), event(name), close() (leave the deck: clientUI.leaveDeck),
---   gardenFree() (nothing up in the garden), allSet() (show the card), focused() (the window has focus)
+--   gardenFree() (nothing up in the garden), allSet() (show the card), focused() (the window has focus),
+--   menu() (beta 60: the machine hub, MachineHub)
 local Tour=require(script.Parent.DeckTour)
 local Wiring={};Wiring.__index=Wiring
 Wiring.AllSetAfter=.6 -- s in the free garden after the tour before the card
@@ -114,12 +118,57 @@ function Wiring:settings()
 	end
 end
 
--- The reset lesson's target: -> GuiObject, words key; or nil.
+-- Beta 60 (`order3`): the stamp book's step now, from what is open. view = {mode (the board's), log = {visible, tab,
+-- stamp (the Stamp button is up), card (the stamp card is drawn)}, menu = {open, page (Things to do's page in it)},
+-- free (the garden is free)}. -> "stampTap" | "stampDaily" | "stampQuests" | "stampMenu", or nil (wait).
+function Wiring.stampStep(view)
+	view=view or {}
+	if view.mode~="Room"then return nil end -- never mid-round: there the Menu is the Pocket menu
+	local log=view.log or {}
+	if log.visible then
+		if log.tab~="daily"then return nil end
+		if log.stamp then return "stampTap"end
+		return if log.card then "stampDaily"else nil
+	end
+	local menu=view.menu or {}
+	if menu.open then return if menu.page then nil else "stampQuests"end
+	return if view.free then "stampMenu"else nil
+end
+function Wiring:stampTarget()
+	local d=self.d
+	local ui=d.clientUI
+	local live=d.live
+	local log=ui.questLog
+	local menu=d.menu and d.menu()
+	local open=false
+	pcall(function()open=menu~=nil and menu:isOpen()==true end)
+	local stamp=log and log.stampButton
+	local card=log and log.panel
+	local view={mode=d.board:GetAttribute("Mode"),
+		log={visible=log~=nil and log.visible==true,tab=log and log.tab,stamp=stamp~=nil and stamp.Visible and live(stamp),card=card~=nil and live(card)},
+		menu={open=open,page=open and menu.pageOn==true},
+		free=d.gardenFree==nil or d.gardenFree()==true}
+	local step=Wiring.stampStep(view)
+	if step=="stampTap"then return stamp,step end
+	if step=="stampDaily"then return card,step end
+	if step=="stampQuests"then
+		local tile=menu.body and menu.body:FindFirstChild("Tile_quests",true)
+		return if live(tile)then tile else nil,step
+	end
+	if step=="stampMenu"then
+		local room=d.roomView
+		local button=room.controls and room.controls:FindFirstChild("Menu")
+		return if live(button)then button else nil,step
+	end
+	return nil
+end
+-- The reset lesson's target (and beta 60's stamp book): -> GuiObject, words key; or nil.
 function Wiring:target(id,f)
 	local d=self.d
 	local ui=d.clientUI
 	local room=d.roomView
 	local live=d.live
+	if id=="stamp"then return self:stampTarget()end
 	if id~="reset"then return nil end
 	local focus=room.focusing==true and room.focusUI or nil
 	local hue=ui.hueView

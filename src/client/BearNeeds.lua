@@ -68,7 +68,9 @@ function Needs.facts(state,live)
 		-- course still owes the tour the pet's own bubble ("Let's try playing a game!", GiftChain) asks instead.
 		deckTour=live.teach==true and Teach.has(Teach.merge(state.teachMask,live.teachMask),"deckTour"),
 		course=live.teach==true and type(state.gifts)=="table"and state.gifts.owed==true
-			and not Teach.has(Teach.merge(state.teachMask,live.teachMask),"done")}
+			and not Teach.has(Teach.merge(state.teachMask,live.teachMask),"done"),
+		-- beta 60 (Onboard `order3`, PLAN-ONBOARD-ORDER): the tuck comes after the deck tour
+		order3=live.order3==true}
 end
 -- Is this need done (its bit saved, or the thing itself already true)?
 function Needs.closed(id,f)
@@ -84,6 +86,8 @@ end
 -- egg already ready only hatches, its prompt says Hatch, so "Tuck the egg in!" could never be done), needPark only
 -- with a park.
 function Needs.available(id,f)
+	-- beta 60 (`order3`): in the course, "Tuck the egg in!" waits for the deck tour (or a round played)
+	if id=="needNest"and f.order3==true and f.course==true and f.deckTour~=true and(f.rounds or 0)<Needs.Rounds then return false end
 	if id=="needNest"then return f.nestShown==true and f.nestReady~=true end
 	if id=="needPark"then return f.parkOn~=false end
 	-- beta 44: with the course on, the deck is the gift chain's invite (never two bubbles asking for it)
@@ -349,6 +353,7 @@ function Needs:step(now,dt)
 	self.live.mask=d.mask()
 	self.live.teach=d.teach~=nil and d.teach()==true
 	self.live.teachMask=if d.teachMask then d.teachMask()else nil
+	self.live.order3=d.order3~=nil and d.order3()==true -- beta 60 (optional dep): Onboard `order3`
 	self.live.nest=d.nest()==true
 	if d.park then self.live.park=d.park()~=false end
 	local f=Needs.facts(state,self.live)
