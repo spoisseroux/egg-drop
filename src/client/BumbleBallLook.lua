@@ -168,11 +168,45 @@ function Look.buildTextured(id,kind,model,parent)
 	local shadow=part("Shadow",Enum.PartType.Cylinder,Vector3.new(.06,R*1.9,R*1.9),Look.ShadowColor,Enum.Material.SmoothPlastic)
 	shadow.Transparency=Look.ShadowAlpha
 	shadow.Parent=model
-	local self=setmetatable({id=id,model=model,body=body,mesh=mesh,textured=true,bands={},shadow=shadow,spin=CFrame.identity,
-		turns=0,scale=1,parent=parent},Look)
+	local self=setmetatable({id=id,kind=kind,model=model,body=body,mesh=mesh,textured=true,bands={},shadow=shadow,spin=CFrame.identity,
+		turns=0,scale=1,parent=parent,unit=Look.MeshSize},Look)
 	self.parts={body,shadow}
 	model.Parent=parent
+	Look.live[self]=true
+	if Look.failed[Look.MeshId]or Look.failed[kind.texture]then self:plain()end
+	Look.probe()
 	return self
+end
+-- Code review (beta 61): an uploaded mesh or texture that fails to load (permission, moderation, a slow fetch) must
+-- never leave an invisible ball. One preload of the mesh and the textures; a failed id turns every textured ball that
+-- uses it into a plain sphere in its kind's colour (still squashes and spins).
+Look.live=setmetatable({},{__mode="k"})
+Look.failed={}
+function Look.probe()
+	if Look.probing then return end
+	Look.probing=true
+	task.spawn(function()
+		local ids={Look.MeshId}
+		for _,kind in pairs(Look.Kinds)do if kind.texture then table.insert(ids,kind.texture)end end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(ids,function(contentId,status)
+				if status~=Enum.AssetFetchStatus.Success then
+					Look.failed[contentId]=true
+					for look in pairs(Look.live)do
+						if contentId==Look.MeshId or look.kind.texture==contentId then pcall(look.plain,look)end
+					end
+				end
+			end)
+		end)
+	end)
+end
+function Look:plain()
+	if not self.textured or self.isPlain or not self.mesh.Parent then return end
+	self.isPlain=true
+	self.mesh.MeshType=Enum.MeshType.Sphere;self.mesh.TextureId=""
+	self.body.Color=Color3.fromHex(self.kind.color)
+	self.unit=Balls.Radius*2
+	self.mesh.Scale=Vector3.one*(self.scale or 1)
 end
 
 -- Roll the bands (textured: the whole body) with travel: `delta` is the drawn move since the last frame.
@@ -231,7 +265,7 @@ function Look:drawTextured(position,scale,squash,groundY)
 	end
 	local rotation=self.spin*Look.MeshTurn
 	local axes,tall=Look.squashAxes(rotation,squash)
-	self.mesh.Scale=axes*(s*R*2/Look.MeshSize)
+	self.mesh.Scale=axes*(s*R*2/(self.unit or Look.MeshSize))
 	local centre=position-Vector3.new(0,R*(1-tall)*s,0)
 	local lift=math.max(0,position.Y-R-groundY)
 	self.shadow.Transparency=Look.ShadowAlpha+(1-Look.ShadowAlpha)*math.clamp(lift/Look.ShadowFade,0,.8)

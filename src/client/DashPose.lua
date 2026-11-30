@@ -223,7 +223,7 @@ function Pose.step(visual,state,cs,onStones,lane,flags,running,dt,reduced,count)
 	visual.yaw=yaw
 	visual.carePitch,visual.careBodyLower,visual.careHand,visual.careHeadPitch,visual.careFootForward=0,0,0,0,0
 	visual.careHeadRoll,visual.careSquash=0,0
-	local lift,pitch=0,0
+	local lift,pitch,steady=0,0,false
 	if state.tumbleAge>=0 then
 		visual.parkPose=true
 		visual.gaitWeight,visual.movementBob,visual.travelSpeed=0,0,0
@@ -246,6 +246,7 @@ function Pose.step(visual,state,cs,onStones,lane,flags,running,dt,reduced,count)
 		visual.gaitWeight,visual.movementBob=0,0
 		visual.activitySit=false;visual.expression="joy"
 	elseif running and not flags.finished then
+		steady=true -- code review (beta 61): the running gait goes through the sampler's 15 Hz throttle, never dirty
 		visual.parkPose=false;visual.activitySit=false
 		local speed=if dt>0 then moved/dt else 0
 		state.speed+=(speed-state.speed)*(1-math.exp(-12*dt))
@@ -284,7 +285,7 @@ function Pose.step(visual,state,cs,onStones,lane,flags,running,dt,reduced,count)
 		x-=h*s*math.sin(yaw);z-=h*s*math.cos(yaw)
 		lift+=h*(1-math.cos(pitch))
 	end
-	visual.poseDirty=true
+	if not steady then visual.poseDirty=true end
 	visual.origin=Vector3.new(x,y+lift,z)
 end
 
