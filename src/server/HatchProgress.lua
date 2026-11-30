@@ -2335,9 +2335,11 @@ local function nameOperation(handle, signature, operationId, digest, makeCandida
 	return ok, reason
 end
 
--- One Names Egg (8 Stars): one new piece, never a duplicate. `quoteKey` is the key the card
--- showed (NameCatalog.quoteKey); any change is "PoolChanged" with no charge. A restricted (or
--- unknown) policy draws no random number: the fixed next piece in NameCatalog.EggOrder.
+-- One Names Egg (8 Stars). Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"):
+-- random mode rolls one equally likely piece of the whole pool (NameCatalog.pool), so a duplicate can come; it gives
+-- NameCatalog.Refund Stars back in the same write, and the receipt (NameState.publicReceipt) carries dup and refund.
+-- `quoteKey` is the key the card showed (NameCatalog.quoteKey); any change is "PoolChanged" with no charge. A
+-- restricted (or unknown) policy draws no random number: the fixed next unowned piece in NameCatalog.EggOrder.
 function Hatching.nameEggBuy(handle, operationId, quoteKey)
 	if type(operationId) ~= "string" or #operationId < 1 or #operationId > 80
 		or type(quoteKey) ~= "string" or #quoteKey < 1 or #quoteKey > 64 then return false, "InvalidNameEgg" end

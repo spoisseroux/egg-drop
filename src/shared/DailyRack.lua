@@ -24,8 +24,10 @@
 -- in Studio; each part also needs its runtime switch (ConfigService, server RackConfig; clients read the attribute):
 --   DailyRack.on("rack")        daily_rack:  the Outfit Egg, `public.rack`, the Outfit gift first in the chain (missing = on)
 --   DailyRack.on("lookdaily")   look_daily:  the Paint Egg's daily splash (LookEggCatalog.tables(day)) (missing = OFF)
---   DailyRack.on("looknopity")  look_nopity: no guaranteed charm (LookEggCatalog.pityDue false) (missing = OFF)
--- The two Paint switches default off: their before-live items are open (ARCH-REVIEW-ROTATION 8). Off is the game before.
+--   DailyRack.on("looknopity")  look_nopity: no guaranteed charm (LookEggCatalog.pityDue false) (missing = ON since
+--                                beta (62) row 9, Spencer: "We shouldn't also be guaranteed to get charms after so many
+--                                hatches etc"; was off)
+-- look_daily defaults off: its before-live items are open (ARCH-REVIEW-ROTATION 8). Off is the game before.
 -- Slice 2 (ROTATION-2-BRIEF 4, ARCH-REVIEW-ROTATION-2): three more parts, each needing daily_rack on too (missing = on):
 --   DailyRack.on("toys")        rack_toys:   the Toy Colour Egg (ToySkins), toySkinWear, a pet's toy drawn in its colour
 --   DailyRack.on("deck")        rack_deck:   the Deck Egg (DeckRack) and Deck style as a closet (FromDeckEgg)
@@ -63,7 +65,8 @@ Rack.Attributes=table.freeze({rack="DailyRack_on",lookdaily="LookDaily_on",lookn
 	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on",colours="RackColours_on"})
 Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings",
 	toydaily="toy_daily",colours="rack_colours"})
-Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=false,toys=true,deck=true,wings=true,toydaily=true,colours=true})
+-- Beta (62) row 9 ("We shouldn't also be guaranteed to get charms after so many hatches etc"): looknopity is on by default.
+Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true})
 -- A part that also needs another part on (slice 2's three and the colour system sit under daily_rack; the daily Toy Egg under rack_toys).
 Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack"})
 -- A part that also needs an Alive switch on (the colour system dresses the Alive `paint` Dress up door).

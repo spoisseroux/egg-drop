@@ -636,20 +636,32 @@ return function(client)
 		local old=Client.row(view,{look="small",left=100,near=2,tucked=false})
 		assert(old.row==5 and not old.help,"off: as before")
 	end)
-	test("corner prompt: Tuck in, then Peek (beta 17 U3: a 1.6 s look, no card, no packet), then Hatch",function()
+	-- Beta (62) row 7 (shot-14), Spencer: "Why when i tap the napping egg after already tucking it in it does something?
+	-- Should it just be like already tucked in?" The tucked egg's verb is "Tucked in": one line on the pill, nothing else.
+	test("corner prompt: Tuck in, then Tucked in (beta 62 row 7: one line, no look, no card, no packet), then Hatch",function()
 		local r=cornerRig()
 		r.fire(state(60));r.step(.1)
 		assert(r.client.action=="tuck"and r.client:act())
-		r.fire(state(60,{tucked=true}));r.step(3)
-		assert(r.client.action=="peek"and r.client.egg.prompt.ActionText==UICopy.get("onb3.nest.peek"))
-		local sent=#r.sent
+		r.fire(state(60,{tucked=true}));r.step(7)
+		assert(r.client.action=="tucked"and r.client.egg.prompt.ActionText==UICopy.get("onb3.nest.tuckedVerb"),tostring(r.client.action))
+		local sent,heard=#r.sent,#(r.sounds or {})
 		r.at=from(1)
-		assert(r.client:act()==true and #r.helps==0 and #r.sent==sent,"Peek: no card, nothing sent")
-		assert(r.client.egg.anchor:FindFirstChild("GiftPeek"),"the gift tile")
+		assert(r.client:act()==true and #r.helps==0 and #r.sent==sent,"Tucked in: no card, nothing sent")
+		r.step(.1)
+		assert(r.client.egg.anchor:FindFirstChild("GiftPeek")==nil and r.client.looking==nil and r.client.peeking==nil,"no gift tile, no look")
+		assert(#(r.sounds or {})==heard,"no sound")
+		local line=Client.tuckedLine(r.client.view,r.client.now())
+		assert(line==UICopy.get("onb3.nest.tuckedNow",{clock=(Client.clock(Client.left(r.client.view,r.client.now())))})
+			and string.find(line,"Tucked in!",1,true)and string.find(line,"Hatches in",1,true),line)
+		assert(r.client.egg.clock.Text==line,"the pill says it: "..tostring(r.client.egg.clock.Text))
+		assert(r.client.egg.prompt.Enabled and r.client:act()==true,"a second tap says it again, nothing stacks")
+		for _=1,50 do r.step(.1)end
+		-- The look itself (peekLook) stays for the gift chain's tuck; the verb never plays it now.
+		assert(r.client:peekLook()==true and r.client.egg.anchor:FindFirstChild("GiftPeek"),"the gift tile")
 		r.step(.1)
 		assert(not r.client.egg.prompt.Enabled,"the prompt is off while it plays")
 		assert(r.client.egg.board.Enabled,"the pill keeps its clock during the look")
-		assert(not r.client:act(),"E never stacks peeks")
+		assert(not r.client:peekLook(),"never stacks peeks")
 		for _=1,16 do r.step(.1)end
 		assert(r.client.looking==nil and r.client.egg.anchor:FindFirstChild("GiftPeek")==nil,"over by 1.7")
 		assert(not r.client.egg.prompt.Enabled,"and .6 s after")
@@ -664,6 +676,45 @@ return function(client)
 		assert(r.client.egg.board.Parent==r.gui and r.client.egg.board.Adornee==r.client.egg.anchor,"the board lives in PlayerGui")
 		assert(#r.toasts==0,"no rail toast on tuck (beta 14 Q2 stays)")
 		Onboard.inject(nil)
+	end)
+	-- Beta (62) row 17 (shot-05): the Bonus Egg's prompt drew over the "Hatches in 8 h" pill.
+	test("prompt placement: clear of the pill keeps its usual offset; overlapping, it moves just under (or over) the pill",function()
+		local base=Client.PromptOffset
+		local pill={left=300,right=460,top=370,bottom=401}
+		assert(Client.promptOffset(Vector2.new(380,500),pill)==base,"well under the pill: as before")
+		assert(Client.promptOffset(Vector2.new(380,300),nil)==base,"no pill shown: as before")
+		assert(Client.promptOffset(Vector2.new(900,300),pill)==base,"beside it: as before")
+		-- The prompt's box (200 x 76) would sit at y 330 + 72 = 402: it meets the pill. Under it: 401 + 10 + 38 - 330 = 119.
+		local moved=Client.promptOffset(Vector2.new(380,330),pill)
+		assert(moved==Vector2.new(0,119),tostring(moved))
+		local cy=330+moved.Y
+		assert(cy-Client.PromptBox.Y/2>=pill.bottom+Client.PromptGap,"its top is under the pill's bottom")
+		-- A tall (two-line, lifted) pill under the usual place: over it is nearer (32 from 72, against 198).
+		local over=Client.promptOffset(Vector2.new(380,250),{left=300,right=460,top=330,bottom=400})
+		assert(over==Vector2.new(0,32)and 250+over.Y+Client.PromptBox.Y/2<=330-Client.PromptGap,"over the pill: "..tostring(over))
+		-- The rig: a camera that draws the prompt's point 70 px over the pill's makes the prompt step under the pill.
+		local r=cornerRig()
+		r.fire(state(60));r.at=from(1);r.step(.1)
+		local egg=r.client.egg
+		assert(egg.prompt.Enabled and egg.board.Enabled,"the prompt and the pill are both up")
+		assert(egg.prompt.UIOffset==base,"no camera: the usual offset")
+		local promptAt=(r.client.root*CFrame.new(r.client.promptAt or Client.PromptAt)).Position
+		r.client.d.camera=function()
+			return {WorldToViewportPoint=function(_,point)
+				if (point-promptAt).Magnitude<1e-3 then return Vector3.new(380,330,10),true end
+				return Vector3.new(380,400,10),true
+			end}
+		end
+		r.step(.1)
+		local rect=Client.pillRect(Vector2.new(380,400),egg.pill)
+		assert(rect.bottom>=400 and rect.top<rect.bottom-Client.Pill.one+1 and rect.right-rect.left>=Client.Pill.min,"the pill's rect")
+		local want=Client.promptOffset(Vector2.new(380,330),rect)
+		assert(want~=base and egg.prompt.UIOffset==want,"moved off the pill: "..tostring(egg.prompt.UIOffset))
+		-- Behind the camera: the usual offset.
+		r.client.d.camera=function()return {WorldToViewportPoint=function()return Vector3.new(0,0,-1),false end}end
+		r.step(.1)
+		assert(egg.prompt.UIOffset==base,"off screen: as before")
+		r.client:clear();Onboard.inject(nil)
 	end)
 	test("corner card: what, time, gift, inside, free, next, wait; the live clock with Egg n of 7; Hatch me! once ready",function()
 		local r=cornerRig()
@@ -945,14 +996,15 @@ return function(client)
 		assert(not r.client:act()or r.client.action~="peek","nothing stacks")
 		Onboard.inject(nil)
 	end)
-	test("gift Peek: the Peek verb plays the same look; Reduced Motion fades it with no rock and no gasp; the inside line names the kind",function()
+	test("gift Peek: the tucked egg's tap is the Tucked in line (beta 62 row 7), no look; Reduced Motion fades the tuck's; the inside line names the kind",function()
 		local r=giftRig()
 		r.fire(state(60));r.step(.1);r.client:act()
 		r.fire(state(60,{tucked=true}));r.step(3.2)
-		assert(r.client.action=="peek")
+		assert(r.client.action=="tucked")
 		local sent=#r.sent
-		assert(r.client:act()==true and r.client.peeking~=nil and #r.sent==sent and #r.helps==0,"Peek: the look, no card, nothing sent")
-		assert(not r.client:act(),"E never stacks peeks")
+		assert(r.client:act()==true and r.client.peeking==nil and #r.sent==sent and #r.helps==0,"Tucked in: no look, no card, nothing sent")
+		assert(r.client:peekLook()==true and r.client.peeking~=nil,"peekLook still plays the gift Peek")
+		assert(not r.client:peekLook(),"never stacks")
 		r.client:clear()
 		local still=giftRig({reduced=true})
 		still.fire(state(60));still.step(.1);still.client:act()

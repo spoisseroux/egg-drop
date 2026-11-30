@@ -1,7 +1,7 @@
 -- Pet names (v2, V2-CUTE-ICONS-AND-NAMES-2026-11-20 2.7). Optional, additive fields on the
 -- hatching save (v11, no version bump), the StatEggState / StatState pattern:
 --   names    = { owned = {"biscuit", ...}, starter = 1, serial = n,
---                receipts = { {op=..., kind="egg", digest=..., piece=..., cost=8, mode="f"}, ... } }
+--                receipts = { {op=..., kind="egg", digest=..., piece=..., cost=8, mode="f", dup=true?, refund=4?}, ... } }
 --   petNames = { [petId] = {"biscuit", "sprout"} }      one or two piece ids; missing = species name
 -- Missing is valid (every save before this build). Unknown keys, unknown well-formed piece ids
 -- and unknown receipt fields are kept (a later build may append pieces or fields).
@@ -18,6 +18,12 @@
 --  * Names Egg: receipt replay first (same digest AlreadySaved, else OperationConflict), then
 --    PoolChanged, AllOwned, NeedStars, NameLimit. The quote key carries the pool count, the fixed
 --    next id and `serial`, so a stale quote never charges.
+--  * Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): the random egg rolls
+--    over every piece in the pool (NameCatalog.pool), owned or not. A duplicate keeps `owned` as it is and gives
+--    NameCatalog.Refund Stars back in the same write as the debit; its receipt says dup=true, refund=4, so a replay
+--    (AlreadySaved) or a lost reply (Retrying, then the same op) reads the receipt and never refunds twice. With
+--    every piece owned the random egg still sells (always a duplicate). The restricted fixed path is unchanged: the
+--    next unowned piece, never a duplicate, and AllOwned once there is none.
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Catalog=require(Shared.NameCatalog)
 local StatCatalog=require(Shared.StatCatalog)
@@ -35,6 +41,7 @@ State.ReceiptStored=64
 State.ReceiptKeep=32
 State.SerialLimit=1000000
 State.StarterLimit=1000
+State.RefundStored=1000 -- frozen bound on a receipt's refund (beta 62)
 
 local function integer(value,maximum)
 	return type(value)=="number"and value==value and value%1==0 and value>=0 and value<=maximum
@@ -48,6 +55,9 @@ local function copy(v)if type(v)~="table"then return v end;local r={};for k,x in
 local function validReceipt(r)
 	if type(r)~="table"or not id(r.op,80)or not id(r.kind,16)then return false end
 	if r.digest~=nil and not(type(r.digest)=="string"and #r.digest<=160)then return false end
+	-- beta 62: a duplicate's receipt (stored bounds only: a flag, and Stars no more than the frozen cap)
+	if r.dup~=nil and type(r.dup)~="boolean"then return false end
+	if r.refund~=nil and not integer(r.refund,State.RefundStored)then return false end
 	return r.piece==nil or id(r.piece)
 end
 local function validOwned(list)
@@ -256,18 +266,26 @@ function State.buy(state,c)
 	if saved then return false,if saved.digest==c.digest then "AlreadySaved"else "OperationConflict"end
 	local quote=State.quote(state,c.mode)
 	if quote.key~=c.quoteKey then return false,"PoolChanged"end
-	if #quote.remaining==0 then return false,"AllOwned"end
+	-- Beta (62) row 8: random rolls over the whole pool (a duplicate can come); fixed takes the next unowned piece.
+	local random=c.mode=="random"
+	local pool=if random then Catalog.pool()else quote.remaining
+	if #pool==0 then return false,"AllOwned"end
 	if type(state.nectar)~="number"or state.nectar<Catalog.Price then return false,"NeedStars"end
 	local owned=State.owned(state)
-	if #owned>=State.OwnedStored then return false,"NameLimit"end
 	local serial=State.serial(state)+1
 	if serial>State.SerialLimit then return false,"NameLimit"end
-	local piece=Catalog.pick(quote.remaining,c.mode,c.unit)
+	local piece=Catalog.pick(pool,c.mode,c.unit)
 	if not piece then return false,"InvalidRoll"end
-	state.nectar-=Catalog.Price
-	local nextOwned=table.clone(owned);table.insert(nextOwned,piece)
-	writeNames(state,{owned=nextOwned,serial=serial})
-	pushReceipt(state,{op=c.op,kind="egg",digest=c.digest,piece=piece,cost=Catalog.Price,mode=if c.mode=="random"then "r"else "f"})
+	local dup=table.find(owned,piece)~=nil
+	if not dup and #owned>=State.OwnedStored then return false,"NameLimit"end
+	local refund=if dup then math.clamp(Catalog.Refund,0,Catalog.Price)else 0
+	-- One write: the debit, the refund (a duplicate), the piece (a new one), the serial and the receipt.
+	state.nectar=state.nectar-Catalog.Price+refund
+	local changes={serial=serial}
+	if not dup then local nextOwned=table.clone(owned);table.insert(nextOwned,piece);changes.owned=nextOwned end
+	writeNames(state,changes)
+	pushReceipt(state,{op=c.op,kind="egg",digest=c.digest,piece=piece,cost=Catalog.Price,mode=if random then "r"else "f",
+		dup=if dup then true else nil,refund=if dup then refund else nil})
 	return true
 end
 
@@ -293,9 +311,15 @@ function State.sameName(state,petId,ids)
 	return true
 end
 
+-- Beta (62) row 8: an egg receipt always carries `dup` (boolean) and `refund` (Stars, 0 when new) for the reveal.
 function State.publicReceipt(r)
 	if type(r)~="table"then return nil end
-	local result=copy(r);result.digest=nil;return result
+	local result=copy(r);result.digest=nil
+	if result.kind=="egg"then
+		result.dup=result.dup==true
+		result.refund=if result.dup and type(result.refund)=="number"then result.refund else 0
+	end
+	return result
 end
 -- For the owner's client: owned pieces, per-pet names, and the Names Egg card (the pool with its
 -- real odds, or the fixed next piece for a restricted player), its quote key and the last receipt.
@@ -312,7 +336,8 @@ function State.public(state,mode)
 	return {
 		version=Catalog.Version,poolVersion=Catalog.PoolVersion,price=Catalog.Price,mode=mode,
 		owned=copy(State.owned(state)),petNames=petNames,
-		remaining=quote.remaining,next=quote.next,quoteKey=quote.key,poolSize=#Catalog.EggOrder,
+		-- beta 62: poolSize is the pool the random egg rolls over (1 / poolSize each); refund, a duplicate's Stars back
+		remaining=quote.remaining,next=quote.next,quoteKey=quote.key,poolSize=#Catalog.pool(),refund=Catalog.Refund,
 		last=State.publicReceipt(receipts[#receipts]),
 	}
 end

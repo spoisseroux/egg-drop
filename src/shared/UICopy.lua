@@ -287,7 +287,9 @@ local Table={
    insideKind="Inside: {kind} and {stars} Stars.",kind={hat="a hat",neck="a neck piece",toy="a toy",charm="a charm"},sweet="Sweet dreams!",
    hours="Hatches in {hours} h",tomorrow="Hatches tomorrow",minutes="Hatches in {minutes} min",ready="Hatch me!",tuck="Tuck in",hatch="Hatch",
    tuckedFirst="Tucked in! Come back in {hours} hours to hatch a gift.",
-   tucked="Sleep tight. It naps while you're away.",next="A new egg is napping. Come back in {hours} hours.",count="Egg {count} of 7",
+   tucked="Sleep tight. It naps while you're away.",
+   -- Beta (62) row 7: a tucked egg's prompt and its tap's one line ({clock} is "Hatches in 8 h" / "Hatches in 20 min").
+   tuckedVerb="Tucked in",tuckedNow="Tucked in! {clock}",next="A new egg is napping. Come back in {hours} hours.",count="Egg {count} of 7",
    chipHours="{hours} h",chipMinutes="{minutes} min",chipReady="Hatch egg!",got="{item} from the Bonus Egg!",
    pinReady="Hatch!", -- beta 14 Q1: the Show me pin over a ready egg
    -- The egg corner (EGG-CORNER-LOOK 3): Peek (the nest prompt while it naps), the "?" disc's label, and the "?" card.
@@ -695,10 +697,13 @@ local Table={
   hint={stat="Reach {stat} {level} on any pet to unlock it.",total="Reach a total level of {count} on one pet to unlock it.",
    anyLevel="Reach level {level} in any stat to unlock it.",book="Claim {count} collection book rewards to unlock it.",
    egg="This one hatches from the Names Egg."},
-  egg={key="Names Egg · {price} Stars",allShort="All pieces collected",title="Names Egg",line="One new name piece every time. Never a duplicate.",
-   per="1 name piece per egg",each="Each piece left: 1 in {count}, {each}",next="Next: {piece}",nextValue="Next",
+  -- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): any piece can hatch, one
+  -- you have gives Stars back (dup, allHave). The restricted fixed order still never repeats (fixedLine, all).
+  egg={key="Names Egg · {price} Stars",allShort="All pieces collected",title="Names Egg",line="One name piece every egg. Any piece can hatch.",
+   per="1 name piece per egg",each="Each piece: 1 in {count}, {each}",next="Next: {piece}",nextValue="Next",
    order="Pieces come in a fixed order, shown before you buy.",fixedLine="No surprises. Your next piece is shown above.",
-   randomLine="Every piece still to find is equally likely.",buy="Hatch for {price} Stars",hatching="Hatching…",retry="Still saving · tap to check",
+   randomLine="Every piece is equally likely, even ones you have.",buy="Hatch for {price} Stars",hatching="Hatching…",retry="Still saving · tap to check",
+   dup="A piece you have gives back {refund} Stars",allHave="You have every piece. Each egg gives back {refund} Stars.",
    all="All name pieces collected",notReady="The Names Egg is not ready yet.",close="Close",left="{count} pieces left to find",
    again="Hatch another · {price}"},
   reveal={sticker="NEW NAME PIECE",line="Yours for every pet",use="Use it",done="Done",yours="Renaming is free, any time.",
@@ -974,10 +979,11 @@ Table.hatch.egg.paint={name="Customization Egg",line="New colours every day",
 	per="1 colour, material or charm per egg"}
 -- Beta 57 notes ("dont we need a names egg??"; Spencer: "Yes, add it"): the Names Egg on Hatch eggs (RackShop.namesOdds,
 -- InfoCards "name"). The pieces themselves stay proper names in NameCatalog.
-Table.hatch.egg.name={name="Names Egg",line="A new name piece",
-	description="Hatches a name piece you don't have yet. Every piece is yours for every pet.",per="1 name piece per egg"}
-Table.names.egg.shopPer="1 name piece per egg · never a duplicate"
-Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",
+Table.hatch.egg.name={name="Names Egg",line="A name piece",
+	description="Hatches one name piece. One you already have gives Stars back. Every piece is yours for every pet.",per="1 name piece per egg"}
+-- Beta (62) row 8: no "never a duplicate" (any piece can hatch); `dup` is the random egg's fact, `never` the fixed order's.
+Table.names.egg.shopPer="1 name piece per egg"
+Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",dup="One you have gives back {refund} Stars",
 	left="{count} pieces left to find",every="Yours for every pet",all="All collected"}
 Table.colours={
 	-- Beta (62) row 6 (Spencer: "should be headed today's colors but today's customizations"): the list holds colours,

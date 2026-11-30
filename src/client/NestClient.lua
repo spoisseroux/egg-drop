@@ -82,6 +82,11 @@ Client.StageTween=.6
 Client.DropSeconds=.35
 Client.Prompt=4.5       -- studs: only within reach of the nest's front (beta 14 D1: 6, beside the station now)
 Client.PromptOffset=Vector2.new(0,72) -- under the nest, never on the egg
+-- Beta (62) row 17 (shot-05: the Bonus Egg's Peek prompt drew over the "Hatches in 8 h" pill): the prompt's screen box
+-- (the default prompt is about 72 px tall and as wide as its words; this is generous) and the gap it keeps from the
+-- pill. Client.promptOffset moves the prompt under (or over) the pill whenever their boxes would meet.
+Client.PromptBox=Vector2.new(200,76)
+Client.PromptGap=10
 Client.Near=8           -- studs: the "Inside:" line
 -- Beta 14 Q2: the one pill. At most 220 px, wrapping at 196, 14 px for the clock and "Hatch me!", 13 for sentences (12
 -- if a sentence would need three lines), two lines at most; 28 px tall for one line, 46 for two. The board is 220 x 80
@@ -1065,12 +1070,16 @@ function Client:paint(fresh)
 	local action=nil
 	if look=="ready"then action="hatch"elseif not view.tucked and not self.tuck then action="tuck"
 	elseif self.corner and(view.tucked or(self.tuck~=nil and self.tuck.t>=Client.TuckSeconds))then
-		action="peek" -- the egg corner: Peek opens the "?" card
+		-- Beta (62) row 7 (shot-14), Spencer: "Why when i tap the napping egg after already tucking it in it does
+		-- something? Should it just be like already tucked in?" A tucked egg's tap only says so ("Tucked in! Hatches
+		-- in 8 h" on the pill): no Peek, no gift disc, nothing sent. (Was "peek", beta 17 U3.)
+		action="tucked"
 	end
 	local free=(self.d.free==nil or self.d.free()==true)and(self.d.busy==nil or self.d.busy()~=true)and not World.blocked()
 	local enabled=action~=nil and free and not self.waiting and not self.hatching and not self.revealing and self.clock>=(self.promptAfter or -math.huge)
 	self.action=action
-	local actionText=UICopy.get(if action=="hatch"then "onb3.nest.hatch"elseif action=="peek"then "onb3.nest.peek"else "onb3.nest.tuck")
+	local actionText=UICopy.get(if action=="hatch"then "onb3.nest.hatch"elseif action=="peek"then "onb3.nest.peek"
+		elseif action=="tucked"then "onb3.nest.tuckedVerb"else "onb3.nest.tuck")
 	if egg.prompt.ActionText~=actionText then egg.prompt.ActionText=actionText end
 	if egg.prompt.Enabled~=enabled then egg.prompt.Enabled=enabled end
 	self:paintTicket(left)
@@ -1169,8 +1178,16 @@ function Client:act(fromCard)
 	elseif self.action=="peek"then
 		-- Beta 17 U3 (CAPSULE-AND-HUD-LOOK 3): Peek shows the egg; only the "?" opens the card.
 		return self:peekLook()
+	elseif self.action=="tucked"then
+		-- Beta (62) row 7: already tucked in. One line on the pill, nothing else (no look, no sound, no packet).
+		self:say(Client.tuckedLine(self.view,self.now()),Client.TuckedLabel,2)
+		return true
 	end
 	return false
+end
+-- Pure (beta 62 row 7): the line a tucked egg's tap says, "Tucked in! Hatches in 8 h".
+function Client.tuckedLine(view,now)
+	return UICopy.get("onb3.nest.tuckedNow",{clock=(Client.clock(Client.left(view,now)))})
 end
 -- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 2): "Tuck it in" from the lead's parked chip, from anywhere. The same
 -- "tuck" the prompt sends (the server never checks the distance for a tuck, and checks everything else as for the
@@ -1770,6 +1787,56 @@ function Client:paintPill()
 		if egg.helpDisc then egg.helpDisc.BackgroundTransparency=alpha;egg.helpStroke.Transparency=alpha;egg.helpMark.TextTransparency=alpha end
 	end
 	self:paintPulse(egg,row,alpha)
+	self:placePrompt(egg,alpha)
+end
+-- Pure (beta 62 row 17): the prompt's UIOffset so its screen box never meets the pill's. prompt: the prompt part's
+-- screen point (Vector2); pill: its screen rect {left, top, right, bottom} (nil: not shown); box: the prompt's size;
+-- base: its usual offset (PromptOffset, under the nest). Clear of the pill: base. Else just under the pill, or just
+-- over it, whichever is nearer the usual place.
+function Client.promptOffset(prompt,pill,box,base,gap)
+	base=base or Client.PromptOffset
+	if typeof(prompt)~="Vector2"or type(pill)~="table"then return base end
+	box=box or Client.PromptBox;gap=gap or Client.PromptGap
+	local hw,hh=box.X/2,box.Y/2
+	local cx,cy=prompt.X+base.X,prompt.Y+base.Y
+	if cx+hw<=pill.left-gap or cx-hw>=pill.right+gap or cy+hh<=pill.top-gap or cy-hh>=pill.bottom+gap then return base end
+	local below=pill.bottom+gap+hh-prompt.Y
+	local above=pill.top-gap-hh-prompt.Y
+	return Vector2.new(base.X,math.round(if math.abs(below-base.Y)<=math.abs(above-base.Y)then below else above))
+end
+-- The pill's screen rect from its anchor's screen point (a Vector2) and the Pill frame (its offset size and lift; a
+-- size it cannot read is the widest one-line pill).
+function Client.pillRect(point,pill)
+	local function offset(udim2,axis,fallback)
+		local ok,value=pcall(function()return udim2[axis].Offset end)
+		return if ok and type(value)=="number"then value else fallback
+	end
+	local P=Client.Pill
+	local w,h=offset(pill.Size,"X",P.max),offset(pill.Size,"Y",P.one)
+	local bottom=point.Y+offset(pill.Position,"Y",0)+Client.PillLip
+	return {left=point.X-w/2,right=point.X+w/2,top=bottom-Client.PillLip-h,bottom=bottom}
+end
+-- Every frame (beta 62 row 17): project the prompt and the shown pill, and move the prompt off the pill.
+-- deps.camera() (specs) else workspace.CurrentCamera.
+function Client:placePrompt(egg,alpha)
+	local prompt=egg.prompt
+	if not prompt or not egg.anchor or not egg.pill then return end
+	local offset=Client.PromptOffset
+	if prompt.Enabled and alpha<1 then
+		local ok,result=pcall(function()
+			local camera=if self.d.camera then self.d.camera()else workspace.CurrentCamera
+			if not camera then return nil end
+			local anchor=egg.anchor
+			local point=if self.landmark then anchor.CFrame:PointToWorldSpace(egg.board.StudsOffsetWorldSpace)
+				else anchor.CFrame.Position+Vector3.new(0,egg.board.StudsOffset.Y,0)
+			local p,front=camera:WorldToViewportPoint(point)
+			local q,front2=camera:WorldToViewportPoint((self.root*CFrame.new(self.promptAt or Client.PromptAt)).Position)
+			if not front or not front2 or p.Z<=0 or q.Z<=0 then return nil end
+			return Client.promptOffset(Vector2.new(q.X,q.Y),Client.pillRect(Vector2.new(p.X,p.Y),egg.pill))
+		end)
+		if ok and result then offset=result end
+	end
+	if prompt.UIOffset~=offset then prompt.UIOffset=offset end
 end
 -- The "?" disc's two first-time pulses (once ever: deps.helpPulse() says it is due, deps.helpPulsed() saves the bit),
 -- the first time the disc shows after a tuck-in. Reduced Motion: none (the bit is still saved).

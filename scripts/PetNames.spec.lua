@@ -56,7 +56,7 @@ return function(server)
 		-- beta 61 row 15: the Names Egg's pool 2
 		"pickle","pudding","bramble","maple","clover","pebble","tumble","peapod","marshmallow","snickerdoodle",
 		"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore"}
-	local GoldenPool={version=2,price=8,count=40}
+	local GoldenPool={version=3,price=8,count=40} -- 3: beta 62 row 8, the random egg rolls over every piece
 
 	test("catalogue: golden ids are a frozen prefix, 72 pieces in five lanes, egg order is the egg lane",function()
 		for i,id in ipairs(Golden)do assert(C.Pieces[i]and C.Pieces[i].id==id,"piece "..i.." changed: "..tostring(C.Pieces[i]and C.Pieces[i].id))end
@@ -153,23 +153,88 @@ return function(server)
 		assert(select(2,H.nameEggBuy(h,"n4",quote(h)))=="NeedStars"and h.state.nectar==4)
 	end)
 
-	test("Names Egg (random): one equally likely remaining piece, never a duplicate; all owned refuses",function()
-		local h,_,c=ready(nil,1000)
+	-- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time").
+	test("Names Egg (random): one equally likely piece of the whole pool; a duplicate refunds 4 in the same write; all owned still sells",function()
+		local h,db,c=ready(nil,1000)
 		h.restricted=false
 		local pub=H.public(h).names
-		assert(pub.mode=="random"and pub.next==nil)
+		assert(pub.mode=="random"and pub.next==nil and pub.poolSize==40 and pub.refund==4 and C.Refund==4 and C.Refund<=C.Price)
+		assert(#C.pool()==40 and C.poolSize(pub)==40 and C.refundOf(pub)==4 and C.poolSize(nil)==40 and C.refundOf({refund=-1})==4)
 		c.rand={.999}
-		local ok,_,receipt=H.nameEggBuy(h,"r1",pub.quoteKey)
-		assert(ok and receipt.piece=="encore"and receipt.mode=="r")
+		local ok,why,receipt=H.nameEggBuy(h,"r1",pub.quoteKey)
+		assert(ok and why=="Saved"and receipt.piece=="encore"and receipt.mode=="r",tostring(why))
+		assert(receipt.dup==false and receipt.refund==0 and receipt.cost==8,"a new piece: dup=false, refund=0")
+		assert(h.state.nectar==992 and owns(h,"encore"))
+		-- The same unit again: encore is owned, so it is a duplicate. The pool is every piece, not the pieces left.
+		local owned=#N.owned(h.state)
+		c.rand={.999}
+		local ok2,why2,dup=H.nameEggBuy(h,"r2",quote(h))
+		assert(ok2 and why2=="Saved"and dup.piece=="encore"and dup.dup==true and dup.refund==4 and dup.cost==8,tostring(why2))
+		assert(h.state.nectar==992-8+4 and db.player_1.hatching.nectar==988,"debit and refund in one write")
+		assert(#N.owned(h.state)==owned,"a duplicate adds nothing to owned")
+		local saved=N.receipt(db.player_1.hatching,"r2")
+		assert(saved.dup==true and saved.refund==4 and saved.digest~=nil,"the saved receipt says so")
+		-- Replay: AlreadySaved, the same receipt, no second refund.
+		local ok3,why3,again=H.nameEggBuy(h,"r2",dup and quote(h))
+		assert(not ok3 and why3=="OperationConflict","a new quote under the same op conflicts")
+		ok3,why3,again=H.nameEggBuy(h,"r2","x")
+		assert(not ok3 and why3=="OperationConflict")
+		-- the exact key replays
+		local key2=saved.digest:sub(6)
+		ok3,why3,again=H.nameEggBuy(h,"r2",key2)
+		assert(ok3 and why3=="AlreadySaved"and again.dup==true and again.refund==4 and h.state.nectar==988,tostring(why3))
 		-- The quote pins the mode: a policy flip makes the old quote PoolChanged.
 		local key=quote(h);h.restricted=true
-		assert(select(2,H.nameEggBuy(h,"r2",key))=="PoolChanged")
+		assert(select(2,H.nameEggBuy(h,"r3",key))=="PoolChanged")
 		h.restricted=false
-		for i=1,#C.EggOrder-1 do c.rand={0};assert(H.nameEggBuy(h,"rr"..i,quote(h)))end
-		local seen={};for _,id in ipairs(N.owned(h.state))do assert(not seen[id],"duplicate "..id);seen[id]=true end
+		-- A pool 2 quote (shown under the old never-a-duplicate odds) is PoolChanged, no charge.
+		local old=string.gsub(quote(h),"^3|","2|")
+		assert(select(2,H.nameEggBuy(h,"r4",old))=="PoolChanged"and h.state.nectar==988)
+		-- Every piece once (unit i/40 picks piece i): new pieces only add, duplicates only refund.
+		local spent=0
+		for i,id in ipairs(C.pool())do
+			local had=owns(h,id)
+			c.rand={(i-.5)/#C.pool()}
+			local okI,_,r=H.nameEggBuy(h,"rr"..i,quote(h))
+			assert(okI and r.piece==id and r.dup==had,id)
+			spent+=if had then 4 else 8
+		end
+		local seen={};for _,id in ipairs(N.owned(h.state))do assert(not seen[id],"owned stays a set "..id);seen[id]=true end
 		for _,id in ipairs(C.EggOrder)do assert(seen[id])end
-		assert(#H.public(h).names.remaining==0)
-		assert(select(2,H.nameEggBuy(h,"r99",quote(h)))=="AllOwned"and h.state.nectar==1000-8*#C.EggOrder)
+		assert(h.state.nectar==988-spent and #H.public(h).names.remaining==0)
+		-- All owned: the random egg still sells, always a duplicate and a refund.
+		c.rand={.3}
+		local okA,whyA,rA=H.nameEggBuy(h,"r99",quote(h))
+		assert(okA and rA.dup==true and rA.refund==4 and h.state.nectar==988-spent-4,tostring(whyA))
+		-- A restricted player with every piece owned: the fixed order has no next piece (AllOwned, no charge).
+		h.restricted=true
+		local before=h.state.nectar
+		assert(select(2,H.nameEggBuy(h,"f99",quote(h)))=="AllOwned"and h.state.nectar==before)
+		-- Short of the price is NeedStars even though a duplicate would refund half.
+		h.restricted=false;h.state.nectar=7;db.player_1.hatching.nectar=7
+		assert(select(2,H.nameEggBuy(h,"r100",quote(h)))=="NeedStars")
+	end)
+
+	test("Names Egg: a duplicate whose reply is lost is Retrying; the same op replays its receipt, one debit and one refund",function()
+		local h,db,c=ready(nil,40)
+		h.restricted=false
+		c.rand={0}
+		assert(H.nameEggBuy(h,"d1",quote(h)))
+		assert(owns(h,"velvet")and h.state.nectar==32)
+		local key=quote(h)
+		c.rand={0};c.throwAfter=true
+		local ok,why=H.nameEggBuy(h,"d2",key)
+		assert(not ok and why=="Retrying",tostring(why))
+		assert(db.player_1.hatching.nectar==28,"the write committed: -8 +4")
+		local ok2,why2,receipt=H.nameEggBuy(h,"d2",key)
+		assert(ok2 and receipt and receipt.dup==true and receipt.refund==4 and receipt.piece=="velvet",tostring(why2))
+		assert(h.state.nectar==28 and db.player_1.hatching.nectar==28,"never refunded twice")
+		local ok3,why3,r3=H.nameEggBuy(h,"d2",key)
+		assert(ok3 and why3=="AlreadySaved"and r3.dup==true and h.state.nectar==28)
+		-- A restricted player never gets a duplicate: the next unowned piece.
+		h.restricted=true
+		local _,_,f=H.nameEggBuy(h,"d3",quote(h))
+		assert(f.piece=="sidequest"and f.dup==false and f.refund==0 and h.state.nectar==20)
 	end)
 
 	test("Names Egg: a commit whose reply is lost is Retrying; a new op is Pending; the same op replays, one debit",function()
@@ -212,7 +277,7 @@ return function(server)
 	end)
 
 	test("tolerant load: unknown ids and fields kept, malformed parts repaired, never a failed load",function()
-		local h=ready({names={owned={"biscuit","later_piece","biscuit",7},serial=-3,receipts={{op="x",kind="egg"},"bad"},extra={keep=true}},
+		local h=ready({names={owned={"biscuit","later_piece","biscuit",7},serial=-3,receipts={{op="x",kind="egg"},"bad",{op="y",kind="egg",dup="yes"},{op="z",kind="egg",dup=true,refund=-4}},extra={keep=true}},
 			petNames={pip={"biscuit","later_piece"},blip="bad",[5]={"x"}}})
 		assert(h.status=="Ready")
 		assert(owns(h,"later_piece")and h.state.names.extra.keep==true,"unknown kept")
