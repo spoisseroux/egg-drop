@@ -131,11 +131,13 @@ ui.colours.family.Purples,Purples,,Menu text
 ui.colours.family.Reds,Reds,,Menu text
 ui.colours.family.Teals,Teals,,Menu text
 ui.colours.family.Yellows,Yellows,,Menu text
+ui.colours.mat.frosted,"Icy and pale, with a frosty coat.",,Menu text
 ui.colours.mat.glassy,"Mirror-bright, like a marble.",,Menu text
 ui.colours.mat.glitter,"Soft and flat, with tiny sparkles.",,Menu text
 ui.colours.mat.gloss,"A bright shine, like a candy shell.",,Menu text
 ui.colours.mat.jelly,"See-through, like a gummy.",,Menu text
 ui.colours.mat.matte,"Soft and flat, like felt.",,Menu text
+ui.colours.mat.metallic,"Shiny metal, with a long bright streak.",,Menu text
 ui.colours.mat.pearl,A bright shine that shifts its colour.,,Menu text
 ui.colours.mat.satin,"A soft, wide shine, like a balloon.",,Menu text
 ui.colours.mat.velvet,"Soft and fuzzy, with a bright edge.",,Menu text
@@ -363,10 +365,10 @@ ui.hatch.egg.look.line,"Colours, materials and the odd charm",,Hatch eggs screen
 ui.hatch.egg.material.description,Smooth and heavy. Hatches one material that changes how your pet's body catches the light.,,Hatch eggs screen
 ui.hatch.egg.material.line,A fresh new coat,,Hatch eggs screen
 ui.hatch.egg.material.per,1 material per egg,,Hatch eggs screen
-ui.hatch.egg.name.description,Hatches a name piece you don't have yet. Every piece is yours for every pet.,,Hatch eggs screen
-ui.hatch.egg.name.line,A new name piece,,Hatch eggs screen
+ui.hatch.egg.name.description,Hatches one name piece. One you already have gives Stars back. Every piece is yours for every pet.,,Hatch eggs screen
+ui.hatch.egg.name.line,A name piece,,Hatch eggs screen
 ui.hatch.egg.name.name,Names Egg,,"Hatch eggs screen; also ui.names.egg.title, ui.names.tab.egg"
-ui.hatch.egg.name.per,1 name piece per egg,,"Hatch eggs screen; also ui.info.egg.name.per, ui.names.egg.per"
+ui.hatch.egg.name.per,1 name piece per egg,,"Hatch eggs screen; also ui.info.egg.name.per, ui.names.egg.per, ui.names.egg.shopPer"
 ui.hatch.egg.outfit.description,Hatches one of today's outfit picks for your pet. Tap a pick to see it on.,,Hatch eggs screen
 ui.hatch.egg.outfit.line,"Today's picks: hats, tees and more",,Hatch eggs screen
 ui.hatch.egg.outfit.name,Outfit Egg,,Hatch eggs screen; also ui.rack.closet.tile
@@ -431,6 +433,7 @@ ui.hatch.result.againPrice,Hatch another  ★ {count},,Hatch eggs screen; e.g. H
 ui.hatch.result.allToys,Every toy found,,Hatch eggs screen
 ui.hatch.result.hatching,Hatching…,,Hatch eggs screen; also ui.names.egg.hatching
 ui.hatch.result.inThisEgg,IN THIS EGG,,Hatch eggs screen
+ui.hatch.result.lineJoin,{line} · {sub},,Hatch eggs screen; e.g. {line} · {sub}
 ui.hatch.result.more,+{count} more,,Hatch eggs screen; e.g. +3 more
 ui.hatch.result.need,{count} more Stars needed,,Hatch eggs screen; e.g. 3 more Stars needed; also ui.qa.shortfall
 ui.hatch.result.pouchFull,Pouch is full. Feed a snack first.,,Hatch eggs screen
@@ -442,6 +445,10 @@ ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 t
 ui.hatch.result.tapToSkip,Tap to skip,,Hatch eggs screen
 ui.hatch.result.youGot,YELLOW = YOU GOT,,Hatch eggs screen
 ui.hatch.reveal.banner,{tier} {kind},,Hatch eggs screen; e.g. {tier} {kind}
+ui.hatch.reveal.chip.Common,Common · {value},,Hatch eggs screen; e.g. Common · {value}
+ui.hatch.reveal.chip.Neutral,Chance · {value},,Hatch eggs screen; e.g. Chance · {value}
+ui.hatch.reveal.chip.Rare,Rare · {value},,Hatch eggs screen; e.g. Rare · {value}
+ui.hatch.reveal.chip.Uncommon,Uncommon · {value},,Hatch eggs screen; e.g. Uncommon · {value}
 ui.hatch.reveal.close,Close,,"Hatch eggs screen; also ui.info.close, ui.inspect.close, ui.names.egg.close, ui.names.sheet.close"
 ui.hatch.reveal.describe.charm.dot,A tiny snowflake that never melts.,,Hatch eggs screen
 ui.hatch.reveal.describe.charm.pebble,"A lucky pebble, smoothed by a very old river.",,Hatch eggs screen
@@ -474,6 +481,7 @@ ui.hatch.reveal.describe.toy.pocket_deck,A tiny deck for tiny paws. High scores 
 ui.hatch.reveal.describe.toy.sparkler,Fizzes like a tiny birthday. Every day is one now.,,Hatch eggs screen
 ui.hatch.reveal.describe.toy.squeaky_carrot,Squeaks when squeezed. Does not taste like carrot.,,Hatch eggs screen
 ui.hatch.reveal.describe.toy.wobble_top,"Spins, wobbles, never quite falls. A small miracle.",,Hatch eggs screen
+ui.hatch.reveal.dragSpin,Drag to spin,,Hatch eggs screen
 ui.hatch.reveal.fresh,NEW {kind},,Hatch eggs screen; e.g. NEW {kind}
 ui.hatch.reveal.kind.charm,CHARM,,Hatch eggs screen
 ui.hatch.reveal.kind.feature,FEATURE,,Hatch eggs screen
@@ -481,7 +489,7 @@ ui.hatch.reveal.kind.finish,MATERIAL JAR,,Hatch eggs screen
 ui.hatch.reveal.kind.hue,COLOUR JAR,,Hatch eggs screen
 ui.hatch.reveal.kind.item,ITEM,,Hatch eggs screen
 ui.hatch.reveal.kind.material,MATERIAL,,Hatch eggs screen; also ui.paint.egg.kindShine
-ui.hatch.reveal.kind.name,NAME PIECE,,Hatch eggs screen
+ui.hatch.reveal.kind.name,NAME PIECE,,Hatch eggs screen; also ui.names.reveal.stickerDup
 ui.hatch.reveal.kind.stat,STAT SNACK,,Hatch eggs screen; also ui.hatch.stat.reveal.kind
 ui.hatch.reveal.kind.toy,TOY,,Hatch eggs screen
 ui.hatch.reveal.tier.Common,COMMON,,Hatch eggs screen
@@ -547,6 +555,7 @@ ui.info.egg.look.charm,"Now and then, a rare charm",,Menu text
 ui.info.egg.look.odds,Pick it to see the odds,,Menu text
 ui.info.egg.look.per,1 paint pot or 1 material,,Menu text
 ui.info.egg.look.tagline,Colours and materials for your pet.,,Menu text
+ui.info.egg.name.dup,One you have gives back {refund} Stars,,Menu text; e.g. One you have gives back {refund} Stars
 ui.info.egg.name.every,Yours for every pet,,Menu text; also ui.names.reveal.line
 ui.info.egg.name.left,{count} pieces left to find,,Menu text; e.g. 3 pieces left to find; also ui.names.egg.left
 ui.info.egg.name.never,Never one you have,,Menu text
@@ -661,18 +670,19 @@ ui.menu.subtitle.paused,Round paused,,Pause menu
 ui.names.clear,Clear,,Menu text; also ui.paint.shine.clear3
 ui.names.egg.again,Hatch another · {price},,Menu text; e.g. Hatch another · {price}
 ui.names.egg.all,All name pieces collected,,Menu text; also ui.names.reason.AllOwned
+ui.names.egg.allHave,You have every piece. Each egg gives back {refund} Stars.,,Menu text; e.g. You have every piece. Each egg gives back {refund} Stars.
 ui.names.egg.allShort,All pieces collected,,Menu text
 ui.names.egg.buy,Hatch for {price} Stars,,Menu text; e.g. Hatch for {price} Stars
-ui.names.egg.each,"Each piece left: 1 in {count}, {each}",,"Menu text; e.g. Each piece left: 1 in 3, {each}"
+ui.names.egg.dup,A piece you have gives back {refund} Stars,,Menu text; e.g. A piece you have gives back {refund} Stars
+ui.names.egg.each,"Each piece: 1 in {count}, {each}",,"Menu text; e.g. Each piece: 1 in 3, {each}"
 ui.names.egg.fixedLine,No surprises. Your next piece is shown above.,,Menu text
 ui.names.egg.key,Names Egg · {price} Stars,,Menu text; e.g. Names Egg · {price} Stars
-ui.names.egg.line,One new name piece every time. Never a duplicate.,,Menu text
+ui.names.egg.line,One name piece every egg. Any piece can hatch.,,Menu text
 ui.names.egg.next,Next: {piece},,Menu text; e.g. Next: {piece}
 ui.names.egg.notReady,The Names Egg is not ready yet.,,Menu text
 ui.names.egg.order,"Pieces come in a fixed order, shown before you buy.",,Menu text
-ui.names.egg.randomLine,Every piece still to find is equally likely.,,Menu text
+ui.names.egg.randomLine,"Every piece is equally likely, even ones you have.",,Menu text
 ui.names.egg.retry,Still saving · tap to check,,Menu text
-ui.names.egg.shopPer,1 name piece per egg · never a duplicate,,Menu text
 ui.names.footer.account,A piece you unlock is yours for every pet.,,Menu text
 ui.names.footer.free,"Renaming is free, any time.",,Menu text; also ui.names.reveal.yours
 ui.names.hint.anyLevel,Reach level {level} in any stat to unlock it.,,Menu text; e.g. Reach level 10 in any stat to unlock it.
@@ -694,6 +704,8 @@ ui.names.reason.Retrying,Still saving. Try again in a moment.,,Menu text
 ui.names.reason.SamePiece,Pick two different pieces,,Menu text
 ui.names.reason.Timeout,No answer yet. Try again.,,Menu text
 ui.names.reason.default,Couldn't save. Try again.,,Menu text
+ui.names.reveal.dup,Already yours! +{count} ★ back,,Menu text; e.g. Already yours! +3 ★ back
+ui.names.reveal.dupNone,Already yours!,,Menu text
 ui.names.reveal.sticker,NEW NAME PIECE,,Menu text
 ui.names.reveal.use,Use it,,Menu text
 ui.names.row,Pick name pieces for your pet,,Menu text
@@ -853,6 +865,8 @@ ui.onb3.nest.tomorrow,Hatches tomorrow,,"First-session onboarding: pet bubbles, 
 ui.onb3.nest.tuck,Tuck in,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.tucked,Sleep tight. It naps while you're away.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.tuckedFirst,Tucked in! Come back in {hours} hours to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! Come back in 7 hours to hatch a gift."
+ui.onb3.nest.tuckedNow,Tucked in! {clock},,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! {clock}"
+ui.onb3.nest.tuckedVerb,Tucked in,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.new.line,{pet} has a nest now.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear has a nest now."
 ui.onb3.notifyPlain,Your egg is ready to hatch!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.strip.eggH,Egg in {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg in 7 h"
@@ -1950,7 +1964,9 @@ catalog.ColourCatalog.ById.strawberry.name,Strawberry,,Catalogue ColourCatalog (
 catalog.ColourCatalog.ById.tangerine.name,Tangerine,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.ById.treasure_gold.name,Treasure Gold,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.ById.watermelon.name,Watermelon,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.MatById.frosted.name,Frosted,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.MatById.glitter.name,Glitter,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.MatById.metallic.name,Metallic,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.MatById.velvet.name,Velvet,,Catalogue ColourCatalog (name)
 catalog.WearableCatalog.pip.beanie.name,Pom Beanie,,Catalogue WearableCatalog (name)
 catalog.WearableCatalog.pip.sunhat.name,Tiny Sun Hat,,Catalogue WearableCatalog (name)

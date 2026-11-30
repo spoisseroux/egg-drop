@@ -1076,6 +1076,8 @@ function Stage:layout()
  -- the card's name is ink with no stroke; the description is ink on the card, the shell's lilac elsewhere
  self.name.TextColor3=if L.card then Stage.Ink else Color3.new(1,1,1);self.nameStroke.Enabled=L.card==nil
  self.describe.TextColor3=if L.card then Stage.Ink else Color3.fromHex("#F2EEFF")
+ -- Beta (62) Studio check: the Names reveal's "Yours for every pet" line was white on the cream card
+ self.effect.TextColor3=if L.card then Stage.Ink else Color3.new(1,1,1)
  self.trayTitle.TextSize=tx.small;self.trayKeyText.TextSize=math.max(11,tx.small-1)
  self.pityLine.TextSize=tx.small+1;self.pitySub.TextSize=tx.small
  self.stamp.TextSize=tx.stamp;self.skipText.TextSize=tx.small

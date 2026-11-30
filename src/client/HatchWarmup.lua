@@ -251,7 +251,9 @@ function Warm.ready(id)
  local kind=Warm.kindOf(id)
  if not kind then return true end
  local images=Warm.eggImages(kind,Warm.sources())
- local meshes=require(script.Parent.EggPreview3D).loadState()=="ready"
+ -- Beta (62) code review: failed egg meshes never hold every hatch the full 0.6 s (nothing more will come)
+ local state=require(script.Parent.EggPreview3D).loadState()
+ local meshes=state=="ready"or state=="failed"
  if meshes and Warm.readyWith(images,function(uri)return if loaded(uri)then "Success"else "Loading"end)then return true end
  Warm.select(kind)
  return false

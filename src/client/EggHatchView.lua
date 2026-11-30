@@ -2044,6 +2044,8 @@ end
 
 function View:close(reason, choice)
 	require(script.Parent.ConfirmDialog).cancelFor(self) -- a "need more Stars" card this view raised
+	-- Beta (62) code review: the every-piece sheet has its own ScreenGui now; it never outlives Hatch eggs
+	pcall(function()require(script.Parent.NamePiecesSheet).close()end)
 	if self:isStoreOpen() then
 		-- Back or X leaves the store page first; every other reason closes both.
 		if reason == nil or reason == "close" then self.store:close("back"); return end
