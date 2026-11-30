@@ -64,6 +64,9 @@ Tour.Settle=1        -- beta 61 row 8: s after the deck opened before anything m
 -- each step held taps for the full second, so a quick tap did nothing. A step's own settle is a short beat now, and a
 -- tap inside it is remembered and acts when the beat ends (one tap, one step). The 1 s after the deck opens stays.
 Tour.StepSettle=.35
+-- Code review (beta 64): a double-tap's second tap landed in the next step's beat, was remembered and skipped that step.
+-- A tap within Debounce s of the last step change is dropped, never remembered.
+Tour.Debounce=.25
 Tour.TouchGap=.3     -- beta 61 row 8: s after the last finger left the screen before A / Enter count
 Tour.Targets=table.freeze({"box","card","a"}) -- beta 62 row 16: the tap targets that mean Next
 Tour.TargetZ=998     -- over the sink (1) and the pointer's own drawing
@@ -311,6 +314,7 @@ function Tour:press(action)
 	if action~="next"then return false end -- beta 62 row 16: there is no Skip, so nothing else ever acts
 	local openedAt=self.gate and self.gate.openedAt
 	if not Tour.opened(self.now,openedAt)then return false end
+	if self.lastActAt and type(self.now)=="number"and self.now-self.lastActAt<Tour.Debounce then return false end
 	-- beta 63 row 2: inside the step's short beat the tap is remembered (step() acts on it when the beat ends)
 	if not Tour.settled(self.now,openedAt,a.shownAt)then a.queued=action;return false end
 	self:act(action)
@@ -331,6 +335,7 @@ function Tour:act(action)
 	if nextAt then
 		a.at=nextAt
 		a.missing=nil
+		self.lastActAt=self.now
 		a.shownAt=nil;a.queued=nil -- beta 61 row 8: the next step's own Settle starts when it shows
 		return
 	end

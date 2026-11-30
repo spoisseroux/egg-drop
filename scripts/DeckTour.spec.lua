@@ -233,6 +233,12 @@ return function(client)
 		r.run(.15);assert(r.at==r.cards.WinPays and not r.tour:press("next")and r.tour.active.at==3,"inside the beat: not yet")
 		r.run(.4);assert(r.tour.active.at==4,"the remembered tap went on by itself")
 		assert(Tour.StepSettle<.5,"a short beat")
+		-- code review (beta 64): a double-tap goes on one step, never two
+		r.run(1);local before=r.tour.active.at
+		assert(r.tour:press("next")and r.tour.active.at==before+1)
+		r.run(.1,.05);assert(not r.tour:press("next"),"the second tap of a double-tap is dropped")
+		r.run(.6,.05);assert(r.tour.active and r.tour.active.at==before+1,"one step for a double-tap: "..tostring(before).." -> "..tostring(r.tour.active and r.tour.active.at))
+		r.run(1);local back=r.tour.active.at
 		-- the deck's controls: a board tap, the d-pad, Space, B never move it (no action to press)
 		for _,name in ipairs({"Space","ButtonB","ButtonL1","ButtonR1","DPadLeft","Left"})do
 			r.run(1.25);local at=r.tour.active.at
@@ -240,9 +246,9 @@ return function(client)
 			assert(r.tour.active~=nil and r.tour.active.at==at,name.." never moves it")
 		end
 		r.run(1.25);local action=Tour.tapAction(nil);if action then r.tour:press(action)end
-		assert(r.tour.active.at==4,"a tap off the box: nothing")
-		assert(not r.tour:press(Tour.tapAction("skip"))and r.tour.active.at==4,"beta 62 row 16: no Skip")
-		assert(r.tour:press(Tour.tapAction("a"))and r.tour.active.at==5,"the on-screen A goes on")
+		assert(r.tour.active.at==back,"a tap off the box: nothing")
+		assert(not r.tour:press(Tour.tapAction("skip"))and r.tour.active.at==back,"beta 62 row 16: no Skip")
+		assert(r.tour:press(Tour.tapAction("a"))and r.tour.active.at==back+1,"the on-screen A goes on")
 	end)
 
 	test("the Skip pill (code review, beta 43): an Active button, so its tap is consumed; the Harder pays more line lets taps through",function()
