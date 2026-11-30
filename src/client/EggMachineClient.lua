@@ -119,6 +119,13 @@ Machine.ShotCap=.2       -- the reveal starts at the latest this long after its 
 -- Code review B35: a Stat Egg shot whose reveal never opened (a Saved answer without a receipt, a reveal that threw)
 -- gives the camera back this long after its schedule's start, so nothing is left Scriptable at Shot B.
 Machine.StatWatch=3
+-- Beta (62) row 19 (Spencer: "the textures for egg when they hatch should be already loaded in before getting to the
+-- hatch screen!!"): the press warms that egg's art (deps.warmEgg(type), HatchWarmup.select), and a reveal whose egg art
+-- is still not in when its time comes (deps.assetsReady(type) == false, HatchWarmup.ready) waits at most AssetHold more
+-- seconds, so its first frame is the egg, not an empty card. No dep: no hold, exactly as before.
+Machine.AssetHold=.6
+-- Pure: hold on? Only while the art says not ready, and never AssetHold past the moment the reveal was first free.
+function Machine.assetHold(freeAt,now,ready)return ready==false and now-freeAt<Machine.AssetHold end
 -- Pure (beta 40 note 4): is a shot's owner open? None (an owner-less shot): no. One with isOpen: its answer. Any other
 -- owner (the item cinematic) owns its return through the hatch screen's close: counted open, never watched here; a
 -- deferred reveal's owner (the Stat Egg's) that cannot say is not open (code review B35, as before).
@@ -280,6 +287,12 @@ function Machine.new(deps)
 	return self
 end
 function Machine:on()return self.d.corner==nil or self.d.corner()==true end
+-- The egg type's art (deps.assetsReady, lower-case EggModels type): true unless it says false (or with no dep).
+function Machine:artReady(drop)
+	if not self.d.assetsReady then return true end
+	local ok,ready=pcall(self.d.assetsReady,Corner.eggType(drop))
+	return not ok or ready~=false
+end
 function Machine:reduced()return self.d.reduced~=nil and self.d.reduced()==true end
 function Machine:play(name,volume,speed)
 	local audio=self.d.audio
@@ -325,6 +338,7 @@ function Machine:bought(action,id)
 	if self:shotActive()then return false end -- a press during the capsule shot merges into it (never two cranks)
 	-- A newer press replaces an armed one that was never confirmed (a refused buy leaves nothing behind).
 	self.armed={at=now,type=kind,action=action,unclaimed=Machine.Unclaimed[kind]==true}
+	if self.d.warmEgg then pcall(self.d.warmEgg,Corner.eggType(kind))end -- beta (62) row 19: the crank covers its load
 	self:summon(now)
 	return true
 end
@@ -465,7 +479,14 @@ function Machine:openStep()
 	local now=self.clock()
 	local crank=pending.crank
 	local landed=crank.landed or crank.done or self.crank~=crank
-	if not self:on()or(now>=pending.at and landed)or now>=pending.at+Machine.ShotCap then self:flushOpen()end
+	if not self:on()or(now>=pending.at and landed)or now>=pending.at+Machine.ShotCap then
+		-- Beta (62) row 19: its egg's art not in yet: a bounded wait (never with the corner off or a newer crank).
+		if self:on()and self.crank==crank then
+			pending.freeAt=pending.freeAt or now
+			if Machine.assetHold(pending.freeAt,now,self:artReady(pending.kind))then return end
+		end
+		self:flushOpen()
+	end
 end
 -- The deferred reveal's own veil (StatEggReveal:veil): its old result card is hidden while the next egg's shot plays.
 function Machine:veil(owner,on)
@@ -498,7 +519,14 @@ function Machine:holds(cinematic)
 	local now=self.clock()
 	local crank=gate.crank
 	local over=if gate.release then now>=gate.release else crank.landed
-	if now>=gate.cap or over or self.crank~=crank then self.gate=nil;return false end
+	if now>=gate.cap or over or self.crank~=crank then
+		-- Beta (62) row 19: the claimed reveal waits (bounded) for its egg's art; a newer crank lets it go at once.
+		if self.crank==crank and gate.owner~=nil and gate.owner==cinematic then
+			gate.freeAt=gate.freeAt or now
+			if Machine.assetHold(gate.freeAt,now,self:artReady(crank.type))then return true end
+		end
+		self.gate=nil;return false
+	end
 	return gate.owner~=nil and gate.owner==cinematic
 end
 -- Seconds into the running crank, or nil.
@@ -574,7 +602,10 @@ function Machine:beats()
 		self.lastLand=self.clock()
 		self:play("land",Machine.Volume.land)
 		self:buzz("medium")
-		if self.gate and self.gate.crank==crank and not crank.shot then self.gate=nil end -- the shot holds to its own start
+		if self.gate and self.gate.crank==crank and not crank.shot then -- the shot holds to its own start
+			-- Beta (62) row 19: art not in yet: the gate stays for holds' bounded wait, counted from now.
+			if self.gate.owner~=nil and not self:artReady(crank.type)then self.gate.freeAt=self.clock()else self.gate=nil end
+		end
 	end
 	if crank.landed and self.clock()>=self:fadeStart(crank)+.5 then self:finish(crank)end
 end

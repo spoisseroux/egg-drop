@@ -5544,6 +5544,10 @@ function clientUI.eggCornerMount(Onboard)
   end,
   -- Beta (34): the Stat Egg's reveal waits for the machine's egg too (its own module's gate).
   statReveal=require(script.StatEggReveal),
+  -- Beta (62) row 19 (Spencer: "the textures for egg when they hatch should be already loaded in before getting to the
+  -- hatch screen!!"): the press warms the egg's art while the crank plays; a reveal waits at most .6 s for it.
+  warmEgg=function(kind)require(script.HatchWarmup).select(kind)end,
+  assetsReady=function(kind)return require(script.HatchWarmup).ready(kind)end,
   -- Beta (35) 4: the egg that comes out is the real shell (the preview's loaded templates; nil while they load).
   shells=function()
    local Preview=require(script.EggPreview3D)
@@ -7237,6 +7241,9 @@ roomView:startPresentation(board:GetAttribute("Mode"))
 -- Launch candidate: warm the Deck style art and the 3D preview folders in the background,
 -- once the garden has loaded (StylePreload waits for it; small batches, low priority).
 require(script.StylePreload).start()
+-- Beta (62) row 19: every egg's hatch art (2D egg sprites and backdrops, shell textures, meshes), shortly after join at
+-- background priority, ahead of the Deck style images; the chosen egg again when Hatch eggs opens or a tile is picked.
+require(script.HatchWarmup).start()
 -- v890 QA: the first hatch has its egg meshes, split shells and egg textures ready.
 task.defer(function()pcall(require(script.HatchDisplayScene).prewarm)end)
 clientUI.ambient:setRound(board:GetAttribute("Mode")=="Board")
