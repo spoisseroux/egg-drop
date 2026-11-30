@@ -1,6 +1,6 @@
 -- Beta (58) note 4 (Spencer: "the todays picks on all of the eggs looks weird on phone, when scrolling the head
 -- dissappears too, the ui looks very crude and not mobile sized"; artifacts/qa-2026-11-29-beta57/LOOK-BETA58.md section
--- 1): the Today's picks sheet's layout (RackPicksLayout) and its previews' framing (CardPreviewCache.framing / shot).
+-- 1, then section 3: Hatch eggs' shell, header and tiles): the Today's picks sheet's layout (RackPicksLayout) and its previews' framing.
 -- The phone's 76 px horizontal cards in two columns fit the window (the old ~350 px cards never did, so the "card
 -- middle in the window" rule took the preview away mid-scroll); a card keeps its preview while any part of it shows,
 -- plus a row either side, at most 10 (phone) / 12 (desktop); opening lands on a row's top.
@@ -16,57 +16,86 @@ return function(client)
 	local Phone={{724,332},{812,330},{568,280},{640,300}}
 	local Desktop={{900,600},{960,640},{1180,720},{760,560}}
 
-	test("phone: one header row, the close x, the notice, 2 columns of 76 px horizontal cards, no bottom bar",function()
+	test("phone: Kit.sheet's 8 px inset, the compact header 60 with its back key, the notice, 2 columns of 76 px tiles, no bottom bar",function()
 		for _,size in ipairs(Phone)do
 			local W,H=size[1],size[2]
 			for _,notice in ipairs({false,true})do
 				local L=Layout.sheet(W,H,9,{phone=true,notice=notice})
 				local at=W.."x"..H.." notice "..tostring(notice)
-				assert(L.cols==2 and L.gap==8 and L.card.h==76 and L.pad==12,"the phone grid at "..at)
+				assert(L.cols==2 and L.gap==8 and L.lip==3 and L.card.h==76 and L.S.inset==8 and L.S.header==60,"the phone grid at "..at)
+				assert(L.lip<L.gap,"the lip sits inside the gap at "..at)
+				assert(L.col.x==20 and L.list.x==L.col.x and Layout.Origin==3,"the list 3 px inside its column at "..at)
 				assert(L.well.x==6 and L.well.y==6 and L.well.w==64 and L.well.h==64,"the 64 px well on the left at "..at)
 				assert(L.card.h>=L.well.y+L.well.h+6,"the well sits inside the card at "..at)
 				assert(L.words.name.x>=L.well.x+L.well.w+8 and L.words.name.x+L.words.name.w<=L.card.w,"the words right of the well at "..at)
 				assert(L.words.pill.y+L.words.pill.h<=L.card.h-6 and L.words.name.y+L.words.name.h<=L.words.pill.y,"name on top, pill under it at "..at)
-				assert(L.S.name==14 and L.S.pillH==20 and L.S.pill==12 and L.S.counter==14 and L.S.title==20 and L.S.line==14)
-				-- the cards fit the window and the sheet
+				assert(L.S.name==14 and L.S.pillH==20 and L.S.pill==12 and L.S.counter==14)
 				local inner=L.list.w-Layout.Origin*2-Layout.Gutter
 				assert(L.cols*L.card.w+(L.cols-1)*L.gap<=inner,"the two columns fit at "..at)
 				assert(L.card.h*2+L.gap<=L.list.h,"two whole rows fit the window at "..at)
-				if not notice and H>=320 then assert(3*L.card.h+2*L.gap<=L.list.h,"three rows (six picks) show at "..at)end
-				assert(L.key==nil and L.list.y+L.list.h==H-L.S.bottom,"no bottom bar at "..at)
-				assert(L.close.hit.w>=44 and L.close.hit.h>=44 and inside(L.close.hit,W,H),"the close x's 44 px pad at "..at)
-				assert(L.close.size==32 and L.close.x+L.close.size==W-L.pad,"the 32 px close x at the right at "..at)
-				assert(L.header.x+L.header.w<=L.close.hit.x,"the header row stops short of the close x at "..at)
+				if H>=320 then
+					-- three rows, or two and a clear peek of the third (never a shrunk tile)
+					local three=3*L.card.h+2*L.gap+L.lip+Layout.Origin<=L.list.h
+					assert(three or L.list.h>=2*L.pitch+24,"three rows or two and a peek at "..at)
+				end
+				assert(L.key==nil and L.list.y+L.list.h==H-L.S.inset-L.S.bottom,"no bottom bar, the list ends on the sheet at "..at)
+				assert(L.list.y>=L.S.header,"the list under the header at "..at)
+				assert(L.back.w>=44 and L.back.h>=44 and inside(L.back,W,H)and L.back.y+L.back.h<=L.S.header,"the back key's 44 px hit in the header at "..at)
 				if notice then
-					assert(L.notice.h==26 and L.notice.y>=L.header.y+L.header.h and L.list.y>=L.notice.y+L.notice.h,"the notice under the header at "..at)
+					assert(L.notice.h==26 and L.notice.y>=L.S.header and L.list.y>=L.notice.y+L.notice.h,"the notice under the header at "..at)
 				else assert(L.notice==nil)end
 				-- the colour chip: 18 px, 4 in from the well's bottom right (outside its 2 px ring)
 				assert(L.chip.size==18 and L.chip.x+L.chip.size+Layout.Ring+Layout.ChipInset==L.well.w and L.chip.y+L.chip.size+Layout.Ring+Layout.ChipInset==L.well.h)
-				-- the footer is the scroll's last item
+				-- the footer is the scroll's last item, under the last row's lip
 				local _,lastY=Layout.cardAt(L,9)
-				assert(L.footer.y>=lastY+L.card.h and L.canvas>=L.footer.y+L.footer.h,"the footer after the last row at "..at)
+				assert(L.footer.y>=lastY+L.card.h+L.lip and L.canvas>=L.footer.y+L.footer.h,"the footer after the last row at "..at)
 				for i=1,9 do
 					local x,y=Layout.cardAt(L,i)
-					assert(x>=0 and x+L.card.w<=L.list.w-Layout.Gutter and y+L.card.h<=L.canvas,"card "..i.." in the scroll at "..at)
+					assert(x>=Layout.Origin and x+L.card.w<=L.list.w-Layout.Gutter and y+L.card.h<=L.canvas,"card "..i.." in the scroll at "..at)
 				end
 			end
 		end
 	end)
 
-	test("desktop: 3 columns (4 at 960 wide and up) of vertical cards, a square well up to 176 over 64 px, the B key",function()
+	test("desktop: the header 84, 3 columns (4 at 960 wide and up) of vertical tiles, a square well up to 176 over 64 px, the B key",function()
 		for _,size in ipairs(Desktop)do
 			local W,H=size[1],size[2]
 			local L=Layout.sheet(W,H,12,{phone=false,notice=true})
 			local at=W.."x"..H
 			assert(L.cols==(if W>=960 then 4 else 3),"columns at "..at)
-			assert(L.gap==12 and L.pad==24 and L.well.w==L.well.h and L.well.w<=176 and L.card.h==L.well.h+64,"the vertical card at "..at)
+			assert(L.gap==12 and L.lip==4 and L.pad==24 and L.S.header==84 and L.well.w==L.well.h and L.well.w<=176 and L.card.h==L.well.h+64,"the vertical tile at "..at)
 			assert(L.well.x>=0 and L.well.x+L.well.w<=L.card.w,"the well inside the card at "..at)
 			assert(L.words.name.y>=L.well.y+L.well.h and L.words.pill.y+L.words.pill.h<=L.card.h,"the words under the well at "..at)
 			assert(L.cols*L.card.w+(L.cols-1)*L.gap<=L.list.w-Layout.Origin*2-Layout.Gutter,"the columns fit at "..at)
 			assert(L.card.h<=L.list.h,"a whole card fits the window at "..at)
 			assert(L.key and L.key.w==168 and L.key.h==44 and inside(L.key,W,H)and L.key.x+L.key.w==W-L.pad and L.key.y>=L.list.y+L.list.h,"the green B key bottom right at "..at)
-			assert(L.close.size==40 and L.notice.h==32 and L.chip.size==22 and L.S.title==26 and L.S.line==15)
+			assert(L.notice.h==32 and L.notice.y>=84 and L.chip.size==22 and inside(L.back,W,H))
 		end
+	end)
+
+	test("narrow sheets (code review): widths never negative, a column drops before a card gets too narrow, the row drops the pill's word, then the %",function()
+		for _,case in ipairs({{366,640,true},{300,500,true},{220,400,true},{200,200,true},{420,500,false},{300,400,false},{200,200,false}})do
+			local W,H,phone=case[1],case[2],case[3]
+			local L=Layout.sheet(W,H,7,{phone=phone,notice=true})
+			local at=W.."x"..H.." phone "..tostring(phone)
+			assert(L.card.w>=0 and L.list.w>=0 and L.list.h>=0 and L.footer.w>=0,"no negative size at "..at)
+			for _,r in pairs(L.words)do assert((r.w or 0)>=0,"a negative words width at "..at)end
+			assert(L.well.w>=0 and L.well.h>=0 and L.chip.x>=0 and L.chip.y>=0,"the well at "..at)
+			if L.cols>1 then assert(L.card.w>=L.S.minCard,"a too-narrow card kept its column at "..at)end
+			if not phone then assert(L.well.x+L.well.w<=math.max(L.card.w,L.well.w)and L.well.w<=math.max(0,L.card.w-12),"the desktop well fits its card at "..at)end
+		end
+		assert(Layout.sheet(366,640,7,{phone=true}).cols==2 and Layout.sheet(260,640,7,{phone=true}).cols==1,"a phone sheet drops to one column")
+		-- the words row (room, pill, %): word + %, then dot + %, then the dot alone, then nothing
+		local F=Layout.fitRow
+		local a=F(140,70,30);assert(a.pill=="word"and a.value)
+		local b=F(74,70,30);assert(b.pill=="dot"and b.value,"\"Sparkle\" in a 74 px row: a dot and the %")
+		local c=F(20,70,30);assert(c.pill=="dot"and not c.value,"no room for the %: the dot alone")
+		local d=F(4,70,30);assert(d.pill==nil and not d.value)
+		local e=F(-12,70,30);assert(e.pill==nil and not e.value,"a negative room shows nothing")
+		local f=F(40,nil,30);assert(f.pill==nil and f.value);assert(not F(20,nil,30).value)
+		-- the beta 57 phone's words row is wide enough for "Legendary" and "100%"
+		local L=Layout.sheet(724,332,9,{phone=true,notice=true})
+		assert(F(L.words.value.w,72,40).pill=="word","the phone row at 724 keeps the word")
 	end)
 
 	test("previews: a partly shown card stays live, a row either side joins, the caps hold, every shown card is live",function()

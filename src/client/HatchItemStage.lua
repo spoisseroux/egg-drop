@@ -306,6 +306,10 @@ function Stage.safeArea(root)
  if not(probe and probe:IsA("GuiBase2d"))or root:GetAttribute("CoversScreen")~=true then return safe,nil end
  local rp,rs,pp,ps=root.AbsolutePosition,root.AbsoluteSize,probe.AbsolutePosition,probe.AbsoluteSize
  if ps.X<=0 or ps.Y<=0 then return safe,nil end
+ -- Beta 58 Studio check (733 x 391): a stage held by the capsule shot is slid down by its CoverShift (DeckKit.coverScreen:
+ -- up to the screen's height + 40), so its own position read the slide as a ~490 px safe bottom and the foot rule put
+ -- the keys off the top. Measure from where the root rests.
+ rp=Vector2.new(rp.X,rp.Y-Kit.coverShift(rs.Y-1,root:GetAttribute("CoverShift")))
  safe.l=math.max(0,pp.X-rp.X);safe.t=math.max(0,pp.Y-rp.Y)
  safe.r=math.max(0,rp.X+rs.X-pp.X-ps.X);safe.b=math.max(0,rp.Y+rs.Y-pp.Y-ps.Y)
  local inset=GuiService.TopbarInset
