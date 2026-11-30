@@ -391,8 +391,12 @@ local Table={
   -- clock: "New colours every day", "They come back".
   toy={title="Toy Colour Egg",label="Today's toy colours",line="New colours every day",locked="Get this toy from the Toy Egg",
    lockedTag="Get toy",rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",
-   more="More colours come from the Toy Colour Egg.",original="Original",use="Use it!",worn="{item} in use!",
-   description="Yours to keep. Change toy colours any time in Customize."},
+   more="More colours in the Toy Egg",original="Original",use="Use it!",worn="{item} in use!",
+   description="Yours to keep. Change toy colours any time in Customize.",
+   -- beta 56 (LOOK-ONE-ENTRY 3 and 4): a toy the save does not own is a locked card; its pane points at the Toy Egg
+   fromEgg="From the Toy Egg",go="Toy Egg",tile="Toy Egg"},
+  -- beta 56 (LOOK-ONE-ENTRY 1): a colour swatch read aloud
+  swatch={wearing="{name}, wearing",new="{name}, new"},
   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg, today's toys in colours (the Toy Colour Egg folds in). Never a
   -- clock: "New picks every day".
   toyEgg={name="Toy Egg",title="Today's toys",label="Today's toys",line="New picks every day",

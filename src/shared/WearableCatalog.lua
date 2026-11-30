@@ -210,7 +210,8 @@ function Catalog.family(petId,baseId)
  return result
 end
 -- The colour selector (ROTATION-BRIEF 2): the colours of `itemId`'s base the pet owns, in family order. Unowned colours
--- are never drawn (no wall of things you lack). A row shows only with two or more (Catalog.swatchRow).
+-- are never drawn (no wall of things you lack). The row shows from one owned colour (PLAN-ONE-ENTRY A3: a row of one,
+-- chosen, so the pane never jumps); nil when the pet owns none (Catalog.swatchRow).
 function Catalog.swatches(petId,itemId,owned)
  local item=type(petId)=="string"and Catalog.forPet(petId,math.huge).byId[itemId]
  if not item then return {}end
@@ -221,7 +222,12 @@ function Catalog.swatches(petId,itemId,owned)
 end
 function Catalog.swatchRow(petId,itemId,owned)
  local list=Catalog.swatches(petId,itemId,owned)
- return if #list>=2 then list else nil
+ return if #list>=1 then list else nil
+end
+-- Beta 56 (PLAN-ONE-ENTRY A1): a closet card reads its base's name ("Beanie") whichever colour its face shows.
+function Catalog.closetName(petId,baseId)
+ local base=type(petId)=="string"and Catalog.forPet(petId,math.huge).byId[baseId]
+ return if base and type(base.name)=="string"then base.name else nil
 end
 -- A closet card's face: the family's colour worn in its slot, else the base when owned, else the first owned colour,
 -- else the base itself (unowned: "From the Outfit Egg").

@@ -262,6 +262,11 @@ function Hub:cards()
  if self.assign then for i=#cards,1,-1 do if cards[i].adopt then table.remove(cards,i)end end end
  return cards
 end
+-- Beta 56 (PLAN-ONE-ENTRY C): the Toys row's roll-up dot (LOOK-ONE-ENTRY 2: 10 px, top right, 4 px in, no count): any
+-- owned toy or toy colour still NEW (FreshBadges.toys, the Toys screen's card check). ctx.fresh: the client's FreshSeen.
+function Hub:toysFresh()
+ return require(script.Parent.FreshBadges).toys(self.ctx.fresh,self.ctx.state)
+end
 function Hub:statusCtx()
  local petId=self:activePet();local pet=Pets.byId[petId]
  return{petName=pet and pet.name or "",owned=Hub.ownedCount(self.ctx.state,petId),newItems=Hub.newItems(self.ctx.state),
@@ -453,6 +458,10 @@ function Hub:buildHub(body,W,H,phone)
   Kit.paint(status,"TextColor3",function()return colorOf(s.tone,status,"TextColor3")end)
   if row.id=="pets"or row.id=="name"then Kit.fixedText(status)end -- the pet's name (stays as named)
   self.rows[index]={id=row.id,button=button,stroke=stroke,disc=d,icon=icon,name=name,line=line,status=status,dot=dot}
+  if row.id=="toys"then
+   local Badges=require(script.Parent.FreshBadges)
+   Badges.cornerDot(button,self:toysFresh(),Badges.Dot,Badges.Inset)
+  end
   button.Activated:Connect(function()self:focusRow(index);self:act()end)
  end
 end
@@ -582,6 +591,7 @@ end
 function Hub:setContext(ctx)
  if ctx.wallet then self.ctx.wallet=ctx.wallet end
  if ctx.state then self.ctx.state=ctx.state end
+ if ctx.fresh~=nil then self.ctx.fresh=ctx.fresh end -- beta 56: NEW until tapped
  if ctx.activeId~=nil then
   if self.pendingFollow and ctx.activeId==self.pendingFollow then self.pendingFollow=nil end
   self.ctx.activeId=ctx.activeId

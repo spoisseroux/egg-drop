@@ -39,11 +39,14 @@ Alive.PlaceId=107705084891479 -- Pocket Pals Beta
 -- INFO-CARD-BRIEF (qa-2026-11-29-beta52): `infocard` is the glass info card (InfoCard, Shared.InfoCards): the Bonus Egg's
 -- card, a "?" on every Hatch eggs tile and every Things to do row, and the new Things to do order. Missing = on. Off = the
 -- nest's dotted "?" list, no new "?" discs and the Things order as before.
+-- PLAN-ONE-ENTRY C (qa-2026-11-29-beta55): `freshbadge` is NEW until tapped (FreshBadges): the card stickers, the swatch
+-- dots and the roll-up dots on Dress up, its tabs, the Wardrobe slot tabs and the Companions Toys row. Missing = on.
+-- Off = no badge or dot from rack.fresh anywhere (the server still records it).
 Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","snack","windbed","asmr","wobble","balls","crunch","air",
- "fruit","keepout","aerohatch","deckjuice","pet2","paint","deckfeel","music2","deckglass","grove","infocard"})
+ "fruit","keepout","aerohatch","deckjuice","pet2","paint","deckfeel","music2","deckglass","grove","infocard","freshbadge"})
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
- crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard"})
+ crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge"})
 -- What a missing or malformed config value means, where it is not on.
 -- Beta 47: the grove ships ON on the beta (Spencer: "the new grove looks soo good"); the ceiling still keeps it off live.
 Alive.Defaults=table.freeze({windbed=false})

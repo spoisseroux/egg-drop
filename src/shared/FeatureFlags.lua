@@ -151,5 +151,8 @@ return table.freeze({PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPi
  AliveGrove=true,
  -- AliveInfoCard (INFO-CARD-BRIEF, qa-2026-11-29-beta52): the glass info card and its "?" discs (InfoCard); beta and Studio only.
  AliveInfoCard=true,
+ -- AliveFreshBadge (PLAN-ONE-ENTRY C, qa-2026-11-29-beta55): NEW until tapped (FreshBadges: card stickers, swatch and roll-up
+ -- dots); beta and Studio only. Off: no badge or dot anywhere (the server still records rack.fresh).
+ AliveFreshBadge=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,
  PetCatchup=true,FreshSaveCommand=true,Hush=false,WorldFeel=true,PlayerScale=true,Tier=true,PlayDen=true,ParkHollow=true,CliffDen=true,TierPets=true,ParkTopLawn=true,ThisWeek=true,DailyRack=true})

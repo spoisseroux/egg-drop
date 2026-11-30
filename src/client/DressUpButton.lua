@@ -10,6 +10,17 @@ local Kit=require(script.Parent.DeckKit)
 local DressUp=require(script.Parent.DressUp)
 local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 local Button={Gap=8,Size=Vector2.new(112,48),Key=Enum.KeyCode.ButtonR1}
+-- Beta 56 (PLAN-ONE-ENTRY C): the roll-up dot (12 px, top right, no count, no pulse) while anything under Dress up is
+-- NEW. init sets `Button.fresh(focus)` (FreshBadges.dressUp for the companion) and calls Button.paintDot on a change.
+Button.fresh=nil
+function Button.paintDot(focus)
+	local b=focus and focus.dressUpButton
+	if not b or not b.Parent then return false end
+	local ok,shown=pcall(function()return type(Button.fresh)=="function"and Button.fresh(focus)==true end)
+	local Badges=require(script.Parent.FreshBadges)
+	Badges.cornerDot(b,ok and shown==true,Badges.ButtonDot,Badges.Inset)
+	return ok and shown==true
+end
 local serial=0
 -- Pure: where the button goes, given the Stats button's rect (x, y, w, h); nil when there is no Stats button.
 function Button.place(stats,size)
@@ -35,6 +46,7 @@ function Button.attach(focus)
 		local g=on and Button.place({x=stats.Position.X.Offset,y=stats.Position.Y.Offset,w=stats.Size.X.Offset,h=stats.Size.Y.Offset})
 		b.Visible=g~=nil and g~=false
 		if g then b.AnchorPoint=Vector2.zero;b.Position=UDim2.fromOffset(g.x,g.y);b.Size=UDim2.fromOffset(g.w,g.h)end
+		if b.Visible then Button.paintDot(focus)end
 	end
 	table.insert(focus.connections,b.Activated:Connect(open))
 	if focus.statsButton then

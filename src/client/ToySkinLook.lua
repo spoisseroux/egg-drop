@@ -112,6 +112,31 @@ function Look.swatches(state,toyId,originalName)
 	return list
 end
 
+-- Beta 56 (PLAN-ONE-ENTRY A4): the SwatchRow entries for a swatch list ({id, name, color, original}): the original
+-- keeps its name ("Original"), a colour reads its colour part ("Sky", not "Sky Ball").
+function Look.swatchEntries(list,toyName)
+	if type(list)~="table"or #list==0 then return nil end
+	local colourName=require(script.Parent.SwatchRow).colourName
+	local entries={}
+	for _,item in ipairs(list)do
+		table.insert(entries,{id=item.id,color=item.color,original=item.original==true,
+			name=if item.original then item.name else colourName(item.name,toyName)})
+	end
+	return entries
+end
+-- Beta 56 (PLAN-ONE-ENTRY A4): the Customize Toys cards in catalogue order, {id, owned, locked}: the owned toys and,
+-- while toy colours are on, every toy the save does not own yet as a locked card ("Toy Egg"). Off: owned only, as before.
+function Look.toyCards(state)
+	local Catalog=require(Shared.ToyCatalog)
+	local colours=Look.on(state)
+	local list={}
+	for _,id in ipairs(Catalog.Order)do
+		local owned=Catalog.owns(type(state)=="table"and state.toyUnlocks or nil,id)
+		if owned or colours then table.insert(list,{id=id,owned=owned,locked=not owned})end
+	end
+	return list
+end
+
 -- ── The wear queue (one in flight, last tap wins; WardrobeSwatches) ─────────────────────────────────────────────────
 -- d = {id = () -> unique id, send = (order) -> ()}. Orders: {id, action = "toySkinWear", toyId, skinId (or "none")}.
 local Queue={};Queue.__index=Queue

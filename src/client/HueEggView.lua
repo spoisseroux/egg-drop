@@ -28,6 +28,11 @@ local MaterialPanel=require(script.Parent.MaterialPanel)
 local FinishPanel=require(script.Parent.FinishPanel)
 local ToyCatalog=require(Shared.ToyCatalog);local FeatureCatalog=require(Shared.FeatureCatalog)
 local ToyPanel=require(script.Parent.ToyPanel);local FeaturePanel=require(script.Parent.FeaturePanel)
+-- Beta 56 (PLAN-ONE-ENTRY A4 and C, LOOK-ONE-ENTRY): NEW until tapped from the save's rack.fresh (options.fresh, the
+-- client's FreshSeen; FreshBadges holds every card and roll-up rule), the toy colour row under the pet preview
+-- (SwatchRow) and the Toys screen's locked cards. The session-only `newItems` stays for Hue jars and materials.
+local Badges=require(script.Parent.FreshBadges);local FreshKeys=require(Shared.FreshItems)
+local SwatchRow=require(script.Parent.SwatchRow);local ToySkinLook=require(script.Parent.ToySkinLook)
 local Kit=require(script.Parent.DeckKit);local Cards=require(script.Parent.CustomizeCards)
 local FeatureFlags=require(Shared.FeatureFlags)
 local WearableCatalog=require(Shared.WearableCatalog)
@@ -112,7 +117,8 @@ function View.new(parent,intent,options)
   canUse=function()return self.shade.Visible and self.page=="palette"and self.tab=="finish"and not self.confirmation and self:canCustomize()end,
   tap=function(id)if self:chromeActive()and self.tab=="finish"then return self:chromeTap("finish",id)end;return false end,
   openEgg=function()self:close("shop");if self.options.shop then self.options.shop()end end})
- self.toyPanel=ToyPanel.new(body,self.toyIntent,{isNew=function(id)return self:isNewItem("toys",id)end,audio=self.options.audio,reduceEffects=self.options.reduceEffects,identityChanged=identityChanged,canEquip=function()return self.shade.Visible and self.page=="palette"and self.tab=="toys"and not self.confirmation and self.toyPanel.petId==self.petId and self:canCustomize()end,
+ self.toyPanel=ToyPanel.new(body,self.toyIntent,{isNew=function(id)return self:isNewItem("toys",id)end,
+  fresh=function(id)return Badges.toyCard(self.options.fresh,id,self.state)end,audio=self.options.audio,reduceEffects=self.options.reduceEffects,identityChanged=identityChanged,canEquip=function()return self.shade.Visible and self.page=="palette"and self.tab=="toys"and not self.confirmation and self.toyPanel.petId==self.petId and self:canCustomize()end,
   receiptOpen=function(result)return self.shade.Visible and self.page=="toyReceipt"and self.state.pendingToyResult and self.state.pendingToyResult.id==result.id end,
   shop=function()self:close("shop");if self.options.toyShop then self.options.toyShop()end end,
   tap=function(id)if self.chromeActive and self:chromeActive()and self.tab=="toys"then return self:chromeTap("toys",id)end;return nil end,
@@ -367,8 +373,61 @@ function View:isNewItem(tab,id)
 end
 function View:seenItem(tab,id)
  local key=tab..":"..tostring(id)
- if not self.newItems[key]then return false end
+ local fresh=self:seenFresh(tab,id)
+ if not self.newItems[key]then return fresh end
  self.newItems[key]=nil;return true
+end
+-- Beta 56: a tap on a card sees the fresh key of the face it shows (a Colour or Shine card its colour, a Charm card its
+-- shape, a toy card the toy and the colour it wears now). A new colour that is not the face stays NEW until its swatch.
+function View:seenFresh(tab,id)
+ local fresh=self.options.fresh
+ if type(fresh)~="table"or type(fresh.seen)~="function"or type(id)~="string"then return false end
+ local seen=false
+ if(tab=="hue"or tab=="finish")and ColourPanel.isCard(id)then
+  local key=Badges.colourKey(id);if key then seen=fresh:seen(key)or seen end
+ elseif tab=="charm"then
+  seen=fresh:seen(FreshKeys.charm(id))or seen
+ elseif tab=="toys"and ToyCatalog.known(id)and id~=ToyCatalog.Default then
+  seen=fresh:seen(FreshKeys.toy(id))or seen
+  local worn=self.toyPanel and self.toyPanel:wornSkin(id)
+  if worn and worn~=ToySkinLook.None then seen=fresh:seen(FreshKeys.toySkin(worn))or seen end
+ end
+ return seen==true
+end
+-- Beta 56: the toy colour row's tap: that colour is seen, then worn (one wear in flight, ToyPanel's queue).
+function View:tapToySwatch(skinId)
+ local panel=self.toyPanel;local toyId=panel and panel.focusedToy
+ if not toyId or not self:chromeActive()or self.tab~="toys"then return false end
+ local fresh=self.options.fresh
+ local seen=type(fresh)=="table"and type(fresh.seen)=="function"and fresh:seen(Badges.toySwatchKey(toyId,skinId))==true
+ local worn=panel:wearSkin(toyId,skinId)
+ if seen and not worn and self.shade.Visible then self:layout()end
+ return worn or seen
+end
+-- Beta 56: the Toys screen keeps the colour row's room under the preview while toy colours are on.
+function View:toySwatchesOn()return self.tab=="toys"and ToySkinLook.on(self.state)end
+-- Beta 56: a locked toy's pane button: Hatch eggs on the Toy Egg (as the colour cards' "More colours" opens the Paint Egg).
+function View:openToyEgg()
+ if not self.options.toyShop then return false end
+ self:close("shop");self.options.toyShop()
+ return false -- nothing worn: no equip sound
+end
+-- Beta 56: the roll-up dot on each tab (Colour, Shine, Outfit, Charm): the same check as the cards under it.
+function View:tabFresh(id)
+ local fresh=self.options.fresh
+ if not Badges.on()or type(fresh)~="table"then return false end
+ if id=="hue"then return Badges.colourTab(fresh,self.state)end
+ if id=="finish"then return Badges.shineTab(fresh,self.state)end
+ if id=="outfit"then
+  local row=(self.state.petWearables or {})[self.petId]
+  return Badges.outfitPet(fresh,self.petId,row and row.owned or {},require(Shared.DailyRack).on("rack"))
+ end
+ if id=="charm"then
+  local ids={}
+  for _,c in ipairs(View.charmCards(self:appearance(),self:shapeSelectionsEnabled(),self:charmFacts()))do if c.id~="none"then table.insert(ids,c.id)end end
+  return Badges.charmTab(fresh,ids)
+ end
+ return false
 end
 function View:storePending()
  if not self.quietStore or not self.shade.Visible or self.page~="palette"or self.confirmation or self:hasReceiptAssignment()then return end
@@ -1431,16 +1490,19 @@ end
 -- Pure: chrome geometry for a W x H screen (panel units on desktop, pixels on phones).
 -- `toys` (v816): the Toys screen. No tab bar; the grid and pane start where the tabs were and
 -- the pane is wider with a much bigger well (phone 299 x ~278 x 166, about 2.5x the old area).
-function View.chromeGeometry(W,H,phone,toys)
+-- `swatches` (beta 56): the Toys screen keeps the colour row's room under the well (well, 8 px, the row), taken from
+-- the well, so the name, line and button stay where they were.
+function View.chromeGeometry(W,H,phone,toys,swatches)
  if toys then
+  local row=if swatches then SwatchRow.Above+SwatchRow.height(phone)else 0
   if phone then
    local pw=math.clamp(W-20-12-20-200,232,299);local gw=W-20-pw-12-20;local ph=H-64-16
-   local well=math.clamp(ph-12*2-44-22-18-12,86,166)
+   local well=math.clamp(ph-12*2-44-22-18-12-row,86,166)
    return{phone=true,toys=true,W=W,H=H,tabs={x=20,y=64,w=gw,h=36},pane={x=W-20-pw,y=64,w=pw,h=ph},grid={x=20,y=64,w=gw,h=H-64-16},
-    cols=if gw>=380 then 2 else 1,cardH=64,gap=8,pad=12,well=well,actionH=44}
+    cols=if gw>=380 then 2 else 1,cardH=64,gap=8,pad=12,well=well,actionH=44,swatchRow=row}
   end
   return{phone=false,toys=true,W=848,H=608,tabs={x=24,y=84,w=800,h=44},pane={x=24,y=84,w=328,h=452},grid={x=368,y=84,w=456,h=452},
-   cols=2,cardH=96,gap=12,pad=16,well=270,actionH=56}
+   cols=2,cardH=96,gap=12,pad=16,well=270-row,actionH=56,swatchRow=row}
  end
  if phone then
   local pw=232;local gw=W-20-pw-12-20
@@ -1517,8 +1579,9 @@ function View:buildChrome(view)
  end
  local phone=view~=nil
  local toys=self.tab=="toys"
- local g=View.chromeGeometry(if phone then view.W else 848,if phone then view.H else 608,phone,toys)
- self.chromeGeom=g;self.chromeKey=(if phone then string.format("%dx%d",view.W,view.H)else "regular")..(if toys then ":toys"else "")..(if DressUp.on()then ":paint"else "")
+ local swatches=self:toySwatchesOn()
+ local g=View.chromeGeometry(if phone then view.W else 848,if phone then view.H else 608,phone,toys,swatches)
+ self.chromeGeom=g;self.chromeKey=(if phone then string.format("%dx%d",view.W,view.H)else "regular")..(if toys then ":toys"else "")..(if DressUp.on()then ":paint"else "")..(if swatches then ":sw"else "")
  local root=Kit.frame(self.shade,"Customize",nil,UDim2.new(),UDim2.fromScale(1,1));root.ZIndex=self.shade.ZIndex+1;root.Visible=false
  self.chromeRoot=root
  local dim=Kit.frame(root,"Shade",nil,UDim2.new(),UDim2.fromScale(1,1));dim.BackgroundTransparency=if phone then 1 else .35;dim.BackgroundColor3=Color3.new(0,0,0);dim.Active=true
@@ -1555,7 +1618,13 @@ function View:buildChrome(view)
  local p=g.pad;local iw=g.pane.w-p*2
  local wellOuter,well=Kit.previewWell(pane,"PreviewWell",UDim2.fromOffset(p,p),UDim2.fromOffset(iw,g.well),12);self.chromeWell=well
  Kit.warmWell(wellOuter) -- v850: warm house backdrop, never the dark teal
- local y=p+g.well+(if phone then 6 else 12)
+ -- Beta 56 (LOOK-ONE-ENTRY 1): the toy colour row under the preview (the Toys screen, toy colours on).
+ self.toySwatchRow=nil
+ if (g.swatchRow or 0)>0 then
+  self.toySwatchRow=SwatchRow.new(pane,{name="ToySwatches",compact=phone,onTap=function(id)self:tapToySwatch(id)end})
+  self.toySwatchRow:place(p,p+g.well+SwatchRow.Above,iw)
+ end
+ local y=p+g.well+(g.swatchRow or 0)+(if phone then 6 else 12)
  local nameH=if phone then 22 else 30
  self.paneName=Kit.text(pane,"Title","","text",{Name="PaneName",Position=UDim2.fromOffset(p,y),Size=UDim2.fromOffset(iw-80,nameH),TextSize=if phone then 18 else 24,TextTruncate=Enum.TextTruncate.AtEnd})
  self.paneChip=Kit.chip(pane,"Free",nil,if phone then 22 else 26);self.paneChip.root.AnchorPoint=Vector2.new(1,.5);self.paneChip.root.Position=UDim2.fromOffset(p+iw,y+nameH/2)
@@ -1612,7 +1681,7 @@ function View:fitChrome(size)
  local view=nil
  -- QA v2 R3.2 (follow-up 2026-11-14): the phone sheet starts at Kit.sheetTop, so an inset host is not pushed down twice.
  if phone then local top=Kit.sheetTop(self.shade);view={W=math.floor(size.X),H=math.max(1,math.floor(size.Y)-top),top=top}end
- local key=(if view then string.format("%dx%d",view.W,view.H)else "regular")..(if self.tab=="toys"then ":toys"else "")..(if DressUp.on()then ":paint"else "")
+ local key=(if view then string.format("%dx%d",view.W,view.H)else "regular")..(if self.tab=="toys"then ":toys"else "")..(if DressUp.on()then ":paint"else "")..(if self:toySwatchesOn()then ":sw"else "")
  if self.chromeKey~=key or not self.chromeRoot then self:buildChrome(view);self.chromeRoot.Visible=true;self.card.Visible=false;self:showChrome(true)end
  local panel=self.chromePanel
  if view then panel.AnchorPoint=Vector2.zero;panel.Position=UDim2.fromOffset(0,view.top);panel.Size=UDim2.fromOffset(view.W,view.H);self.chromeScale.Scale=1
@@ -1628,6 +1697,8 @@ function View:layoutChrome()
  local pet=Pets.byId[self.petId];local petName=pet and pet.name or ""
  local tabs=View.tabList()
  for i,t in ipairs(tabs)do if t.id==self.tab and self.chromeTabs.selected~=i then self.chromeTabs.select(i)end end
+ -- Beta 56: the roll-up dots (no count, no pulse), the same check as the cards under each tab.
+ for i,t in ipairs(tabs)do local b=self.chromeTabs.buttons[i];if b then Badges.cornerDot(b,self:tabFresh(t.id),Badges.Dot,Badges.Inset)end end
  self.header.root.Visible=true
  if self.header.wallet then self.header.wallet.set(self.state.nectar or 0)end
  local toysScreen=g.toys==true
@@ -1738,7 +1809,8 @@ function View:layoutChrome()
   for i,c in ipairs(cards)do
    local b=self.charmCards[c.id];b.Visible=true;Cards.place(b,rects[i])
    Cards.dress(b,{name=c.name,status=c.status,tone=c.tone,icon=if c.locked then "lock"else View.charmIcon(c.id),
-    iconColor=if c.id=="none"or c.locked then Kit.Color.soft else tint,focused=i==index,compact=compact})
+    iconColor=if c.id=="none"or c.locked then Kit.Color.soft else tint,focused=i==index,compact=compact,
+    isNew=not c.locked and Badges.charmCard(self.options.fresh,c.id)})
    b:SetAttribute("Wearing",c.wearing);b:SetAttribute("Locked",c.locked==true)
    if c.id~="none"then JarArt.charmCard(b,c.id,c.locked==true)end -- the shape itself on its card
    local cardId=c.id
@@ -1787,8 +1859,25 @@ function View:layoutChrome()
      pane.line="";pane.aside=UICopy.get("r4.customize.toys.playing",{pet=petName})
      if not item.wearing then pane.button=UICopy.get("r4.customize.toys.give",{pet=petName})end
     end
+    if item.locked then
+     -- Beta 56 (LOOK-ONE-ENTRY 3, 4): a toy not owned yet. The pet still tries it in the preview; the pane points at
+     -- the Toy Egg, never "Give to".
+     pane.line=UICopy.get("rack.toy.fromEgg");pane.aside="";pane.button=UICopy.get("rack.toy.go");pane.enabled=allowed
+     pane.status=""
+     item.act=function()return self:openToyEgg()end
+    end
    else pane.line="Hatch eggs to find more."end
   end
+ end
+ -- Beta 56: the toy colour row under the preview, from one entry (the original counts), the colour worn chosen.
+ if self.toySwatchRow then
+  local panel=self.toyPanel
+  local entries=if self.tab=="toys"and not self.boundedEating and panel.root.Visible then panel.swatchList else nil
+  local toyId=panel.focusedToy
+  if entries and toyId then
+   for _,entry in ipairs(entries)do entry.fresh=Badges.has(self.options.fresh,Badges.toySwatchKey(toyId,entry.id))end
+   self.toySwatchRow:set(entries,panel:wornSkin(toyId))
+  else self.toySwatchRow:hide()end
  end
  -- QA v2 R4.5: "More from eggs" under the Materials / Toys cards.
  local more=if self.boundedEating then nil elseif self.tab=="finish"then(if self.moreHidden then nil else "r4.customize.moreFinishes")elseif self.tab=="materials"then(if MaterialCatalog.EnablePurchases then "r4.customize.moreMaterials"else nil)elseif self.tab=="toys"then "r4.customize.moreToys"else nil
@@ -1850,7 +1939,7 @@ function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
   b.Visible=true;Cards.place(b,rects[i])
   local resolved=Palette.resolve(self.petId,View.previewAppearance(a,tab,c.id,self.channel))
   Cards.dress(b,{name=c.name,status=if c.status~=""then c.status else(c.pill or ""),tone=if c.current then "accent"elseif c.locked then "dim"else "soft",
-   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact})
+   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact,isNew=not c.locked and Badges.colourCard(self.options.fresh,c.id)})
   b:SetAttribute("ColourCard",c.id);b:SetAttribute("Current",c.current==true)
   local card=c
   table.insert(focus,{button=b,id=c.id,act=function()return self:colourAct(card)end})

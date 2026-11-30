@@ -250,7 +250,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "ToyEggClient",
           # The colour system, the client half: the Paint Egg's tile, rows, sheet and reveal, the Colour and Shine tabs'
           # cards, the wear intent, the worn colours and face ink in PetPalette.
-          "PaintClient"]
+          "PaintClient",
+          # One entry per item and NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md): the client's FreshSeen set,
+          # the base-name cards, the colour row's layout and names, the Toys screen's locked cards and the roll-up dots.
+          "FreshSeen", "OneEntry"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -378,7 +381,9 @@ def client_modules():
                     # Beta (54) note 3: drag and wheel scrolling for a sideways strip (its pure tracker).
                     "DragScroll.lua",
                     # The colour system: the Colour and Shine tabs' cards and the wear intent.
-                    "ColourPanel.lua", "PaintWearIntent.lua"):
+                    "ColourPanel.lua", "PaintWearIntent.lua",
+                    # One entry per item (beta 56): the fresh set, the badge rules and the colour row's pure parts.
+                    "FreshSeen.lua", "FreshBadges.lua", "SwatchRow.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

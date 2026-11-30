@@ -6,9 +6,9 @@
 -- Pure (no instances, no services): WardrobeShop owns the orders' display (replayEquips); the specs drive this alone.
 local Swatches={}
 Swatches.__index=Swatches
-Swatches.Size=28 -- px, the brief's swatch
-Swatches.Gap=8
-Swatches.Ring=2 -- the worn swatch's ring
+Swatches.Size=36 -- px (LOOK-ONE-ENTRY 1: up from 28 for touch)
+Swatches.Gap=10
+Swatches.Ring=3 -- the chosen swatch's ring (SwatchRow draws it)
 
 function Swatches.new()return setmetatable({inflight=nil,queued=nil},Swatches)end
 -- A tap. Returns the order to send now, or nil when it waits (one already in flight: it takes the queued slot, and an

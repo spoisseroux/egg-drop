@@ -1151,6 +1151,29 @@ clientUI.potIntent=require(script.PaintPotIntent).new({id=function()return HttpS
   if clientUI.hueView then clientUI.hueView:refresh()end
   if nurseryView and nurseryView.shade and nurseryView.shade.Visible then nurseryView:renderBody()end
  end})
+-- Beta 56 (PLAN-ONE-ENTRY B and C): NEW until tapped. One FreshSeen for the player: the snapshot's rack.fresh feeds it
+-- (refreshNursery), a tap hides a key at once and queues it, and the paintWear clock below flushes the queue as
+-- "rackSeen" (at most Fresh.Batch keys a second; no reply). The Wardrobe (ctx.fresh), Dress up (options.fresh), the
+-- Companions hub (ctx.fresh) and the Dress up button (DressUpButton.fresh) read it; a change repaints the open ones.
+-- The Alive `freshbadge` switch hides every badge (FreshBadges.on).
+clientUI.fresh=require(script.FreshSeen).new({send=function(keys)
+ nurseryRequest:FireServer("rackSeen",{keys=keys},nurseryState and nurseryState.revision or 0)
+end})
+clientUI.freshRepaint=function()
+ if clientUI.wardrobe and clientUI.wardrobe:isOpen()then pcall(clientUI.wardrobe.refresh,clientUI.wardrobe)end
+ if clientUI.isHueOpen and clientUI.isHueOpen()then pcall(clientUI.hueView.refresh,clientUI.hueView)end
+ if clientUI.hub and clientUI.hub:isOpen()then pcall(clientUI.hub.setContext,clientUI.hub,{fresh=clientUI.fresh})end
+ local focus=roomView and roomView.focusUI
+ if focus then pcall(require(script.DressUpButton).paintDot,focus)end
+end
+clientUI.fresh:onChanged(function()clientUI.freshRepaint()end)
+require(script.DressUpButton).fresh=function()
+ return require(script.FreshBadges).dressUp(clientUI.fresh,nurseryState,board:GetAttribute("CompanionId"))
+end
+pcall(function()
+ local switch=require(ReplicatedStorage.Shared.Alive).changed(require(script.FreshBadges).Feature):Connect(function()clientUI.freshRepaint()end)
+ gui.Destroying:Connect(function()switch:Disconnect()end)
+end)
 -- The colour system (COLOUR-SYSTEM-PLAN.md, switch rack_colours): one single pick in flight (paintWear); answers ride
 -- WearableResult, the snapshot after it carries the worn pick.
 clientUI.paintWear=require(script.PaintWearIntent).new({id=function()return HttpService:GenerateGUID(false)end,clock=os.clock,
@@ -1159,7 +1182,10 @@ clientUI.paintWear=require(script.PaintWearIntent).new({id=function()return Http
 task.spawn(function()
  local result=remotes:WaitForChild("WearableResult")
  local connection=result.OnClientEvent:Connect(function(packet)pcall(clientUI.paintWear.receive,clientUI.paintWear,packet)end)
- local beat=RunService.Heartbeat:Connect(function()pcall(clientUI.paintWear.step,clientUI.paintWear,os.clock())end)
+ local beat=RunService.Heartbeat:Connect(function()
+  pcall(clientUI.paintWear.step,clientUI.paintWear,os.clock())
+  pcall(clientUI.fresh.flush,clientUI.fresh,os.clock()) -- beta 56: the tapped NEW keys, batched
+ end)
  gui.Destroying:Connect(function()connection:Disconnect();beat:Disconnect()end)
 end)
 clientUI.materialIntent=require(script.MaterialIntent).new({id=function()return HttpService:GenerateGUID(false)end,
@@ -1173,6 +1199,7 @@ clientUI.featureIntent=require(script.FeatureIntent).new({id=function()return Ht
  changed=function()if clientUI.hueView then clientUI.hueView:refresh()end;if clientUI.syncDirectHatch then clientUI.syncDirectHatch()end end})
 clientUI.hueView=clientUI.HueEggView.new(safeOverlays,clientUI.hueIntent,{
  materialIntent=clientUI.materialIntent,toyIntent=clientUI.toyIntent,featureIntent=clientUI.featureIntent,potIntent=clientUI.potIntent,
+ fresh=clientUI.fresh, -- beta 56: NEW until tapped
  wardrobe=function(petId)return clientUI.openWardrobe and clientUI.openWardrobe(petId)end,
  canCustomize=function(petId)
   local actor=roomView.care and roomView.care:actor()
@@ -1324,7 +1351,8 @@ do
    row={owned=table.clone(row and row.owned or {}),equipped=table.clone(row and row.equipped or {})},
    stages={horns=features.horns and features.horns.visible or 0,wings=features.wings and features.wings.visible or 0},
    -- The daily rack (lane C): the closet, clothes from the Outfit Egg, while the rack switch is on.
-   closet=require(ReplicatedStorage.Shared.DailyRack).on("rack")}
+   closet=require(ReplicatedStorage.Shared.DailyRack).on("rack"),
+   fresh=clientUI.fresh} -- beta 56: NEW until tapped
  end
  local function syncInsets()
   -- Compact phones use the device root (UI-SPEC-COMPACT 1.1), like the deck guis,
@@ -1401,7 +1429,7 @@ do
  local Kit=require(script.DeckKit)
  local hubGui=make("ScreenGui","EggDropCompanions",{ResetOnSpawn=false,ScreenInsets=Enum.ScreenInsets.CoreUISafeInsets,DisplayOrder=11,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,ClipToDeviceSafeArea=false},gui.Parent)
  local host=make("Frame","CompanionsHost",{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)},hubGui)
- local function context(state)return{wallet=state and state.nectar or 0,state=state or {},activeId=board:GetAttribute("CompanionId")}end
+ local function context(state)return{wallet=state and state.nectar or 0,state=state or {},activeId=board:GetAttribute("CompanionId"),fresh=clientUI.fresh}end
  local function syncInsets()
   local wanted=Kit.compactInsets(clientUI.insetProbe.AbsoluteSize)
   if hubGui.ScreenInsets~=wanted then hubGui.ScreenInsets=wanted end
@@ -1831,6 +1859,8 @@ local function refreshNursery(state)
  if type(state)~="table"then return end
  if nurseryState and type(state.revision)=="number"and type(nurseryState.revision)=="number"and state.revision<nurseryState.revision then return end
  nurseryState = state
+ -- Beta 56: NEW until tapped (the save's rack.fresh; a key tapped this session stays hidden).
+ pcall(clientUI.fresh.update,clientUI.fresh,type(state.rack)=="table"and state.rack.fresh or {})
     if clientUI.onQuests then clientUI.onQuests(state)end
     if picker then picker:setShopState(state.nectar,state.faceplates,state.ballThemes,state.revision)end
     if clientUI.syncWardrobe then clientUI.syncWardrobe(state)end

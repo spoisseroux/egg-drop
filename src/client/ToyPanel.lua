@@ -3,7 +3,7 @@ local Shared=game:GetService("ReplicatedStorage").Shared
 local OddsText=require(Shared.OddsText);local NextItem=require(script.Parent.NextItemText);local Catalog=require(Shared.ToyCatalog);local Art=require(script.Parent.DeckArt);local EggArt=require(script.Parent.EggArt)
 local Reveal=require(script.Parent.HueItemReveal);local ItemArt=require(script.Parent.RewardItemArt)
 local Copy=require(Shared.UICopy)
-local SkinLook=require(script.Parent.ToySkinLook);local Swatches=require(script.Parent.WardrobeSwatches)
+local SkinLook=require(script.Parent.ToySkinLook)
 require(script.Parent.ToyTabIcon) -- registers the "toy" card icon (QA v2 R4.5)
 local Panel={};Panel.__index=Panel
 -- Lane B owns the words (UICopy); until its keys land the brief's English shows.
@@ -35,18 +35,14 @@ function Panel.new(parent,intent,options)
    self:choose(id)
   end)
  end
- -- Toy colours (ROTATION-2-BRIEF 1): under the cards, the focused toy's swatch row (28 px, 8 px gap, a ring on the worn
- -- colour; the original first, then the owned colours) and the egg line. A tap wears that colour through
- -- `options.wearSkin(order)` ({id, action = "toySkinWear", toyId, skinId | "none"}); one wear in flight, the last tap
- -- wins (WardrobeSwatches via ToySkinLook.queue); answers come back through Panel:result.
+ -- Toy colours (ROTATION-2-BRIEF 1; beta 56 LOOK-ONE-ENTRY 1): the focused toy's colours (the original first, then the
+ -- owned colours). HueEggView draws them in the SwatchRow under the pet preview (Panel.swatchEntries); a tap wears that
+ -- colour through `options.wearSkin(order)` ({id, action = "toySkinWear", toyId, skinId | "none"}); one wear in flight,
+ -- the last tap wins (WardrobeSwatches via ToySkinLook.queue); answers come back through Panel:result.
  self.skinQueue=SkinLook.queue({id=function()return game:GetService("HttpService"):GenerateGUID(false)end,
   send=function(order)if self.options.wearSkin then self.options.wearSkin(order)end end})
- local rowH=Swatches.Size+Swatches.Ring*2+4
- self.swatchRow=Instance.new("ScrollingFrame");self.swatchRow.Name="ToySwatches";self.swatchRow.BackgroundTransparency=1;self.swatchRow.BorderSizePixel=0
- self.swatchRow.ScrollingDirection=Enum.ScrollingDirection.X;self.swatchRow.ScrollBarThickness=0;self.swatchRow.Size=UDim2.fromOffset(100,rowH)
- self.swatchRow.ZIndex=root.ZIndex+1;self.swatchRow.Visible=false;self.swatchRow.Selectable=false;self.swatchRow.Parent=root
- self.swatchButtons={};self.swatchKey=nil
- self.moreColours=label(root,"MoreToyColours",words("rack.toy.more","More colours come from the Toy Colour Egg."),"Supporting");self.moreColours.Visible=false
+ self.swatchList=nil
+ self.moreColours=label(root,"MoreToyColours",words("rack.toy.more","More colours in the Toy Egg"),"Supporting");self.moreColours.Visible=false
  return self
 end
 -- {toyId = skinId} as drawn now: the server's worn colours with the answered saves and every open wear on top (the
@@ -80,40 +76,13 @@ function Panel:result(message)
  if not self.skinQueue:result(message,SkinLook.wornMap(self.state))then return false end
  self:changed();return true
 end
--- The swatch row for `toyId` (nil hides it). Rebuilt only when the list changes; the ring follows the shown colour.
-function Panel:paintSwatches(toyId,list,width)
- local row=self.swatchRow
- local ids={};for _,item in ipairs(list or {})do table.insert(ids,item.id)end
- local key=if list then tostring(toyId)..":"..table.concat(ids,",")..":"..width else nil
- if key~=self.swatchKey then
-  self.swatchKey=key;self.swatchButtons={}
-  for _,child in ipairs(row:GetChildren())do child:Destroy()end
-  if list then
-   local xs,canvas=Swatches.layout(#list,width)
-   row.CanvasSize=UDim2.fromOffset(canvas,0)
-   for index,item in ipairs(list)do
-    local b=Instance.new("TextButton");b.Name="ToySwatch_"..item.id;b.Text="";b.AutoButtonColor=false;b.BorderSizePixel=0;b.Selectable=false
-    b.Size=UDim2.fromOffset(Swatches.Size,Swatches.Size);b.Position=UDim2.fromOffset(xs[index],Swatches.Ring+2);b.ZIndex=row.ZIndex+1
-    b.BackgroundColor3=item.color;Art.corner(b,Swatches.Size)
-    local edge=Instance.new("UIStroke");edge.Thickness=1;edge.Transparency=.55;edge.Color=Color3.new(0,0,0);edge.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;edge.Parent=b
-    local ring=Instance.new("Frame");ring.Name="Worn";ring.BackgroundTransparency=1;ring.AnchorPoint=Vector2.new(.5,.5);ring.Position=UDim2.fromScale(.5,.5)
-    ring.Size=UDim2.new(1,Swatches.Ring*2+2,1,Swatches.Ring*2+2);ring.ZIndex=b.ZIndex+1;ring.Visible=false;ring.Parent=b;Art.corner(ring,Swatches.Size)
-    local stroke=Instance.new("UIStroke");stroke.Thickness=Swatches.Ring;stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;stroke.Parent=ring;Art.bind(stroke,{Color="text"})
-    b.Activated:Connect(function()self:wearSkin(toyId,item.id)end)
-    self.swatchButtons[index]={button=b,ring=ring,item=item}
-   end
-  end
- end
- local worn=toyId and self:wornSkin(toyId)
- for _,entry in ipairs(self.swatchButtons)do
-  local on=entry.item.id==worn
-  entry.ring.Visible=on
-  entry.button:SetAttribute("AccessibleLabel",Swatches.label(entry.item,on))
- end
- row.Visible=list~=nil
-end
+-- Pure (beta 56): the SwatchRow entries and the card list live in ToySkinLook (offline specs read them there).
+Panel.swatchEntries=SkinLook.swatchEntries
+function Panel.cardList(state)return SkinLook.toyCards(state)end
 function Panel:choose(id)
  if not self.root.Visible or self.mode~="choices"then return false end
+ -- Beta 56: a locked card (a toy not owned yet) is never given or worn; its pane points at the Toy Egg.
+ if not Catalog.owns(self.state and self.state.toyUnlocks,id)then return false end
  if self.options.canEquip and not self.options.canEquip()then return false end
  return self.intent~=nil and self.intent:equip(self.petId,id)or false
 end
@@ -136,7 +105,7 @@ function Panel:refresh(state,petId,mode,animate)
  self.state,self.petId,self.mode=state or {},petId,mode;self.root.Visible=mode~=nil
  -- Toy colours: answered saves the snapshot now shows stop being overlaid; off (no `rack.toy`) drops every open wear.
  if SkinLook.on(self.state)then self.skinQueue:sync(SkinLook.wornMap(self.state))else self.skinQueue:clear()end
- if mode~="choices"then self.swatchRow.Visible=false;self.moreColours.Visible=false end
+ if mode~="choices"then self.swatchList=nil;self.moreColours.Visible=false end
  self.useNow.Visible=mode=="receipt"and self.state.pendingToyResult~=nil
  if mode~="receipt"and self.reveal.resultId then self.reveal:clear()end
  if not mode then return end
@@ -164,7 +133,7 @@ function Panel:refresh(state,petId,mode,animate)
  self.status.Text=self.intent and self.intent.message or "";self.status.Visible=self.status.Text~=""
 end
 function Panel:layout(width,compact,availableHeight)
- self.swatchRow.Visible=false;self.moreColours.Visible=false -- the colour row lives under the Customize cards only
+ self.swatchList=nil;self.moreColours.Visible=false -- the colour row lives under the Customize preview only
  if self.mode=="receipt"then
   self.title.Visible=false
   local height=ReceiptLayout.layout(self.art,self.note,width,availableHeight,compact)
@@ -180,39 +149,47 @@ function Panel:layout(width,compact,availableHeight)
  self.root.Size=UDim2.fromOffset(width,y);return y
 end
 -- Card grid for the Customize Toys tab (redesign 2.3): the owned toys
--- as cards (None first), WEARING on this pet's saved toy. Returns the used
--- height and the focus list ({button, id, act}).
+-- as cards (None first), WEARING on this pet's saved toy; beta 56: with toy colours on, every toy not owned yet follows
+-- as a locked card ("Toy Egg"). Returns the used height and the focus list ({button, id, act, locked}).
+-- The focused owned toy's colours are `self.swatchList` (SwatchRow entries, from one: Original counts) for the view to
+-- draw under the preview.
 function Panel:layoutCards(width,cols,cardH,gap,focusIndex,compact)
  local Cards=require(script.Parent.CustomizeCards)
  self.title.Visible=false;self.note.Visible=false;self.pool.Visible=false;self.art.Visible=false;self.useNow.Visible=false
  local selected=(self.state and self.state.petToys or {})[self.petId]or Catalog.Default
- local live={}
- for _,id in ipairs(Catalog.Order)do if self.rows[id].Visible then table.insert(live,id)end end
+ local colours=SkinLook.on(self.state)
+ local live=Panel.cardList(self.state)
+ for id,n in pairs(self.rows)do
+  local shown=false;for _,c in ipairs(live)do if c.id==id then shown=true end end
+  n.Visible=shown
+ end
  local rects,h=Cards.rects(#live,width,cols,cardH,gap,3)
  local focus={}
- for i,id in ipairs(live)do
+ local tile=words("rack.toy.tile","Toy Egg")
+ for i,card in ipairs(live)do
+  local id=card.id
   local node=self.rows[id];Cards.place(node,rects[i])
   local wearing=selected==id
-  Cards.dress(node,{name=Catalog.ById[id].name,status=if wearing then "WEARING"else "Owned",tone=if wearing then "accent"else "soft",icon=if id=="none"then "none"else "toy",focused=i==focusIndex,compact=compact,isNew=self.options.isNew~=nil and self.options.isNew(id)==true and not wearing})
-  table.insert(focus,{button=node,id=id,wearing=wearing,name=Catalog.ById[id].name,act=function()return self:choose(id)end})
+  local old=self.options.isNew~=nil and self.options.isNew(id)==true and not wearing
+  local fresh=self.options.fresh~=nil and self.options.fresh(id)==true
+
+  Cards.dress(node,{name=Catalog.ById[id].name,status=if card.locked then tile elseif wearing then "WEARING"else "Owned",tone=if wearing and not card.locked then "accent"else "soft",
+   icon=if id=="none"then "none"else "toy",focused=i==focusIndex,compact=compact,isNew=not card.locked and(old or fresh),locked=card.locked})
+  table.insert(focus,{button=node,id=id,wearing=wearing and not card.locked,locked=card.locked,name=Catalog.ById[id].name,act=function()return self:choose(id)end})
  end
  local y=h+12
- -- Toy colours: the focused toy's swatches (only when it has an owned colour) and the egg line (switch on, a real toy).
- local focusedToy=live[math.clamp(focusIndex or 1,1,math.max(1,#live))]
- local skinnable=focusedToy~=nil and focusedToy~=Catalog.Default and SkinLook.on(self.state)and SkinLook.Original[focusedToy]~=nil
+ -- Toy colours: the focused owned toy's swatches (from one entry: the original counts) and the egg line.
+ local focusedCard=live[math.clamp(focusIndex or 1,1,math.max(1,#live))]
+ local focusedToy=focusedCard and focusedCard.id
+ local skinnable=focusedCard~=nil and not focusedCard.locked and focusedToy~=Catalog.Default and colours and SkinLook.Original[focusedToy]~=nil
  self.focusedToy=if skinnable then focusedToy else nil
  local list=if skinnable then SkinLook.swatches(self.state,focusedToy,words("rack.toy.original","Original"))else nil
- if list and #list<2 then list=nil end
- self:paintSwatches(self.focusedToy,list,math.max(1,width-6))
- if list then local rowH=Swatches.Size+Swatches.Ring*2+4;place(self.swatchRow,3,y,width-6,rowH);y+=rowH+6 end
+ self.swatchList=if list then Panel.swatchEntries(list,Catalog.ById[focusedToy].name)else nil
  self.moreColours.Visible=skinnable
  if skinnable then Art.type(self.moreColours,"Supporting",compact);local mh=Art.textHeight(self.moreColours,width-6,20);place(self.moreColours,3,y,width-6,mh);y+=mh+8 end
  -- QA v2 R4.5: no egg row under the cards in Customize (the screen shows one
  -- "More from eggs" line instead); the egg row stays on the receipt / buy pages.
  self.shop.Visible=false
- if self.shop.Visible then
-  Art.type(self.shop,"Action");local sh=math.max(44,Art.actionHeight(self.shop,width-6));place(self.shop,3,y,width-6,sh);y+=sh+8
- end
  if self.status.Visible then Art.type(self.status,"Body",compact);local sh=Art.textHeight(self.status,width-6,24);place(self.status,3,y,width-6,sh);y+=sh+8 end
  self.root.Size=UDim2.fromOffset(width,y);return y,focus
 end
