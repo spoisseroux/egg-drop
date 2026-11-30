@@ -208,5 +208,25 @@ return function(client)
 		local capped=bear();capped.run.starts=Run.MaxStarts;capped.step(5);assert(#capped.sent==0,"a bounded number of runs")
 	end)
 
+	test("code review (beta 65): a run the server lost (poofed off its route) ends: stop, then asked again after Again",function()
+		local b=bear()
+		b.step();b.lead={seq=3,phase="run"};b.step();assert(b.run.state=="running")
+		b.lead={seq=3,phase="wait",lost=true};b.step()
+		assert(#b.sent==2 and b.sent[2].kind=="stop"and b.run.state=="idle","lost: the run stops it (it waited by the player forever)")
+		b.step(Run.Again*.5);assert(#b.sent==2,"not again before Again")
+		b.lead=nil -- the server took the stop
+		b.step(Run.Again);assert(#b.sent==3 and b.sent[3].kind=="start","asked again after Again")
+		b.lead={seq=4,phase="run"};b.step();assert(b.run.state=="running"and b.run.seq==4)
+		-- lost every time: the MaxStarts cap still ends it
+		local l=bear()
+		for seq=1,Run.MaxStarts+3 do
+			l.step(Run.Again+.5)
+			if l.run.state=="sent"then l.lead={seq=seq,phase="run"};l.step();l.lead={seq=seq,phase="wait",lost=true};l.step();l.lead=nil end
+		end
+		local starts=0;for _,body in ipairs(l.sent)do if body.kind=="start"then starts+=1 end end
+		assert(starts==Run.MaxStarts,"bounded: "..starts)
+		l.step(30);local sent=#l.sent;l.step(30);assert(#l.sent==sent,"then it stays with the player")
+	end)
+
 	return {passed=#cases,cases=cases}
 end

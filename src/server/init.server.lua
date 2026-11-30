@@ -1803,7 +1803,10 @@ local function onBoardRequest(player, action, value, sticker)
 		if Lead.flat(goal,nest)>Lead.Route.goalNear then refuse("goal trimmed");return end
 		-- beta (40): no second simplify: it cut the corners the client's route takes round the bushes (the checked
 		-- route, trimmed, is what the pet runs)
-		local ok=garden:lead(player.UserId,Lead.trim(points,Lead.Arrive),goal,face or nest)
+		-- Code review (beta 65): the machine's prompt point is only where the Bear looks (`face`), never the lead's nest:
+		-- leadExempt skips the keep-outs the nest stands in, and the prompt stands in the machine's footprint. The machine
+		-- run has no nest exemption (its goal, short of EggCorner.bearSpot, keeps its own as every lead's does).
+		local ok=garden:lead(player.UserId,Lead.trim(points,Lead.Arrive),goal,if face then nil else nest,face)
 		if not ok then refuse("garden")end
 		if ok and face==nil and board.firstSession then pcall(function()board.firstSession:record("LeadStarted")end)end
 		return

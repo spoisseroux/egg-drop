@@ -110,7 +110,14 @@ function Run:step(now)
 		elseif now-(self.sentAt or now)>=Run.Ack then self:failed(now)end
 	elseif self.state=="running"then
 		-- the server ended it (the owner walked off, a cheer, another lead): free to ask again a little later
-		if not lead or lead.seq~=self.seq then self.state,self.seq="idle",nil;self.retryAt=math.max(self.retryAt,now+Run.Again)end
+		if not lead or lead.seq~=self.seq then self.state,self.seq="idle",nil;self.retryAt=math.max(self.retryAt,now+Run.Again)
+		elseif lead.lost then
+			-- Code review (beta 65): poofed off its route (a nudge far off it), the server's lead waits by the player for
+			-- a new route that this run never sends, so it waited there forever. Ended: stop it, then ask again after
+			-- Again (the backoff and the MaxStarts cap still apply).
+			call(self.d.send,{kind="stop"})
+			self.state,self.seq="idle",nil;self.retryAt=math.max(self.retryAt,now+Run.Again)
+		end
 	elseif self.state=="idle"and now>=self.retryAt and self.starts<Run.MaxStarts then
 		local pet=call(self.d.pet)
 		local spot=call(self.d.spot)

@@ -1103,15 +1103,19 @@ function Room:planGreeting(camera, root, floor)
 	-- column, the heart), centred on its body, as big as its motion envelope allows (PetGreetingShot.freeInsets).
 	-- GUI positions are core-safe coordinates: add the GUI inset for viewport pixels.
 	local free
-	if self.focusUI.framingReserve then
-		local reserve,at,rootSize=self.focusUI:framingReserve(PetCuddleUI.on())
-		if rootSize.X>0 and rootSize.Y>0 then
-			free=PetGreetingShot.freeInsets(camera.ViewportSize,{x=at.X+topInset.X,y=at.Y+topInset.Y,w=rootSize.X,h=rootSize.Y},reserve)
-		end
+	local reserve,at,rootSize,frameKey=Room.focusFrameRead(self.focusUI)
+	if reserve and rootSize.X>0 and rootSize.Y>0 then
+		free=PetGreetingShot.freeInsets(camera.ViewportSize,{x=at.X+topInset.X,y=at.Y+topInset.Y,w=rootSize.X,h=rootSize.Y},reserve)
 	end
-	local safeTop=if free then free.top else topInset.Y+(self.focusUI.controlHeight or 44)+24
+	-- Code review (beta 65): the old path's top inset, for the plan without `frame` when no framed lens fits.
+	local plainTop=topInset.Y+(self.focusUI.controlHeight or 44)+24
+	local safeTop=if free then free.top else plainTop
 	local animationRise=.55*(self.pet.worldScale or 1)
-	local reach=PetGreetingShot.maximumReach(size,aspect,crestReserve,camera.ViewportSize.Y,safeTop,animationRise)
+	-- Code review (beta 65): the foliage in front of a framed lens too (maximumReach counts only the top inset; a
+	-- framed lens may stand farther back), and the fallback's (old path) reach.
+	local reach=math.max(PetGreetingShot.maximumReach(size,aspect,crestReserve,camera.ViewportSize.Y,safeTop,animationRise),
+		PetGreetingShot.maximumReach(size,aspect,crestReserve,camera.ViewportSize.Y,plainTop,animationRise),
+		PetGreetingShot.framedReach(size,aspect,camera.ViewportSize.Y,free,crestReserve,animationRise))
 	local visualBlocks=Room.greetingVisualBlocks(lounge,floor,root.Position,reach)
 	local ownerParts={}
 	local owner=root.Parent
@@ -1119,7 +1123,8 @@ function Room:planGreeting(camera, root, floor)
 		if part:IsA("BasePart")and part.Transparency<.99 then table.insert(ownerParts,part)end
 	end end
 	local groundQueries,candidates=0,0
-	local plan=PetGreetingShot.plan({
+	-- Code review (beta 65): the framed plan, else the old one (PetGreetingShot.planFramed).
+	local plan=PetGreetingShot.planFramed({
 		rootPosition=root.Position,forward=root.CFrame.LookVector,size=size,silhouette=silhouette,focusEnvelope=focusEnvelope,crestPixelReserve=crestReserve,viewportHeight=camera.ViewportSize.Y,safeTopInset=safeTop,safeBottomInset=bottomInset.Y,safeLeftInset=topInset.X,safeRightInset=bottomInset.X,animationTopReserve=animationRise,frame=free,
 		centerOffset=CFrame.Angles(0,self.pet.yaw or 0,0):VectorToObjectSpace(bounds.Position-self.pet.origin),
 		actualOrigin=self.focusPublicOrigin or self.pet.origin,aspect=aspect,floor={cf=floor.CFrame,size=floor.Size},preferredBearing=self.focusStageBearing,preferredOrigin=self.focusStageOrigin,
@@ -1130,6 +1135,10 @@ function Room:planGreeting(camera, root, floor)
 		end,
 		clear=function(position,target,origin)
 			candidates += 1
+			-- Code review (beta 65): a lens past the blockers' reach (a framed fit stood it back) collects them again
+			-- out to it, so the foliage in front of it is never missed.
+			local need=PetGreetingShot.blockReach(root.Position,position,target,size)
+			if need>reach then reach=need*1.15;visualBlocks=Room.greetingVisualBlocks(lounge,floor,root.Position,reach)end
 			if workspace:Raycast(position,target-position,params)
 				or workspace:Raycast(root.Position,origin+Vector3.new(0,1,0)-root.Position,params) then return false end
 			local right=CFrame.lookAt(position,target).RightVector*math.max(size.X,size.Z)*.5
@@ -1140,13 +1149,17 @@ function Room:planGreeting(camera, root, floor)
 			end
 			return true
 		end,
-	})
+	},{safeTopInset=plainTop})
+	-- Code review (beta 65): the layout this plan read (the viewport, the root's rect and the controls' reserve), so a
+	-- layout that lands after it (a rotation, a late left column) reframes (Room:reframeFocus).
+	if plan then plan.geometryKey=Room.focusGeometryKey(camera,self.pet.rigRevision,frameKey)end
 	-- Local visual diagnostics are read-only presentation evidence, never rewards.
 	self.pet.model:SetAttribute("GreetingPlanMs", (os.clock() - started) * 1000)
 	self.pet.model:SetAttribute("GreetingCandidates", candidates)
 	self.pet.model:SetAttribute("GreetingGroundQueries", groundQueries)
 	self.pet.model:SetAttribute("GreetingVisualBlockers", #visualBlocks)
 	self.pet.model:SetAttribute("GreetingAccepted", plan ~= nil)
+	self.pet.model:SetAttribute("GreetingFramed", if plan then plan.framed==true else nil)
 	self.pet.model:SetAttribute("GreetingSweepPoints",if focusEnvelope then #focusEnvelope.points else 0)
 	self.pet.model:SetAttribute("GreetingSweepSamples",if focusEnvelope then focusEnvelope.sweepSamples else 0)
 	self.pet.model:SetAttribute("GreetingSweepCached",sweepCached==true)
@@ -1177,7 +1190,7 @@ function Room:applyFocusPlan(plan, camera)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame, camera.Focus, camera.FieldOfView = Room.cuddleShot(plan), CFrame.new(plan.target), plan.fov
 	self.focusAspect = camera.ViewportSize.X / math.max(1, camera.ViewportSize.Y)
-	self.focusGeometry=Room.focusGeometryKey(camera,self.pet.rigRevision)
+	self.focusGeometry=plan.geometryKey or Room.focusGeometryKey(camera,self.pet.rigRevision,select(4,Room.focusFrameRead(self.focusUI)))
 	if self.focusUI then self.focusUI:cancelPointer() end
 end
 
@@ -1224,9 +1237,18 @@ function Room:cuddleExit()
 	return true
 end
 
-function Room.focusGeometryKey(camera,rigRevision)
+-- frameKey (code review, beta 65): Room.focusFrameRead's key, the focus root's rect and the controls' reserve.
+function Room.focusGeometryKey(camera,rigRevision,frameKey)
 	local top,bottom=GuiService:GetGuiInset()
-	return tostring(camera.ViewportSize)..":"..tostring(top)..":"..tostring(bottom)..":"..tostring(rigRevision or 0)
+	return tostring(camera.ViewportSize)..":"..tostring(top)..":"..tostring(bottom)..":"..tostring(rigRevision or 0)..":"..tostring(frameKey or "")
+end
+-- Code review (beta 65): what the petting screen's controls take (PetFocusUI:framingReserve) and the focus root's GUI
+-- position and size, plus a key of them. nil when the screen has no framing (an old focus UI or a fake).
+function Room.focusFrameRead(focusUI)
+	if type(focusUI)~="table"or type(focusUI.framingReserve)~="function"then return nil end
+	local reserve,at,size=focusUI:framingReserve(PetCuddleUI.on())
+	if type(reserve)~="table"or typeof(at)~="Vector2"or typeof(size)~="Vector2"then return nil end
+	return reserve,at,size,string.format("%g,%g,%g,%g|%g,%g|%g,%g",reserve.top or 0,reserve.bottom or 0,reserve.left or 0,reserve.right or 0,at.X,at.Y,size.X,size.Y)
 end
 
 function Room:reframeFocus()
@@ -1237,7 +1259,9 @@ function Room:reframeFocus()
 		or shot.root ~= root or not root or self.mode ~= "Room" then return false end
 	local viewport = camera.ViewportSize
 	if viewport.X <= 0 or viewport.Y <= 0 then return false end
-	local geometry=Room.focusGeometryKey(camera,self.pet.rigRevision)
+	-- Code review (beta 65): the layout's own key too, so a rect that lands after the viewport (the UI lays out after
+	-- the ViewportSize signal; a late left column) plans again from the new rect.
+	local geometry=Room.focusGeometryKey(camera,self.pet.rigRevision,select(4,Room.focusFrameRead(self.focusUI)))
 	if self.focusGeometry==geometry or self.focusTransitioning then return true end
 	local lounge = workspace:FindFirstChild("EggDropLounge")
 	local floor = lounge and lounge:FindFirstChild("Floor")
@@ -1336,8 +1360,12 @@ function Room:focusPet(teach)
         if self.focusTransition:owns(token)then self.focusTransitioning=false;self:updateControls()end
     end)
     if self.viewportChanged then self.viewportChanged:Disconnect()end
+    -- Code review (beta 65): deferred, so the focus root has laid out for the new viewport before freeInsets reads
+    -- its AbsoluteSize and AbsolutePosition (a rect still stale then is caught by the geometry key's frame part).
     self.viewportChanged=camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-        if not self.destroyed and self.focusing and self.focusEpoch==epoch and workspace.CurrentCamera==camera then self:reframeFocus()end
+        task.defer(function()
+            if not self.destroyed and self.focusing and self.focusEpoch==epoch and workspace.CurrentCamera==camera then self:reframeFocus()end
+        end)
     end)
 	return true
 end
