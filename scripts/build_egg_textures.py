@@ -421,12 +421,15 @@ def build_star():
 
 if __name__ == "__main__":
     # `python scripts/build_egg_textures.py stat` paints only the named egg maps.
-    # `python scripts/build_egg_textures.py noseam` paints egg-companion-color-noseam.png (the first Bear's egg before
-    # it opens: the same art without the zig-zag).
+    # `python scripts/build_egg_textures.py noseam [type ...]` paints egg-<type>-color-noseam.png: the same art without
+    # the zig-zag. Beta 36: the first Bear's egg before it opens (companion). Beta (63) row 3, Spencer: "When the egg is
+    # hatching on the hatch egg screen it shouldn't show the zigzag thing in on the egg texture, just the crack growing
+    # from the new hatch anim": every type's hatching shell (HatchDisplayScene, EggModels.Types[*].hatchMap).
     wanted = [a for a in sys.argv[1:] if a in PAINT]
     if "noseam" in sys.argv[1:]:
-        t = E.TYPES["companion"]
-        save(finish(PAINT["companion"](t), t, seam=False), OUT / "egg-companion-color-noseam.png")
+        for tid in wanted or (E.ORDER + E.EXTRA):
+            t = E.TYPES[tid]
+            save(finish(PAINT[tid](t), t, seam=False), OUT / f"egg-{tid}-color-noseam.png")
     elif wanted:
         build_eggs(wanted)
     else:

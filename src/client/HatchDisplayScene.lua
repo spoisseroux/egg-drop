@@ -50,11 +50,16 @@ end
 -- budget and the hatch showed its settled pose with no animation. The budget is longer and
 -- prewarm() (called once at startup) fetches everything a hatch needs before the first one.
 Scene.AssetTimeout=3.5
+-- Beta (63) row 3, Spencer: "When the egg is hatching on the hatch egg screen it shouldn't show the zigzag thing in on
+-- the egg texture, just the crack growing from the new hatch anim". The hatching shell (whole, lid and split halves)
+-- wears its type's no-seam map (EggModels hatchMap; colorMap until that one is uploaded), so the only crack on it is the
+-- build-up's (HatchDramaFx). The Hatch eggs panel's idle egg is EggPreview3D's own clone and keeps its zig-zag.
+function Scene.shellMap(typ)return typ and(typ.hatchMap or typ.colorMap)end
 function Scene.prewarm()
  EggPreview.loadTemplates(function()end)
  loadHalves(function()end)
  local maps={}
- for _,typ in pairs(Models.Types)do if typ.colorMap then table.insert(maps,typ.colorMap)end end
+ for _,typ in pairs(Models.Types)do local map=Scene.shellMap(typ);if map then table.insert(maps,map)end end
  if #maps>0 then Warmup.shared:request(maps,function()end,1)end
 end
 local function lowBound(parts)
@@ -116,7 +121,7 @@ function Scene.new(parent,options)
  self.shadow=part(self.stageWorld,"ContactShadow",Vector3.new(.42,.002,.26),CFrame.new(0,.003,0),Color3.fromHex("#354134"),true);self.shadow.Transparency=.60
  self:layout()
  local typ=Models.Types[self.kind]or Models.Types.companion
- self.textureTicket=Warmup.shared:request({typ.colorMap},function(ok)
+ self.textureTicket=Warmup.shared:request({Scene.shellMap(typ)},function(ok)
   if self.destroyed or self.timedOut then return end
   self.textureReady=ok;if not ok then self.failure="EggTextureUnavailable"end;self:checkReady()
  end,3)
@@ -151,7 +156,7 @@ function Scene:detachLoads()
 end
 function Scene:eggPart(name,p,spec,typ)
  p.Name=name;p.Size=spec.size;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false
- p.TextureID=if name=="Core"then ""else typ.colorMap;p.Material=Enum.Material.SmoothPlastic;p.Color=Color3.new(1,1,1)
+ p.TextureID=if name=="Core"then ""else Scene.shellMap(typ);p.Material=Enum.Material.SmoothPlastic;p.Color=Color3.new(1,1,1)
  p.Transparency=1;p.Parent=self.stageWorld;self.parts[name]={part=p,spec=spec}
 end
 function Scene:checkReady()

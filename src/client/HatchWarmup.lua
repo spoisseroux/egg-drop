@@ -73,7 +73,8 @@ local function list()
  end
 end
 
--- The images the egg `id`'s hatch shows of the egg itself (what the reveal hold waits for): its 3D shell's colorMap,
+-- The images the egg `id`'s hatch shows of the egg itself (what the reveal hold waits for): its 3D shell's hatchMap (beta
+-- (63) row 3: the same art without the painted zig-zag; HatchDisplayScene.shellMap) then its colorMap (the panel's egg),
 -- the stage atlases (its waiting and lid egg sprites), the Hatch eggs shell art, the card's checker backdrop.
 -- src: {models = EggModels, eggArt = EggArtAssets, stageArt = HatchItemStage.Art, burst = HatchDisplayItem.Burst.image,
 -- checker = DeckKit.Checker.image, snack = SnackModel}; any field may be missing.
@@ -82,6 +83,7 @@ function Warm.eggImages(id,src)
  local out,add=list()
  local models=src.models
  local typ=models and models.Types and models.Types[Warm.hatchShell(id)]
+ add(typ and typ.hatchMap)
  add(typ and typ.colorMap)
  Warm.collect(src.stageArt,add)
  add(src.burst)
@@ -215,7 +217,8 @@ function Warm.rackShells(types)
     local copies=Preview.cloneTemplates()
     if not copies then break end
     for key,part in pairs(copies)do if key~="TopShell"then part:Destroy()end end
-    local part=copies.TopShell;part.Name="HatchWarm_"..shell;part.TextureID=typ.colorMap;part.Transparency=1
+    -- beta (63) row 3: the map the hatching shell wears (no zig-zag), as HatchDisplayScene sets it
+    local part=copies.TopShell;part.Name="HatchWarm_"..shell;part.TextureID=typ.hatchMap or typ.colorMap;part.Transparency=1
     rack[shell]=part;table.insert(fresh,part)
    end
   end
