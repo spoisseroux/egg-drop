@@ -60,7 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (57) notes, 2026-11-29 (Spencer, phone; `artifacts/qa-2026-11-29-beta57/FEEDBACK.md`)**
+- [ ] **Beta (58), v199, on the beta, waiting on Spencer's test pass — beta (57) notes, 2026-11-29 (Spencer, phone; `artifacts/qa-2026-11-29-beta57/FEEDBACK.md`)**
   - [x] No "You can hatch an egg!" over the pet after onboarding (GiftChain pull step off).
   - [x] Stars chip no longer blips on page switches (a new capsule's first value is only remembered).
   - [x] Today's picks / colours / toys sheet redone for phone (LOOK-BETA58 1: RackPicksLayout, slot framing, live-while-visible previews, colour chip). Needs a Studio look (V3-TEST-PASS row 100).
