@@ -78,6 +78,9 @@ function Reveal:openStage(recipe,result)
   again=if host.again then function()return host.again(result)end else nil,
   effect=if host.effect then function()return host.effect(result)end else nil,
   sticker=if host.sticker then function()return host.sticker(result)end else nil,
+  -- LOOK-REVEAL: the card's NEW! sticker (a first-owned result only) and its egg pill
+  fresh=if host.fresh then function()return host.fresh(result)end else nil,
+  egg=if host.egg then function()return host.egg(result)end else nil,
   stoneColors=if host.stoneColors then function()return host.stoneColors(result)end else nil,
   ready=function()return c.nativeScene~=nil and c.nativeScene.ready==true end,lid=c.active==true,
   textDelay=host.textDelay, -- beta 46 / 49: a new outfit lands on the pet before the words (GiftStage.wearDelay)

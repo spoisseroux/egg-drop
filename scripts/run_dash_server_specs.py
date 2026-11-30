@@ -391,7 +391,9 @@ def client_modules():
                     # One entry per item (beta 56): the fresh set, the badge rules and the colour row's pure parts.
                     "FreshSeen.lua", "FreshBadges.lua", "SwatchRow.lua",
                     # Beta (58): the picks sheet's and the reveal stage's pure layouts, the previews' framing, the worn pet's yaw.
-                    "RackPicksLayout.lua", "ItemStageLayout.lua", "CardPreviewCache.lua", "HatchDisplayItem.lua"):
+                    "RackPicksLayout.lua", "ItemStageLayout.lua", "CardPreviewCache.lua", "HatchDisplayItem.lua",
+                    # LOOK-REVEAL: the gift reveal's pure words and its NEW! rule (the stage is required only to show).
+                    "GiftStage.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

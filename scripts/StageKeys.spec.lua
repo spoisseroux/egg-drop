@@ -4,10 +4,15 @@
 -- with the well's bottom under the text column; every stage keeps the foot rule (56 x scale, never under 24 + the safe
 -- bottom; portrait 32 + the safe bottom) and the side margin (24 + safe). And the onboarding Pom Beanie's pet faced away
 -- (reveal-beanie.webp): a pet shown wearing a new item or colour holds the 3/4 yaw (HatchDisplayItem.petYaw).
+-- LOOK-REVEAL (qa-2026-11-29-beta58; Spencer on a phone's Paint Egg reveal: "can we fill the space and make the desc
+-- font bigger / more fun?"): a free stage's words sit on a cream card from the well's top to 12 x scale above the keys
+-- (portrait: the keys 16 under it), the chip, name, description and pills inside it, the NEW! sticker on its corner
+-- (clear of the corner close) for a first-owned result only (GiftStage.isNew).
 -- Pure, no screen. Offline: scripts/run_dash_server_specs.py. Studio: require(PlayerScripts.Client.ZZSpecs.StageKeys)(PlayerScripts.Client).
 return function(client)
 	local Layout=require(client.ItemStageLayout)
 	local Item=require(client.HatchDisplayItem)
+	local Gift=require(client.GiftStage)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local function bottom(r)return r.y+r.h end
@@ -25,8 +30,14 @@ return function(client)
 		assert(bottom(L.primary)==bottom(w)and bottom(L.secondary)==bottom(w)and bottom(w)==334,"keys level with the well")
 		assert(390-bottom(L.primary)==56 and L.foot==56,"the foot is 56")
 		assert(L.secondary.x>=right(w),"the keys sit under the text column, not the well")
-		assert(Layout.textEnd(L)==286-12 and Layout.textEnd(L)>bottom(L.line2),"the description ends 12 above the keys")
+		local c=L.card
+		assert(c and c.x==412 and c.y==24 and c.w==408 and c.h==250 and bottom(c)==286-12,"the card "..(if c then rectText(c)else "nil"))
+		assert(Layout.textEnd(L)==bottom(L.line1)and bottom(L.line2)<=bottom(c),"the description ends in the card")
 		assert(Layout.primaryRect(L,true)==L.single and Layout.primaryRect(L,false)==L.primary)
+		-- the medals' quiet stage (no card) keeps the old column
+		local Q=Layout.geometry(844,390,0,{free=true,card=false})
+		assert(Q.card==nil and Q.newBadge==nil and Q.name.x==420 and Q.text.name==34,"no card on a quiet stage")
+		assert(Layout.textEnd(Q)==286-12 and Layout.textEnd(Q)>bottom(Q.line2),"the description ends 12 above the keys")
 	end)
 
 	test("a stage with the odds tray keeps its layout and lifts its key row by the foot rule",function()
@@ -70,9 +81,8 @@ return function(client)
 							assert(right(L.name)<=W-safe.r*.5+1,"the words clear of the right inset at "..at)
 						else
 							if free then
-								-- the text block (the effect or fun line, then the host line) ends 16 x scale over the keys
-								local block=L.line1.y+L.line1.h+2+L.line2.h*2+2
-								assert(L.secondary.y>=block+math.floor(16*L.s)-2,"portrait keys under the text block at "..at)
+								-- the keys hang 16 x scale under the card
+								assert(L.card and L.secondary.y==bottom(L.card)+math.floor(16*L.s+.5),"portrait keys 16 under the card at "..at)
 							else
 								assert(bottom(L.again)<=L.secondary.y-8,"Hatch another above the keys at "..at)
 							end
@@ -111,6 +121,99 @@ return function(client)
 		local l,r,b=Layout.insets({l=59,r=59,b=489},733,391)
 		assert(l==59 and r==59 and b==0,"a bottom inset of 489 is a misreading")
 		l,r,b=Layout.insets(nil,733,391);assert(l==0 and r==0 and b==0)
+	end)
+
+	test("LOOK-REVEAL: the card fills the free stage, 12 above the keys, the words inside it, nothing negative",function()
+		local function inside(r,c)return r.x>=c.x and r.y>=c.y and right(r)<=right(c)and bottom(r)<=bottom(c)end
+		local sizes={{733,391},{844,390},{956,440},{1280,720},{390,844},{812,354},{568,320},{667,375},{1920,1080},{375,667},{428,926}}
+		local safes={{l=0,t=0,r=0,b=0},{l=59,t=0,r=59,b=21},{l=0,t=47,r=0,b=34}}
+		for _,size in ipairs(sizes)do
+			local W,H=size[1],size[2]
+			for _,safe in ipairs(safes)do
+				for _,top in ipairs({0,58})do
+					local L=Layout.geometry(W,H,top,{free=true,safe=safe})
+					local at=W.."x"..H.." safe "..safe.l.."/"..safe.b.." top "..top
+					local c=L.card
+					assert(c,"a free stage has its card at "..at)
+					for _,key in ipairs({"card","sticker","name","line1","line2","newBadge","secondary","primary","single","wellSeat"})do
+						local r=L[key]
+						assert(r.x>=0 and r.y>=0 and r.w>0 and r.h>0,key.." negative at "..at..": "..rectText(r))
+						assert(right(r)<=W and bottom(r)<=H,key.." off screen at "..at..": "..rectText(r))
+					end
+					local keyTop=math.min(L.secondary.y,L.primary.y,L.single.y)
+					local gap=if L.landscape then math.floor(12*L.s+.5)else math.floor(16*L.s+.5)
+					assert(bottom(c)==keyTop-gap,"the card's foot "..gap.." above the keys at "..at..": "..bottom(c).." vs "..keyTop)
+					assert(c.y>=L.top,"the card under the top bar at "..at)
+					for _,key in ipairs({"sticker","name","line1","line2"})do
+						assert(inside(L[key],c),key.." outside the card at "..at..": "..rectText(L[key]).." in "..rectText(c))
+					end
+					assert(L.sticker.y+L.sticker.h<=L.name.y and bottom(L.name)<=L.line1.y and bottom(L.line1)<L.line2.y,"the words stack at "..at)
+					assert(L.line1.h>=L.text.fun,"room for a Fun line at "..at)
+					assert(L.newBadge.y>=L.top,"the sticker under the top bar at "..at)
+					if L.landscape then
+						assert(c.x>=right(L.wellSeat),"the card clears the well at "..at)
+						assert(c.y<=L.wellSeat.y or c.y<=L.top+math.floor(24*L.s+.5),"the card fills up to the well's top at "..at)
+					else
+						assert(c.y>=bottom(L.wellSeat),"the portrait card under the well at "..at)
+					end
+				end
+			end
+		end
+		-- the brief's sizes: the design's rects; the phone's, desktop's and portrait's text px
+		local P=Layout.geometry(844,390,0,{free=true})
+		assert(P.sticker.x==428 and P.sticker.y==38 and P.sticker.h==28,"the chip "..rectText(P.sticker))
+		assert(P.name.x==428 and P.name.y==72 and P.name.w==376 and P.name.h==48,"the name "..rectText(P.name))
+		assert(P.line1.x==428 and P.line1.y==126 and P.line1.w==376 and P.line1.h==92,"the description "..rectText(P.line1))
+		assert(P.line2.x==428 and P.line2.y==228 and P.line2.h==32,"the odds pill "..rectText(P.line2))
+		assert(P.newBadge.w==56 and P.newBadge.x+28==800 and P.newBadge.y+28==30,"NEW! centred at 800, 30: "..rectText(P.newBadge))
+		local T=P.text
+		assert(T.name==44 and T.nameMin==28 and T.fun==22 and T.sticker==14 and T.pill==15 and T.new==16,"the design's text px")
+		local D=Layout.geometry(1280,720,0,{free=true}).text
+		assert(D.name==59 and D.fun==30 and D.sticker==19 and D.pill==20 and D.new==22,"desktop text px")
+		local F=Layout.geometry(733,391,0,{free=true,safe={l=59,r=59,b=0}})
+		assert(math.abs(F.s-.8)<.01 and F.text.name==35 and F.text.fun==18 and F.text.sticker==12 and F.text.pill==12 and F.text.new==13,"phone text px")
+		local Pt=Layout.geometry(390,844,0,{free=true})
+		assert(Pt.card.x==16 and Pt.card.y==370 and Pt.card.w==358 and Pt.card.h==250 and Pt.secondary.y==636,"portrait card "..rectText(Pt.card))
+		-- odds-tray stages: no card, name 40, Fun 18
+		local O=Layout.geometry(844,390)
+		assert(O.card==nil and O.newBadge==nil and O.text.name==40 and O.text.fun==18 and O.name.x==420,"the odds-tray stage keeps its column")
+		-- the NEW! sticker steps left of the corner close (844 x 390 phone: the close at 776, 16, 44 square)
+		local b=Layout.badgeClear(P,{x=776,y=16,w=44,h=44},6)
+		assert(right(b)<=776-6 and b.y==P.newBadge.y and b.x>=P.card.x,"NEW! clear of the close: "..rectText(b))
+		assert(Layout.badgeClear(P,nil)==P.newBadge and Layout.badgeClear(O,{x=0,y=0,w=1,h=1})==nil)
+		assert(Layout.badgeClear(Pt,{x=330,y=16,w=44,h=44})==Pt.newBadge,"a far close leaves it on the corner")
+	end)
+
+	test("LOOK-REVEAL: the Fun line fits up to its lines, shrinking to its floor",function()
+		-- a fake measure: every character is size * .5 wide, a line is size * 1.2 high, words wrap at the width
+		local function measure(text,size,width)
+			local cw=size*.5;local perLine=math.max(1,math.floor(width/cw))
+			local lines=math.max(1,math.ceil(#text/perLine))
+			return {X=math.min(width,#text*cw),Y=lines*size*1.2}
+		end
+		local text=string.rep("a",60)
+		assert(Layout.funFit(text,376,92,22,12,3,measure)==22,"60 characters fit three lines at 22 on the card")
+		assert(Layout.funFit(string.rep("a",120),376,92,22,12,3,measure)<22,"a long line shrinks")
+		assert(Layout.funFit(string.rep("a",900),376,92,22,12,3,measure)==12,"never under the floor")
+		assert(Layout.funFit("",376,20,18,12,1,measure)==18)
+		assert(Layout.funFit(text,380,22,18,12,1,measure)<=12,"one line on the odds-tray stage")
+	end)
+
+	test("LOOK-REVEAL: NEW! for a first-owned result only (GiftStage.isNew)",function()
+		for _,record in ipairs({{kind="paint",item="pot_rose"},{kind="toy",item="ball"},{kind="outfit",item="pom_beanie"},
+			{kind="rack",item="pom_beanie"},{kind="rackToy",item="ball_pink",toy="ball"},{kind="rackDeck",item="plate_moon"},
+			{kind="rackPaint",item="colour_mint",paintKind="colour"},{kind="nest",gift="hat",item="pom_beanie"},
+			{kind="nest",gift="charm",item="nest_charm"},{kind="nest",gift="toy",item="ball"}})do
+			assert(Gift.isNew(record)==true,"new: "..record.kind.." "..tostring(record.gift))
+		end
+		for _,record in ipairs({{kind="nest",gift="stars",item="stars",stars=20},{kind="rackPaint",item="colour_mint",owned=true},
+			{kind="rack",item="pom_beanie",duplicate=true},{kind="mystery",item="x"},{kind="paint"},"paint"})do
+			assert(Gift.isNew(record)==false,"not new: "..(if type(record)=="table"then tostring(record.kind)else record))
+		end
+		local words=Gift.words({kind="rackPaint",item="colour_mint",rarity="common"},{text=function(key)return key end,eggName="Paint Egg"})
+		assert(words.fresh==true and words.egg=="Paint Egg","the words carry NEW! and the egg pill")
+		local stars=Gift.words({kind="nest",gift="stars",item="stars",stars=20},{text=function(key)return key end})
+		assert(stars.fresh==false and stars.egg==nil,"Stars: no NEW!, no egg pill")
 	end)
 
 	test("the top bar: the layout moves down, the foot stays measured from the screen's foot",function()

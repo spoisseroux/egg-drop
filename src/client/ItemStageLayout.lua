@@ -7,6 +7,12 @@
 --   * o.free (no Hatch another, pity tray or odds tray: the gift reveals): landscape well 24, 24, 380, 310; the keys
 --     48 high at y 286, their bottoms level with the well's, under the text column (Later 420-616, the primary
 --     626-820); one key alone (L.single) is 240 wide at x 420. Portrait: the keys 16 under the text block.
+--   * Reveal card (artifacts/qa-2026-11-29-beta58/LOOK-REVEAL.md; Spencer: "fill the space and make the desc font bigger /
+--     more fun"): a free stage that is not quietText (o.card ~= false) puts its words on a cream card (L.card: 412, 24,
+--     408, 250; its top level with the well's, its foot 12 x scale above the keys; portrait 16, 370, 358 wide, the keys
+--     16 under it): the rarity chip (L.sticker), the NEW! sticker on its corner (L.newBadge, 56 square), the name
+--     (L.name), the description (L.line1, up to 3 lines) and the odds and egg pills (L.line2). Odds-tray stages keep
+--     their rects (no card); their name is 40 and their description the Fun role's 18.
 --   * every stage: the foot rule. Landscape keys end at least max(56 x scale, 24 + safe bottom) above the screen's
 --     foot, portrait keys at least 32 + safe bottom; the side margins are 24 + safe. Stages with the odds tray keep
 --     their layout and move their key row up by the rule (the tray and the well shrink to it).
@@ -39,7 +45,7 @@ end
 
 -- geometry(W, H, top?, o?) -> L. `top` (optional): rows kept clear at the top for Roblox's top bar and the notification
 -- row (Spencer 2026-11-20); the layout uses the area below and every rect moves down by `top`. o = {free = bool,
--- safe = {l, t, r, b}}.
+-- safe = {l, t, r, b}, card = false (a free stage with no reveal card: the medals' quietText)}.
 function Layout.geometry(W,H,top,o)
 	o=o or {}
 	top=math.max(0,math.floor(top or 0))
@@ -51,7 +57,8 @@ function Layout.geometry(W,H,top,o)
 	end
 	local sl,sr,sb=Layout.insets(o.safe,W,H)
 	local free=o.free==true
-	local L={W=W,H=H,landscape=W>=H*1.15,phone=Layout.compact(W,H)or W<760,top=0,free=free}
+	local card=free and o.card~=false
+	local L={W=W,H=H,landscape=W>=H*1.15,phone=Layout.compact(W,H)or W<760,top=0,free=free,carded=card}
 	-- the design scales to the width less half the side insets (the camera island sits mid-edge: the well's rounded
 	-- side may pass it; the keys keep 24 + safe by the side rule below). The whole insets made a phone's well a strip
 	-- (Studio 733 x 391: 58% of the height); half keeps it over 60%.
@@ -65,6 +72,7 @@ function Layout.geometry(W,H,top,o)
 		L.again=r(24,322,182,48);L.pityTray=r(214,322,190,48)
 		L.sticker=r(420,40,300,26);L.name=r(420,72,380,40);L.line1=r(420,114,380,20);L.line2=r(420,134,380,18)
 		L.tray=r(420,156,400,156)
+		if card then L.card=r(412,24,408,250)end
 		if free then
 			L.secondary=r(420,286,196,48);L.primary=r(626,286,194,48);L.single=r(420,286,240,48)
 		else
@@ -83,6 +91,7 @@ function Layout.geometry(W,H,top,o)
 		L.sticker=r(16,374,300,26);L.name=r(16,404,358,40);L.line1=r(16,446,358,20);L.line2=r(16,466,358,18)
 		L.tray=r(16,492,358,170)
 		L.again=r(16,676,172,48);L.pityTray=r(196,676,178,48)
+		if card then L.card=r(16,370,358,250)end
 		if free then
 			-- the text block: the effect or fun line, then the host line (line1 + 2 + line2 + 2 + line2 = 506)
 			local y=506+Layout.KeyGap
@@ -97,8 +106,10 @@ function Layout.geometry(W,H,top,o)
 		local r=L[key];if r and r.h<Layout.MinKey then r.y-=Layout.MinKey-r.h;r.h=Layout.MinKey end
 	end
 	if free and not L.landscape then
-		-- portrait: the keys hang 16 under the text block (the effect or fun line, then the host line), never into it
-		local y=L.line1.y+L.line1.h+2+L.line2.h*2+2+math.floor(Layout.KeyGap*L.s+.5)
+		-- portrait: the keys hang 16 under the card, or under the text block (the effect or fun line, then the host
+		-- line) on a stage with no card, never into it
+		local y=if L.card then L.card.y+L.card.h+math.floor(Layout.KeyGap*L.s+.5)
+			else L.line1.y+L.line1.h+2+L.line2.h*2+2+math.floor(Layout.KeyGap*L.s+.5)
 		for _,key in ipairs({"secondary","primary","single"})do L[key].y=y end
 	end
 	-- the foot rule: the key row ends at least `foot` above the screen's foot (moved up, never down)
@@ -132,14 +143,88 @@ function Layout.geometry(W,H,top,o)
 		L.wellSeat.h=math.max(80,math.min(L.wellSeat.h,L.again.y-8-L.wellSeat.y))
 	end
 	L.margin=24
-	L.text={sticker=math.max(12,math.floor(12*L.s+.5)),name=math.max(18,math.floor(34*L.s+.5)),line=math.max(12,math.floor(14*L.s+.5)),
-		small=math.max(12,math.floor(12*L.s+.5)),cell=math.max(12,math.floor(13*L.s+.5)),button=math.max(14,math.floor(16*L.s+.5)),stamp=math.max(40,math.floor(64*L.s+.5))}
+	local function px(design,floor)return math.max(floor,math.floor(design*L.s+.5))end
+	-- LOOK-REVEAL: the card's chip 14, name 44 (shrinks to one line, floor 28), Fun 22 (floor 16), NEW! 16, pills 15;
+	-- odds-tray stages: name 40, Fun 18; the medals' quiet stage keeps its 34 name
+	L.text={sticker=if card then px(14,12)else px(12,12),name=if card then px(44,28)elseif free then px(34,18)else px(40,18),
+		nameMin=if card then 28 else 18,fun=if card then px(22,16)else px(18,14),new=px(16,12),pill=px(15,12),
+		line=px(14,12),small=px(12,12),cell=px(13,12),button=px(16,14),stamp=px(64,40)}
 	L.radius=math.max(12,math.floor(16*L.s))
+	if L.card then Layout.placeCard(L)end
 	return L
 end
 
--- Pure: where the description's lines may end (y, stage px): 12 above the keys on a free stage, above the tray otherwise.
+-- Pure: the reveal card's final rect and the words on it (LOOK-REVEAL), once the keys have their places. Landscape: the
+-- card's top is the well's (it grows with it on a taller screen, never above 24 x scale), its foot TextGap x scale above
+-- the keys; portrait: its design top, its foot KeyGap x scale above the keys. Inside, 16 x scale in from its sides: the
+-- chip 14 down (28 high), the name 48 down (48 high), the odds pill 14 above its foot (32 high), the description from
+-- 6 under the name to 10 above the pill; the NEW! sticker (56 square) centred 20 in from its right edge and 6 down. A
+-- card taller than the design (a desktop's) keeps the description box to its design share (92 for a 22 px Fun line:
+-- three lines) and centres the name and description between the chip and the pill.
+Layout.DescShare=92/22
+function Layout.placeCard(L)
+	local c,s=L.card,L.s
+	local function k(v)return math.floor(v*s+.5)end
+	local keyTop=math.min(L.secondary.y,L.primary.y,if L.single then L.single.y else math.huge)
+	if L.landscape then
+		c.y=math.max(L.wellSeat.y,L.top+k(24))
+		c.h=keyTop-k(Layout.TextGap)-c.y
+	else
+		c.h=keyTop-k(Layout.KeyGap)-c.y
+	end
+	-- a short screen: the card keeps the chip, name, three Fun lines and the pill (it rises, never past the top)
+	local need=k(14)+k(28)+k(6)+k(48)+k(6)+math.max(16,k(22))*3+k(10)+k(32)+k(14)
+	if c.h<need then
+		local bottom=c.y+c.h
+		c.y=math.max(L.top+k(4),bottom-need);c.h=bottom-c.y
+	end
+	local x,w=c.x+k(16),c.w-k(32)
+	local bottom=c.y+c.h
+	L.sticker={x=x,y=c.y+k(14),w=w,h=k(28)}
+	L.name={x=x,y=L.sticker.y+L.sticker.h+k(6),w=w,h=k(48)}
+	L.line2={x=x,y=bottom-k(14)-k(32),w=w,h=k(32)}
+	local top=L.name.y+L.name.h+k(6)
+	local room=math.max(1,L.line2.y-k(10)-top)
+	local fun=L.text and L.text.fun or math.max(16,k(22))
+	local h=math.min(room,math.floor(fun*Layout.DescShare+.5))
+	local slack=math.floor((room-h)/2)
+	L.name.y+=slack
+	L.line1={x=x,y=top+slack,w=w,h=h}
+	local size=k(56)
+	L.newBadge={x=c.x+c.w-k(20)-math.floor(size/2),y=math.max(L.top,c.y+k(6)-math.floor(size/2)),w=size,h=size}
+	L.textX=x;L.textW=w
+	return L
+end
+-- Pure: the NEW! sticker moved left of `avoid` ({x, y, w, h}: the corner close) when they would touch (`gap` px apart),
+-- never off the card's left half. -> the rect to draw
+function Layout.badgeClear(L,avoid,gap)
+	local b=L.newBadge
+	if not b then return nil end
+	gap=gap or 6
+	if not(type(avoid)=="table"and avoid.w and avoid.h)then return b end
+	local touches=b.x<avoid.x+avoid.w+gap and avoid.x<b.x+b.w+gap and b.y<avoid.y+avoid.h+gap and avoid.y<b.y+b.h+gap
+	if not touches then return b end
+	local c=L.card
+	local x=math.max(c.x+math.floor(c.w/2),avoid.x-gap-b.w)
+	return {x=x,y=b.y,w=b.w,h=b.h}
+end
+
+-- Pure: the largest Fun size from `size` down to `floor` whose `text` fits `width` x `height` in at most `lines` lines.
+-- measure(text, size, width) -> Vector2-like {X, Y}; one line's height is measure("Ag", size).Y. -> size (`floor` when
+-- nothing fits)
+function Layout.funFit(text,width,height,size,floor,lines,measure)
+	if text==""then return size end
+	for at=size,floor,-1 do
+		local one=measure("Ag",at,10000).Y
+		local h=measure(text,at,width).Y
+		if h<=height and h<=one*lines+1 then return at end
+	end
+	return floor
+end
+-- Pure: where the description's lines may end (y, stage px): the card's description box, 12 above the keys on a free
+-- stage, above the tray otherwise.
 function Layout.textEnd(L)
+	if L.card then return L.line1.y+L.line1.h end
 	if L.free then return math.min(L.primary.y,L.secondary.y)-math.floor(Layout.TextGap*L.s+.5)end
 	return L.tray.y-2
 end
