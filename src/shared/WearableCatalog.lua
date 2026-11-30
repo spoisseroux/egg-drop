@@ -209,9 +209,9 @@ function Catalog.family(petId,baseId)
  end
  return result
 end
--- The colour selector (ROTATION-BRIEF 2): the colours of `itemId`'s base the pet owns, in family order. Unowned colours
--- are never drawn (no wall of things you lack). The row shows from one owned colour (PLAN-ONE-ENTRY A3: a row of one,
--- chosen, so the pane never jumps); nil when the pet owns none (Catalog.swatchRow).
+-- The colour selector (ROTATION-BRIEF 2): the colours of `itemId`'s base the pet owns, in family order. The row shows
+-- from one owned colour (PLAN-ONE-ENTRY A3: a row of one, chosen, so the pane never jumps). Catalog.swatchRow adds the
+-- locked level-gated colours after these.
 function Catalog.swatches(petId,itemId,owned)
  local item=type(petId)=="string"and Catalog.forPet(petId,math.huge).byId[itemId]
  if not item then return {}end
@@ -220,9 +220,46 @@ function Catalog.swatches(petId,itemId,owned)
  for _,row in ipairs(Catalog.family(petId,item.base or item.id))do if mine[row.id]then table.insert(result,row)end end
  return result
 end
+-- Beta 57 (Spencer, "fold them in"): the level-gated colours of `itemId`'s base the shop lists now (Catalog.forPet: this
+-- week, with the gates on) that the pet does not own, in family order. They sit in the row as locked swatches (a tap
+-- previews and shows the old gated card's pane; never a wear); still bought with Stars at the level.
+function Catalog.lockedSwatches(petId,itemId,owned)
+ local item=type(petId)=="string"and Catalog.forPet(petId,math.huge).byId[itemId]
+ if not item then return {}end
+ local mine={};for _,id in ipairs(type(owned)=="table"and owned or {})do mine[id]=true end
+ local listed=Catalog.forPet(petId).byId
+ local result={}
+ for _,row in ipairs(Catalog.family(petId,item.base or item.id))do
+  if row.variant and row.gate~=nil and not mine[row.id]and listed[row.id]then table.insert(result,listed[row.id])end
+ end
+ return result
+end
+-- The whole row: the owned colours, then the locked gated ones; nil when there is neither. The second value is the set
+-- of locked ids.
 function Catalog.swatchRow(petId,itemId,owned)
  local list=Catalog.swatches(petId,itemId,owned)
- return if #list>=1 then list else nil
+ local locked={}
+ for _,row in ipairs(Catalog.lockedSwatches(petId,itemId,owned))do table.insert(list,row);locked[row.id]=true end
+ if #list==0 then return nil end
+ return list,locked
+end
+-- What a tap on swatch `id` of `faceId`'s row does: "wear" an owned colour, "preview" a locked gated one (it focuses it
+-- in the pane; never a wear order), nil when the id is not in that row.
+function Catalog.swatchTap(petId,faceId,id,owned)
+ local list,locked=Catalog.swatchRow(petId,faceId,owned)
+ if not list then return nil end
+ for _,row in ipairs(list)do
+  if row.id==id then return if locked[id]then "preview"else "wear"end
+ end
+ return nil
+end
+-- Gamepad X / keyboard C: the owned colour `delta` steps on from `faceId` in its row (wraps). Locked swatches are never
+-- stepped onto (nothing to wear). nil when the pet owns none.
+function Catalog.cycleSwatch(petId,faceId,owned,delta)
+ local list=Catalog.swatches(petId,faceId,owned)
+ if #list==0 then return nil end
+ local at=1;for i,row in ipairs(list)do if row.id==faceId then at=i end end
+ return list[(at-1+(delta or 1))%#list+1].id
 end
 -- Beta 56 (PLAN-ONE-ENTRY A1): a closet card reads its base's name ("Beanie") whichever colour its face shows.
 function Catalog.closetName(petId,baseId)
@@ -240,18 +277,23 @@ function Catalog.closetFace(petId,baseId,owned,equipped)
  for _,row in ipairs(list)do if row.id==base.id then return base.id end end
  return if list[1]then list[1].id else base.id
 end
--- The closet's slot tab: one card per base item (its face is Catalog.closetFace; its owned colours are the swatches),
--- plus each level-gated row the shop lists now that the pet does not own yet (it is still sold: an earned goal).
--- Recolours, Outfit Egg rows and owned gated or weekly rows are colours of their base's card, never cards of their own.
+-- The closet's slot tab: one card per base item (its face is Catalog.closetFace; its colours, owned then the locked
+-- gated ones, are the swatches). Recolours, Outfit Egg rows and gated or weekly rows are colours of their base's card,
+-- never cards of their own (beta 57: an unowned gated row the shop lists is a locked swatch, Catalog.lockedSwatches).
+-- Only a gated row whose base has no card in the tab keeps a card (so it is never lost; compose only lists a row under
+-- a base of the same rig, so today none does). A base keeps its card even when the pet owns none of it.
 -- An egg-only base (Angel Wings) is a card only once owned (never a wall of things you lack).
 function Catalog.closetTab(petId,tabSlot,owned)
  local mine={};for _,id in ipairs(type(owned)=="table"and owned or {})do mine[id]=true end
  local listed=Catalog.forPet(petId).byId
+ local all=Catalog.forPet(petId,math.huge).order
+ local cards={}
+ for _,item in ipairs(all)do if item.slot==tabSlot and not item.variant then cards[item.id]=true end end
  local result={}
- for _,item in ipairs(Catalog.forPet(petId,math.huge).order)do
+ for _,item in ipairs(all)do
   if item.slot==tabSlot then
    if not item.variant then table.insert(result,item)
-   elseif item.gate~=nil and not mine[item.id]and listed[item.id]then table.insert(result,listed[item.id])end
+   elseif item.gate~=nil and not mine[item.id]and listed[item.id]and not cards[item.base]then table.insert(result,listed[item.id])end
   end
  end
  for _,item in ipairs(Catalog.eggBases(petId))do

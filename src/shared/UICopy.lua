@@ -396,7 +396,8 @@ local Table={
    -- beta 56 (LOOK-ONE-ENTRY 3 and 4): a toy the save does not own is a locked card; its pane points at the Toy Egg
    fromEgg="From the Toy Egg",go="Toy Egg",tile="Toy Egg"},
   -- beta 56 (LOOK-ONE-ENTRY 1): a colour swatch read aloud
-  swatch={wearing="{name}, wearing",new="{name}, new"},
+  -- beta 57: a locked level-gated colour in the row (still sold with Stars at the level)
+  swatch={wearing="{name}, wearing",new="{name}, new",locked="{name}, needs {stat} {level}",lockedTotal="{name}, needs total level {count}"},
   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg, today's toys in colours (the Toy Colour Egg folds in). Never a
   -- clock: "New picks every day".
   toyEgg={name="Toy Egg",title="Today's toys",label="Today's toys",line="New picks every day",

@@ -33,6 +33,12 @@ end
 -- Toy Shell: a role read on `object`'s own surface (ink on cream tiles, white on trays).
 local function colorOf(role,object,property)return Kit.roleOn(object,role,property)end
 Cards.colorOf=colorOf
+-- Beta 57 (Studio check: "Pocket..."): the NEW sticker sits over the picture's top-right corner, 6 px past its right edge
+-- and 4 px over its top, so it never takes width from the name. Pure: its offset for a picture at (x, y), `side` px.
+Cards.StickerOver=Vector2.new(6,4)
+function Cards.stickerAt(x,y,side)
+ return Vector2.new(x+side+Cards.StickerOver.X-36,y-Cards.StickerOver.Y)
+end
 
 function Cards.place(node,r)node.Position=UDim2.fromOffset(r.x,r.y);node.Size=UDim2.fromOffset(r.w,r.h)end
 
@@ -109,10 +115,9 @@ function Cards.dress(button,spec)
   text.FontFace=Kit.Type.Label[3];text.TextSize=10;text.TextColor3=Kit.Color.ink;text.Text=UICopy.get("r4.customize.newBadge")
   text.Active=false;text.ZIndex=badge.ZIndex+1;text.Parent=badge
  end
- if badge then badge.Visible=spec.isNew==true;badge.Position=UDim2.fromOffset(w-6-36,6)end
+ if badge then badge.Visible=spec.isNew==true;local at=Cards.stickerAt(10,(h-side)/2,side);badge.Position=UDim2.fromOffset(at.X,at.Y)end
  button:SetAttribute("IsNew",spec.isNew==true)
- local nameRoom=if spec.isNew then 40 else 0
- name.Position=UDim2.fromOffset(tx,h/2-20);name.Size=UDim2.fromOffset(math.max(1,w-tx-8-nameRoom),20)
+ name.Position=UDim2.fromOffset(tx,h/2-20);name.Size=UDim2.fromOffset(math.max(1,w-tx-8),20)
  status.Position=UDim2.fromOffset(tx,h/2+2);status.Size=UDim2.fromOffset(math.max(1,w-tx-8),18)
  Kit.paint(status,"TextColor3",function()return colorOf(spec.tone or "soft",status,"TextColor3")end)
  local focused=spec.focused==true
