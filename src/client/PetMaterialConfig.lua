@@ -19,7 +19,11 @@ return table.freeze({
  }),
  FinishProfiles=table.freeze({standard="Body",gloss="BodyGloss",matte="BodyMatte",metal="BodyMetal",jelly="BodyJelly"}),
  -- Two-tone body variants (ReplicatedStorage.PetMaterialsTwoTone), keyed by the one-colour profile.
- TwoToneProfiles=table.freeze({Body="BodyTwoTone",BodyGloss="BodyTwoToneGloss",BodyMatte="BodyTwoToneMatte",BodyMetal="BodyTwoToneMetal",BodyJelly="BodyTwoToneJelly"}),
+ TwoToneProfiles=table.freeze({Body="BodyTwoTone",BodyGloss="BodyTwoToneGloss",BodyMatte="BodyTwoToneMatte",BodyMetal="BodyTwoToneMetal",BodyJelly="BodyTwoToneJelly",BodyMetallic="BodyTwoToneMetallic"}),
+ -- Beta (62) row 2 ("Can we build metallic and frosted?"): a worn finish (appearance.paintMat) with a surface of its own.
+ -- PetMaterials wears it only while the template is valid and NativeVerified (assets/pet-materials/UPLOAD.md); until
+ -- then the finish's old-look surface (ColourCatalog.Mats look: Glossy for Metallic) stays, under the same part cues.
+ MatProfiles=table.freeze({metallic="BodyMetallic"}),
  -- Explicit core-piece semantics. Unknown parts, faces, charms and attachments
  -- stay opaque; tint role alone never grants translucency.
  JellyAlphaByPart=table.freeze({Body=.15,Head=.08,HandL=.15,HandR=.15,FootL=.15,FootR=.15,

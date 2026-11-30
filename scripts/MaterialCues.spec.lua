@@ -113,5 +113,131 @@ return function(client)
 		assert(a.R==b.R and a.G==b.G and a.B==b.B)
 		assert(Cues.Attribute=="FinishCue"and Cues.isCue({GetAttribute=function(_,k)return k=="FinishCue"end})and not Cues.isCue(nil))
 	end)
+	-- Beta (62) row 2 (Spencer: "Can we build metallic and frosted? Is it possible with all the colors etc?")
+	test("beta 62 row 2: Metallic and Frosted are catalogue finishes with a cue, their words, and their own shapes",function()
+		local Copy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
+		for _,id in ipairs({"metallic","frosted"})do
+			assert(Cues.of({paintMat=id})==id and C.mat(id)and C.mat(id).tier=="epic"and Copy.has("colours.mat."..id),id)
+			assert(Cues.hasParts(id)and Cues.wants({appearance={paintMat=id}}),id)
+		end
+		-- a dressed token (Metallic's old-look base is Glossy, Frosted's is Matte): the worn id still wins
+		assert(Cues.of(C.dress({paintMat="metallic"}))=="metallic"and Cues.of(C.dress({paintMat="frosted"}))=="frosted")
+		local m,f=Cues.spec("metallic"),Cues.spec("frosted")
+		assert(m.rim.material=="Metal"and m.rim.reflectance==.35 and m.shine and m.sparkle==nil)
+		assert(f.rim.material=="Ice"and f.rim.frost==.5 and f.sparkle.still==true and f.sparkle.dots==8 and f.shine==nil)
+		assert(Enum.Material[m.rim.material]~=nil and Enum.Material[f.rim.material]~=nil)
+		-- the streak: wider than Glossy's catchlight and a quarter as tall (a band, not a dot)
+		assert(m.shine.width>Cues.spec("gloss").shine.width*2 and m.shine.height<.3)
+		assert(Cues.glow("metallic")==.6 and Cues.glow("frosted")==.35)
+		assert(Cues.reflectance("metallic")==.2 and Cues.reflectance("frosted")==0)
+		-- every finish with a rim keeps its own look: no two share material and transparency
+		local seen={}
+		for id,spec in pairs(Cues.Specs)do
+			if spec.rim then
+				local key=spec.rim.material..":"..spec.rim.transparency
+				assert(not seen[key],id.." shares a rim with "..tostring(seen[key]));seen[key]=id
+			end
+		end
+	end)
+	test("beta 62 row 2: both read on every colour: Metallic deeper and richer, Frosted paler and icier, each still the colour",function()
+		local function luma(c)return .299*c.R+.587*c.G+.114*c.B end
+		for _,row in ipairs(C.Rows)do
+			local c=Color3.fromHex(row.hex)
+			local h0,s0,v0=Cues.toHSV(c.R,c.G,c.B)
+			-- Metallic: the same hue, 12% darker, 8% richer (capped): never a grey, never another colour
+			local m=Cues.tone(c,"metallic",0,false)
+			local h1,s1,v1=Cues.toHSV(m.R,m.G,m.B)
+			assert(near(v1,v0*.88,1e-4)and near(s1,math.min(1,s0*1.08),1e-4),row.id.." metallic tone")
+			if s0>.05 then assert(near(h1,h0,1e-3)or near(math.abs(h1-h0),1,1e-3),row.id.." metallic hue")end
+			-- the streak (white) and the Metal shell (the colour lightened 45%) both stand off the toned body
+			assert(1-luma(m)>=.1,row.id..": a white streak needs a body under 90% luma")
+			assert(luma(Cues.rimColor(m,Cues.spec("metallic").rim))>luma(m)+.04,row.id.." metal shell")
+			-- Frosted: 28% toward ice, so paler (or as pale) and bluer, and still nearer its own colour than to ice
+			local f=Cues.tone(c,"frosted",0,false)
+			local ice=Cues.Ice.tone
+			assert(f.B>=c.B-1e-6 and luma(f)>=luma(c)-.02,row.id.." frosted is paler")
+			local own=math.abs(f.R-c.R)+math.abs(f.G-c.G)+math.abs(f.B-c.B)
+			local toIce=math.abs(f.R-ice[1])+math.abs(f.G-ice[2])+math.abs(f.B-ice[3])
+			assert(own<=toIce+1e-6 or toIce<.2,row.id.." frosted keeps its colour")
+			-- the coat and the specks stand off the frosted body: ice white, or glacier blue on the palest ones
+			local frost=Cues.frost(f)
+			local gap=math.abs(frost.R-f.R)+math.abs(frost.G-f.G)+math.abs(frost.B-f.B)
+			assert(gap>=.2,row.id.." frost specks vanish: "..gap)
+		end
+		-- white and cream: the frost turns ice blue so the coat still shows
+		local white=Cues.tone(Color3.new(1,1,1),"frosted",0,false)
+		local frost=Cues.frost(white)
+		assert(frost.R<.5 and frost.B==.95,"glacier blue on white")
+		local dark=Cues.frost(Color3.new(.1,.1,.3))
+		assert(dark.R>.9 and dark.G>.9,"ice white on a dark body")
+		assert(Cues.frost(nil).R==Cues.Ice.white[1])
+		local sky=Cues.frost(Cues.tone(Color3.fromHex(C.colour("tide").hex),"frosted",0,false))
+		assert(sky.R>.9,"a blue body takes the white frost")
+		-- the Ice shell is pulled half-way to the frost colour
+		local c=Color3.new(.2,.5,.3)
+		local rim=Cues.rimColor(c,Cues.spec("frosted").rim)
+		local l=Cues.lighten(c,.35)
+		local fr=Cues.frost(c)
+		assert(near(rim.R,(l.R+fr.R)/2)and near(rim.G,(l.G+fr.G)/2)and near(rim.B,(l.B+fr.B)/2))
+		assert(Cues.rimColor(c,Cues.spec("satin").rim).R==Cues.lighten(c,.30).R,"the other rims: lightened only")
+		-- Frosted's specks never twinkle (no emitter, one steady transparency); Glitter's still do
+		local sp=Cues.spec("frosted").sparkle
+		assert(Cues.dotTransparency(1,0,false,sp)==.1 and Cues.dotTransparency(1,.8,false,sp)==.1 and Cues.dotTransparency(4,nil,true,sp)==.1)
+		local g=Cues.spec("glitter").sparkle
+		assert(Cues.dotTransparency(1,0,false,g)~=Cues.dotTransparency(1,.8,false,g))
+	end)
+	test("beta 62 row 2: Metallic wears its own surface only when the template is verified (two-tone: both); else the Glossy one",function()
+		local Config=require(client.PetMaterialConfig)
+		assert(Config.MatProfiles.metallic=="BodyMetallic"and Config.MatProfiles.frosted==nil,"Frosted wears the Matte surface")
+		assert(Config.TwoToneProfiles.BodyMetallic=="BodyTwoToneMetallic")
+		local function template(name,verified)
+			local attributes={MaterialVersion=Config.Version,MaterialProfile=name,NativeVerified=verified}
+			return{Name=name,IsA=function(_,class)return class=="SurfaceAppearance"end,GetAttribute=function(_,key)return attributes[key]end}
+		end
+		local function pack(children)
+			local signal={Connect=function()end}
+			local self={ChildAdded=signal,ChildRemoved=signal}
+			function self:GetChildren()return children end
+			for _,child in ipairs(children)do child.Parent=self end
+			return self
+		end
+		local worn={paintMat="metallic"}
+		local ready=pack({template("BodyMetallic",true)})
+		local pending=pack({template("BodyMetallic",false)})
+		assert(Materials.matProfile(ready,worn,false)=="BodyMetallic")
+		assert(Materials.matProfile(pending,worn,false)==nil,"not verified: the old-look surface stays")
+		assert(Materials.matProfile(pending,worn,true)=="BodyMetallic","a preview that allows unverified finishes")
+		assert(Materials.matProfile(pack({}),worn,false)==nil and Materials.matProfile(nil,worn,false)==nil)
+		assert(Materials.matProfile(ready,{paintMat="frosted"},false)==nil and Materials.matProfile(ready,{paintMat="gloss"},false)==nil)
+		assert(Materials.matProfile(ready,{},false)==nil and Materials.matProfile(ready,nil,false)==nil)
+		-- a two-tone pet needs its two-tone variant too
+		assert(Materials.matProfile(ready,worn,false,pack({template("BodyTwoToneMetallic",true)}))=="BodyMetallic")
+		assert(Materials.matProfile(ready,worn,false,pack({template("BodyTwoToneMetallic",false)}))==nil)
+		assert(Materials.matProfile(ready,worn,false,false)==nil,"no two-tone pack at all")
+	end)
+	test("beta 62 row 10: a blush cut-out takes the cheek colour as its surface tint; a plain cheek only its part colour",function()
+		local Face=require(client.PetFace)
+		local Palette=require(game:GetService("ReplicatedStorage").Shared.PetPalette)
+		local skin={}
+		local part={Color=Color3.new(1,1,1),Material=Enum.Material.SmoothPlastic}
+		function part:FindFirstChildWhichIsA(class)return if class=="SurfaceAppearance"then skin else nil end
+		skin.Parent=part
+		local entry={part=part,faceRole="cheek",faceBaseColor=Color3.new(1,.7,.75),faceBaseMaterial=Enum.Material.SmoothPlastic}
+		local rose=Color3.new(.6,.1,.3)
+		Face.paint(entry,true,rose,1)
+		local want=Palette.cutoutTint(rose)
+		assert(part.Color==rose and near(skin.Color.R,want.R)and near(skin.Color.G,want.G)and near(skin.Color.B,want.B))
+		local first=skin.Color
+		Face.paint(entry,true,rose,1)
+		assert(skin.Color==first,"the same colour is not written again")
+		-- a plain cheek (no surface): the part colour only, and never an error
+		local plain={Color=Color3.new(1,1,1),Material=Enum.Material.SmoothPlastic,FindFirstChildWhichIsA=function()return nil end}
+		local e2={part=plain,faceRole="cheek",faceBaseColor=rose,faceBaseMaterial=Enum.Material.SmoothPlastic}
+		Face.paint(e2,true,nil,1)
+		assert(plain.Color==rose and e2.cheekSkin==false)
+		-- an eye glint is not a cheek: no lookup
+		local glint={Color=Color3.new(1,1,1),Material=Enum.Material.SmoothPlastic}
+		Face.paint({part=glint,faceRole="spark",faceBaseColor=rose,faceBaseMaterial=Enum.Material.SmoothPlastic},false,nil,1)
+	end)
 	return{passed=#cases,cases=cases}
 end

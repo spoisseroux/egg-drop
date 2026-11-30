@@ -34,7 +34,8 @@ local function configure(part,color)
 end
 local function add(self,part,def,frame,size)
  configure(part,self.colors[def.colorRole])
- if def.colorRole=="blush"then part.Color=Color3.fromHex(self.definition.faceBody or self.definition.palette.body):Lerp(self.colors.blush,.82)end
+ -- Beta (62) row 10: the cheek rests on the blush the body wears (PetPalette.blushFor), not one fixed pink.
+ if def.colorRole=="blush"then part.Color=self.colors.cheek or Color3.fromHex(self.definition.faceBody or self.definition.palette.body):Lerp(self.colors.blush,.82)end
  part.Name=def.name;part.Size=size;part.Parent=self.model
  local role=if def.channel=="Charm"then "charm"else nil
  local entry={part=part,name=def.name,colorRole=def.colorRole,channel=def.channel,frame=frame,size=size,role=role,color=part.Color,faceRole=if def.colorRole=="blush"then "cheek"elseif string.find(def.name,"Glint")then "spark"else nil,faceBaseColor=part.Color,faceBaseMaterial=part.Material}
@@ -233,6 +234,13 @@ function Visual:applyAppearance(appearance)
    local color=colors.mouth
    if entry.part.Color~=color then entry.part.Color=color end
    entry.color=color;entry.faceBaseColor=color
+  elseif entry.colorRole=="blush"and colors.cheek then
+   -- Beta (62) row 10 ("Should / does the cheek blush on the bear change with the color or something! Should it?"):
+   -- yes. The cheek's resting colour follows the body; the update's blush pose lifts it to colors.blush, and
+   -- PetFace.paint carries it onto the Bear's and the Bunny's blush cut-outs.
+   local color=colors.cheek
+   if entry.part.Color~=color then entry.part.Color=color end
+   entry.color=color;entry.faceBaseColor=color;entry.faceColor=nil
   end
  end
  self.model:SetAttribute("HueBody",appearance and appearance.body or "original")

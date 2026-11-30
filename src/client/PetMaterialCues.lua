@@ -11,13 +11,24 @@
 --   Pearl    the Glossy cues, the tint drifting +-12 degrees of hue over 6 s. Reduced Motion: the middle hue, held.
 --   Velvet   no glow, a bright rim (lightened 25%, Fabric on the shell), so the centre reads darker
 --
+-- Beta (62) row 2 (Spencer: "Can we build metallic and frosted? Is it possible with all the colors etc?"; Fable,
+-- qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md). Both read on every colour because each cue is worked out from the body
+-- colour, never a fixed tint, and the shells carry the engine materials the body's SurfaceAppearance hides (a shell is
+-- a bare copy of the mesh, so Enum.Material shows on it):
+--   Metallic the authored BodyMetallic surface when verified (PetMaterials.matProfile; the Glossy surface until then),
+--            the colour 12% darker and 8% richer, glow x .6, a Metal shell (lightened 45%, transparency .62,
+--            Reflectance .35) and a long hard streak on the head and tummy (30% of the head's width, a quarter as tall)
+--   Frosted  the Matte surface, the colour 28% toward ice and 10% less saturated, glow x .35, an Ice shell (the frost
+--            colour, transparency .55) and eight still frost specks. The frost colour is ice white, or glacier blue
+--            where the body is nearer white than blue (Cues.frost), so white and cream bodies still show their coat.
+--
 -- The cue follows the worn id (appearance.paintMat); a pet with no worn finish keeps its old look's cue (finish matte /
 -- gloss, a sheen dose). Client only, display only: nothing here is saved or sent.
 --
 -- What shows under the body's SurfaceAppearance: the colour (part and surface tint), the glow (EmissiveStrength) and the
 -- separate parts (shell, catchlights, dots, emitter). The SA's own roughness/metalness maps draw the reflections, so
 -- Reflectance on an SA body is written but masked; Enum.Material is masked too (PetMaterials keeps SmoothPlastic), which
--- is why Metallic (Metal) and Frosted (Glass) have no row. A body with no SA (materials off, the native recipe) shows
+-- is why Metallic and Frosted (beta 62 row 2, above) put Metal and Ice on their shells, never on the body. A body with no SA (materials off, the native recipe) shows
 -- Reflectance in full. Face, eyes, mouth, charms and the eye catchlights never take a cue (PetMaterials.profile "Body"
 -- and the Body / Head / tummy pieces only).
 local Cues={}
@@ -31,9 +42,19 @@ Cues.Specs=table.freeze({
 	pearl=table.freeze({reflectance=.12,glow=1,shine=table.freeze({width=.14,depth=.32,height=.7}),
 		hue=table.freeze({degrees=12,period=6})}),
 	velvet=table.freeze({reflectance=0,glow=0,rim=table.freeze({lighten=.25,transparency=.82,scale=1.03,material="Fabric"})}),
+	-- Beta (62) row 2: Metallic and Frosted
+	metallic=table.freeze({reflectance=.2,glow=.6,tone=table.freeze({value=.88,sat=1.08}),
+		rim=table.freeze({lighten=.45,transparency=.62,scale=1.03,material="Metal",reflectance=.35}),
+		shine=table.freeze({width=.30,depth=.3,height=.26})}),
+	frosted=table.freeze({reflectance=0,glow=.35,tone=table.freeze({value=1,sat=.9,ice=.28}),
+		rim=table.freeze({lighten=.35,transparency=.55,scale=1.035,material="Ice",frost=.5}),
+		sparkle=table.freeze({still=true,dots=8,dotSize=.05,transparency=.1})}),
 })
+-- Frosted's colours: what the body pales toward, and the two the coat and specks choose from (Cues.frost).
+Cues.Ice=table.freeze({tone=table.freeze({.90,.96,1}),white=table.freeze({.95,.98,1}),blue=table.freeze({.45,.70,.95})})
 -- The worn ids that carry a cue (ColourCatalog.Mats ids; Jelly and Glassy keep their own surfaces).
-Cues.ByMat=table.freeze({matte="matte",satin="satin",gloss="gloss",glitter="glitter",pearl="pearl",velvet="velvet"})
+Cues.ByMat=table.freeze({matte="matte",satin="satin",gloss="gloss",glitter="glitter",pearl="pearl",velvet="velvet",
+	metallic="metallic",frosted="frosted"})
 -- The pieces a rim shell wraps, the ones a catchlight sits on (the first present: the tummy, else the Body).
 Cues.RimPieces=table.freeze({"Body","Head"})
 Cues.TummyPieces=table.freeze({"Belly","BellyPatch","Body"})
@@ -92,7 +113,29 @@ function Cues.tone(c,cue,t,reduced)
 	local h,s,v=toHSV(c.R,c.G,c.B)
 	if spec.tone then s*=spec.tone.sat;v*=spec.tone.value end
 	h+=shift
-	return Color3.new(fromHSV(h,math.clamp(s,0,1),math.clamp(v,0,1)))
+	local r,g,b=fromHSV(h,math.clamp(s,0,1),math.clamp(v,0,1))
+	local ice=spec.tone and spec.tone.ice
+	if ice then local to=Cues.Ice.tone;r+=(to[1]-r)*ice;g+=(to[2]-g)*ice;b+=(to[3]-b)*ice end
+	return Color3.new(r,g,b)
+end
+-- Pure: the frost colour over a body colour (Frosted's coat and specks): ice white, or glacier blue where the body is
+-- nearer the white (white, cream, the palest pastels). Whichever stands further off, so it shows on every colour.
+function Cues.frost(c)
+	local I=Cues.Ice
+	if typeof(c)~="Color3"then return Color3.new(I.white[1],I.white[2],I.white[3])end
+	local function off(k)return math.abs(c.R-k[1])+math.abs(c.G-k[2])+math.abs(c.B-k[3])end
+	local pick=if off(I.blue)>off(I.white)then I.blue else I.white
+	return Color3.new(pick[1],pick[2],pick[3])
+end
+-- Pure: a rim shell's colour over its piece's colour: lightened, and (Frosted) pulled toward the frost colour.
+function Cues.rimColor(c,rim)
+	if typeof(c)~="Color3"or type(rim)~="table"then return c end
+	local out=Cues.lighten(c,rim.lighten or 0)
+	if rim.frost then
+		local f=Cues.frost(c)
+		out=Color3.new(out.R+(f.R-out.R)*rim.frost,out.G+(f.G-out.G)*rim.frost,out.B+(f.B-out.B)*rim.frost)
+	end
+	return out
 end
 -- Pure: a colour lightened toward white by `amount` (0..1).
 function Cues.lighten(c,amount)
@@ -123,8 +166,10 @@ function Cues.dotDirection(i,front,up,right)
 	local p=Cues.DotPattern[(i-1)%#Cues.DotPattern+1]
 	return front*p[1]+up*p[2]+right*p[3]
 end
--- Pure: a dot's twinkle (transparency) at time t; Reduced Motion and t=nil: steady.
-function Cues.dotTransparency(i,t,reduced)
+-- Pure: a dot's twinkle (transparency) at time t; Reduced Motion and t=nil: steady. `still` (Frosted's specks, a
+-- sparkle spec with still=true): that spec's own steady transparency, always.
+function Cues.dotTransparency(i,t,reduced,still)
+	if type(still)=="table"and still.still==true then return still.transparency or .1 end
 	if reduced==true or type(t)~="number"then return .05 end
 	local wave=math.sin(t*2*math.pi/1.6+i*2.399)
 	return math.clamp(.05+(.5-.5*wave)*.85,0,1)
@@ -195,7 +240,7 @@ local function clear(entry)
 	for _,name in pairs(Cues.Names)do
 		for _,c in ipairs(part:GetChildren())do if c.Name==name then c:Destroy()end end
 	end
-	entry.cueShineKey,entry.cueDotKey,entry.cueRimColor=nil,nil,nil
+	entry.cueShineKey,entry.cueDotKey,entry.cueRimColor,entry.cueDotColor=nil,nil,nil,nil
 end
 -- Code review: in the world (and a WorldModel) a cue part is welded to its piece, so posing the piece moves it and
 -- nothing writes its CFrame each frame; a plain ViewportFrame has no joints, so there it is placed by hand.
@@ -250,10 +295,11 @@ local function syncRim(entry,spec,hidden,useWeld)
 	follow(useWeld,rim,src,CFrame.identity)
 	local color=src.Color
 	if entry.cueRimColor~=color then
-		entry.cueRimColor=color;rim.Color=Cues.lighten(color,r.lighten)
+		entry.cueRimColor=color;rim.Color=Cues.rimColor(color,r)
 		local material=Enum.Material[r.material]
 		if rim.Material~=material then rim.Material=material end
-		if rim.Reflectance~=0 then rim.Reflectance=0 end
+		local reflectance=r.reflectance or 0
+		if rim.Reflectance~=reflectance then rim.Reflectance=reflectance end
 	end
 	setTransparency(rim,src,r.transparency,hidden)
 end
@@ -293,9 +339,12 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 	local src=entry.part
 	local sp=spec.sparkle
 	local emitter=child(src,Cues.Names.sparkle,"ParticleEmitter")
-	-- the world twinkles with particles; a viewport (no particles) and Reduced Motion draw the dots
-	local useEmitter=visual.worldContext==true and not reduced and not hidden
-	if not emitter then
+	-- the world twinkles with particles; a viewport (no particles) and Reduced Motion draw the dots. Frosted's specks
+	-- (still) are always dots: no emitter at all.
+	local useEmitter=sp.still~=true and visual.worldContext==true and not reduced and not hidden
+	if sp.still==true then
+		if emitter then emitter:Destroy();emitter=nil end
+	elseif not emitter then
 		emitter=Instance.new("ParticleEmitter");emitter.Name=Cues.Names.sparkle
 		emitter.Shape=Enum.ParticleEmitterShape.Sphere;emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
 		emitter.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward;emitter.Speed=NumberRange.new(0)
@@ -304,7 +353,7 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 		emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,0),NumberSequenceKeypoint.new(1,1)})
 		emitter.Enabled=false;emitter.Parent=src
 	end
-	if emitter.Enabled~=useEmitter then emitter.Enabled=useEmitter end
+	if emitter and emitter.Enabled~=useEmitter then emitter.Enabled=useEmitter end
 	local dots=entry.cueDots
 	if useEmitter then
 		if dots then for _,d in ipairs(dots)do d:Destroy()end;entry.cueDots=nil;entry.cueDotKey=nil end
@@ -314,9 +363,17 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 		for _,c in ipairs(src:GetChildren())do if c.Name==Cues.Names.dot then c:Destroy()end end
 		dots={}
 		for i=1,sp.dots do
-			local dot=ellipsoid(Cues.Names.dot);dot.Material=Enum.Material.Neon;dot.Color=Color3.fromRGB(255,250,235);dot.Parent=src;dots[i]=dot
+			local dot=ellipsoid(Cues.Names.dot)
+			if sp.still~=true then dot.Material=Enum.Material.Neon;dot.Color=Color3.fromRGB(255,250,235)end
+			dot.Parent=src;dots[i]=dot
 		end
-		entry.cueDots=dots;entry.cueDotKey=nil
+		entry.cueDots=dots;entry.cueDotKey=nil;entry.cueDotColor=nil
+	end
+	-- Frosted: the specks take the frost colour of the piece they sit on (ice blue on a pale body), again when it changes
+	if sp.still==true and entry.cueDotColor~=src.Color then
+		entry.cueDotColor=src.Color
+		local frost=Cues.frost(src.Color)
+		for _,dot in ipairs(dots)do dot.Color=frost end
 	end
 	local key=src.Size
 	if entry.cueDotKey~=key then
@@ -328,13 +385,12 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 			entry.cueDotOffsets[i]=surfaceFrame(src,Cues.dotDirection(i,front,up,right),.99,up)
 			if dot.Size~=size then dot.Size=size end
 		end
-		local emitterSize=math.max(key.X,key.Y,key.Z)*sp.size
-		emitter.Size=NumberSequence.new(emitterSize)
+		if emitter then emitter.Size=NumberSequence.new(math.max(key.X,key.Y,key.Z)*sp.size)end
 		entry.cueDotKey=key
 	end
 	for i,dot in ipairs(dots)do
 		follow(useWeld,dot,src,entry.cueDotOffsets[i])
-		setTransparency(dot,src,Cues.dotTransparency(i,now,reduced),hidden)
+		setTransparency(dot,src,Cues.dotTransparency(i,now,reduced,sp),hidden)
 	end
 end
 -- Does this visual need Cues.sync this frame: its cue puts up parts, or the last one's must come down.
