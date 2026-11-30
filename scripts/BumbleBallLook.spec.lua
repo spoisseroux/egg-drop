@@ -1,3 +1,5 @@
+-- Beta 60 row 4: the textured look (Look.Textured, one sphere with a painted map per kind, no bands or discs) and its
+-- squash; the band and disc cases below cover Look.Textured = false.
 -- Bumble balls, the look's data (GARDEN-B38-BRIEF section 1, Fable; Spencer's beta 37 note 12): the three plain balls'
 -- toy patterns from the band and disc system. Felt: pale sky felt, three meridians 60 degrees apart (coral, teal,
 -- mustard), cream caps on the poles where they cross, 6 parts. Wicker (Dot): mustard rubber, fourteen cream dots (six
@@ -24,8 +26,91 @@ return function(client)
 		for _,id in ipairs(ids)do assert(Look.Kinds[id],id.." has a look")end
 		assert(Balls.ById.felt.home==Vector2.new(-30,27)and Balls.ById.wicker.home==Vector2.new(42,-11)and Balls.ById.cork.home==Vector2.new(58,30))
 		for _,id in ipairs({"felt","wicker","cork"})do assert(Balls.ById[id].feel=="steady",id)end
+		-- The band and disc look (Look.Textured = false).
 		local want={felt=6,wicker=15,cork=6,patch=7,stripe=5}
-		for id,n in pairs(want)do assert(Look.partCount(id)==n,id.." parts "..Look.partCount(id))end
+		for id,n in pairs(want)do assert(Look.partCount(id,false)==n,id.." parts "..Look.partCount(id,false))end
+	end)
+
+	test("textured (beta 60 row 4, ART-BALL): on by default; each kind its own painted map; one body, no bands or discs; Fable's sphere turned back by pi",function()
+		assert(Look.Textured==true,"textured by default")
+		assert(Look.MeshId:match("^rbxassetid://%d+$")and Look.MeshSize==240,"the uploaded sphere, 240 across")
+		local want={felt="136701505530690",wicker="112330917408288",cork="116446328799216",patch="98240177045140",stripe="85165996292575"}
+		local seen={}
+		for id,kind in pairs(Look.Kinds)do
+			assert(kind.texture=="rbxassetid://"..want[id],id.." texture "..tostring(kind.texture))
+			assert(not seen[kind.texture],id.." shares a texture");seen[kind.texture]=true
+			assert(Look.partCount(id)==1 and Look.partCount(id,true)==1,id.." textured: the body alone")
+		end
+		-- The FBX lands turned pi about Y (Studio uvcheck: +X showed Fable's -X ring, +Z her -Z disc, +Y her cap).
+		local turn=Look.MeshTurn
+		assert(turn:VectorToWorldSpace(Vector3.xAxis):Dot(-Vector3.xAxis)>.999,"X flipped")
+		assert(turn:VectorToWorldSpace(Vector3.zAxis):Dot(-Vector3.zAxis)>.999,"Z flipped")
+		assert(turn:VectorToWorldSpace(Vector3.yAxis):Dot(Vector3.yAxis)>.999,"poles stay on Y")
+		assert(Look.TexturedMaterial=="Fabric","matte")
+	end)
+
+	test("textured build: a body with one FileMesh SpecialMesh (Fable's sphere, the kind's map, white) and the shadow; no bands or discs; drawn spun and squashed on the ground",function()
+		for id,kind in pairs(Look.Kinds)do
+			local folder=Instance.new("Folder")
+			local look=Look.build(id,folder)
+			assert(look.textured and #look.bands==0 and #look.parts==2,id.." two parts")
+			local names={}
+			for _,child in ipairs(look.model:GetChildren())do names[child.Name]=true;assert(not child.Name:match("^Band")and not child.Name:match("^Disc"),id.." "..child.Name)end
+			assert(names.Body and names.Shadow,id.." body and shadow")
+			local mesh=look.mesh
+			assert(mesh.MeshType==Enum.MeshType.FileMesh and mesh.MeshId==Look.MeshId and mesh.TextureId==kind.texture,id.." mesh")
+			local c=look.body.Color
+			assert((mesh.VertexColor-Vector3.one).Magnitude<1e-9 and near(c.R,1)and near(c.G,1)and near(c.B,1),id.." untinted")
+			-- Rolled a quarter turn and squashed on flat ground at 10: the body turns with the spin, its bottom stays on 10.
+			look:roll(Vector3.new(R*math.pi/2,0,0))
+			local q=.12
+			look:draw(Vector3.new(4,10+R,-3),1,q,10)
+			local frame=look.body.CFrame
+			assert((frame.Rotation:Inverse()*(look.spin*Look.MeshTurn)).Position.Magnitude<1e-9,"spun")
+			local _,tall=Look.squashAxes(look.spin*Look.MeshTurn,q)
+			assert(near(frame.Position.Y-R*tall,10,1e-6),id.." on the ground")
+			assert(near(look.shadow.CFrame.Position.Y,10.04,1e-6),id.." shadow on the ground")
+			look:destroy()
+		end
+		-- The switch: Look.Textured = false builds today's bands and discs again.
+		Look.Textured=false
+		local ok,err=pcall(function()
+			local old=Look.build("cork",Instance.new("Folder"))
+			assert(not old.textured and #old.bands==5 and #old.parts==7,"the band and disc cork")
+			old:destroy()
+		end)
+		Look.Textured=true
+		assert(ok,err)
+	end)
+
+	test("textured squash: exact along world up when an axis is up, round (no tilt) with none near up, never sinks into the ground",function()
+		local q=.18
+		-- Upright (and turned about Y): the old squash exactly.
+		for _,rotation in ipairs({CFrame.identity,Look.MeshTurn,CFrame.Angles(0,1.3,0)*Look.MeshTurn})do
+			local axes,tall=Look.squashAxes(rotation,q)
+			assert(near(axes.Y,1-q,1e-9)and near(axes.X,1+q/2,1e-9)and near(axes.Z,1+q/2,1e-9),"upright squash")
+			assert(near(tall,1-q,1e-9),"height 1 - squash")
+		end
+		-- Rolled a quarter turn: the squash moves to the axis now pointing up.
+		local axes,tall=Look.squashAxes(CFrame.Angles(0,0,math.pi/2),q)
+		assert(near(axes.X,1-q,1e-9)and near(axes.Y,1+q/2,1e-9)and near(tall,1-q,1e-9),"rolled squash")
+		-- No axis near up (the body's diagonal up): round, the size of the ball.
+		local a,b=Vector3.new(1,-1,0).Unit,Vector3.new(1,1,1).Unit
+		local diag=CFrame.fromMatrix(Vector3.zero,a,b,a:Cross(b)):Inverse() -- its local (1,1,1) points up
+		assert(diag:VectorToObjectSpace(Vector3.yAxis):Dot(b)>.999999)
+		local dAxes,dTall=Look.squashAxes(diag,q)
+		assert(math.abs(dAxes.X-dAxes.Y)<1e-6 and math.abs(dAxes.Y-dAxes.Z)<1e-6 and near(dTall,1,1e-6),"diagonal: round")
+		-- Any spin: the drawn height (tall) matches the ellipsoid's real vertical half-height, so the bottom stays put.
+		local random=Random.new(60)
+		for _=1,200 do
+			local rotation=CFrame.fromAxisAngle(Vector3.new(random:NextNumber(-1,1),random:NextNumber(-1,1),random:NextNumber(-1,1)+.01).Unit,random:NextNumber(0,math.pi))
+			local a,t=Look.squashAxes(rotation,q)
+			local up=rotation:VectorToObjectSpace(Vector3.yAxis)
+			local h=math.sqrt((a.X*up.X)^2+(a.Y*up.Y)^2+(a.Z*up.Z)^2)
+			assert(near(t,h,1e-9)and t<=1+1e-9 and t>=1-q-1e-9,"height "..t)
+		end
+		local zeroAxes,zeroTall=Look.squashAxes(CFrame.Angles(.4,.9,1.7),0)
+		assert(near(zeroAxes.X,1,1e-12)and near(zeroAxes.Y,1,1e-12)and near(zeroAxes.Z,1,1e-12)and near(zeroTall,1,1e-12),"no squash, round")
 	end)
 
 	test("matte only: Fabric, Rubber or SmoothPlastic bodies, bands and discs; no Neon, Glass, Metal or Foil; no two bodies the same colour",function()
