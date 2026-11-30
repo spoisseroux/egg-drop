@@ -218,5 +218,46 @@ return function(client)
 		end
 	end)
 
+	test("beta 61 row 9: the fallback reads the engine's fetch status (never PreloadAsync's callback), waits on None and Loading, fails on Failure, TimedOut or the wait running out",function()
+		local S=Enum.AssetFetchStatus
+		assert(Look.verdict(S.Success)=="ok"and Look.verdict(S.Failure)=="fail"and Look.verdict(S.TimedOut)=="fail")
+		assert(Look.verdict(S.Loading)=="wait"and Look.verdict(S.None)=="wait"and Look.verdict(nil)=="wait")
+		local saved={pending=Look.pending,loaded=Look.loaded,failed=Look.failed,fail=Look.fail}
+		local ok,err=pcall(function()
+			local failedIds={}
+			Look.pending,Look.loaded,Look.failed={},{},{}
+			Look.fail=function(id)Look.failed[id]=true;table.insert(failedIds,id)end
+			Look.pending={a=10,b=10,c=10,d=10}
+			local statuses={a=S.Success,b=S.Loading,c=S.Failure}
+			local function status(id)if id=="d"then error("offline")end return statuses[id]end
+			assert(Look.settle(status,1)==true,"b and d still waiting")
+			assert(Look.loaded.a and Look.failed.c and Look.pending.b and Look.pending.d and not Look.pending.a and not Look.pending.c)
+			-- Past the wait: whatever has not loaded goes plain.
+			assert(Look.settle(status,10)==false and Look.failed.b and Look.failed.d,"timed out")
+			assert(#failedIds==3)
+		end)
+		Look.pending,Look.loaded,Look.failed,Look.fail=saved.pending,saved.loaded,saved.failed,saved.fail
+		assert(ok,err)
+	end)
+
+	test("beta 61 row 9: plain() leaves no FileMesh behind (a fresh Sphere mesh, no MeshId or TextureId), the kind's colour, drawn ball-sized",function()
+		for id,kind in pairs(Look.Kinds)do
+			local look=Look.build(id,Instance.new("Folder"))
+			local before=look.mesh
+			look:plain()
+			local mesh=look.mesh
+			assert(mesh~=before and before.Parent==nil,id.." the textured mesh is gone")
+			assert(mesh.MeshType==Enum.MeshType.Sphere and(mesh.MeshId==nil or mesh.MeshId=="")and(mesh.TextureId==nil or mesh.TextureId==""),id.." a plain sphere")
+			local c,want=look.body.Color,Color3.fromHex(kind.color)
+			assert(mesh.Parent==look.body and near(c.R,want.R)and near(c.G,want.G)and near(c.B,want.B),id.." in its colour")
+			look:draw(Vector3.new(0,10+R,0),1,.1,10)
+			local scale=look.mesh.Scale
+			assert(scale.X<1.2 and scale.Y<1.2 and scale.Z<1.2 and scale.Y>.8,id.." ball-sized, not the 240-wide mesh ("..tostring(scale)..")")
+			look:plain() -- twice is harmless
+			assert(look.mesh==mesh)
+			look:destroy()
+		end
+	end)
+
 	return{passed=#cases,cases=cases}
 end
