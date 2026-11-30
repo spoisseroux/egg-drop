@@ -28,6 +28,7 @@ Screen.__index=Screen
 Screen.Tabs=table.freeze({"all","starter","egg","stat","book"})
 Screen.Pink=Color3.fromHex("#FF86C8")
 Screen.Locked=Color3.fromHex("#BDB7D6")
+Screen.AnswerWait=12 -- s a Names Egg buy waits for its answer before it offers the same request again
 
 -- ── Pure rules (scripts/NameScreen.spec.lua) ────────────────────────────────
 function Screen.ownedSet(names)return Names.ownedSet(type(names)=="table"and names.owned or nil)end
@@ -576,7 +577,7 @@ function Screen:buyEgg()
 	local op=self.callbacks.buyEgg and self.callbacks.buyEgg(quote,retry and retry.op)
 	if not op then return false end
 	self.pendingEgg=op;self.sentQuote=quote;self:paintEgg()
-	task.delay(12,function()
+	task.delay(Screen.AnswerWait,function()
 		if self.pendingEgg==op then
 			self.pendingEgg=nil;self.retryEgg={op=op,quote=quote}
 			self:say(Screen.reasonText("Timeout"));self:paintEgg()
@@ -596,9 +597,11 @@ function Screen:onResult(message)
 		local quote=if self.retryEgg and message.id==self.retryEgg.op then self.retryEgg.quote else self.sentQuote
 		self.pendingEgg=nil
 		self.retryEgg=if message.status=="Retrying"then {op=message.id,quote=quote}else nil
+		-- beta 57: the host hears every answer first (a press from Hatch eggs ends its own latch there)
+		if self.callbacks.answered then pcall(self.callbacks.answered,message)end
 		if message.status=="Saved"and type(message.receipt)=="table"then
 			self:closeEgg()
-			if self.callbacks.reveal then self.callbacks.reveal(message.receipt,self.lastOdds)end
+			if self.callbacks.reveal then self.callbacks.reveal(message.receipt,self.lastOdds,message.id)end
 		else
 			self:say(Screen.reasonText(message.reason))
 			if self.eggCard and self.eggCard.Visible then self:paintEgg()end
@@ -759,13 +762,30 @@ function Screen.mount(deps)
 		request:FireServer("nameEggBuy",{id=op,quote=quoteKey})
 		return op
 	end
-	local function showReveal(receipt,odds)
+	-- Beta 57: the Names Egg on Hatch eggs. Presses that came from there, by op id -> their hooks (from init):
+	-- done(outcome) ends the tile's latch, arm(op) the machine's buy crank, refuse() a refused press, closeShop() closes
+	-- Hatch eggs, deliver(open, owner) -> true when the machine took the reveal (the crank and the egg out first),
+	-- closed() the reveal is over, petId() the pet Use it names. Kept until the press is answered (a late Saved answer
+	-- still comes out of the machine).
+	local shop={}
+	local function shopFinish(op,outcome)
+		local hooks=shop[op]
+		local done=hooks and hooks.done
+		if not done then return end
+		hooks.done=nil
+		pcall(done,outcome)
+	end
+	local function showReveal(receipt,odds,op)
+		local hooks=if op~=nil then shop[op]else nil
+		if op~=nil then shop[op]=nil end
 		-- The won piece leads the tray, so its lemon cell is always shown (the tray keeps 8 cells).
 		if type(odds)=="table"and type(odds.rows)=="table"then
 			local rows=table.clone(odds.rows)
 			for i,row in ipairs(rows)do if row.id==receipt.piece then table.remove(rows,i);table.insert(rows,1,row);break end end
 			odds=table.clone(odds);odds.rows=rows
 		end
+		local function closed()if hooks and hooks.closed then pcall(hooks.closed)end end
+		local function open()
 		reveal:show(receipt,{
 			odds=function()return odds end,
 			pity=function()
@@ -777,9 +797,30 @@ function Screen.mount(deps)
 				local c=context();local names=c.state.names
 				local action=Screen.eggAction(names,c.wallet)
 				return {text=UICopy.get("names.egg.again",{price=Names.Price}),enabled=action.enabled and screen.pendingEgg==nil,reason=if action.enabled then nil else action.text,
-					pending=screen.pendingEgg~=nil,act=function()return screen:buyEgg()end}
+					pending=screen.pendingEgg~=nil,act=function()
+						-- from Hatch eggs, Hatch another cranks the machine too (every egg comes out of it)
+						if hooks then return api.shopBuy({arm=hooks.arm,refuse=hooks.refuse,closeShop=hooks.closeShop,deliver=hooks.deliver,
+							closed=hooks.closed,petId=hooks.petId})end
+						return screen:buyEgg()
+					end}
 			end},
-			{use=function(r)screen:usePiece(r.piece)end,done=function()end})
+			{use=function(r)
+				closed()
+				-- from Hatch eggs the naming screen is not open: Use it opens it on the pet, the new piece in a slot
+				if hooks and not screen:isOpen()then
+					if api.open({petId=hooks.petId and hooks.petId()or nil})then screen:usePiece(r.piece)end
+					return
+				end
+				screen:usePiece(r.piece)
+			end,done=function()closed()end})
+		end
+		if hooks then
+			if hooks.closeShop then pcall(hooks.closeShop)end
+			-- the machine's owner: the old card hides while Hatch another's capsule shot plays (EggMachineClient:veil)
+			local owner={veil=function(_,on)if reveal:isOpen()then reveal.gui.Enabled=not on end end}
+			if hooks.deliver and select(2,pcall(hooks.deliver,open,owner))==true then return end
+		end
+		open()
 	end
 	screen=Screen.new(host,{
 		appearance=function(petId)return deps.appearance(petId)end,
@@ -791,8 +832,39 @@ function Screen.mount(deps)
 			return op
 		end,
 		buyEgg=buy,
-		reveal=showReveal})
+		reveal=showReveal,
+		answered=function(message)
+			local hooks=shop[message.id]
+			if not hooks then return end
+			if message.status=="Saved"and type(message.receipt)=="table"then shopFinish(message.id,{kind="reveal"});return end
+			if hooks.refuse then pcall(hooks.refuse)end
+			shopFinish(message.id,{kind=if message.status=="Retrying"then "retry"else "message",text=Screen.reasonText(message.reason)})
+			-- a Retrying press keeps its op (the next tap resends it: buyEgg's retryEgg); anything else is over
+			if message.status~="Retrying"then shop[message.id]=nil end
+		end})
 	api.screen=screen
+	-- Beta 57: a press on Hatch eggs' Names Egg tile. The naming screen's own buy (Screen:buyEgg: the card's quote, a
+	-- fresh op id or the retry's same one, the 12 s answer wait), so receipts, retries and the Stars debit are unchanged;
+	-- the screen need not be open. hooks: see `shop` above. True when the request went out.
+	function api.shopBuy(hooks)
+		hooks=if type(hooks)=="table"then hooks else {}
+		if screen.pendingEgg or not deps.state()then return false end
+		screen:setContext(context())
+		if not screen:names()then return false end
+		screen:buyEgg()
+		local op=screen.pendingEgg
+		if type(op)~="string"then return false end
+		shop[op]=hooks
+		if hooks.arm then pcall(hooks.arm,op)end
+		-- no answer in buyEgg's wait: the tile lets go with a kind line (a later answer still reveals; a tap resends)
+		task.delay(Screen.AnswerWait+.1,function()
+			if shop[op]==hooks and screen.pendingEgg~=op and hooks.done then
+				if hooks.refuse then pcall(hooks.refuse)end
+				shopFinish(op,{kind="retry",text=Screen.reasonText("Timeout")})
+			end
+		end)
+		return true
+	end
 	table.insert(connections,deps.remotes:WaitForChild("NameResult").OnClientEvent:Connect(function(message)screen:onResult(message)end))
 	function api.open(options)
 		if screen:isOpen()or not deps.state()or not deps.canOpen()then return false end

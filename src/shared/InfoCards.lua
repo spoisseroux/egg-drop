@@ -11,7 +11,8 @@ local Cards={}
 Cards.Feature="infocard"
 Cards.MinFacts,Cards.MaxFacts=2,4
 -- Every egg that can be on the Hatch eggs list (EggHatchView's liveOrder with the rack tiles, RackShop.order).
-Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat","paint"}) -- paint: the colour system (rack_colours)
+-- paint: the colour system (rack_colours); name: the Names Egg (beta 57, RackShop.NamesTile).
+Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat","paint","name"})
 -- Things to do, in the brief's order (section 5). ThingsPage.InfoOrder is this list.
 Cards.ThingOrder=table.freeze({"gift","deck","customize","dress","stats","dash","park","finds","quests","book","style"})
 -- The garden's activities stand on grass in their hero window; the deck's, the book's and the closet's on a floor.
@@ -48,7 +49,7 @@ end
 -- ctx: {name (the tile's own name, so the paint switch's Paint Egg / Snack Egg follow it), price, free (the gift's
 --       tile in gift mode), left (toys not owned yet), charms (charms still missing), pity (StatEggCatalog.PityAt),
 --       restricted (paid random items restricted), next ("Next: ..." for a restricted player), shell, daily (the Toy
---       Egg is the daily Toy Egg: toy_daily)}
+--       Egg is the daily Toy Egg: toy_daily). The Names Egg: left (pieces still to find), restricted (fixed mode)}
 function Cards.egg(id,ctx)
 	ctx=type(ctx)=="table"and ctx or {}
 	local price=if ctx.free then {icon="star",text=get("info.free")}else fact("star","info.price",{price=count(ctx.price)or 0})
@@ -78,6 +79,14 @@ function Cards.egg(id,ctx)
 	elseif id=="paint"then
 		-- the colour system's Paint Egg (rack_colours): today's colours, shines and the missing charms
 		add(fact("drop","info.egg.paint.per"));add(price);add(fact("sparkle","info.egg.daily"));add(fact("target","info.egg.paint.see"))
+	elseif id=="name"then
+		-- the Names Egg (beta 57): one piece, never one you have; the pieces left while it rolls (a restricted player's
+		-- next piece is the Next line in the pill)
+		local left=count(ctx.left)
+		add(fact("egg","info.egg.name.per"));add(price);add(fact("sparkle","info.egg.name.never"))
+		if left and left>0 and not restricted then add(fact("paw","info.egg.name.left",{count=left}))
+		else add(fact("paw","info.egg.name.every"))end
+		if left==0 then status={text=get("info.egg.name.all")}end
 	elseif id=="stat"then
 		add(fact("egg","info.egg.stat.per"));add(price);add(fact("bars","info.egg.stat.xp"))
 		-- the random mode's Feast promise; a restricted player's cycle is its own (the Next line says what comes)

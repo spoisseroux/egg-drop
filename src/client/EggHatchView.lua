@@ -45,7 +45,9 @@ local StatOdds=require(script.Parent.StatEggOdds)
 if StatEggCatalog.Enabled then table.insert(liveOrder,"stat")end
 -- The art each egg borrows until its own shell exists.
 -- Slice 2: the Toy Colour Egg wears the Toy Egg's shell, the Deck Egg the Customization Egg's (EggCorner's drops).
-local function artOf(id)return if id=="look"or id=="outfit"or id=="deck"or id=="paint"then "hue"elseif id=="toycolour"then "toy"elseif id=="stat"then "feature"else id end
+-- Beta 57: the Names Egg wears the Material Egg's shell (not sold in v1, so never beside it) until it has its own; the
+-- machine drops the same shell for it (init's onNameEgg).
+local function artOf(id)return if id=="look"or id=="outfit"or id=="deck"or id=="paint"then "hue"elseif id=="toycolour"then "toy"elseif id=="stat"then "feature"elseif id=="name"then "material"else id end
 -- Round 3: the 3D shell type for an egg (the Stat Egg has its own; the 2D art still borrows Feature's).
 local function shellOf(id)return if id=="stat"then "stat"else artOf(id)end
 -- The daily rack (ROTATION-BRIEF 3, switch daily_rack): the Outfit Egg's tile joins the list (above the Paint Egg)
@@ -59,6 +61,8 @@ local function shopRecipe(id)
  if id=="paint"then return {id="paint",name=UICopy.get("hatch.egg.paint.name"),cost=require(ReplicatedStorage.Shared.PaintRack).Price}end
  if id=="deck"then return {id="deck",name=UICopy.get("hatch.egg.deck.name"),cost=require(ReplicatedStorage.Shared.DeckRack).Price}end
  if id=="stat"then return {id="stat",name=UICopy.get("hatch.egg.stat.name"),cost=StatEggCatalog.Price}end
+ -- Beta 57: the Names Egg (NameCatalog.Price; the snapshot's names.price is the same number, RackShop.namesPrice)
+ if id=="name"then return {id="name",name=UICopy.get("hatch.egg.name.name"),cost=require(ReplicatedStorage.Shared.NameCatalog).Price}end
  if id=="hue"then return {id="hue",name="Hue Egg",cost=HueCatalog.Cost}end
  if id=="look"then return {id="look",name=UICopy.get("hatch.egg.look.name"),cost=LookEgg.Price}end
  if id=="toy"then return {id="toy",name="Toy Egg",cost=ToyCatalog.Cost}end
@@ -170,6 +174,31 @@ function View:hatchOutfit(egg)
   if not self.destroyed and self.shade.Visible then self:update(self.state)end
  end,egg)
  if not ok or sent~=true then self.rackLatch=nil;self:refreshFooter();return false end
+ Peek.hop()
+ if self.onAccepted then self.onAccepted("confirm")end
+ self:refreshFooter()
+ return true
+end
+-- ── The Names Egg (beta 57: "dont we need a names egg??") ───────────────────────────────────────────────────────
+-- The press goes to self.onNameEgg(done) (init: NameScreen.mount's shopBuy, the naming screen's own nameEggBuy with
+-- its quote, op id and retry); the button reads "Saving…" until done(outcome), and a refusal's kind line
+-- (self.nameNote) sits under the odds. A Saved answer closes this screen: the egg comes out of the machine, then the
+-- Names Egg reveal (NameEggReveal), whose Use it opens the naming screen with the new piece.
+function View:hatchName()
+ if self.nameLatch or self.pending then return false end
+ local a=RackShop.namesAction(self.state)
+ if a.short then self:askStars(shopRecipe(RackShop.NamesTile));return false end
+ if not a.enabled or not self.onNameEgg then return false end
+ self.nameLatch=os.clock();self.nameNote=nil
+ local finished=false
+ local ok,sent=pcall(self.onNameEgg,function(outcome)
+  if finished then return end
+  finished=true
+  self.nameLatch=nil
+  self.nameNote=type(outcome)=="table"and outcome.text or nil
+  if not self.destroyed and self.shade.Visible then self:update(self.state)end
+ end)
+ if not ok or sent~=true then self.nameLatch=nil;self:refreshFooter();return false end
  Peek.hop()
  if self.onAccepted then self.onAccepted("confirm")end
  self:refreshFooter()
@@ -390,6 +419,7 @@ function View:actPrimary()
 		-- The Outfit Egg (daily rack): its own press (RackShop's buyer); short of Stars, the card.
 		if RackShop.isTile(self.selected,current)and not current.lastHatch and not(self.selected=="toy"and current.pendingToyResult)then self:hatchOutfit(self.selected);return end
 		if not self.action.Interactable then return end
+		if self.selected==RackShop.NamesTile and not current.lastHatch then self:hatchName();return end
 		if self.selected=="stat"and not current.lastHatch then
 			local a=StatOdds.action(current,self.statPet and self.statPet())
 			if a.enabled and self.onOpenStat then Peek.hop();self.onOpenStat(a.free==true)
@@ -812,7 +842,8 @@ function View:refreshFooter()
 	else
 		local planned = View.hatchAction(self.selected, state, self.statPet and self.statPet())
 		if self:giftSelected() then planned = {text=UICopy.get("onbGift.shop.hatch"), enabled=self.giftLatch==nil}
-		elseif RackShop.isTile(self.selected,state) and self.rackLatch then planned = {text="Saving…", enabled=false} end
+		elseif RackShop.isTile(self.selected,state) and self.rackLatch then planned = {text="Saving…", enabled=false}
+		elseif self.selected==RackShop.NamesTile and self.nameLatch then planned = {text="Saving…", enabled=false} end
 		textValue, canAct = planned.text, planned.enabled
 		shortTap = type(planned.need)=="string" and planned.need~=""
 	end
@@ -905,6 +936,8 @@ end
 function View.oddsRows(id,state,petId)
  state=state or {}
  if id=="stat"then return StatOdds.rows(state,petId)end
+ -- beta 57: the Names Egg's own block (its restricted players see the next piece: never the generic Next line)
+ if id==RackShop.NamesTile then return RackShop.namesOdds(state)end
  if id=="material"and(state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then return require(script.Parent.MaterialDisclosure).rows(state)end
  if id=="look"then
   local odds=View.lookOdds(state)
@@ -1041,6 +1074,11 @@ end
 function View.hatchAction(id,state,petId)
  state=state or {}
  if id=="stat"then return StatOdds.action(state,petId)end
+ if id==RackShop.NamesTile then
+  local a=RackShop.namesAction(state)
+  if a.short then return{text=a.text,enabled=false,need=require(script.Parent.ShopPriceState).need(a.price,state.nectar)}end
+  return{text=a.text,enabled=a.enabled,need=nil}
+ end
  if RackShop.isTile(id,state)and not(id=="toy"and state.pendingToyResult)then
   local a=RackShop.action(state,id)
   if a.short then return{text=a.text,enabled=false,need=require(script.Parent.ShopPriceState).need(RackShop.price(state,id)or 0,state.nectar)}end
@@ -1463,6 +1501,13 @@ function View.infoContext(id,state,gift,statPet)
   restricted=NextItem.restricted(state),pity=StatEggCatalog.PityAt}
  if id=="toy"then ctx.left=#ToyCatalog.remaining(state.toyUnlocks);ctx.daily=RackShop.isTile(id,state)end
  if id=="look"then ctx.charms=#LookEgg.missing(state.charmUnlocks)end
+ -- beta 57: the Names Egg's price, pieces left and mode are the snapshot's (`names`); fixed mode is its restricted one
+ if id==RackShop.NamesTile then
+  local names=RackShop.namesView(state)
+  ctx.price=RackShop.namesPrice(state)
+  ctx.left=if names and type(names.remaining)=="table"then #names.remaining else nil
+  ctx.restricted=names~=nil and names.mode~="random"
+ end
  if ctx.restricted then
   local ok,odds=pcall(View.oddsRows,id,state,statPet)
   local first=ok and type(odds)=="table"and odds.rows and odds.rows[1]
@@ -1597,7 +1642,7 @@ function View:paintEggPane()
  self.eggName.Text=recipe.name
  local promise=self.shopRoot and self.shopRoot:FindFirstChild("Promise",true)
  local statPet=self.statPet and self.statPet()
- if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif RackShop.isTile(id,self.state)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
+ if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif id==RackShop.NamesTile then(RackShop.namesOdds(self.state).note or UICopy.get("names.egg.line"))elseif RackShop.isTile(id,self.state)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
  self.eggPrice.set("★ "..recipe.cost,"sticker",Kit.Color.stars) -- T6: the pane's one sticker
  local gift=self:giftSelected()
  if gift then
@@ -1616,7 +1661,8 @@ function View:paintEggPane()
  for _,child in ipairs(self.oddsHolder:GetChildren())do child:Destroy()end
  local a=View.hatchAction(id,self.state,statPet)
  if gift then a={text=UICopy.get("onbGift.shop.hatch"),enabled=self.giftLatch==nil,need=nil}end
- local rackLine=if RackShop.isTile(id,self.state)and not gift then(self.rackNote or a.note or odds.note)else nil
+ local rackLine=if RackShop.isTile(id,self.state)and not gift then(self.rackNote or a.note or odds.note)
+  elseif id==RackShop.NamesTile then self.nameNote else nil
  local need=self.statusText or rackLine or a.need
  -- Beta 43 note: the gift line above Hatch free! sat under the pointer's ring; the pane's footer already says "A gift
  -- from {pet}!", so the gift has no line here (a status, e.g. Busy, still shows).
@@ -1673,7 +1719,7 @@ function View:paintEggPane()
  end
  self.oddsHolder.Size=UDim2.fromOffset(self.oddsW,perCol*pitch)
  self.needLine.Position=UDim2.fromOffset(self.oddsX,self.buttonY-20)
- local text=if self.pending or self.giftLatch or(RackShop.isTile(id,self.state)and self.rackLatch)then "Saving…"else a.text
+ local text=if self.pending or self.giftLatch or(RackShop.isTile(id,self.state)and self.rackLatch)or(id==RackShop.NamesTile and self.nameLatch)then "Saving…"else a.text
  Kit.setText(self.hatchButton,text)
  -- the gift's button: no static ring (beta 42 note 3); the pointer rings it once the tile is picked
  local giftRing=self.hatchButton:FindFirstChild("GiftButtonRing")
@@ -1753,7 +1799,7 @@ function View:moveRecipe(delta)
 end
 function View:selectRecipe(id)
 	if self.pending or self.state.lastHatch or not table.find(self:eggOrder(),id) then return false end
-	if id~=self.selected then self.rackNote=nil;self:closePicks()end
+	if id~=self.selected then self.rackNote=nil;self.nameNote=nil;self:closePicks()end
  if self.onRouteChanged then self.onRouteChanged("recipe")end
  if id==self.selected then return true end
 	self.bodyFocusFallback=false
@@ -1969,7 +2015,7 @@ function View:close(reason, choice)
 	self.storeReturn = nil
 	if self.shade.Visible then self:bumpControllerEpoch()end
 	if not self.shade.Visible then return end
- self:closePicks();self.rackNote=nil
+ self:closePicks();self.rackNote=nil;self.nameNote=nil
  if self.onRouteChanged then self.onRouteChanged("close",reason)end
  if (reason==nil or reason=="close"or reason=="earn")and self.onAccepted then self.onAccepted(if reason=="earn"then "confirm"else "back")end
 	self:revokeIntent()

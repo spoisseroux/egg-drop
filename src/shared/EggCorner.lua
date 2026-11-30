@@ -185,7 +185,8 @@ Corner.NotMachine=table.freeze({
 -- (Spencer to rule whether it comes out of the machine too).
 Corner.OtherBuys=table.freeze({ballThemeBuy="a ball theme (shop)",faceplateBuy="a faceplate (shop)",wearableBuy="a wearable (shop)",
 	potBuy="a paint pot (PAINT-SHINE-DRESS-PLAN), not an egg: no longer sold (beta 38, gacha only; the server refuses it and only replays a buy already saved)",
-	nameEggBuy="the Names Egg: bought on the naming screen (Companions, Name), its own NameEggReveal; no shell in EggModels"})
+	nameEggBuy="the Names Egg: bought on the naming screen (Companions, Name), its own NameEggReveal; no shell in EggModels. "
+		.."From Hatch eggs (beta 57) the same send cranks the machine: it arms materialBuy and drops the Material shell"})
 -- The buy actions (the press starts the buy crank) and the egg each drops: from Eggs.
 local buyActions={}
 for _,row in pairs(Corner.Eggs)do for _,action in ipairs(row.actions)do buyActions[action]=row.drop end end

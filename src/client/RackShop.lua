@@ -145,8 +145,9 @@ end
 function Rack.keepLook(state)return type(state)=="table"and state.pendingHueResult~=nil end
 -- The Hatch eggs list (`base`, EggHatchView's liveOrder) with this snapshot's rack tiles: the Outfit Egg before the
 -- Paint Egg (slice 1), the Toy Colour Egg right after the Toy Egg, the Deck Egg after the Paint Egg (before the Snacks).
-Rack.New=table.freeze({toycolour=true,deck=true,paint=true}) -- tiles that wear the client-local "New" dot until first opened
-function Rack.order(base,state)
+Rack.New=table.freeze({toycolour=true,deck=true,paint=true,name=true}) -- tiles that wear the client-local "New" dot until first opened
+-- The rack's part of the list (below, Rack.order adds the Names Egg after it).
+local function rackOrder(base,state)
 	local tiles=Rack.tiles(state)
 	if #tiles==0 then return base end
 	local order=table.clone(base)
@@ -166,6 +167,72 @@ function Rack.order(base,state)
 	after("deck",if table.find(order,"look")then "look"else "paint",1)
 	-- the daily Toy Egg takes the Toy Egg's own place (the same tile id); a list without it gets it first
 	if table.find(tiles,"toy")and not table.find(order,"toy")then table.insert(order,1,"toy")end
+	return order
+end
+
+-- ── The Names Egg's tile (beta 57 notes: "dont we need a names egg??"; Spencer: "Yes, add it") ─────────────────────
+-- Not a rack egg: it sells from the snapshot's `names` (NameState.public: remaining, mode, next, price, quoteKey) and
+-- its press is the naming screen's own nameEggBuy (NameScreen.mount's shopBuy: the same quote, op id, retry and Stars
+-- debit). A name piece is a look, so its tile sits in the Looks group right after the Paint Egg. Onboarding: like the
+-- Deck Egg, no tile until the gift chain is done (the Snack gift recorded, Rack.snackDone), so never in the tutorial.
+-- Pure (RackShop.spec): the tile, its place, price, odds rows and button. No clock, no pressure words.
+Rack.NamesTile="name"
+function Rack.namesView(state)
+	local names=type(state)=="table"and state.names or nil
+	return if type(names)=="table"then names else nil
+end
+function Rack.namesOn(state)return Rack.namesView(state)~=nil and Rack.snackDone(state)end
+function Rack.namesPrice(state)
+	local names=Rack.namesView(state)
+	local price=names and tonumber(names.price)
+	if price then return price end
+	local Names=shared("NameCatalog")
+	return Names and Names.Price or 8
+end
+local function namesLeft(names)return if type(names)=="table"and type(names.remaining)=="table"then names.remaining else {}end
+-- The pane's odds block, the same figures the naming screen's egg card shows (NameScreen.eggOdds): random = one equal
+-- share of the pieces left ("Each piece left: 1 in N"); restricted players (fixed mode, F1 policy) never roll and see
+-- the next piece instead; every piece owned = "All name pieces collected". calm: the per line keeps its own case.
+function Rack.namesOdds(state)
+	local names=Rack.namesView(state)
+	local per=Copy.get("names.egg.shopPer")
+	if not names then return {rows={},per=per,calm=true,empty=Copy.get("names.egg.notReady")}end
+	local remaining=namesLeft(names)
+	if #remaining==0 then return {rows={},per=per,calm=true,empty=Copy.get("names.egg.all"),all=true}end
+	if names.mode~="random"then
+		local nextId=if type(names.next)=="string"then names.next else remaining[1]
+		local Names=shared("NameCatalog")
+		local piece=(Names and Names.text(nextId))or "?"
+		return {rows={{id="next",name=Copy.get("names.egg.next",{piece=piece}),value="",piece=nextId},
+			{id="order",name=Copy.get("names.egg.order"),value="",info=true}},per=per,calm=true,restricted=true,
+			note=Copy.get("names.egg.fixedLine")}
+	end
+	local each,rounded=OddsText.equalShare(#remaining)
+	local rows={{id="each",name=Copy.get("names.egg.each",{count=#remaining,each=each}),value="",info=true},
+		{id="left",name=Copy.get("names.egg.left",{count=#remaining}),value="",info=true}}
+	if rounded then table.insert(rows,{id="rounded",name=Copy.get("hatch.odds.rounded"),value="",info=true})end
+	return {rows=rows,per=per,calm=true,note=Copy.get("names.egg.randomLine"),each=each,rounded=rounded==true}
+end
+-- The pane's button: {text, enabled, short (Stars missing: the "need more Stars" card), price, all}.
+function Rack.namesAction(state)
+	local names=Rack.namesView(state)
+	if not names then return {text=Copy.get("rack.notReady"),enabled=false}end
+	if #namesLeft(names)==0 then return {text=Copy.get("names.egg.allShort"),enabled=false,all=true}end
+	local price=Rack.namesPrice(state)
+	local text=Copy.get("rack.hatch",{count=price})
+	local missing=price-(tonumber(state.nectar)or 0)
+	if missing>0 then return {text=text,enabled=false,short=missing,price=price}end
+	return {text=text,enabled=true,price=price}
+end
+-- The Hatch eggs list (`base`, EggHatchView's liveOrder) with this snapshot's rack tiles, then the Names Egg right after
+-- the Paint Egg (the rack's, else the old one), else before the Snack Egg, else last.
+function Rack.order(base,state)
+	local order=rackOrder(base,state)
+	if not Rack.namesOn(state)or table.find(order,Rack.NamesTile)then return order end
+	order=table.clone(order)
+	local paint=table.find(order,"paint")or table.find(order,"look")
+	local stat=table.find(order,"stat")
+	table.insert(order,if paint then paint+1 elseif stat then stat else #order+1,Rack.NamesTile)
 	return order
 end
 -- A wearable's catalogue row (every row ever: an egg row is never on sale, ARCH-REVIEW-ROTATION 6).

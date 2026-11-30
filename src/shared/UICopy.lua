@@ -948,6 +948,13 @@ Table.info.egg.paint={tagline="New colours and shines for your pet.",per="1 colo
 Table.hatch.egg.paint={name="Paint Egg",line="New colours every day",
 	description="Hatches one of today's colours or shines for your pet. Now and then, a charm. Tap a pick to see it on.",
 	per="1 colour, shine or charm per egg"}
+-- Beta 57 notes ("dont we need a names egg??"; Spencer: "Yes, add it"): the Names Egg on Hatch eggs (RackShop.namesOdds,
+-- InfoCards "name"). The pieces themselves stay proper names in NameCatalog.
+Table.hatch.egg.name={name="Names Egg",line="A new name piece",
+	description="Hatches a name piece you don't have yet. Every piece is yours for every pet.",per="1 name piece per egg"}
+Table.names.egg.shopPer="1 name piece per egg · never a duplicate"
+Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",
+	left="{count} pieces left to find",every="Yours for every pet",all="All collected"}
 Table.colours={
 	egg={title="Today's colours",label="Today's colours",line="New colours every day",
 		rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",

@@ -65,7 +65,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
   - [x] Stars chip no longer blips on page switches (a new capsule's first value is only remembered).
   - [ ] **Working on:** Today's picks / colours / toys sheet redone for phone (head cropped, circles cut, crude) — Fable look brief, then build.
   - [ ] **Working on:** reveal buttons ("So cute!", Later / Wear it) in line with the preview on phone.
-  - [ ] Ask Spencer: "dont we need a names egg??" — the Names Egg (8 Stars) exists only in Companions > Name; add its tile to Hatch eggs?
+  - [x] "dont we need a names egg??" — Spencer: "Yes, add it". Built (repo, not on the beta): the Names Egg tile on Hatch eggs after the Paint Egg (Looks), ★ 8, ? card, odds (1 in N / restricted Next), all-owned off; its press is the naming screen's own nameEggBuy; machine crank (Material shell) then NameEggReveal, Use it opens Name with the piece. No tile until the gift chain is done. Needs a Studio look.
 - [ ] **Beta (57), v195 (level colours folded in, Studio-checked) on top of beta (56), v193, 2026-11-29: one entry per item, colours under the preview, NEW until tapped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta55/TEST-PASS-B56.md`, V3-TEST-PASS row 98).
   - [x] Wardrobe: one card per item ("Beanie"), colour picked under the preview, unowned locked.
   - [x] Toys: the same (unowned locked, "From the Toy Egg").

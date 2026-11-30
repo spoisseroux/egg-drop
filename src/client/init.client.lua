@@ -1643,6 +1643,18 @@ do
   closed=function(reason,from)if clientUI.machineReturn=="companions"and not(reason=="back"and from=="hub")then clientUI.machineReturn=nil end end,
   notify=function(text)Rail.enqueue(railOwner,"name:"..text,{text=text,icon="★",duration=4.5})end})
  clientUI.openNames=function(options)return clientUI.names.open(options)end
+ -- Beta 57 ("dont we need a names egg??"): the Names Egg tile on Hatch eggs. Its press is the naming screen's own buy
+ -- (shopBuy: the same nameEggBuy, quote, op id, retry and Stars debit); the machine cranks (it drops the Material shell
+ -- the tile wears), the egg comes out, then NameEggReveal; Use it opens the naming screen with the new piece.
+ nurseryView.onNameEgg=function(done)
+  return clientUI.names.shopBuy({done=done,
+   arm=function(op)pcall(clientUI.eggPressed,"materialBuy",{id=op})end,
+   refuse=function()local m=clientUI.eggMachine;if m then pcall(m.refuse,m)end end,
+   closeShop=function()if nurseryView:isOpen()then nurseryView:close("gift")end end,
+   deliver=function(open,owner)local m=clientUI.eggMachine;return m~=nil and select(2,pcall(m.deliver,m,"Material",open,owner))==true end,
+   closed=function()local m=clientUI.eggMachine;if m then pcall(m.revealClosed,m,"name")end end,
+   petId=function()return board:GetAttribute("CompanionId")end})
+ end
  roomView.nameState=function()return nurseryState end
  gui.Destroying:Connect(function()clientUI.names.destroy()end)
 end
