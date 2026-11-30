@@ -71,6 +71,43 @@ function Fresh.set(list,hidden)
  end
  return result
 end
+-- What a hatching save owns, as {key=true} (the server's one hook, PLAN-ONE-ENTRY "Revised": before vs after a write).
+-- Tolerant: a malformed part owns nothing. petWearables[pet].owned (outfit:<pet>:<item>), toyUnlocks (toy:),
+-- rack.toy.owned (toyskin:), rack.paint.owned (paint:), rack.paint.mats (mat:), charmUnlocks (charm:, account-wide).
+function Fresh.owned(state)
+ local result={}
+ if type(state)~="table"then return result end
+ local function flags(map,make)
+  if type(map)~="table"then return end
+  for id,v in pairs(map)do if v==true then local key=make(id);if key then result[key]=true end end end
+ end
+ if type(state.petWearables)=="table"then
+  for pet,row in pairs(state.petWearables)do
+   if type(row)=="table"and type(row.owned)=="table"then
+    for _,item in ipairs(row.owned)do local key=Fresh.outfit(pet,item);if key then result[key]=true end end
+   end
+  end
+ end
+ flags(state.toyUnlocks,Fresh.toy)
+ local rack=state.rack
+ if type(rack)=="table"then
+  if type(rack.toy)=="table"then flags(rack.toy.owned,Fresh.toySkin)end
+  if type(rack.paint)=="table"then flags(rack.paint.owned,Fresh.paint);flags(rack.paint.mats,Fresh.mat)end
+ end
+ flags(state.charmUnlocks,Fresh.charm)
+ return result
+end
+-- A small state-shaped copy of just what Fresh.owned reads (taken before a write mutates the save in place).
+function Fresh.snapshot(state)return {__fresh=Fresh.owned(state)}end
+-- The keys owned in `after` and not in `before` (states, or a Fresh.snapshot for `before`), sorted, valid only: a
+-- duplicate or a refund adds no row, so it adds no key.
+function Fresh.diff(before,after)
+ local old=if type(before)=="table"and type(before.__fresh)=="table"then before.__fresh else Fresh.owned(before)
+ local result={}
+ for key in pairs(Fresh.owned(after))do if not old[key]and Fresh.valid(key)then table.insert(result,key)end end
+ table.sort(result)
+ return result
+end
 -- True when any key in `set` starts with `prefix` (e.g. "outfit:pip:" for the pet's Outfit tab).
 function Fresh.anyPrefix(set,prefix)
  if type(set)~="table"or type(prefix)~="string"then return false end

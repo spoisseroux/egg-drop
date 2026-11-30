@@ -47,6 +47,8 @@ local DailyRack=require(ReplicatedStorage.Shared.DailyRack)
 local RackState=require(script.Parent.RackState)
 -- The colour system (DailyRack "colours"): paintWear's rules over rack.paint.
 local PaintRackState=require(script.Parent.PaintRackState)
+-- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh, read on its own and tolerantly.
+local Fresh=require(ReplicatedStorage.Shared.FreshItems)
 local BoardConfig=require(ReplicatedStorage.Shared.BoardConfig)
 local HeatPayout=require(ReplicatedStorage.Shared.HeatPayout)
 local StampCard=require(ReplicatedStorage.Shared.StampCard)
@@ -656,6 +658,71 @@ function Hatching.roundStarsToday(handle, day)
 	return today.stars
 end
 
+-- rack.fresh (PLAN-ONE-ENTRY "Revised"). Never part of valid() or RackState.read's broken rule: Fresh.read is tolerant,
+-- unknown prefixes are kept, and a malformed rack (not a table) is never written over. A missing rack gets one (v 1).
+local function writeFresh(state, list)
+	local rack = state.rack
+	if rack == nil then
+		if #list > 0 then state.rack = { v = RackState.Version, fresh = list } end
+		return
+	end
+	if type(rack) ~= "table" then return end
+	local field = table.clone(rack); field.fresh = list; state.rack = field
+end
+-- Remove the tapped keys (`seen`, {key=true}) from the saved list. Assigns at the end, so an error changes nothing.
+-- A module field so the specs can make it fail (a failed merge never fails the write that carries it).
+function Hatching.mergeFresh(state, seen)
+	local list = Fresh.read(state.rack)
+	local left = Fresh.remove(list, seen)
+	if #left ~= #list then writeFresh(state, left) end
+	return true
+end
+-- What one write's grant made new (`before`, a Fresh.snapshot), pushed oldest-first and capped. Direct Star purchases
+-- (`wearable:`) and the starter are not new finds: bought on purpose, seen at the till.
+local function freshTracked(signature)
+	return type(signature) == "string" and signature ~= "starter" and string.sub(signature, 1, 9) ~= "wearable:"
+end
+local function pushFresh(state, before)
+	local new = Fresh.diff(before, state)
+	if #new > 0 then writeFresh(state, Fresh.push(Fresh.read(state.rack), new)) end
+end
+-- A wear write the player makes clears its keys in that same write (wearing it on purpose = seen, no extra write).
+local function wearing(apply, keysOf)
+	return function(state, c)
+		local ok, why = apply(state, c)
+		if ok then
+			local cleared = pcall(function()
+				local set = {}
+				for _, key in ipairs(keysOf(c)) do set[key] = true end
+				Hatching.mergeFresh(state, set)
+			end)
+			if not cleared then warn("Egg Drop: fresh wear clear skipped") end
+		end
+		return ok, why
+	end
+end
+-- rackSeen (and a wear that needed no write): hide tapped keys in memory now, merge them into the save with the next
+-- real transact, the lease renew or release. Only keys the save lists are kept, so the set stays bounded.
+function Hatching.freshSeen(handle, keys)
+	if type(handle) ~= "table" or type(handle.state) ~= "table" or type(keys) ~= "table" then return false end
+	local listed = Fresh.set(Fresh.read(handle.state.rack))
+	local seen = handle.freshSeen or {}
+	local changed = false
+	for i = 1, Fresh.Batch do
+		local key = keys[i]
+		if key == nil then break end
+		if Fresh.valid(key) and listed[key] and not seen[key] then seen[key] = true; changed = true end
+	end
+	handle.freshSeen = seen
+	return changed
+end
+local function seenCopy(handle)
+	return if type(handle.freshSeen) == "table" and next(handle.freshSeen) ~= nil then table.clone(handle.freshSeen) else nil
+end
+local function seenMerged(handle, merged)
+	if merged and type(handle.freshSeen) == "table" then for key in pairs(merged) do handle.freshSeen[key] = nil end end
+end
+
 local function transact(handle, signature, expectedRevision, apply, candidate, operationId, kind, digest)
 	if handle.busy then return false, "Busy" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
@@ -676,7 +743,11 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 	end
 	handle.busy = true
 	local reason = "Unavailable"
+	local seen, seenWritten = seenCopy(handle), nil
+	-- New finds are recorded only while the daily rack is on (DailyRack's rule: off, nothing written).
+	local tracking = freshTracked(pending.signature) and DailyRack.on("rack")
 	local ok, record = pcall(handle.adapter.update, handle.key, function(previous)
+		seenWritten = nil
 		if type(previous) ~= "table" or not fenced(handle, previous.hatching, handle.adapter.now()) then
 			reason = "SessionLost"; return nil
 		end
@@ -688,6 +759,8 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 			 reason = "RevisionChanged"; return if pending.kind=="pet"or pending.kind=="hue"or pending.kind=="material"or pending.kind=="toy"or pending.kind=="feature"or pending.kind=="pot"then root else nil
 		end
 		local before = { nectar = state.nectar, inventoryMask = state.inventoryMask }
+		-- PLAN-ONE-ENTRY "Revised": one hook for every grant (rack eggs, gifts, the old Toy Egg, charms, the nest).
+		local freshBefore = if tracking then select(2, pcall(Fresh.snapshot, state)) else nil
 		local allowed, failure = pending.apply(state, pending.candidate)
 		if not allowed then reason = failure; return if pending.kind=="pet"or pending.kind=="hue"or pending.kind=="material"or pending.kind=="toy"or pending.kind=="feature"or pending.kind=="pot"then root else nil end
 		-- ARCH-REVIEW-TEACH 1: a lesson whose fact this write made true (a pot used, a snack fed, a ribbon won, the
@@ -699,6 +772,9 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 		-- `now` is read here, inside the callback, so the state-derived Discoveries
 		-- (BookCatalog.stateBits) see the clock of this attempt.
 		Lifetime.record(before, state, pending.signature, handle.adapter.now())
+		-- rack.fresh: the taps held in memory first, then what this write made new. Never fails the write.
+		if seen and pcall(Hatching.mergeFresh, state, seen) then seenWritten = seen end
+		if type(freshBefore) == "table" and not pcall(pushFresh, state, freshBefore) then warn("Egg Drop: fresh push skipped") end
 		-- v2 names: a level-up, a book claim or a first pet and its name pieces commit in one write.
 		Hatching.catchUpNames(state)
 		state.revision += 1
@@ -711,6 +787,7 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 	handle.busy = false
 	if ok and record and record.hatching and committed(pending,record.hatching)then
 		accept(handle, record)
+		seenMerged(handle, seenWritten)
 		handle.pending = nil
 		handle.status = "Ready"
 		noteRoundStars(handle, pending)
@@ -1018,7 +1095,10 @@ local function itemCommand(handle,kind,action,value,revision)
   local ok,why=Hatching.reserveItem(handle,kind,candidate);local saved=if ok then api.find(handle.state,quote)else nil
   return ok,why,if saved then api.publicReceipt(saved)else nil
  end
- local ok,reason=transact(handle,signature,revision,api.apply,candidate,if not handle.pending then candidate.operationId else nil,kind)
+ -- PLAN-ONE-ENTRY "Revised": choosing a toy (toyEquip) clears its key in that write.
+ local apply=if kind=="toy"and action=="toyEquip"then wearing(api.apply,function(c)return {Fresh.toy(c.quote.toyId)}end)else api.apply
+ local ok,reason=transact(handle,signature,revision,apply,candidate,if not handle.pending then candidate.operationId else nil,kind)
+ if not ok and reason=="NoChange"and kind=="toy"and action=="toyEquip"then Hatching.freshSeen(handle,{Fresh.toy(quote.toyId)})end
  local saved=if ok then api.find(handle.state,quote)else nil
  return ok,reason,if saved then api.publicReceipt(saved)else nil
 end
@@ -1387,6 +1467,17 @@ function Hatching.rackEgg(handle, egg, request)
 	end
 	return false, reason
 end
+-- The keys a toy colour pick clears (PLAN-ONE-ENTRY "Revised": wearing it = seen): the toy and, unless "none", the colour.
+local function toyWearKeys(c)
+	local keys = { Fresh.toy(c.toyId) }
+	if c.skinId ~= "none" then table.insert(keys, Fresh.toySkin(c.skinId)) end
+	return keys
+end
+-- paintWear's keys: an owned colour on main/secondary (paint:), an owned finish (mat:); "original", "standard", "none" none.
+local function paintWearKeys(c)
+	if c.id == "none" or c.id == "original" or c.id == "standard" then return {} end
+	return { if c.channel == "mat" then Fresh.mat(c.id) else Fresh.paint(c.id) }
+end
 -- toySkinWear (DailyRack "toys"; ROTATION-2-BRIEF 1): wear an owned colour on an unlocked toy, or skinId "none" for the
 -- original colour. One write, idempotent by the client's operation id (signature `toyskin:<id>`, digest binds toy and
 -- skin); an unchanged choice is NoChange (a success, no write). RackState.applyToyWear's refusals: RackBroken (a
@@ -1400,14 +1491,14 @@ function Hatching.toySkinWear(handle, operationId, toyId, skinId)
 	if not resuming then
 		if not DailyRack.on("toys") then return false, "NotReady" end
 		local _, why = RackState.toyWearResult(handle.state, { toyId = toyId, skinId = skinId })
-		if why == "NoChange" then return true, why end
+		if why == "NoChange" then Hatching.freshSeen(handle, toyWearKeys({ toyId = toyId, skinId = skinId })); return true, why end
 		if why then return false, why end
 	end
 	local candidate = resuming and handle.pending.candidate or table.freeze({ toyId = toyId, skinId = skinId, operationId = operationId })
 	if candidate.toyId ~= toyId or candidate.skinId ~= skinId then return false, "OperationConflict" end
 	local digest = "toyskin:" .. candidate.toyId .. ":" .. candidate.skinId
-	local ok, reason = transact(handle, signature, handle.state.revision, RackState.applyToyWear, candidate, signature, nil, digest)
-	if not ok and reason == "NoChange" then return true, reason end
+	local ok, reason = transact(handle, signature, handle.state.revision, wearing(RackState.applyToyWear, toyWearKeys), candidate, signature, nil, digest)
+	if not ok and reason == "NoChange" then Hatching.freshSeen(handle, toyWearKeys(candidate)); return true, reason end
 	return ok, reason
 end
 
@@ -1426,15 +1517,15 @@ function Hatching.paintWear(handle, operationId, petId, channel, id)
 		if not DailyRack.on("colours") then return false, "NotReady" end
 		if handle.pending then return false, "Pending" end
 		local _, why = PaintRackState.wearResult(handle.state, { petId = petId, channel = channel, id = id }, RackState.broken(handle.state))
-		if why == "NoChange" then return true, why end
+		if why == "NoChange" then Hatching.freshSeen(handle, paintWearKeys({ channel = channel, id = id })); return true, why end
 		if why then return false, why end
 	end
 	local candidate = resuming and handle.pending.candidate or table.freeze({ petId = petId, channel = channel, id = id, operationId = operationId })
 	if candidate.petId ~= petId or candidate.channel ~= channel or candidate.id ~= id then return false, "OperationConflict" end
 	local digest = "paintwear:" .. candidate.petId .. ":" .. candidate.channel .. ":" .. candidate.id
-	local apply = function(state, c) return PaintRackState.applyWear(state, c, RackState.broken(state)) end
+	local apply = wearing(function(state, c) return PaintRackState.applyWear(state, c, RackState.broken(state)) end, paintWearKeys)
 	local ok, reason = transact(handle, signature, handle.state.revision, apply, candidate, signature, nil, digest)
-	if not ok and reason == "NoChange" then return true, reason end
+	if not ok and reason == "NoChange" then Hatching.freshSeen(handle, paintWearKeys(candidate)); return true, reason end
 	return ok, reason
 end
 
@@ -1445,7 +1536,10 @@ function Hatching.rackPublic(handle)
 	if type(state) ~= "table" then return nil end
 	local pets = {}
 	for _, pet in ipairs(Pets.active) do table.insert(pets, pet.id) end
-	return RackState.public(state, DailyRack.today(handle.adapter.now()), isRestricted(handle), statPet(handle) or "pip", pets)
+	local public = RackState.public(state, DailyRack.today(handle.adapter.now()), isRestricted(handle), statPet(handle) or "pip", pets)
+	-- NEW until tapped (PLAN-ONE-ENTRY B): the saved list, oldest first, minus the keys tapped this session.
+	public.fresh = Fresh.remove(Fresh.read(state.rack), handle.freshSeen or {})
+	return public
 end
 
 -- Earned pets (overnight 2026-11-14, slice E; SYSTEMS-SCOPE 1.3). Grants `petId` once its
@@ -1656,6 +1750,8 @@ function Hatching.buyWearable(handle, operationId, petId, itemId, price, equip)
 	return ok, reason
 end
 
+-- An outfit put on (PLAN-ONE-ENTRY "Revised"): its per-pet key is seen. Taking a slot off (itemId false) clears nothing.
+local function outfitWearKeys(c)return if type(c.itemId) == "string" then { Fresh.outfit(c.petId, c.itemId) } else {} end
 -- Equip (itemId) or take off (itemId == false) one slot. Ownership is checked
 -- against the saved record; an unchanged slot is a success with no write.
 function Hatching.equipWearable(handle, operationId, petId, slot, itemId)
@@ -1667,13 +1763,15 @@ function Hatching.equipWearable(handle, operationId, petId, slot, itemId)
 	if not resuming then
 		local row, why = Wearables.equipResult(handle.state, petId, slot, itemId)
 		if not row then return false, why end
-		if Wearables.same(row.equipped, Wearables.equipped(handle.state, petId)) then return true, "NoChange" end
+		if Wearables.same(row.equipped, Wearables.equipped(handle.state, petId)) then
+			Hatching.freshSeen(handle, outfitWearKeys({ petId = petId, itemId = itemId })); return true, "NoChange"
+		end
 	end
 	local candidate = resuming and handle.pending.candidate
 		or table.freeze({ petId = petId, slot = slot, itemId = itemId, operationId = operationId })
 	local digest = "wear:" .. candidate.petId .. ":" .. candidate.slot .. ":" .. tostring(candidate.itemId)
-	local ok, reason = transact(handle, signature, handle.state.revision, Wearables.applyEquip, candidate, signature, nil, digest)
-	if not ok and reason == "NoChange" then return true, reason end
+	local ok, reason = transact(handle, signature, handle.state.revision, wearing(Wearables.applyEquip, outfitWearKeys), candidate, signature, nil, digest)
+	if not ok and reason == "NoChange" then Hatching.freshSeen(handle, outfitWearKeys(candidate)); return true, reason end
 	return ok, reason
 end
 
@@ -2267,15 +2365,25 @@ local function maintain(handle, releasing)
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	handle.busy = true
 	local reason = "SessionLost"
+	-- PLAN-ONE-ENTRY "Revised": the lease write carries the tapped keys (no revision bump), pcall-wrapped so a failed
+	-- merge never fails the lease.
+	local seen, seenWritten = seenCopy(handle), nil
 	local ok, record = pcall(handle.adapter.update, handle.key, function(previous)
+		seenWritten = nil
 		if type(previous) ~= "table" or not fenced(handle, previous.hatching, handle.adapter.now()) then return nil end
 		local root = clone(previous)
 		root.hatching.lease.expiresAt = if releasing then 0 else handle.adapter.now() + Hatching.LeaseSeconds
+		if seen then
+			local merged = clone(root.hatching)
+			if pcall(Hatching.mergeFresh, merged, seen) then root.hatching = merged; seenWritten = seen
+			else warn("Egg Drop: fresh merge skipped") end
+		end
 		return root
 	end)
 	handle.busy = false
 	if ok and record and record.hatching and record.hatching.lease.token == handle.token then
 		accept(handle, record)
+		seenMerged(handle, seenWritten)
 		if handle.pending and committed(handle.pending,handle.state)then
 			handle.pending = nil
 		end

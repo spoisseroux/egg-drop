@@ -20,6 +20,7 @@ local FieldObjectives = require(ReplicatedStorage.Shared.FieldObjectives)
 local PetContactController = require(script.PetContact)
 local Daily = require(ReplicatedStorage.Shared.DailyContracts)
 local Nursery = require(script.HatchProgress)
+local FreshItems = require(ReplicatedStorage.Shared.FreshItems)
 local RunDay = require(script.RunDay)
 local RewardRetry = require(script.RewardRetry)
 local HueState = require(script.HueState)
@@ -1572,6 +1573,11 @@ local function onBoardRequest(player, action, value, sticker)
 		if changed then publishPetAppearance(board)end
 		if packet then petAppearanceResult:FireClient(player,packet)end
 		if packet and packet.status=="Applied"then Progress.requestFlush(board.profile)end
+		-- PLAN-ONE-ENTRY "Revised": wearing a charm on purpose = seen. The charm lives in the profile, so its key is held
+		-- in memory and merged with the next hatching write (Nursery.freshSeen), never a write of its own.
+		if packet and packet.status~="Rejected"and type(value)=="table"and value.visible==true and type(value.shape)=="string"then
+			if Nursery.freshSeen(board.nursery,{FreshItems.charm(value.shape)})then publishNursery(board)end
+		end
 		return
 	end
 	if action=="appearanceSlot" then
@@ -2140,7 +2146,32 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	end
 	if not board.profileReady then return end
 	-- (the welcome gift neither: its own loop waits for a free save, and it must not hold the coach bits' flush back)
-	if action ~= "coachMark" and action ~= "teachMark" and action ~= "welcomeGift" and action ~= "giftEgg" then board.lastNurseryCommand = os.clock() end
+	-- (rackSeen neither: a badge tap is memory only and must not hold the quiet-window saves back)
+	if action ~= "coachMark" and action ~= "teachMark" and action ~= "welcomeGift" and action ~= "giftEgg" and action ~= "rackSeen" then board.lastNurseryCommand = os.clock() end
+	-- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md, "Revised"): value = {keys = {...}} from FreshSeen, at most
+	-- FreshItems.Batch keys. Its own throttle (never nurseryBusy or lastHatchRequest: a tap must not make the next egg
+	-- "Throttled") and never a transact (each is an UpdateAsync bumping the revision): the keys are hidden at once in
+	-- memory (Nursery.freshSeen) and merged into the save with the next real write, the lease renew or release. No reply.
+	if action=="rackSeen"then
+		local now=os.clock()
+		if now-(board.lastRackSeen or -math.huge)<.5 then return end
+		board.lastRackSeen=now
+		local keys=if type(value)=="table"and type(value.keys)=="table"then value.keys else nil
+		if not keys then return end
+		local list={}
+		for i=1,FreshItems.Batch do
+			local key=keys[i]
+			if key==nil then break end
+			if FreshItems.valid(key)then table.insert(list,key)end
+		end
+		if #list>0 and Nursery.freshSeen(board.nursery,list)then
+			-- the snapshot the cheap way (as the "snapshot" action): no publishPetAppearance, nothing saved
+			board.nursery.passMultiplier=StoreService.boost(board).multiplier
+			local state=Nursery.public(board.nursery);if board.nurseryBusy then state.status="Busy"end
+			nurserySnapshot:FireClient(player,state)
+		end
+		return
+	end
 	-- Faceplate Star purchase (UI-SPEC 5.5): fixed price, server-validated,
 	-- idempotent by the client's operation id. Success equips the plate.
 	if action=="faceplateBuy"then

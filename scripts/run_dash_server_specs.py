@@ -120,7 +120,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # The colour system (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, switch rack_colours): the frozen catalogue, the
          # daily deal and its per-tier rates, the save path (the Paint Egg, paintWear, lookBuy NotReady, Guard) and the
          # live and base builds loading a save with rack.paint.
-         "ColourCatalog", "PaintRack", "PaintEgg", "PaintCrossVersion"]
+         "ColourCatalog", "PaintRack", "PaintEgg", "PaintCrossVersion",
+         # NEW until tapped, the server lane (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh's one hook
+         # in transact, rackSeen in memory and its merges, the wear clears, a malformed list, and older builds keeping it.
+         "RackFresh", "FreshCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
