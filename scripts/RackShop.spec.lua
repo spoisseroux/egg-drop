@@ -285,10 +285,18 @@ return function(client)
 		assert(table.concat(Rack.order(BASE,{}),",")=="toy,look,stat","no `names`: no tile")
 		assert(table.concat(Rack.order({"toy"},{names=names()}),",")=="toy,name","no Paint or Snack Egg: last")
 		assert(table.concat(Rack.order({"toy","stat"},{names=names()}),",")=="toy,name,stat","no Paint Egg: before the Snack Egg")
-		-- onboarding: like the Deck Egg, nothing until the Snack gift is recorded (never in the tutorial)
+		-- beta 60 row 9: the tile is there after the Welcome round (a gift granted or a round played), not held to the chain
+		local fresh={owed=true,granted={}}
+		assert(not table.find(Rack.order(BASE,{names=names(),gifts=fresh,stats={rounds=0}}),"name"),"the Welcome round: no Names Egg yet")
 		local owed={owed=true,granted={paint=true,toy=true}}
-		assert(not table.find(Rack.order(BASE,{names=names(),gifts=owed}),"name"),"the gift chain not done: no Names Egg")
+		assert(table.find(Rack.order(BASE,{names=names(),gifts=owed}),"name"),"mid-chain: the tile shows")
+		assert(table.find(Rack.order(BASE,{names=names(),gifts={owed=true,granted={outfit=true}}}),"name"),"the first gift: the tile")
+		assert(table.find(Rack.order(BASE,{names=names(),gifts=fresh,stats={rounds=1}}),"name"),"a round played: the tile")
 		assert(table.find(Rack.order(BASE,{names=names(),gifts={owed=true,granted={snack=true}}}),"name"),"the chain done: the tile")
+		-- its New dot waits for the chain (snackDone); the Deck Egg's own rule is unchanged
+		assert(not Rack.newDot("name",{gifts=owed})and Rack.newDot("name",{gifts={owed=true,granted={snack=true}}})and Rack.newDot("name",{}))
+		assert(Rack.newDot("deck",{gifts=owed})and not Rack.newDot("outfit",{}))
+		assert(Rack.namesReady({})and not Rack.namesReady(nil),"a save never owed the chain: ready")
 		-- the rack on, the colour system's Paint Egg: right after it (before the Deck Egg)
 		local s=snapshot()
 		s.names=names();s.rack.paint={egg="paint",items={},price=12,mode="random",poolKey="p",day=DAY}

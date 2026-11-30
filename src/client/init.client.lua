@@ -1168,7 +1168,7 @@ clientUI.freshRepaint=function()
 end
 clientUI.fresh:onChanged(function()clientUI.freshRepaint()end)
 require(script.DressUpButton).fresh=function()
- return require(script.FreshBadges).dressUp(clientUI.fresh,nurseryState,board:GetAttribute("CompanionId"))
+ return require(script.FreshBadges).customize(clientUI.fresh,nurseryState,board:GetAttribute("CompanionId")) -- beta 60: Customize only
 end
 pcall(function()
  local switch=require(ReplicatedStorage.Shared.Alive).changed(require(script.FreshBadges).Feature):Connect(function()clientUI.freshRepaint()end)
@@ -6121,7 +6121,14 @@ do
     if opened and clientUI.teach then clientUI.teach:opened(id)end
     return opened
    end
-   if id=="customize"or id=="dress"or id=="stats"then -- beta 46 note 13: Stats too (TeachWiring rings its button)
+   -- Beta 60 row 8: Dress up is the Wardrobe again, so its row opens the Wardrobe on the companion (no ring)
+   if id=="dress"then
+    if not(clientUI.openWardrobe and nurseryState and not roomView.busy
+     and require(ReplicatedStorage.Shared.WearableCatalog).hasItems(board:GetAttribute("CompanionId")or ""))then return false end
+    closeMenu()
+    return clientUI.openWardrobe(board:GetAttribute("CompanionId"))==true
+   end
+   if id=="customize"or id=="stats"then -- beta 46 note 13: Stats too (TeachWiring rings its button)
     closeMenu()
     -- the hub lets go of the camera over a few frames: ask the pet screen a few times
     task.spawn(function()

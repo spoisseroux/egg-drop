@@ -52,15 +52,14 @@ Hub.Grid={x=368,y=84,w=456,h=452,gap=12,phoneX=232,phoneY=64,phoneGap=7,disc=56,
 Hub.DefaultRow=5 -- Customize the first time (section 1, Behaviour).
 
 -- Pure: the tiles this hub shows (Stats / Name drop out when their callback is switched off).
--- Paint, Shine, Dress (PAINT-SHINE-DRESS-PLAN): while `callbacks.dressUp()` is true (the Alive `paint` switch) the
--- Wardrobe and Customize tiles are one "Dress up" tile (id "customize": it opens Dress up, whose Outfit tab is the
--- Wardrobe). Without the callback, or with it false, the rows are today's.
+-- Beta 60 row 8 (Spencer: "make customization and wardrobe different things like they were before"): Wardrobe and
+-- Customize are two tiles whatever the Alive `paint` switch says. While `callbacks.dressUp()` is true the Customize tile
+-- takes the switch's words (Customize: colours, materials and charms; it opens the Colour tab, no Outfit tab).
 function Hub.rowsFor(callbacks)
  callbacks=callbacks or {}
  local paint=type(callbacks.dressUp)=="function"and callbacks.dressUp()==true
  local out={}
  for _,row in ipairs(Hub.Rows)do
-  if paint and row.id=="wardrobe"then continue end
   if paint and row.id=="customize"then
    table.insert(out,{id="customize",icon="wand",name=UICopy.get("paint.door"),line=UICopy.get("paint.hub.line")})
   elseif row.id=="wardrobe"and(if callbacks.closet~=nil then callbacks.closet==true else require(game:GetService("ReplicatedStorage").Shared.DailyRack).on("rack"))then
@@ -267,10 +266,21 @@ end
 function Hub:toysFresh()
  return require(script.Parent.FreshBadges).toys(self.ctx.fresh,self.ctx.state)
 end
--- The Dress up row's roll-up dot (Studio check, beta 56): this pet's Outfit, Colour, Shine or Charm still NEW
--- (FreshBadges.dressUp, the Dress up button's own check).
+-- The Customize tile's roll-up dot (Studio check, beta 56; split beta 60): this pet's Colour, Materials or Charm still
+-- NEW (FreshBadges.customize, the focus view's Customize button's own check).
 function Hub:dressFresh()
- return require(script.Parent.FreshBadges).dressUp(self.ctx.fresh,self.ctx.state,self:petId())
+ return require(script.Parent.FreshBadges).customize(self.ctx.fresh,self.ctx.state,self:petId())
+end
+-- Beta 60 row 8: the Wardrobe tile's own dot: an owned outfit of this pet still NEW (FreshBadges.wardrobe).
+function Hub:wardrobeFresh()
+ return require(script.Parent.FreshBadges).wardrobe(self.ctx.fresh,self.ctx.state,self:petId())
+end
+-- Pure-ish: which roll-up dot a tile carries (nil: none).
+function Hub:tileFresh(rowId)
+ if rowId=="toys"then return self:toysFresh()end
+ if rowId=="customize"then return self:dressFresh()end
+ if rowId=="wardrobe"then return self:wardrobeFresh()end
+ return nil
 end
 function Hub:statusCtx()
  local petId=self:activePet();local pet=Pets.byId[petId]
@@ -463,9 +473,9 @@ function Hub:buildHub(body,W,H,phone)
   Kit.paint(status,"TextColor3",function()return colorOf(s.tone,status,"TextColor3")end)
   if row.id=="pets"or row.id=="name"then Kit.fixedText(status)end -- the pet's name (stays as named)
   self.rows[index]={id=row.id,button=button,stroke=stroke,disc=d,icon=icon,name=name,line=line,status=status,dot=dot}
-  if row.id=="toys"or row.id=="customize"then
+  if row.id=="toys"or row.id=="customize"or row.id=="wardrobe"then
    local Badges=require(script.Parent.FreshBadges)
-   Badges.cornerDot(button,if row.id=="toys"then self:toysFresh()else self:dressFresh(),Badges.Dot,Badges.Inset)
+   Badges.cornerDot(button,self:tileFresh(row.id)==true,Badges.Dot,Badges.Inset)
   end
   button.Activated:Connect(function()self:focusRow(index);self:act()end)
  end

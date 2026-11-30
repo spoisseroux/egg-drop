@@ -168,6 +168,22 @@ return function(client)
 		Badges.forced=nil
 	end)
 
+	test("beta 60 rows 7 and 8: Customize (Colour, Materials, Charm) and the Wardrobe (outfits) have their own dots",function()
+		Badges.forced=true
+		local colour=Colours.Rows[1].id
+		local state={rack={paint={owned={[colour]=true},mats={gloss=true},worn={}}},petWearables={[PET]={owned={"beanie","beanie_sky"}}}}
+		local only=fresh({Fresh.outfit(PET,"beanie_sky")})
+		assert(Badges.wardrobe(only,state,PET),"an owned outfit NEW: the Wardrobe tile")
+		assert(not Badges.customize(only,state,PET),"an outfit never lights Customize")
+		local looks=fresh({Fresh.mat("gloss")})
+		assert(Badges.customize(looks,state,PET)and not Badges.wardrobe(looks,state,PET),"a material lights Customize, not the Wardrobe")
+		assert(Badges.customize(fresh({Fresh.charm("star")}),state,PET)and Badges.customize(fresh({Fresh.paint(colour)}),state,PET))
+		assert(not Badges.wardrobe(only,state,nil)and not Badges.customize(only,nil,PET))
+		Badges.forced=false
+		assert(not Badges.wardrobe(only,state,PET)and not Badges.customize(looks,state,PET),"switch off: neither")
+		Badges.forced=nil
+	end)
+
 	test("switch off (freshbadge): no badge or dot anywhere",function()
 		Badges.forced=false
 		local f=fresh({Fresh.outfit(PET,"beanie_sky"),Fresh.charm("star"),Fresh.toy("ball")})

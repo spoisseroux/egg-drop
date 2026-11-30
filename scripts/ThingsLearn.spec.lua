@@ -50,12 +50,19 @@ return function(client)
 		local dash=Page.rows({learn=learn,dash={phase="idle"}});assert(dash[#dash].id=="dash","the race stays last")
 	end)
 
-	test("Show me (ARCH-REVIEW-SIMPLIFY 11): Dress up first, then the Colour or Outfit tab; done on the tab",function()
+	test("Show me (ARCH-REVIEW-SIMPLIFY 11): Customize first, then the Colour tab; the Dress up row opens the Wardrobe itself",function()
 		assert(Wiring.showTarget("customize",{hueOpen=false})=="dressUp")
 		assert(Wiring.showTarget("customize",{hueOpen=true,tab="finish"})=="tab")
 		assert(Wiring.showTarget("customize",{hueOpen=true,tab="hue"})=="tab","the Colour tab is first: ringed a moment (ColourSeen)")
-		assert(Wiring.showTarget("dress",{hueOpen=true,tab="hue"})=="tab")
-		assert(Wiring.showTarget("dress",{hueOpen=true,tab="outfit"})=="done"and Wiring.showTarget("dress",{hueOpen=true,wardrobe=true})=="done")
+		-- beta 60 row 8: no Dress up ring and no Outfit tab; the row's button opens the Wardrobe (things.act)
+		assert(not Wiring.ShowKinds.dress and Wiring.showTarget("dress",{hueOpen=false})=="done")
+		local w=Wiring.new({lessons={read=function()return{on=true,graduated=false,latched={}}end},teach=function()return true end,
+			clientUI={},roomView={},board={GetAttribute=function()return "Room"end},attr=function()return nil end,text=function(k)return k end,
+			live=function()return false end,focused=function()return true end})
+		assert(not w:showMe("dress"),"no Show me ring for Dress up")
+		for _,r in ipairs(Page.rows({learn=Page.learn({})}))do
+			if r.id=="dress"then assert(r.button==UICopy.get("things.open"),"Dress up: Open (the Wardrobe)")end
+		end
 		assert(Wiring.ShowFor==12 and Wiring.AllSetAfter==.6)
 		assert(Wiring.showTarget("stats",{})=="stats"and Wiring.showTarget("stats",{statsOpen=true})=="done","beta 46 note 13: Stats until the panel opens")
 	end)

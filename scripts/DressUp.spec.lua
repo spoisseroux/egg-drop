@@ -1,6 +1,6 @@
 -- Paint, Shine, Dress, the client (PAINT-SHINE-DRESS-PLAN): the door's switch and tabs (DressUp), the Colour tab's
 -- cards and acts (PaintPanel), and the pot intent (PaintPotIntent). Beta (38), gacha only: pots come only from the
--- Paint Egg, so a swatch with no pot is locked (previewed, "Hatch a Paint Egg"), nothing shows a price, nothing buys.
+-- Customization Egg, so a swatch with no pot is locked (previewed, "Hatch a Customization Egg"), nothing shows a price, nothing buys.
 -- Offline: scripts/run_dash_server_specs.py (client). Studio: require(PlayerScripts.Client.ZZSpecs.DressUp)(Client).
 return function(client)
 	local DressUp=require(client.DressUp)
@@ -24,19 +24,21 @@ return function(client)
 		assert(not Alive.ceiling("paint",{AlivePaint=true},96451847774961,false),"never on the live place")
 		DressUp.forced=false;assert(DressUp.on()==false)
 		DressUp.forced=true;assert(DressUp.on()==true)
-		local tabs=DressUp.tabs();assert(#tabs==4)
-		for i,id in ipairs({"hue","finish","outfit","charm"})do assert(tabs[i].id==id and type(tabs[i].label)=="string"and tabs[i].label~="")end
-		assert(tabs[1].label=="Colour"and tabs[2].label=="Shine"and tabs[3].label=="Outfit"and tabs[4].label=="Charm")
+		-- beta 60 rows 7 and 8: Customize is Colour, Materials and Charm; no Outfit tab (the Wardrobe is its own tile)
+		local tabs=DressUp.tabs();assert(#tabs==3)
+		for i,id in ipairs({"hue","finish","charm"})do assert(tabs[i].id==id and type(tabs[i].label)=="string"and tabs[i].label~="")end
+		assert(tabs[1].label=="Colour"and tabs[2].label=="Materials"and tabs[3].label=="Charm")
+		for _,t in ipairs(tabs)do assert(t.id~="outfit","no Outfit tab")end
 		DressUp.forced=nil
 	end)
 
-	test("cards: ten swatches; paint with a pot, locked without one (Hatch a Paint Egg), full at 5; a mix paints its lower pot",function()
+	test("cards: ten swatches; paint with a pot, locked without one (Hatch a Customization Egg), full at 5; a mix paints its lower pot",function()
 		local cards=Panel.cards(state(),"pip","main",true);assert(#cards==10)
 		local byId={};for _,c in ipairs(cards)do byId[c.id]=c end
 		assert(byId.tide.action=="paint"and byId.tide.enabled and byId.tide.pips==1 and byId.tide.stock==2 and not byId.tide.locked)
 		local rose=byId.rose
-		assert(rose.action=="hatch"and rose.locked and rose.enabled and rose.button=="Hatch a Paint Egg","locked: "..tostring(rose.button))
-		assert(rose.line=="Win it from a Paint Egg."and rose.status=="0/5 · Locked",rose.line.." / "..rose.status)
+		assert(rose.action=="hatch"and rose.locked and rose.enabled and rose.button=="Hatch a Customization Egg","locked: "..tostring(rose.button))
+		assert(rose.line=="Win it from a Customization Egg."and rose.status=="0/5 · Locked",rose.line.." / "..rose.status)
 		local green=byId["citrus:tide"];assert(green.mix and green.pot=="citrus"and green.action=="paint"and green.pips==0)
 		local violet=byId["rose:tide"];assert(violet.pot=="rose"and violet.action=="hatch"and violet.locked and string.find(violet.line,"Pink pot",1,true),violet.line)
 		local full=state();full.petHues.pip.main.tide=5
@@ -72,7 +74,7 @@ return function(client)
 			end
 		end
 		walk(Copy.Table.paint,"paint")
-		assert(Copy.get("paint.hatch")=="Hatch a Paint Egg"and Copy.get("paint.lockedLine")=="Win it from a Paint Egg.")
+		assert(Copy.get("paint.hatch")=="Hatch a Customization Egg"and Copy.get("paint.lockedLine")=="Win it from a Customization Egg.")
 		assert(Copy.get("paint.reason.NotSold")~="")
 		assert(Pots.Sold==false,"the catalogue says pots are not sold")
 	end)

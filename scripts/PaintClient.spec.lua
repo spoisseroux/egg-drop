@@ -121,13 +121,36 @@ return function(client)
 		assert(req.petId=="pip"and req.channel=="main"and req.colourId=="original")
 		assert(Panel.request(tide,"pip","main")==nil)
 	end)
-	test("the Shine tab: Standard, the old shine, owned finishes (a gloss jar is Glossy only), More",function()
+	test("the Materials tab: Standard, the old material, then every dealable finish (owned wearable, the rest locked)",function()
 		local s=snapshot({mats={gloss=true},petFinish={pip={sheen=2,jelly=0}}})
 		local cards=Panel.matCards(s,"pip",true)
-		assert(cards[1].id=="m:standard"and cards[2].id=="m:none"and cards[2].current and cards[3].id=="m:gloss")
-		assert(cards[#cards].id=="m:more")
-		local req=Panel.request(cards[3],"pip","main")
+		assert(cards[1].id=="m:standard"and cards[2].id=="m:none"and cards[2].current)
+		local byId,order={},{}
+		for _,c in ipairs(cards)do byId[c.id]=c;table.insert(order,c.id)end
+		-- beta 60 row 7: the catalogue's order, every finish the egg can deal; Glassy is held (ColourCatalog.Hold): absent
+		assert(table.concat(order,",")=="m:standard,m:none,x:matte,x:satin,m:gloss,x:jelly","order: "..table.concat(order,","))
+		assert(not byId["m:more"]and not byId["x:glassy"]and not byId["m:glassy"],"no More card; a held finish is not listed")
+		local req=Panel.request(byId["m:gloss"],"pip","main")
 		assert(req.channel=="mat"and req.colourId=="gloss")
+		-- a locked card: its own id and action, never a wear; its button opens the Customization Egg
+		local jelly=byId["x:jelly"]
+		assert(jelly.locked and jelly.lock and jelly.action=="hatch"and jelly.enabled and jelly.name=="Jelly")
+		assert(jelly.button==Copy.get("colours.panel.lockedButton")and jelly.button=="Customization Egg")
+		assert(jelly.line=="From the Customization Egg"and jelly.status==Copy.get("colours.panel.locked"))
+		assert(Panel.request(jelly,"pip","main")==nil,"a locked card never builds a paintWear")
+		local hatched,worn=0,0
+		local wear={wear=function()worn+=1;return true end}
+		assert(Panel.act(jelly,{wear=wear,hatch=function()hatched+=1;return true end},"pip","main")and hatched==1 and worn==0)
+		assert(not Panel.matCards(s,"pip",false)[3].enabled,"not ready: a locked card is not pressable either")
+		-- a held finish someone already owns stays wearable
+		local held=Panel.matCards(snapshot({mats={glassy=true}}),"pip",true)
+		local seen=false;for _,c in ipairs(held)do if c.id=="m:glassy"then seen=true;assert(c.action=="wear")end end
+		assert(seen,"an owned held finish is still listed")
+		-- every material owned: no locked card left
+		local all={};for _,row in ipairs(require(game.ReplicatedStorage.Shared.ColourCatalog).Mats)do all[row.id]=true end
+		for _,c in ipairs(Panel.matCards(snapshot({mats=all}),"pip",true))do assert(not c.locked and string.sub(c.id,1,2)=="m:",c.id)end
+		-- a locked card previews its finish (try it on; nothing saved) and is a ColourPanel card
+		assert(Panel.isCard("x:jelly")and Panel.preview({},"x:jelly","main").paintMat=="jelly")
 		-- previews: nothing saved
 		local a={finish="standard",sheen=2,jellyStage=0,oldLook={finish="standard",sheen=2,jellyStage=0}}
 		local p=Panel.preview(a,"m:gloss","main");assert(p.finish=="gloss"and p.sheen==0 and p.paintMat=="gloss")

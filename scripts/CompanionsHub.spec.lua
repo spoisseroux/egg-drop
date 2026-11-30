@@ -72,6 +72,14 @@ return function(client,parent)
    assert(#rows==6 and rows[1].id=="pets"and rows[2].id=="stats"and rows[3].id=="name"and rows[4].id=="wardrobe"and rows[5].id=="customize"and rows[6].id=="toys")
    assert(Hub.rowsFor({closet=true})[4].line==require(game.ReplicatedStorage.Shared.UICopy).get("rack.closet.hub")and Hub.rowsFor({closet=false})[4].line==Hub.Rows[4].line,"the Wardrobe line follows the rack")
    assert(#Hub.rowsFor({stats=false,names=false})==4 and Hub.defaultIndex(Hub.rowsFor({stats=false,names=false}))==3 and Hub.defaultIndex(rows)==5)
+   -- beta 60 row 8: the Alive `paint` switch on keeps Wardrobe and Customize as two tiles; Customize takes its words
+   local UI=require(game.ReplicatedStorage.Shared.UICopy)
+   local paint=Hub.rowsFor({dressUp=function()return true end,closet=true})
+   local order={};for _,r in ipairs(paint)do table.insert(order,r.id)end
+   assert(table.concat(order,",")=="pets,stats,name,wardrobe,customize,toys","two tiles: "..table.concat(order,","))
+   assert(paint[4].name=="Wardrobe"and paint[4].line==UI.get("rack.closet.hub"))
+   assert(paint[5].name==UI.get("paint.door")and paint[5].name=="Customize"and paint[5].line==UI.get("paint.hub.line"))
+   assert(not string.find(paint[5].line,"outfit",1,true),"Customize no longer holds outfits: "..paint[5].line)
    assert(Hub.status("stats",{totalLevel=12}).text=="TOTAL 12"and Hub.status("name",{named=true,shownName="Biscuit"}).text=="BISCUIT")
    local unnamed=Hub.status("name",{named=false});assert(unnamed.dot and unnamed.text=="NOT NAMED YET")
    for _,c in ipairs({{848,608,false},{844,390-62,true},{568,320-50,true}})do

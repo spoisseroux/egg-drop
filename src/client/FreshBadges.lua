@@ -13,7 +13,9 @@
 --   FreshBadges.toyKeys(toyId) / toyCard(fresh, toyId, state) / toys(fresh, state)
 --   FreshBadges.colourKey(cardId) / colourCard(fresh, cardId) / colourTab(fresh, state) / shineTab(fresh, state)
 --   FreshBadges.charmCard(fresh, id) / charmTab(fresh, ids)
---   FreshBadges.dressUp(fresh, state, petId)           the Dress up button
+--   FreshBadges.customize(fresh, state, petId)         the Customize button and tile (Colour, Materials, Charm)
+--   FreshBadges.wardrobe(fresh, state, petId)          the Wardrobe tile (this pet's outfits)
+--   FreshBadges.dressUp(fresh, state, petId)           either
 --   FreshBadges.sticker(parent) / dot(parent, size)    the drawn parts
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Fresh=require(Shared.FreshItems)
@@ -24,7 +26,7 @@ local CharmCatalog=require(Shared.PetCharmCatalog)
 local Badges={Feature="freshbadge",forced=nil}
 Badges.Sticker=Vector2.new(36,16)
 Badges.Dot=10 -- tabs, the Toys row, a swatch
-Badges.ButtonDot=12 -- the Dress up button
+Badges.ButtonDot=12 -- the Customize button
 Badges.Inset=4
 
 function Badges.on()
@@ -148,13 +150,23 @@ function Badges.charmTab(fresh,ids)
 	return false
 end
 
--- Dress up (the focus view's button): Colour, Shine, Outfit and Charm for this pet.
-function Badges.dressUp(fresh,state,petId)
+-- Beta 60 rows 7 and 8: Customize and the Wardrobe are two doors again, so their dots are two checks.
+-- Customize (the focus view's Customize button, the Companions Customize tile): Colour, Materials and Charm.
+function Badges.customize(fresh,state,petId)
 	if not Badges.on()or type(state)~="table"then return false end
+	return Badges.colourTab(fresh,state)or Badges.shineTab(fresh,state)or Badges.charmTab(fresh)
+end
+-- The Wardrobe (the Companions Wardrobe tile): this pet's owned outfits.
+function Badges.wardrobe(fresh,state,petId)
+	if not Badges.on()or type(state)~="table"or type(petId)~="string"then return false end
 	local row=type(state.petWearables)=="table"and state.petWearables[petId]or nil
 	local owned=type(row)=="table"and row.owned or {}
 	local closet=require(Shared.DailyRack).on("rack")
-	return Badges.outfitPet(fresh,petId,owned,closet)or Badges.colourTab(fresh,state)or Badges.shineTab(fresh,state)or Badges.charmTab(fresh)
+	return Badges.outfitPet(fresh,petId,owned,closet)
+end
+-- Both (kept for callers that want any look NEW on this pet).
+function Badges.dressUp(fresh,state,petId)
+	return Badges.customize(fresh,state,petId)or Badges.wardrobe(fresh,state,petId)
 end
 
 -- Drawn parts ----------------------------------------------------------------------------------------------------------

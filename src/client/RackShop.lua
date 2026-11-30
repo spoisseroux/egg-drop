@@ -173,15 +173,36 @@ end
 -- ── The Names Egg's tile (beta 57 notes: "dont we need a names egg??"; Spencer: "Yes, add it") ─────────────────────
 -- Not a rack egg: it sells from the snapshot's `names` (NameState.public: remaining, mode, next, price, quoteKey) and
 -- its press is the naming screen's own nameEggBuy (NameScreen.mount's shopBuy: the same quote, op id, retry and Stars
--- debit). A name piece is a look, so its tile sits in the Looks group right after the Paint Egg. Onboarding: like the
--- Deck Egg, no tile until the gift chain is done (the Snack gift recorded, Rack.snackDone), so never in the tutorial.
+-- debit). A name piece is a look, so its tile sits in the Looks group right after the Paint Egg. Onboarding: beta 60 row 9
+-- (Spencer: "we're still missing the names egg?"): the tile is there whenever Hatch eggs opens after the Welcome round
+-- (Rack.namesReady: the first gift granted or a round played), not held until the whole chain like the Deck Egg; only
+-- its New dot waits for the chain (Rack.newDot), so the tutorial's own eggs keep the eye.
 -- Pure (RackShop.spec): the tile, its place, price, odds rows and button. No clock, no pressure words.
 Rack.NamesTile="name"
 function Rack.namesView(state)
 	local names=type(state)=="table"and state.names or nil
 	return if type(names)=="table"then names else nil
 end
-function Rack.namesOn(state)return Rack.namesView(state)~=nil and Rack.snackDone(state)end
+-- After the Welcome round: a save never owed the chain, any gift granted (or recorded), or a round played.
+function Rack.namesReady(state)
+	if type(state)~="table"then return false end
+	if Rack.snackDone(state)then return true end
+	local g=state.gifts
+	local granted=type(g)=="table"and type(g.granted)=="table"and g.granted or {}
+	for _,kind in ipairs({"outfit","paint","toy","snack"})do
+		if granted[kind]==true or(type(g)=="table"and type(g[kind])=="table")then return true end
+	end
+	local stats=type(state.stats)=="table"and state.stats or nil
+	return stats~=nil and(tonumber(stats.rounds)or 0)>0
+end
+function Rack.namesOn(state)return Rack.namesView(state)~=nil and Rack.namesReady(state)end
+-- The client-local "New" dot on a tile (EggHatchView.paintNewDot): the Rack.New tiles, the Names Egg's only once the
+-- gift chain is done (Rack.snackDone; beta 60 row 9).
+function Rack.newDot(id,state)
+	if Rack.New[id]~=true then return false end
+	if id==Rack.NamesTile then return Rack.snackDone(state)end
+	return true
+end
 function Rack.namesPrice(state)
 	local names=Rack.namesView(state)
 	local price=names and tonumber(names.price)
