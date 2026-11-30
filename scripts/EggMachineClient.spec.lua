@@ -695,6 +695,7 @@ return function(client)
 			hud=function(visible)table.insert(r.hud,visible)end,ghost=function(alpha)table.insert(r.ghost,alpha)end,
 			blocked=function(a,b)return r.blocked(a,b)end,pocket=function(kind,sched)table.insert(r.pockets,{kind=kind,sched=sched})end,
 			firstOfType=function(kind)return r.first~=nil and r.first[kind]==true end,
+			summon=options.summon,garden=options.garden,
 			warn=function()end,audio={play=function(_,name)table.insert(r.sounds,{name=name,at=r.now});return true end}})
 		function r.advance(seconds,step)
 			step=step or 1/60
@@ -784,6 +785,22 @@ return function(client)
 		end
 		local Corner=require(game:GetService("ReplicatedStorage").Shared.EggCorner)
 		local frame=Corner.frame(4.13)
+		-- beta 61 row 12: far, with the summon: asked once (before the buy's answer), and the shot plays at the machine
+		local asks=0
+		local summoned=capsuleRig({summon=function()asks+=1 end,garden=function()return true end})
+		summoned.root=Vector3.new(-41,4,40)
+		summoned.buy("s-1","hueBuy")
+		assert(asks==1 and summoned.machine.shot.mode=="shot"and #summoned.pockets==0,"summoned: the machine's shot")
+		assert(not summoned.machine:bought("hueBuy","s-1")and asks==1,"a retried send asks nothing more")
+		-- not in the garden (the deck, a Dash): no ask, the pocket version
+		local busy=capsuleRig({summon=function()asks+=1 end,garden=function()return false end})
+		busy.root=Vector3.new(-41,4,40);busy.buy("s-2","hueBuy")
+		assert(asks==1 and busy.machine.shot.mode=="pocket","in a Dash or the deck: never summoned")
+		-- already near: no ask
+		local close=capsuleRig({summon=function()asks+=1 end,garden=function()return true end})
+		close.buy("s-3","hueBuy")
+		assert(asks==1 and close.machine.shot.mode=="shot","near: no ask")
+		assert(Machine.PocketRange==24)
 		local mirrored=capsuleRig({blocked=function(_,at)return frame:PointToObjectSpace(at).X>0 end})
 		mirrored.buy("m-1")
 		assert(mirrored.machine.shot.mode=="shot","the mirrored side is clear: still the shot")

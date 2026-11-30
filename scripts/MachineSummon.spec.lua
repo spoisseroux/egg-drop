@@ -1,0 +1,93 @@
+-- Beta 61 row 12: hatching away from the machine brings the player to it first (MachineSummon, MachineSummonHost). The
+-- rules (never mid-round, in a Dash, seated, with no live character, already near, or twice within the cooldown), the
+-- stand spot (in front of the machine, facing it, lifted), the client's ask rule and fresh window, and the host's move
+-- with stand-ins for the character and the room.
+-- Usage (Server): require(ServerScriptService.Server.ZZSpecs.MachineSummon)(ServerScriptService.Server)
+-- Offline: python scripts/run_dash_server_specs.py
+return function(server)
+	local RS=game:GetService("ReplicatedStorage")
+	local Summon=require(RS.Shared.MachineSummon)
+	local Corner=require(RS.Shared.EggCorner)
+	local Host=require(server.MachineSummonHost)
+	local cases={}
+	local function test(name,run)run();table.insert(cases,name)end
+	local function facts(o)
+		local f={machine=true,mode="Room",dash=false,alive=true,seated=false,away=true,closing=false}
+		for k,v in pairs(o or {})do f[k]=v end
+		return f
+	end
+
+	test("the rules: the garden, away, alive and standing only; the cooldown",function()
+		assert(Summon.allowed(facts()))
+		for key,want in pairs({InRound={mode="Board"},InDash={dash=true},NoCharacter={alive=false},Seated={seated=true},
+			Near={away=false},NoMachine={machine=false},Closing={closing=true},Throttled={since=.5}})do
+			local ok,why=Summon.allowed(facts(want))
+			assert(not ok and why==key,key.." "..tostring(why))
+		end
+		assert(Summon.allowed(facts({since=Summon.Cooldown+.1})))
+		assert(not Summon.allowed(nil))
+	end)
+	test("away: more than 24 studs from the body (the pocket version's range)",function()
+		local body=Vector3.new(-41,7.7,2)
+		assert(Summon.Range==24 and Summon.away(Vector3.new(-41,4,40),body)and not Summon.away(Vector3.new(-41,4,10),body))
+		assert(not Summon.away(nil,body)and not Summon.away(Vector3.zero,nil))
+	end)
+	test("the stand spot: Ahead in front of the machine (towards Face), lifted, looking flat at it",function()
+		local frame=Corner.frame(4.13)
+		local stand=Summon.standFrame(frame,3)
+		local flat=Vector3.new(stand.Position.X-frame.Position.X,0,stand.Position.Z-frame.Position.Z)
+		assert(math.abs(flat.Magnitude-Summon.Ahead)<1e-3,"Ahead from the base centre")
+		assert(flat.Unit:Dot(Corner.facing())>.999,"on the front (Face) side")
+		assert(math.abs(stand.Position.Y-(4.13+3))<1e-3,"lifted")
+		local look=stand.LookVector
+		assert(math.abs(look.Y)<1e-6 and look:Dot(-flat.Unit)>.999,"faces the machine")
+		assert((stand.Position-Corner.trailEnd(4.13)).Magnitude<4,"next to where the Hatch eggs trail ends")
+	end)
+	test("the client asks only from the garden and only when away; it reads itself near for Fresh seconds",function()
+		local body=Vector3.new(-41,7.7,2)
+		assert(Summon.shouldAsk({garden=true,root=Vector3.new(-41,4,40),body=body}))
+		assert(not Summon.shouldAsk({garden=false,root=Vector3.new(-41,4,40),body=body}))
+		assert(not Summon.shouldAsk({garden=true,dash=true,root=Vector3.new(-41,4,40),body=body}))
+		assert(not Summon.shouldAsk({garden=true,root=Vector3.new(-41,4,6),body=body}))
+		assert(Summon.fresh(10,12)and not Summon.fresh(10,13.5)and not Summon.fresh(nil,12)and not Summon.fresh(10,9))
+	end)
+	test("the host: moves an away player to the stand spot once; refuses a round, a Dash, near and the cooldown",function()
+		local lounge=Instance.new("Folder");lounge.Name="EggDropLounge"
+		local model=Instance.new("Model");model.Name="EggMachine"
+		local body=Instance.new("Part");body.Name="Body";body.Position=Vector3.new(-41,7.7,2);body.Parent=model
+		model:SetAttribute("EggMachine",true)
+		local pivot=Host.pivot
+		Host.pivot=function()return Corner.frame(4.13)end
+		model.Parent=lounge
+		local now=50
+		local placed,moved={},0
+		local root=Vector3.new(-41,4,40)
+		local function deps()
+			return {room=function()return lounge end,clock=function()return now end,
+				read=function()return {position=root,lift=3,alive=true,seated=false}end,
+				place=function(_,cframe)table.insert(placed,cframe)end,moved=function()moved+=1 end}
+		end
+		local board={mode="Room"}
+		assert(Host.summon({},board,deps()))
+		assert(#placed==1 and moved==1 and board.summonedAt==now,"moved and the bounds told")
+		local stand=placed[1]
+		assert((Vector3.new(stand.Position.X,0,stand.Position.Z)-Vector3.new(-41,0,2)).Magnitude<Summon.Range,"next to the machine")
+		local ok,why=Host.summon({},board,deps())
+		assert(not ok and why=="Throttled"and #placed==1,"the cooldown")
+		now+=5
+		for _,case in ipairs({{board={mode="Board"},why="InRound"},{board={mode="Room",dashHeld=true},why="InDash"},
+			{board={mode="Room",closing=true},why="Closing"}})do
+			local good,reason=Host.summon({},case.board,deps())
+			assert(not good and reason==case.why and #placed==1,case.why.." "..tostring(reason))
+		end
+		root=Vector3.new(-41,4,8)
+		local good,reason=Host.summon({},{mode="Room"},deps())
+		assert(not good and reason=="Near","near: never moved")
+		root=Vector3.new(-41,4,40)
+		model.Parent=nil
+		good,reason=Host.summon({},{mode="Room"},deps())
+		assert(not good and reason=="NoMachine","the corner off: no machine, no move")
+		Host.pivot=pivot
+	end)
+	return {passed=#cases,cases=cases}
+end

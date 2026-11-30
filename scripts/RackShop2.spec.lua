@@ -47,7 +47,7 @@ return function(client)
 		return total
 	end
 
-	test("the tiles: the Toy Colour Egg once a toy is owned, the Deck Egg once the Snack gift is recorded; off without their views",function()
+	test("the tiles: the Toy Colour Egg once a toy is owned, the Deck Egg after the Welcome round; off without their views",function()
 		local s=snapshot()
 		local tiles=Rack.tiles(s)
 		assert(table.concat(tiles,",")=="outfit,toycolour,deck",table.concat(tiles,","))
@@ -55,8 +55,16 @@ return function(client)
 		local noToys=snapshot({unlocks={}})
 		assert(table.concat(Rack.tiles(noToys),",")=="outfit,deck","no toy owned: no Toy Colour Egg")
 		assert(not Rack.ownsToy({toyUnlocks={none=true}})and Rack.ownsToy({toyUnlocks={ball=true}}),"the default 'none' is not a toy")
+		-- beta 61 row 13: the Deck Egg is there after the Welcome round (a gift granted or a round played), like the Names Egg
 		local owed=snapshot({gifts={owed=true,granted={paint=true,toy=true,outfit=true}}})
-		assert(table.concat(Rack.tiles(owed),",")=="outfit,toycolour","the chain not done: no Deck Egg")
+		assert(table.concat(Rack.tiles(owed),",")=="outfit,toycolour,deck","mid-chain: the Deck Egg shows")
+		local fresh=snapshot({gifts={owed=true,granted={}}})
+		fresh.stats={rounds=0}
+		assert(table.concat(Rack.tiles(fresh),",")=="outfit,toycolour","the Welcome round: no Deck Egg yet")
+		fresh.stats={rounds=1}
+		assert(table.find(Rack.tiles(fresh),"deck"),"a round played: the Deck Egg")
+		assert(not Rack.newDot("deck",{gifts={owed=true,granted={outfit=true}}})and Rack.newDot("deck",{gifts={owed=true,granted={snack=true}}}),
+			"its New dot waits for the chain")
 		local fed=snapshot({gifts={owed=true,granted={snack=true}}})
 		assert(table.find(Rack.tiles(fed),"deck"),"the Snack gift recorded: the Deck Egg")
 		local record=snapshot({gifts={owed=true,granted={},snack={kind="snack",item="x"}}})

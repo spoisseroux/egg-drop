@@ -64,6 +64,7 @@ local RunService=game:GetService("RunService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Corner=require(Shared:WaitForChild("EggCorner"))
 local Models=require(Shared:WaitForChild("EggModels"))
+local Summon=require(Shared:WaitForChild("MachineSummon"))
 local Machine={};Machine.__index=Machine
 Machine.Range=60
 Machine.Hello=table.freeze({near=10,rearm=12,every=20,angle=15,seconds=.4})
@@ -134,7 +135,7 @@ end
 function Machine.watchReturns(w)
 	return w.open~=true and w.seenOpen~=true and w.screen~=true and w.gap~=true
 end
-Machine.PocketRange=24   -- farther than this from the machine: the pocket version
+Machine.PocketRange=Summon.Range -- 24: farther than this from the machine: the pocket version (or the summon, beta 61)
 Machine.ReturnSeconds=.30
 -- The two shots in the machine's frame (+Z the front, +X the cup's side, up from the ground): camera at, looks at.
 -- Fable R13 (FABLE-REVIEW-R13 3, 4): Shot A closer, lower and the dial left of centre (the machine about 62% of the
@@ -324,7 +325,22 @@ function Machine:bought(action,id)
 	if self:shotActive()then return false end -- a press during the capsule shot merges into it (never two cranks)
 	-- A newer press replaces an armed one that was never confirmed (a refused buy leaves nothing behind).
 	self.armed={at=now,type=kind,action=action,unclaimed=Machine.Unclaimed[kind]==true}
+	self:summon(now)
 	return true
+end
+-- Beta 61 row 12: a buy pressed away from the machine (Hatch eggs from the Pocket menu) asks the server to bring the
+-- player to the machine's front (deps.summon(), sent before the buy on the same remote; deps.garden() -> in the garden,
+-- not the deck or a Dash). The capsule shot then plays at the machine, never the pocket version: shotMode reads the
+-- player as near for MachineSummon.Fresh seconds after the ask. True when it asked.
+function Machine:summon(now)
+	if not self.d.summon then return false end
+	local parts=self:bind()
+	local root=self.d.root and self.d.root()
+	local garden=self.d.garden==nil or self.d.garden()==true
+	if not parts or not Summon.shouldAsk({garden=garden,root=root,body=parts.body.Position})then return false end
+	local ok=pcall(self.d.summon)
+	if ok then self.summonedAt=now or self.clock()end
+	return ok
 end
 -- The armed press is confirmed (its reveal started, or the Stat Egg's Saved answer): the crank turns now. `cinematic`
 -- (the reveal that confirmed it; for the Stat Egg its StatEggReveal, or nil) is the one the gate holds. False with
@@ -937,7 +953,10 @@ function Machine:shotMode(kind)
 	local parts=self:bind()
 	if not parts then return "pocket"end
 	local root=self.d.root and self.d.root()
-	if typeof(root)~="Vector3"or(root-parts.body.Position).Magnitude>Machine.PocketRange then return "pocket"end
+	if typeof(root)~="Vector3"or(root-parts.body.Position).Magnitude>Machine.PocketRange then
+		-- beta 61 row 12: brought to the machine for this buy (the move may not have replicated yet)
+		if not Summon.fresh(self.summonedAt,self.clock())then return "pocket"end
+	end
 	local frames=self:shotFrames()
 	if not frames then return "pocket"end
 	return "shot",frames

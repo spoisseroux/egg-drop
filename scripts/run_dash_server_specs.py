@@ -127,7 +127,11 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "ColourCatalog", "PaintRack", "PaintEgg", "PaintCrossVersion",
          # NEW until tapped, the server lane (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh's one hook
          # in transact, rackSeen in memory and its merges, the wear clears, a malformed list, and older builds keeping it.
-         "RackFresh", "FreshCrossVersion"]
+         "RackFresh", "FreshCrossVersion",
+         # Beta 61 row 12: hatching away from the machine brings the player there first (the rules, the spot, the host).
+         "MachineSummon",
+         # Beta 61 row 15: the pet names catalogue and the Names Egg (40 pieces in its pool, PoolVersion 2).
+         "PetNames"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -268,7 +272,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # and framing; the reveal keys' geometry and the worn pet's yaw.
           "PicksLayout", "StageKeys",
           # Beta (60) note 5: the Wardrobe pane top-down, the button at the foot (WardrobePaneLayout).
-          "WardrobePane"]
+          "WardrobePane",
+          # Beta 61 rows 13 to 15 (qa-2026-11-30-beta61): the tile names' fit, the sheet of every name piece and its row.
+          "Beta61Eggs"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -402,7 +408,9 @@ def client_modules():
                     # Beta (58): the picks sheet's and the reveal stage's pure layouts, the previews' framing, the worn pet's yaw.
                     "RackPicksLayout.lua", "ItemStageLayout.lua", "CardPreviewCache.lua", "HatchDisplayItem.lua",
                     # LOOK-REVEAL: the gift reveal's pure words and its NEW! rule (the stage is required only to show).
-                    "GiftStage.lua"):
+                    "GiftStage.lua",
+                    # Beta 61 rows 14 and 15: the Hatch eggs tile names' sizes, the sheet of every name piece.
+                    "EggTileText.lua", "NamePiecesSheet.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

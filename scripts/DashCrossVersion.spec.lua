@@ -22,7 +22,16 @@ return function(_,offline)
 		if Themes then Themes.Default="sherbet"end
 		local db,c,out={},{now=1700000000,serial=0},{}
 		local h,H=open(tree,db,c)
-		local function note(...)table.insert(out,encode({...}));table.insert(out,encode(H.public(h)));table.insert(out,encode(db))end
+		-- Beta 61 row 15: the Names Egg's pool grew (NameCatalog PoolVersion 2, 40 pieces), so its card's pool fields
+		-- (remaining, poolSize, poolVersion, quoteKey) are left out of the snapshot on both trees; PetNames spec covers them.
+		local function public()
+			local p=copy(H.public(h))
+			if type(p)=="table"and type(p.names)=="table"then
+				p.names.remaining=nil;p.names.poolSize=nil;p.names.poolVersion=nil;p.names.quoteKey=nil;p.names.next=nil
+			end
+			return p
+		end
+		local function note(...)table.insert(out,encode({...}));table.insert(out,encode(public()));table.insert(out,encode(db))end
 		note(h.status)
 		for day=1,3 do
 			note(H.award(h,h.nextRunSeq,8,{family="pip",day=tostring(19680+day),success=true,clean=false,score=900,chain=4,clears=2,drops=24}))

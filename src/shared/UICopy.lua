@@ -692,6 +692,8 @@ local Table={
    again="Hatch another · {price}"},
   reveal={sticker="NEW NAME PIECE",line="Yours for every pet",use="Use it",done="Done",yours="Renaming is free, any time."},
   unlocked="New name piece: {piece}",
+  -- Beta 61 row 15 ("to be able to see all the names somehow"): the sheet of every piece in the Names Egg.
+  sheet={title="Every name piece",count="{found} of {total} found",see="See every piece",yours="Yours",close="Close"},
   reason={PoolChanged="The egg just changed. Check it and tap again.",AllOwned="All name pieces collected",NeedStars="Not enough Stars yet",
    NotOwned="Unlock that piece first",SamePiece="Pick two different pieces",Busy="One moment, then try again",Throttled="One moment, then try again",
    Retrying="Still saving. Try again in a moment.",Timeout="No answer yet. Try again.",default="Couldn't save. Try again."},

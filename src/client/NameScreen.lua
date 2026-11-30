@@ -160,6 +160,18 @@ local function txt(parent,role,content,color,x,y,w,h,props)
 	local t=Kit.text(parent,role,content,color,props);t.Position=UDim2.fromOffset(x,y);t.Size=UDim2.fromOffset(w,h);return t
 end
 -- The mark for where a piece comes from.
+-- Beta 61 row 15: the longer pieces (Marshmallow, Snickerdoodle; two together are 25 letters) shrink to fit their
+-- label, never below `floor`, instead of clipping. Pure on measure(size) -> width.
+function Screen.fitSize(size,floor,width,measure)
+	while size>floor and measure(size)>width do size-=1 end
+	return size
+end
+-- A label's text size fitted to its own width (its TextSize at full is `full`).
+local function fitLabel(label,full,floor)
+	local width=label.AbsoluteSize.X
+	if width<=1 then label.TextSize=full;return end
+	label.TextSize=Screen.fitSize(full,floor,width-2,function(size)return Kit.measure(label.Text,"Strong",size).X end)
+end
 function Screen.mark(parent,entry,size)
 	if entry.lane=="stat"then return StatsPanel.icon(parent,entry.stat,size)end
 	local icon,color
@@ -422,6 +434,10 @@ function Screen:paintGrid(rebuild)
 			local tx=(if g.phone then 8 else 10)+markSize+6
 			local label=Kit.text(key,"Strong",entry.text,"text",{Name="Piece",Position=UDim2.fromOffset(tx,if entry.lock then 2 else 0),
 				Size=UDim2.new(1,-tx-34,if entry.lock then .6 else 1,0),TextSize=if g.phone then 14 else 17,AutoLocalize=false,TextTruncate=Enum.TextTruncate.AtEnd})
+			-- beta 61 row 15: a long piece (Snickerdoodle) shrinks to its key before it would clip
+			local fullSize=if g.phone then 14 else 17
+			local keyW=colW-tx-34
+			label.TextSize=Screen.fitSize(fullSize,11,keyW-2,function(size)return Kit.measure(entry.text,"Strong",size).X end)
 			local lock
 			if entry.lock then
 				lock=Kit.text(key,"Counter",entry.lock,"text",{Name="Lock",Position=UDim2.new(0,tx,.55,0),Size=UDim2.new(1,-tx-6,.4,0),TextSize=if g.phone then 10 else 11,
@@ -461,14 +477,20 @@ function Screen:paint()
 	local display=Names.display(self.slots,nil)
 	local species=NameText.species(self.petId)
 	self.tagLabel.Text=display or species
+	-- the tag shrinks to the well (Marshmallow Snickerdoodle on a phone) rather than clip (beta 61 row 15)
+	local phone=self.g~=nil and self.g.phone==true
+	local full=if phone then 14 else 18
+	local maxW=self.previewWell.Size.X.Offset-12
+	self.tagLabel.TextSize=Screen.fitSize(full,if phone then 10 else 12,maxW-28,function(size)return Kit.measure(self.tagLabel.Text,"Strong",size).X end)
 	local tw=math.ceil(Kit.measure(self.tagLabel.Text,"Strong",self.tagLabel.TextSize).X)+28
-	self.tag.Size=UDim2.fromOffset(math.min(tw,self.previewWell.Size.X.Offset-12),self.tag.Size.Y.Offset)
+	self.tag.Size=UDim2.fromOffset(math.min(tw,maxW),self.tag.Size.Y.Offset)
 	local nextSlot=if #self.slots<Names.MaxPieces then #self.slots+1 else nil
 	for i,s in ipairs(self.slotKeys)do
 		local id=self.slots[i]
 		s.state.setSelected(id~=nil)
 		local waiting=i==nextSlot
 		s.label.Text=if id then Names.text(id)or "?"elseif waiting then UICopy.get("names.slots.empty")else UICopy.get("names.slots.optional")
+		fitLabel(s.label,if self.g and self.g.phone then 15 else 18,11)
 		Kit.paint(s.label,"TextColor3",if id or waiting then "text"else "soft")
 		s.key:SetAttribute("Waiting",waiting)
 		if s.ring then
@@ -788,6 +810,7 @@ function Screen.mount(deps)
 		local function open()
 		reveal:show(receipt,{
 			odds=function()return odds end,
+			names=function()return context().state.names end, -- beta 61 row 15: "+N more" opens every piece
 			pity=function()
 				local names=context().state.names
 				local left=type(names)=="table"and #(names.remaining or {})or 0

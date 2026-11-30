@@ -1353,11 +1353,9 @@ function View:renderBody()
  local keep={GetStars=true,NestRow=true}
  local order=self:eggOrder()
  for _,id in ipairs(order)do keep["Recipe_"..id]=true end
- -- Paint, Shine, Dress (PAINT-SHINE-DRESS-PLAN): with the `paint` switch on, a "Looks" heading over the Paint Egg and
- -- a "Snacks" heading over the Snack Egg. Off: neither exists. No pot strip: pots come only from the Paint Egg
+ -- Beta 61 row 14 ("remove the categories like looks and snacks in the hatch egg screen"): no section headings; the
+ -- eggs keep RackShop.order's order (looks first, the Snack Egg last). No pot strip: pots come only from the Paint Egg
  -- (Spencer, beta 38: "we want a gacha focused game").
- local paint=require(script.Parent.DressUp).on()
- if paint then keep.PaintHeadLooks=true;keep.PaintHeadSnacks=true end
  for _,child in ipairs(left:GetChildren())do if not keep[child.Name]then child:Destroy()end end
  local w=g.list.w-10 -- 3 px inset each side plus the 4 px scrollbar
  left.Position=UDim2.fromOffset(0,0);left.Size=UDim2.fromOffset(g.list.w,1)
@@ -1368,16 +1366,12 @@ function View:renderBody()
  local rowH,rowGap,noteH,tail=g.rowH,g.rowGap,28,8
  if phone then
   rowGap,noteH,tail=6,22,2
-  local fixed=3+#order*rowGap+noteH+(if self.store then 44+tail else 0)+4+(if paint then 2*20 else 0)
+  local fixed=3+#order*rowGap+noteH+(if self.store then 44+tail else 0)+4
   rowH=math.clamp(math.floor((View.listWindow(self.body)-fixed-(if self:nestRowModel()then 44+rowGap else 0))/math.max(1,#order)),44,g.rowH)
  end
  y=self:layoutNestRow(left,y,w,phone,rowGap)
- -- the "Looks" heading sits over the first looks egg: the Outfit Egg while the rack is on, else the Paint Egg
- local looksFirst=if table.find(order,RackShop.Tile)then RackShop.Tile else "look"
  for _,id in ipairs(order)do
   local recipe=shopRecipe(id);local copy=View.EggCopy[id]or {}
-  if paint and(id==looksFirst or id=="stat")then y=self:paintHeading(left,if id=="stat"then "PaintHeadSnacks"else "PaintHeadLooks",
-   UICopy.get(if id=="stat"then "paint.shop.snacks"else "paint.shop.looks"),y,w,phone)end
   local n=left:FindFirstChild("Recipe_"..id)
   if not n then
    -- T2: a pressable tile with a lip (4 px, 3 on phones) inside the 12 / 8 px row gap.
@@ -1399,11 +1393,7 @@ function View:renderBody()
   local name,line,cost=n.RecipeName,n.RecipeLine,n.Cost
   -- Read each layout, so the paint switch's names (Paint Egg, Snack Egg) follow it.
   name.Text=recipe.name;line.Text=if UICopy.has("hatch.egg."..id..".line")then UICopy.get("hatch.egg."..id..".line")else copy.line or ""
-  name.TextSize=if phone then 15 else 18;line.TextSize=if phone then 12 else 14;cost.TextSize=if phone then 15 else 18
-  -- "Customization Egg" is the list's longest name: it shrinks to fit (never below 11 px).
-  name.Position,name.Size=UDim2.fromOffset(16,h/2-(if phone then 20 else 24)),UDim2.fromOffset(w-100,if phone then 20 else 24)
-  while name.TextSize>11 and Kit.measure(name.Text,"Name",name.TextSize).X>w-100 do name.TextSize-=1 end
-  line.Position,line.Size=UDim2.fromOffset(16,h/2+(if phone then 2 else 2)),UDim2.fromOffset(w-100,18)
+  line.TextSize=if phone then 12 else 14;cost.TextSize=if phone then 15 else 18
   cost.Position,cost.Size=UDim2.fromOffset(w-84,0),UDim2.fromOffset(68,h)
   local selected=self.selected==id
   Kit.paint(n,"BackgroundColor3",if selected then "selected"else "raised")
@@ -1418,10 +1408,13 @@ function View:renderBody()
   if askAt then
    local shift=askAt.shift
    cost.Position=UDim2.fromOffset(w-84-shift,0)
-   name.Size=UDim2.fromOffset(w-100-shift,name.Size.Y.Offset);line.Size=UDim2.fromOffset(w-100-shift,18)
-   while name.TextSize>11 and Kit.measure(name.Text,"Name",name.TextSize).X>w-100-shift do name.TextSize-=1 end
    local sticker=n:FindFirstChild("GiftFree");if sticker then sticker.Position=UDim2.new(0,w-14-shift,0,h/2)end
   end
+  -- beta 61 row 14: the name fits up to the price's text (or the gift's FREE sticker, 60 wide), never 11 px
+  local costW=math.ceil(Kit.measure(cost.Text,"Counter",cost.TextSize).X)
+  local gift=n:FindFirstChild("GiftFree")
+  if gift and gift:IsA("GuiObject")and gift.Visible then costW=math.max(costW,gift.Size.X.Offset)end
+  View.fitTileName(name,line,View.tileNameWidth(w,askAt and askAt.shift or 0,costW),h,phone)
   y+=h+rowGap
  end
  y+=if phone then 0 else 8
@@ -1551,12 +1544,25 @@ function View:paintGiftTile(n,id,w,h)
   veil.BackgroundTransparency=1-View.GiftDim;Kit.paint(veil,"BackgroundColor3","panel")
  elseif not dim and veil then veil:Destroy()end
 end
--- Paint, Shine, Dress: a small section heading in the egg list.
-function View:paintHeading(left,name,text,y,w,phone)
- local head=left:FindFirstChild(name)or Kit.text(left,"Small","","soft",{Name=name,TextTruncate=Enum.TextTruncate.AtEnd})
- head.Text=text;head.TextSize=if phone then 12 else 14
- head.Position,head.Size=UDim2.fromOffset(8,y),UDim2.fromOffset(w-8,18)
- return y+20
+-- Beta 61 row 15: the sheet of every piece in the Names Egg, over Hatch eggs (NamePiecesSheet; B closes it first).
+function View:openNamePieces()
+ local gui=self.shade and self.shade:FindFirstAncestorOfClass("ScreenGui")
+ if not gui then return false end
+ require(script.Parent.NamePiecesSheet).open(gui,{names=function()return RackShop.namesView(self.state)end,zIndex=400})
+ return true
+end
+-- Beta 61 row 14 ("the font on Customization Egg on the hatch egg screen is way too small"): the sizes are EggTileText's
+-- (pure, spec'd offline); this sets the labels.
+local TileText=require(script.Parent.EggTileText)
+View.tileNameFit,View.tileNameWidth=TileText.fit,TileText.width
+function View.fitTileName(name,line,width,h,phone)
+ local fit=TileText.fit(width,h,phone,function(size)return Kit.measure(name.Text,"Name",size).X end)
+ name.TextSize=fit.size;name.TextWrapped=fit.lines>1
+ name.TextTruncate=if fit.lines>1 then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd
+ name.Position,name.Size=UDim2.fromOffset(16,fit.nameY),UDim2.fromOffset(width,fit.nameH)
+ line.Visible=fit.showLine
+ line.Position,line.Size=UDim2.fromOffset(16,fit.lineY),UDim2.fromOffset(width,TileText.lineHeight(phone))
+ return fit
 end
 -- Beta 14 D1 (WORLD-AND-NEST-LOOK, Nest merge rulings R2 3): the napping egg's quiet row at the top of the list, above
 -- the eggs that cost Stars. No lip, no price: the nest icon, "Napping egg" and its clock ("Hatch me!" in gold when
@@ -1705,6 +1711,16 @@ function View:paintEggPane()
   row:SetAttribute("OddsText",r.value)
   row:SetAttribute("AccessibleLabel",(r.label or r.name).." "..r.value)
   if r.info then row:FindFirstChild("Name").Size=UDim2.fromOffset(cw-inset*2,rowH)end
+  -- beta 61 row 15: the Names Egg's "See every piece ›" opens the sheet of every piece (owned marked)
+  if r.open=="names"then
+   local nameLabel=row:FindFirstChild("Name")
+   if nameLabel then Kit.paint(nameLabel,"TextColor3","stars")end
+   local tap=Instance.new("TextButton");tap.Name="Tap";tap.Text="";tap.BackgroundTransparency=1;tap.Size=UDim2.fromScale(1,1)
+   tap.ZIndex=row.ZIndex+5;tap.Selectable=true;tap.AutoButtonColor=false
+   tap:SetAttribute("AccessibleLabel",r.name)
+   tap.Activated:Connect(function()if liveShopTarget(tap,self.shade)then self:openNamePieces()end end)
+   tap.Parent=row
+  end
   -- Tap a row: the Today's picks sheet on it (gamepad A on the focused row the same)
   if odds.tappable and not r.info and r.id~="empty"then
    tapOrder+=1
