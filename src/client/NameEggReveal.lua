@@ -21,19 +21,20 @@ Reveal.Kind="name"
 Reveal.Pink=Color3.fromHex("#FF86C8")
 
 -- A scene for the stage: the 2D egg, then the name key.
+-- Beta 61 row 17 (Spencer: "the 2d egg on the egg hatch animation for the name egg was just empty?"): the egg was the
+-- hatch atlas's plain white silhouette tinted a pale pink, a blank shape on the bright well. It is now the Names Egg's
+-- own shell as the Hatch eggs tile shows it (EggArt, the Material Egg's art: EggHatchView's artOf("name"), beta 57),
+-- in a CanvasGroup so it fades and rocks as one. The cracks, the light and the shards are the stage's build-up
+-- (HatchDramaFx), placed on it through scene:eggScreenRect().
+Reveal.EggArt="material"
+Reveal.EggBox=table.freeze({size=.70,y=.527,ovalTop=.07,ovalBottom=.89}) -- EggArt's ovoid spans .07 to .89 of its square
 local function nameScene(receipt)
 	local root=Instance.new("Frame");root.Name="NameEggScene";root.BackgroundTransparency=1;root.Size=UDim2.fromScale(1,1)
-	local a=Stage.Art.egg
-	local egg=Instance.new("ImageLabel");egg.Name="NameEgg";egg.BackgroundTransparency=1;egg.Image=Stage.Art[a[1]]
-	egg.ImageRectOffset=Vector2.new(a[2],a[3]);egg.ImageRectSize=Vector2.new(a[4],a[5]);egg.AnchorPoint=Vector2.new(.5,1)
-	egg.ImageColor3=Color3.fromHex("#FFD6EA")
-	egg.Position=UDim2.fromScale(.5,.8);egg.Size=UDim2.fromScale(.46,.575);egg.ZIndex=root.ZIndex;egg.Parent=root
-	local cracks={}
-	for i=1,4 do
-		local bar=Instance.new("Frame");bar.Name="Crack"..i;bar.BackgroundColor3=Kit.Color.ink;bar.BorderSizePixel=0
-		bar.AnchorPoint=Vector2.new(.5,.5);bar.Position=UDim2.fromScale(.2+(i-.5)*.15,.42);bar.Size=UDim2.fromScale(.17,.022)
-		bar.Rotation=if i%2==0 then -32 else 32;bar.Visible=false;bar.Parent=egg;cracks[i]=bar
-	end
+	local box=Reveal.EggBox
+	local egg=Instance.new("CanvasGroup");egg.Name="NameEgg";egg.BackgroundTransparency=1;egg.AnchorPoint=Vector2.new(.5,.5)
+	egg.Position=UDim2.fromScale(.5,box.y);egg.Size=UDim2.fromScale(box.size,box.size);egg.ZIndex=root.ZIndex;egg.Parent=root
+	local aspect=Instance.new("UIAspectRatioConstraint");aspect.AspectRatio=1;aspect.Parent=egg
+	require(script.Parent.EggArt).create(egg,Reveal.EggArt,UDim2.fromScale(0,0),UDim2.fromScale(1,1),egg.ZIndex+1,"NameEggShell")
 	-- The hero: a cream key with the piece's name (a proper name: never auto-translated).
 	local holder=Instance.new("Frame");holder.Name="NameKeyHolder";holder.BackgroundTransparency=1;holder.AnchorPoint=Vector2.new(.5,.5)
 	holder.Position=UDim2.fromScale(.5,.52);holder.Size=UDim2.fromScale(.86,.26);holder.Parent=root
@@ -56,14 +57,22 @@ local function nameScene(receipt)
 	function scene:setVeil()end
 	function scene:layout()end
 	function scene:setSpin()return false end
+	-- Where the egg is on screen (HatchItemStage's build-up draws on it): the ovoid's centre and height in screen px.
+	function scene:eggScreenRect()
+		if not egg.Visible or egg.AbsoluteSize.X<1 then return nil end
+		local side=math.min(egg.AbsoluteSize.X,egg.AbsoluteSize.Y)
+		local top=egg.AbsolutePosition+(egg.AbsoluteSize-Vector2.new(side,side))*.5
+		return {center=top+Vector2.new(side*.5,side*(box.ovalTop+box.ovalBottom)*.5),height=side*(box.ovalBottom-box.ovalTop),width=side*.67}
+	end
 	function scene:render(sample)
 		local shell=sample.shellAlpha or 0
 		egg.Visible=shell>.01
-		egg.ImageTransparency=1-shell
-		egg.Rotation=math.deg(sample.rock or 0)
-		egg.Size=UDim2.fromScale(.46*(sample.eggSX or 1)*(.4+.6*(sample.shellScale or 1)),.575*(sample.eggSY or 1)*(.4+.6*(sample.shellScale or 1)))
-		egg.Position=UDim2.fromScale(.5,.8-.05*(sample.eggLift or 0))
-		for i,bar in ipairs(cracks)do bar.Visible=(sample.crack or 0)>=(i-1)/4+.01 end
+		egg.GroupTransparency=1-shell
+		-- the rock turns counter-clockwise for a positive angle, as the 3D eggs do (HatchDramaFx turns the cracks with it)
+		egg.Rotation=-math.deg(sample.rock or 0)
+		local k=box.size*(sample.eggScale or 1)*(.4+.6*(sample.shellScale or 1))
+		egg.Size=UDim2.fromScale(k,k)
+		egg.Position=UDim2.fromScale(.5,box.y-.05*(sample.eggLift or 0))
 		local hero=sample.heroAlpha or 0
 		holder.Visible=hero>.01
 		key.BackgroundTransparency=1-hero;lip.BackgroundTransparency=1-hero;mark.BackgroundTransparency=1-hero
@@ -108,6 +117,7 @@ function Reveal:show(receipt,info,callbacks)
 	local reduced=Kit.reduced()
 	self.scene=nameScene(receipt)
 	self.age=0;self.reducedStart=reduced
+	Rarity.beginHatch(os.clock()) -- beta 61 row 6: a streak's build-up plays at 0.8x
 	self.timing=Rarity.timing(tier,Reveal.Kind,reduced)
 	self.cue=Rarity.new(Reveal.Kind,receipt,self.timing.ready,reduced,Asmr.layer(Reveal.Kind,receipt,reduced))
 	self.owner={}

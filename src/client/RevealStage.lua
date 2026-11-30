@@ -32,6 +32,7 @@ local ItemStage=require(script.Parent.HatchItemStage)
 local Rarity=require(script.Parent.HatchRarityCue)
 local Copy=require(ReplicatedStorage.Shared.UICopy)
 local Layout=require(script.Parent.RevealLayout)
+local RevealMotion=require(script.Parent.RevealMotion)
 local Stage={};Stage.__index=Stage
 
 -- ── Pure rules (specs cover these) ───────────────────────────────────────────
@@ -631,6 +632,8 @@ function Stage:build()
  self.plateTagBox=fill(plate,"TagStrip",C.Ink,.05);self.plateTagBox.ZIndex+=3
  self.plateTag=C.display(self.plateTagBox,Stage.tagStrip(self.pet,self.kind),22,if sky then sky.core else accent,{Name="TagText",TextXAlignment=Enum.TextXAlignment.Center,Size=UDim2.fromScale(1,1)})
  self.name=C.display(plate,string.upper(self.options.name or self.pet.name or "FRIEND"),128,if sky then Aero.Plate.ink else self.ink,{Name="PetName"});self.name.ZIndex=self.plateBody.ZIndex+4
+ -- Beta 61 row 4: the name scales about its left middle (a top-left pivot pushed the letters down and right as it popped).
+ self.name.AnchorPoint=Vector2.new(0,.5)
  self.nameScale=Kit.node("UIScale",self.name,{Scale=1})
  self.glint=fill(plate,"Glint",Color3.new(1,1,1),.55);self.glint.Rotation=20;self.glint.ZIndex=self.name.ZIndex+1;self.glint.Visible=false
  C.gradient(self.glint,0,{{0,1},{.5,0},{1,1}})
@@ -924,7 +927,7 @@ function Stage:layout()
  local wanted=C.measure(self.name.Text,L.nameSize).X
  local nameSize=if wanted>available then math.max(20,math.floor(L.nameSize*available/wanted))else math.floor(L.nameSize)
  self.name.TextSize=nameSize
- self.name.Position=UDim2.fromOffset(math.floor(L.plateH*.36),0);self.name.Size=UDim2.fromOffset(math.max(1,available),L.plateH)
+ self.name.Position=UDim2.fromOffset(math.floor(L.plateH*.36),math.floor(L.plateH*.5));self.name.Size=UDim2.fromOffset(math.max(1,available),L.plateH)
  self.glint.Size=UDim2.fromOffset(math.max(6,L.plateH*.16),L.plateH*1.1)
  -- Twinkles sit still (only their fade animates); dust motes have one size.
  do
@@ -1223,12 +1226,15 @@ function Stage:paint()
  -- Plate slides in from the right with a smear; letters pop.
  local plateIn=s.plate
  self.plate.Visible=plateIn>0 or reduced
- self.plate.Position=UDim2.fromOffset(L.plateX+(1-plateIn)*L.W*.7+headOut*L.W*.7,L.plateY)
+ -- whole pixels: a fractional slide made the name's glyphs shimmer as they crossed pixel edges (beta 61 row 4)
+ self.plate.Position=UDim2.fromOffset(math.floor(L.plateX+(1-plateIn)*L.W*.7+headOut*L.W*.7+.5),math.floor(L.plateY+.5))
  self.plateSmear.Visible=plateIn>0 and plateIn<.98 and not reduced
  local letters=#self.name.Text
  self.name.MaxVisibleGraphemes=if reduced or s.settled then -1 else math.min(letters,s.letters)
- local pop=if reduced or s.settled or s.t<s.plateAt then 0 else math.max(0,1-((s.t-s.plateAt)%.04)/.04)
- self.nameScale.Scale=1+.06*pop
+ -- Beta 61 row 4 (Spencer: "the Bear text when it hatches looks weird like its trying to animate but is just glitching
+ -- a little"): the pop was a sawtooth (1.06 back to 1 every 40 ms) that ran until the stage settled, long after the last
+ -- letter: a 25 Hz flicker. Now one smooth settle over the letters (RevealMotion.namePop).
+ self.nameScale.Scale=if reduced or s.settled then 1 else RevealMotion.namePop(s.t,s.plateAt,letters)
  self:paintGlint(idle,clock)
  -- Description wipe.
  self.descClip.Visible=s.desc>0 or reduced

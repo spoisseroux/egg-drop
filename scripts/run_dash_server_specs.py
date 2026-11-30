@@ -267,6 +267,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Beta (58) notes 4 and 5 (qa-2026-11-29-beta57/LOOK-BETA58.md): the Today's picks sheet's layout, live previews
           # and framing; the reveal keys' geometry and the worn pet's yaw.
           "PicksLayout", "StageKeys",
+          # Beta 61 rows 4, 6, 7, 18 (qa-2026-11-30-beta61): the hatch build-up and its stretched clock, the reveal loop and
+          # pet idle, the name plate's pop, the treasure sting.
+          "HatchDrama",
           # Beta (60) note 5: the Wardrobe pane top-down, the button at the foot (WardrobePaneLayout).
           "WardrobePane"]
 SPECS += CLIENT
@@ -316,6 +319,8 @@ def client_modules():
                     "HudChips.lua",
                     # The ASMR hatch: its schedule and the one vibration module.
                     "HatchAsmr.lua", "Haptics.lua",
+                    # Beta 61: the hatch clock, its build-up, the sting and the reveal loop (pure).
+                    "HatchRarityCue.lua", "HatchDrama.lua", "HatchSting.lua", "RevealMotion.lua",
                     # Beta (19): the curious glance.
                     "PetEyeGlance.lua",
                     # Live growth cuts G1 + G2 (ported): the strip, the nudge, the round-two pill, the trail, the calm deck.

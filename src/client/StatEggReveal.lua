@@ -135,6 +135,7 @@ function Reveal:show(receipt,info,callbacks)
 	end)()
 	self.scene=snackScene(receipt,reduced,self.home)
 	self.age=0;self.reducedStart=reduced
+	Rarity.beginHatch(os.clock()) -- beta 61 row 6: a streak's build-up plays at 0.8x
 	local T=Rarity.timing(tier,"stat",reduced)
 	self.timing=T
 	self.cue=Rarity.new("stat",receipt,T.ready,reduced,Asmr.layer("stat",receipt,reduced))

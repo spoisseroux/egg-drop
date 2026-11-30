@@ -13,7 +13,8 @@ return function(client)
  -- The tier line (round 3: the egg foley played before it is left out here).
  local function line(kind,result)
   local out={}
-  for _,e in ipairs(advance(Policy.new(kind,result,R),3.1,true))do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"then table.insert(out,e)end end
+  -- (beta 61: the treasure sting rides the same clock as its own layer, left out here too; HatchDrama.spec covers it)
+  for _,e in ipairs(advance(Policy.new(kind,result,R),3.7,true))do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"and e.layer~="sting"then table.insert(out,e)end end
   return out
  end
  test("tiers use canonical authored identities and ignore transient odds and rare booleans",function()
@@ -26,7 +27,7 @@ return function(client)
  end)
  test("every tier has its own sting: one sound each, three different sounds, louder as it gets rarer",function()
   local common,uncommon=line("material",{finishId="gloss"}),line("feature",{featureId="claws"})
-  local rare={};for _,e in ipairs(advance(Policy.new("material",{finishId="jelly"},Policy.timing("Rare","material").ready),4.6,true))do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"then table.insert(rare,e)end end
+  local rare={};for _,e in ipairs(advance(Policy.new("material",{finishId="jelly"},Policy.timing("Rare","material").ready),5.1,true))do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"and e.layer~="sting"then table.insert(rare,e)end end
   assert(#common==1 and #uncommon==1,"one sound per Common and Uncommon reveal")
   -- v2 jackpot (R1.1): the Rare sting plays with the jackpot layer under it.
   assert(#rare==2 and rare[1].cue==Policy.JackpotCue and rare[2].cue=="rarity_rare","Rare: the layer, then the sting")
@@ -89,15 +90,16 @@ return function(client)
   assert(Policy.tier("companion",{petId="blip"})=="Rare","earned pets hatch Rare")
   -- A jump over 0.25 s (a pause, a skip) consumes the sting it crossed; it is never played late.
   local RR=Policy.timing("Rare","material").ready
+  local function tierOnly(list)local n=0;for _,e in ipairs(list)do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"and e.layer~="sting"then n+=1 end end;return n end
   local c=Policy.new("material",{finishId="jelly"},RR);advance(c,.1,false)
-  assert(#c:due(1.2,false,true)==0,"a jump over 0.25 s played what it crossed")
-  assert(#advance(c,4.6,true)==0,"a crossed sting was backfilled")
+  assert(tierOnly(c:due(Policy.Jackpot.stingAt+.05,false,true))==0,"a jump over 0.25 s played what it crossed")
+  assert(tierOnly(advance(c,5.1,true))==0,"a crossed sting was backfilled")
   -- On the clock it plays once, before the receipt, whether or not the result is disclosed.
   c=Policy.new("material",{finishId="jelly"},RR)
-  local function tierOnly(list)local n=0;for _,e in ipairs(list)do if e.cue~="egg_wobble"and e.cue~="egg_crack_glint"then n+=1 end end;return n end
-  assert(tierOnly(advance(c,RR-.05,false))==2 and #advance(c,4.6,false)==0,"the jackpot is pre-receipt and plays once")
+  assert(tierOnly(advance(c,RR-.05,false))==2 and #advance(c,5.1,false)==0,"the jackpot is pre-receipt and plays once")
   c=Policy.new("material",{finishId="gloss"},R)
-  assert(tierOnly(advance(c,Policy.BurstAt-.02,false))==0 and tierOnly(advance(c,Policy.BurstAt+.05,false))==1,"Common pops at the burst")
+  local CB=Policy.burstAt("Common","material")
+  assert(tierOnly(advance(c,CB-.02,false))==0 and tierOnly(advance(c,CB+.05,false))==1,"Common pops at the burst")
  end)
  test("owner loss cancel invalid age and backwards clock permanently consume pending notes",function()
   for _,mode in ipairs({"owner","cancel","nan","backwards"})do

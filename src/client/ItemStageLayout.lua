@@ -45,6 +45,37 @@ function Layout.insets(safe,W,H)
 	return trust(safe.l,W),trust(safe.r,W),trust(safe.b,H)
 end
 
+-- Pure: the top inset the layout trusts (as insets(): one over InsetMax of the height is a misreading and counts as 0).
+function Layout.insetTop(safe,H)
+	local value=type(safe)=="table"and safe.t or 0
+	value=if type(value)=="number"and value==value then math.max(0,value)else 0
+	return if value>H*Layout.InsetMax then 0 else value
+end
+-- Pure: how much of the top to keep clear: the Roblox top bar (with the notification row in it) plus 6 px, or the safe
+-- top when that is larger. bar = {height, maxX} or nil.
+function Layout.topClear(safe,bar,H)
+	local t=Layout.insetTop(safe,H or math.huge)
+	if type(bar)=="table"and type(bar.height)=="number"and bar.height>0 then t=math.max(t,bar.height+6)end
+	return t
+end
+-- Pure (QA v775 note 11; beta 61 row 16): the screen-corner close of a stage with no reveal card (the odds-tray stages:
+-- the Names and Stat Egg reveals): the top-right corner, a thumb-safe inset in from the safe area. bar.maxX is where the
+-- top bar's free space ends (GuiService.TopbarInset.Max.X): a phone's bar is free to the right edge, so the close sits
+-- in the bar's row beside the Roblox buttons; where Roblox has buttons on the right too it drops just under the bar (4 px:
+-- the words start 6 under it). Misread insets (over InsetMax of a side) count as 0, so it never drops to the foot.
+-- -> x, y, size
+Layout.Close=table.freeze({size=44,phone=table.freeze({x=24,y=16}),regular=table.freeze({x=32,y=28})})
+function Layout.closeRect(W,H,phone,safe,bar)
+	local size=Layout.Close.size
+	local inset=if phone then Layout.Close.phone else Layout.Close.regular
+	local _,sr=Layout.insets(safe,W,H)
+	local x=W-sr-inset.x-size
+	local y=Layout.insetTop(safe,H)+inset.y
+	if type(bar)=="table"and type(bar.height)=="number"and type(bar.maxX)=="number"and bar.height>y and bar.maxX<x+size then y=bar.height+4 end
+	x=math.clamp(x,0,math.max(0,W-size));y=math.clamp(y,0,math.max(0,H-size))
+	return math.floor(x),math.floor(y),size
+end
+
 -- geometry(W, H, top?, o?) -> L. `top` (optional): rows kept clear at the top for Roblox's top bar and the notification
 -- row (Spencer 2026-11-20); the layout uses the area below and every rect moves down by `top`. o = {free = bool,
 -- safe = {l, t, r, b}, card = false (a free stage with no reveal card: the medals' quietText), close = false (no close:

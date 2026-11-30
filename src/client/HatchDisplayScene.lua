@@ -202,8 +202,9 @@ end
 function Scene:setSpin(radians)
  if self.destroyed then return false end
  radians=radians or 0
- -- a pet shown wearing a new item or colour never turns (beta 58: HatchDisplayItem's still pets face the camera)
- if not(self.item and self.item.entries)or self.item.turns==false then radians=0 end
+ -- Beta 61 row 7: a pet shown wearing a new item or colour turns too, on HatchItemStage's reveal loop (it starts and
+ -- holds at the front: beta 58's rule that it starts facing us). Flat item art (a Hue jar) never turns.
+ if not(self.item and self.item.entries)then radians=0 end
  if self.spin==radians then return radians~=0 end
  self.spin=radians;self:applySpin();return radians~=0
 end
@@ -215,6 +216,38 @@ function Scene:applySpin()
  local turn=CFrame.new(pivot)*CFrame.Angles(0,-spin,0)*CFrame.new(-pivot)
  self.heroCamera.CFrame=turn*base
  self.heroView.LightDirection=turn:VectorToWorldSpace(Vector3.new(-1,-1.4,-3))
+end
+-- Beta 61 row 7: the reveal pet's idle (HatchItemStage's loop: RevealMotion.pet), drawn on the next render; nil stops
+-- it. Only a shown pet (HatchDisplayItem's posed pets) reads it.
+function Scene:setIdle(idle)
+ if self.destroyed then return end
+ self.idle=idle
+ if self.item and self.item.idles and self.sample then self:render(self.sample)end
+end
+-- Beta 61 row 6: where the egg is on screen, for the build-up's cracks, light and shards (HatchDramaFx): its centre in
+-- absolute screen px and its height in px, from the shell's parts as last posed. nil while it is not drawn.
+function Scene:eggScreenRect()
+ if self.destroyed then return nil end
+ local size=self.root.AbsoluteSize
+ if size.X<1 or size.Y<1 then return nil end
+ local aspect=math.max(.4,size.X/math.max(1,size.Y));local tangent=math.tan(math.rad(self.stageCamera.FieldOfView*.5))
+ local lo,hi=Vector2.one*math.huge,-Vector2.one*math.huge
+ for name,entry in pairs(self.parts)do
+  local p=entry.part
+  if name~="Core"and p.Parent and p.Transparency<.99 then
+   local cf,half=p.CFrame,p.Size*.5
+   for x=-1,1,2 do for y=-1,1,2 do for z=-1,1,2 do
+    local v=self.stageCamera.CFrame:PointToObjectSpace(cf:PointToWorldSpace(half*Vector3.new(x,y,z)))
+    if v.Z<-.01 then
+     local point=Vector2.new((.5+v.X/(-v.Z*tangent*aspect*2))*size.X,(.5-v.Y/(-v.Z*tangent*2))*size.Y)
+     lo=lo:Min(point);hi=hi:Max(point)
+    end
+   end end end
+  end
+ end
+ if lo.X==math.huge then return nil end
+ local at=self.root.AbsolutePosition
+ return {center=at+(lo+hi)*.5,height=hi.Y-lo.Y,width=hi.X-lo.X}
 end
 function Scene:groundPoint()
  local size=self.root.AbsoluteSize;local aspect=math.max(.4,size.X/math.max(1,size.Y))
@@ -281,6 +314,8 @@ function Scene:layout()
 end
 function Scene:measureEnvelope()
  if self.destroyed or self.measuring then return end;self.measuring=true
+ -- the reveal pet's idle (setIdle) is left out of the test poses, so the framing is the pet's own
+ local idle=self.idle;self.idle=nil
  -- beta 49 note 3: a wearable reveal counts its pop (the sound) only on the live clock, never in these test poses
  if self.item then self.item.measuring=true end
  local saved=self.sample;local points={}
@@ -330,6 +365,7 @@ function Scene:measureEnvelope()
   self.envelopePoints=points;self.envelopeCenter=(lo+hi)*.5
  end
  if self.item then self.item.measuring=nil end
+ self.idle=idle
  self:layout();self:render(saved or Pose.sample(0,self.kind,false));self.measuring=false
 end
 function Scene:itemProjectionBounds()
@@ -371,7 +407,7 @@ function Scene:render(sample)
   local low=lowBound(ps);local target=.002+.005*self.height+sample.hop*self.height
   if low<math.huge then visual.origin=Vector3.new(0,target-low,(sample.forward or 0)*self.height);visual.poseDirty=true;visual:update(0)end
   self.minimum=target
- elseif self.item then self.item:pose(sample);self.minimum=self.item.minimum end
+ elseif self.item then self.item:pose(sample,self.idle);self.minimum=self.item.minimum end
  self.shadow.Size=Vector3.new(.42+sample.hop,.002,.26+sample.hop*.65);self.shadow.Transparency=.60+sample.hop*1.4
  -- Beta (17) U6: under the item's footprint (its middle), not its lowest corner.
  local spot=self.item and(self.item.footprint or self.item.contact)
@@ -383,7 +419,8 @@ function Scene:render(sample)
  -- v2 (R1.3): the Rare lift and shiver, and a volume-keeping squash pivoted at the foot.
  local shiver=(sample.shiver or 0)*math.rad(1.6)*math.sin((sample.age or 0)*71)
  local egg=CFrame.new(0,(sample.eggLift or 0)*self.height*.06,0)*CFrame.Angles(sample.rock*.25,0,sample.rock+shiver)
- local squash=Vector3.new(sample.eggSX or 1,sample.eggSY or 1,sample.eggSX or 1)
+ -- Beta 61 row 6: the build-up's pull grows the egg about its foot (1.00 to 1.12, HatchDrama).
+ local squash=Vector3.new(sample.eggSX or 1,sample.eggSY or 1,sample.eggSX or 1)*(sample.eggScale or 1)
  for name,e in pairs(self.parts)do
   local p,spec=e.part,e.spec;local shellScale=sample.shellScale or 1
   p.Size=spec.size*shellScale*squash

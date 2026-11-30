@@ -45,7 +45,9 @@ end
 
 -- The beats on the hatch clock (s). The egg settles, cracks twice (the second on today's crack glint at 0.65), creaks
 -- for the 0.18 s before the burst and pops on it. A Rare item's long creak rides its wind-up and ends on the freeze.
-Asmr.Beats=table.freeze({settle=.04,crack1=.36,crack2=.65,creak=.18,creakLong=.35,freezeLead=.12,
+-- Beta 61 row 6 (LOOK-HATCH-DRAMA): on an item's stretched clock crack 2 is B - 0.75 (crack2Before), where the drawn
+-- crack forks and the light leaks; a pet's stays at 0.65 (the first Bear's crack ritual stops on it).
+Asmr.Beats=table.freeze({settle=.04,crack1=.36,crack2=.65,crack2Before=.75,creak=.18,creakLong=.35,freezeLead=.12,
 	crumbAfter={.04,.07},crumbChance=.35,underCreakChance=.5,underCreakGain=.4,
 	flakes={2,4},flakeFrom=.10,flakeTo=.55,flakeGap=.03,exhaleAfter=.25})
 -- Under Reduced Motion the sounds and the buzz stay (they are not motion), on a shorter line.
@@ -112,9 +114,10 @@ function Asmr.schedule(timing,kind,random,state,now)
 		add("settle",B.settle)
 		add("crack1",B.crack1)
 		if random()<B.crumbChance then add("flake",B.crack1+B.crumbAfter[1]+random()*(B.crumbAfter[2]-B.crumbAfter[1]))end
-		add("crack2",B.crack2)
+		local crack2=if kind=="companion"then B.crack2 else math.max(B.crack1+.05,burst-B.crack2Before)
+		add("crack2",crack2)
 		-- A soft creak under the second crack (section 1: "under the bulge in touch 2, at -8 dB more"); no buzz of its own.
-		if random()<B.underCreakChance then add("creak",B.crack2+.03,B.underCreakGain,false)end
+		if random()<B.underCreakChance then add("creak",crack2+.03,B.underCreakGain,false)end
 		if timing.jackpot then
 			-- The long creak ends on the freeze (the jackpot's wind-up), the pop on the burst.
 			add("creakLong",burst-B.freezeLead-B.creakLong)
