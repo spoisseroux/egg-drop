@@ -2165,10 +2165,12 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	-- (machineSummon neither: a move, nothing saved; beta 61 row 12)
 	if action ~= "coachMark" and action ~= "teachMark" and action ~= "welcomeGift" and action ~= "giftEgg" and action ~= "rackSeen" and action ~= "machineSummon" then board.lastNurseryCommand = os.clock() end
 	-- Beta 61 row 12: an egg bought away from the machine brings the player to its front first (MachineSummonHost checks
-	-- the round, the Dash, the character and the distance). Sent just before the buy on this remote; never its throttle.
+	-- the round, the Dash, the character, the distance and that they can hatch now). Sent just before the buy on this
+	-- remote; never its throttle. A move that happened is told back on this remote (the client's shot reads only that).
 	if action=="machineSummon"then
-		local ok,problem=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved})
-		if not ok then warn("[MachineSummon] "..tostring(problem))end
+		local ok,moved=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved})
+		if not ok then warn("[MachineSummon] "..tostring(moved))
+		elseif moved==true then nurseryRequest:FireClient(player,"machineSummon",{moved=true})end
 		return
 	end
 	-- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md, "Revised"): value = {keys = {...}} from FreshSeen, at most

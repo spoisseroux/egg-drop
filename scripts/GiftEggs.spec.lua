@@ -361,6 +361,30 @@ return function(server)
 		assert(select(2,H.statEggBuy(h,"s-bad2","pip",true,snackKey(h),"yes"))=="InvalidStatEgg")
 	end)
 
+	-- Code review (beta 61): the Snack's buy checked due with an empty context, so a save with no Paint record (the Paint
+	-- gift is retired) waited for the tuck while giftReady (the rack on: the Outfit order) offered it: every buy NotDue.
+	test("Snack: a save with only an Outfit record and a raced round claims it (the buy reads giftReady's context)",function()
+		local Rack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
+		local env={flags={DailyRack=true},studio=true}
+		for _,f in ipairs(Rack.Features)do env[f]=Rack.on(f)end
+		env.rack=true;env.toydaily=false
+		assert(Rack.inject(env))
+		local ok,problem=pcall(function()
+			local h,db,c=fresh(true)
+			local saved=db.player_1.hatching
+			local gifts=copy(saved.gifts)
+			gifts.outfit={op="old-outfit",item="beanie",day=today(c),rounds=0,rev=saved.revision,seq=saved.operationSeq,pet="pip"}
+			h=raced(h,db,c,{gifts=gifts,nest={at=c.now,n=0,tucked=false,pet="pip"}})
+			assert(H.giftReady(h,{nest=true})=="snack","offered: "..tostring(H.giftReady(h,{nest=true})))
+			local okBuy,why,receipt=H.statEggBuy(h,"s-outfit","pip",true,snackKey(h),true)
+			assert(okBuy and why=="Saved"and receipt.source=="gift","claimed: "..tostring(why))
+			assert(h.state.gifts.snack.op=="s-outfit")
+			assert(H.giftContext(h,"pip").rack==true,"the context reads the rack switch")
+		end)
+		Rack.inject(flatToys)
+		assert(ok,problem)
+	end)
+
 	test("Snack: its replay reads gifts.snack once the Stat Egg receipt has left the ring",function()
 		local h,db,c=painted()
 		h=raced(h,db,c)

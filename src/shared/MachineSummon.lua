@@ -26,10 +26,12 @@ function Summon.away(root,body)
 	return(root-body).Magnitude>Summon.Range
 end
 -- The server's rules. f: {machine (bool: the corner's model is in the world), alive, seated, mode ("Room" in the
--- garden), dash (queued or racing), closing, away, since (seconds since this player's last move)}. ok, reason.
+-- garden), dash (queued or racing), closing, away, since (seconds since this player's last move), canHatch (code review,
+-- beta 61: Stars for the cheapest egg, a free egg or a gift ready; never a free teleport)}. ok, reason.
 function Summon.allowed(f)
 	if type(f)~="table"then return false,"Invalid"end
 	if f.closing then return false,"Closing"end
+	if f.canHatch~=true then return false,"CannotHatch"end
 	if not f.machine then return false,"NoMachine"end
 	if f.mode~="Room"then return false,"InRound"end
 	if f.dash then return false,"InDash"end
@@ -38,6 +40,19 @@ function Summon.allowed(f)
 	if not f.away then return false,"Near"end
 	if type(f.since)=="number"and f.since<Summon.Cooldown then return false,"Throttled"end
 	return true
+end
+-- Able to hatch now? f: {stars, cheapest (the cheapest egg's price), free (banked free eggs), gift (a gift ready)}.
+function Summon.canHatch(f)
+	if type(f)~="table"then return false end
+	if f.gift==true or(tonumber(f.free)or 0)>0 then return true end
+	local cheapest=tonumber(f.cheapest)
+	return cheapest~=nil and(tonumber(f.stars)or 0)>=cheapest
+end
+-- The cheapest price in a list (nil and non-numbers skipped).
+function Summon.cheapest(prices)
+	local best=nil
+	for _,p in pairs(prices or {})do if type(p)=="number"and p>0 and(best==nil or p<best)then best=p end end
+	return best
 end
 -- The client's half: ask only from the garden (not the deck, not a Dash) and only when away.
 function Summon.shouldAsk(f)

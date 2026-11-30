@@ -240,6 +240,32 @@ return function(client)
 		assert(ok,err)
 	end)
 
+	test("code review (beta 61): a 12 s wait; a build whose ids are settled or already waiting asks nothing again; an unparented body goes plain once parented",function()
+		assert(Look.ProbeWait==12)
+		local saved={pending=Look.pending,loaded=Look.loaded,failed=Look.failed}
+		local ok,err=pcall(function()
+			Look.pending,Look.loaded,Look.failed={},{a=true},{b=true}
+			assert(not Look.claim({"a","b"},0),"settled: no preload")
+			assert(Look.claim({"a","c"},0)and Look.pending.c==Look.ProbeWait,"a new id: one preload")
+			assert(not Look.claim({"c"},1),"already waiting: none again")
+		end)
+		Look.pending,Look.loaded,Look.failed=saved.pending,saved.loaded,saved.failed
+		assert(ok,err)
+		for id in pairs(Look.Kinds)do
+			local look=Look.build(id,Instance.new("Folder"))
+			if look.textured then
+				look.body.Parent=nil
+				look:plain()
+				assert(not look.isPlain,id.." waits for a parent")
+				assert(Look.waitingPlain[look],id.." waiting")
+				look.body.Parent=look.model
+				if not look.isPlain then local other=Look.build(id,Instance.new("Folder"));other:destroy()end -- the next build retries
+				assert(look.isPlain and look.mesh.MeshType==Enum.MeshType.Sphere and not Look.waitingPlain[look],id.." plain once parented")
+			end
+			look:destroy()
+		end
+	end)
+
 	test("beta 61 row 9: plain() leaves no FileMesh behind (a fresh Sphere mesh, no MeshId or TextureId), the kind's colour, drawn ball-sized",function()
 		for id,kind in pairs(Look.Kinds)do
 			local look=Look.build(id,Instance.new("Folder"))

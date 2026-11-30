@@ -3,7 +3,9 @@
 -- server's own facts (board.mode, board.dashHeld, the character, the machine's model in the world) and moves the
 -- character to the machine's front, facing it. No reply: the buy's own answer follows on the same remote, and the
 -- client's capsule shot reads the moved character (MachineSummon.fresh covers a late replication).
--- deps (specs): room() -> EggDropLounge, clock, read(player) -> view, place(view, cframe), moved(player).
+-- deps (specs): room() -> EggDropLounge, clock, read(player) -> view, place(view, cframe), moved(player),
+-- canHatch(board) -> bool (default Host.canHatch). True means moved: init then tells the client (its capsule shot plays
+-- at the machine only after a move that happened, code review beta 61).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Summon=require(Shared.MachineSummon)
 
@@ -38,6 +40,31 @@ local function machineIn(room)
 	return frame,if body and body:IsA("BasePart")then body.Position else frame.Position
 end
 
+-- Code review (beta 61): never a free teleport. The player can hatch now: Stars for the cheapest egg on the list, a
+-- banked free Stat Egg, or a gift ready (HatchProgress.giftReady, the gifts switch on).
+Host.Prices={"NameCatalog","ColourCatalog","DailyRack","DeckRack","ToySkins","StatEggCatalog","LookEggCatalog","ToyCatalog","HueCatalog"}
+function Host.cheapest()
+	local prices={}
+	for _,name in ipairs(Host.Prices)do
+		local module=Shared:FindFirstChild(name)
+		local ok,catalog=pcall(function()return module and require(module)end)
+		if ok and type(catalog)=="table"then table.insert(prices,tonumber(catalog.Price)or tonumber(catalog.Cost))end
+	end
+	return Summon.cheapest(prices)
+end
+function Host.canHatch(board)
+	local handle=board and board.nursery
+	local state=handle and handle.state
+	if type(state)~="table"then return false end
+	local free=0
+	pcall(function()free=require(script.Parent.StatEggState).free(state)end)
+	local gift=false
+	pcall(function()
+		local Onboard=require(Shared.Onboard)
+		if Onboard.on("gifts")then gift=require(script.Parent.HatchProgress).giftReady(handle,{nest=Onboard.on("nest")})~=nil end
+	end)
+	return Summon.canHatch({stars=tonumber(state.nectar)or 0,cheapest=Host.cheapest(),free=free,gift=gift})
+end
 -- One ask. Returns ok, reason (the reason is for specs and logs; the client hears nothing).
 function Host.summon(player,board,deps)
 	deps=deps or {}
@@ -46,7 +73,8 @@ function Host.summon(player,board,deps)
 	local frame,body=machineIn(room)
 	local view=(deps.read or Host.read)(player)
 	local now=clock()
-	local ok,reason=Summon.allowed({closing=board==nil or board.closing==true,machine=frame~=nil,mode=board and board.mode,
+	local can=board~=nil and(deps.canHatch or Host.canHatch)(board)==true
+	local ok,reason=Summon.allowed({closing=board==nil or board.closing==true,canHatch=can,machine=frame~=nil,mode=board and board.mode,
 		dash=board~=nil and board.dashHeld==true,alive=view~=nil and view.alive==true,seated=view~=nil and view.seated==true,
 		away=view~=nil and Summon.away(view.position,body),since=if board and board.summonedAt then now-board.summonedAt else nil})
 	if not ok then return false,reason end

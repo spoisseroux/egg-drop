@@ -331,7 +331,8 @@ end
 -- Beta 61 row 12: a buy pressed away from the machine (Hatch eggs from the Pocket menu) asks the server to bring the
 -- player to the machine's front (deps.summon(), sent before the buy on the same remote; deps.garden() -> in the garden,
 -- not the deck or a Dash). The capsule shot then plays at the machine, never the pocket version: shotMode reads the
--- player as near for MachineSummon.Fresh seconds after the ask. True when it asked.
+-- player as near for MachineSummon.Fresh seconds after the server says the move happened (summonMoved; code review:
+-- never on a refusal such as Seated, Throttled, NoMachine, CannotHatch). True when it asked.
 function Machine:summon(now)
 	if not self.d.summon then return false end
 	local parts=self:bind()
@@ -339,8 +340,15 @@ function Machine:summon(now)
 	local garden=self.d.garden==nil or self.d.garden()==true
 	if not parts or not Summon.shouldAsk({garden=garden,root=root,body=parts.body.Position})then return false end
 	local ok=pcall(self.d.summon)
-	if ok then self.summonedAt=now or self.clock()end
+	if ok then self.summonAskedAt=now or self.clock()end
 	return ok
+end
+-- The server moved the player (HatchRequest "machineSummon" {moved = true}) for an ask this client made.
+function Machine:summonMoved()
+	if not self.summonAskedAt then return false end
+	self.summonAskedAt=nil
+	self.summonedAt=self.clock()
+	return true
 end
 -- The armed press is confirmed (its reveal started, or the Stat Egg's Saved answer): the crank turns now. `cinematic`
 -- (the reveal that confirmed it; for the Stat Egg its StatEggReveal, or nil) is the one the gate holds. False with

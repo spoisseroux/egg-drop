@@ -5605,6 +5605,11 @@ function clientUI.eggCornerMount(Onboard)
    return intent~=nil and intent.status=="Rejected"
   end})
  clientUI.eggMachine=machine
+ -- Beta 61 row 12 (code review): the server tells a move that happened; only then does the shot read the player as near.
+ local summonReply=nurseryRequest.OnClientEvent:Connect(function(action,value)
+  if action==require(ReplicatedStorage.Shared.MachineSummon).Action and type(value)=="table"and value.moved==true then machine:summonMoved()end
+ end)
+ gui.Destroying:Connect(function()summonReply:Disconnect()end)
  require(script.HatchItemStage).hold=function()return machine:stageAmount()end
  -- The capsule shot: the dock hides while the camera looks at the machine (its own visibility is kept and put back).
  do

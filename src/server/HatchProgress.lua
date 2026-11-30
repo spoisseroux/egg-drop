@@ -1389,6 +1389,12 @@ end
 -- The gift ready now (the first of paint, toy, snack whose trigger holds and that can be delivered), or nil. The
 -- Snack also needs the Stat Egg on sale, room in the pouch and a stat left to grow for the pet that is out (never
 -- advertise a gift that cannot be given: architect review 5). ctx = {nest, mask, petId}.
+-- The context GiftEggs.due reads for this save, as giftReady and giftsPublic build it (code review, beta 61: the Snack
+-- gift's buy checked due with an empty one, so a save with no Paint record waited for the tuck and every buy was NotDue).
+function Hatching.giftContext(handle, petId, nest)
+	if nest == nil then nest = Onboard.on("nest") end
+	return table.freeze({ nest = nest, rack = DailyRack.on("rack"), petId = petId or statPet(handle) or "pip", order3 = Onboard.order3On() })
+end
 function Hatching.giftReady(handle, ctx)
 	ctx = if type(ctx) == "table" then ctx else {}
 	local state = handle.state
@@ -2274,6 +2280,8 @@ function Hatching.statEggBuy(handle, operationId, petId, free, quoteKey, gift)
 		local random = mode == "random"
 		return table.freeze({ op = operationId, digest = digest, petId = petId, free = free, quoteKey = quoteKey, mode = mode,
 			day = dayOf(handle.adapter.now()), medals = Levels.on("medals"), gift = gift,
+			-- code review (beta 61): the Snack gift's due check reads the same context giftReady offers it with
+			giftCtx = if gift then Hatching.giftContext(handle, petId) else nil,
 			unitStat = if random then handle.adapter.random() else nil, unitSize = if random then handle.adapter.random() else nil })
 	end, function(state, c)
 		return StatEggs.buy(state, c, dayOf(handle.adapter.now()))

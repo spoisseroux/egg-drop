@@ -12,7 +12,7 @@ return function(server)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local function facts(o)
-		local f={machine=true,mode="Room",dash=false,alive=true,seated=false,away=true,closing=false}
+		local f={machine=true,mode="Room",dash=false,alive=true,seated=false,away=true,closing=false,canHatch=true}
 		for k,v in pairs(o or {})do f[k]=v end
 		return f
 	end
@@ -43,6 +43,15 @@ return function(server)
 		assert(math.abs(look.Y)<1e-6 and look:Dot(-flat.Unit)>.999,"faces the machine")
 		assert((stand.Position-Corner.trailEnd(4.13)).Magnitude<4,"next to where the Hatch eggs trail ends")
 	end)
+	test("can hatch now: Stars for the cheapest egg, a banked free egg or a gift ready; the cheapest price",function()
+		assert(Summon.canHatch({stars=8,cheapest=8})and not Summon.canHatch({stars=7,cheapest=8}))
+		assert(Summon.canHatch({stars=0,cheapest=8,free=1})and Summon.canHatch({stars=0,cheapest=8,gift=true}))
+		assert(not Summon.canHatch({stars=99})and not Summon.canHatch(nil),"no price known: no move")
+		assert(Summon.cheapest({25,8,nil,"x",12})==8 and Summon.cheapest({})==nil)
+		assert(not Summon.allowed({machine=true,mode="Room",alive=true,away=true,canHatch=false}))
+		assert(Host.canHatch({nursery={state={nectar=0}}})==false and Host.canHatch(nil)==false)
+		assert(Host.canHatch({nursery={state={nectar=999}}})==true,"Stars for an egg")
+	end)
 	test("the client asks only from the garden and only when away; it reads itself near for Fresh seconds",function()
 		local body=Vector3.new(-41,7.7,2)
 		assert(Summon.shouldAsk({garden=true,root=Vector3.new(-41,4,40),body=body}))
@@ -65,7 +74,8 @@ return function(server)
 		local function deps()
 			return {room=function()return lounge end,clock=function()return now end,
 				read=function()return {position=root,lift=3,alive=true,seated=false}end,
-				place=function(_,cframe)table.insert(placed,cframe)end,moved=function()moved+=1 end}
+				place=function(_,cframe)table.insert(placed,cframe)end,moved=function()moved+=1 end,
+				canHatch=function(board)return board.broke~=true end}
 		end
 		local board={mode="Room"}
 		assert(Host.summon({},board,deps()))
@@ -80,6 +90,9 @@ return function(server)
 			local good,reason=Host.summon({},case.board,deps())
 			assert(not good and reason==case.why and #placed==1,case.why.." "..tostring(reason))
 		end
+		-- code review: never a free teleport (no Stars for any egg, no free egg, no gift)
+		local poor,poorWhy=Host.summon({},{mode="Room",broke=true},deps())
+		assert(not poor and poorWhy=="CannotHatch"and #placed==1,tostring(poorWhy))
 		root=Vector3.new(-41,4,8)
 		local good,reason=Host.summon({},{mode="Room"},deps())
 		assert(not good and reason=="Near","near: never moved")

@@ -195,7 +195,8 @@ function State.buy(state,c,today)
 	if c.gift then
 		if not c.free then return false,"InvalidStatEgg"end
 		if Guard.other(state,nil)then return false,"RevealPending"end
-		local due,why=GiftEggs.due(state,"snack",today,{})
+		-- c.giftCtx: HatchProgress.giftContext (nest, rack, pet, order3), the context the gift was offered with
+		local due,why=GiftEggs.due(state,"snack",today,if type(c.giftCtx)=="table"then c.giftCtx else {})
 		if not due then return false,why end
 	end
 	if not Eggs.isOwned(state.inventoryMask or 0,c.petId)then return false,"Unowned"end

@@ -173,6 +173,7 @@ function Look.buildTextured(id,kind,model,parent)
 	self.parts={body,shadow}
 	model.Parent=parent
 	Look.live[self]=true
+	Look.retryPlain()
 	if Look.failed[Look.MeshId]or Look.failed[kind.texture]then self:plain()end
 	Look.watch(self)
 	return self
@@ -191,7 +192,14 @@ Look.live=setmetatable({},{__mode="k"})
 Look.failed={}
 Look.loaded={}
 Look.pending={}
-Look.ProbeWait=45  -- seconds a mesh or map may sit unloaded before its balls go plain
+Look.waitingPlain=setmetatable({},{__mode="k"}) -- looks whose plain() found no parent (retried on the next build)
+-- The waiting looks again (each build calls it): plain once parented; a destroyed one is dropped.
+function Look.retryPlain()
+	for look in pairs(Look.waitingPlain)do
+		if look.destroyed then Look.waitingPlain[look]=nil else pcall(look.plain,look)end
+	end
+end
+Look.ProbeWait=12  -- seconds a mesh or map may sit unloaded before its balls go plain (code review: was 45)
 Look.ProbePoll=.5
 -- Pure: what a ContentProvider fetch status means for a textured ball: "ok", "fail" or "wait" (None, Loading).
 function Look.verdict(status)
@@ -217,15 +225,22 @@ function Look.settle(status,now)
 	end
 	return next(Look.pending)~=nil
 end
-function Look.watch(look)
-	local now=os.clock()
-	for _,id in ipairs({Look.MeshId,look.kind.texture})do
-		if not Look.loaded[id]and not Look.failed[id]and not Look.pending[id]then Look.pending[id]=now+Look.ProbeWait end
+-- Pure: the ids of a look that are not settled (loaded or failed) and not already waiting; they start waiting now.
+-- Answers whether any did (code review: a build whose ids are settled or already asked for starts no PreloadAsync).
+function Look.claim(ids,now)
+	local fresh=false
+	for _,id in ipairs(ids)do
+		if not Look.loaded[id]and not Look.failed[id]and not Look.pending[id]then Look.pending[id]=now+Look.ProbeWait;fresh=true end
 	end
+	return fresh
+end
+function Look.watch(look)
 	local ContentProvider=game:GetService("ContentProvider")
-	-- Ask for the mesh's content through the instance (the engine fetches its MeshId and TextureId); the callback's
-	-- statuses are not used.
-	task.spawn(function()pcall(function()ContentProvider:PreloadAsync({look.mesh})end)end)
+	-- Ask for the mesh's content through the instance (the engine fetches its MeshId and TextureId), once per id; the
+	-- callback's statuses are not used.
+	if Look.claim({Look.MeshId,look.kind.texture},os.clock())then
+		task.spawn(function()pcall(function()ContentProvider:PreloadAsync({look.mesh})end)end)
+	end
 	if Look.probing or not next(Look.pending)then return end
 	Look.probing=true
 	local function status(id)return ContentProvider:GetAssetFetchStatus(id)end
@@ -236,7 +251,20 @@ function Look.watch(look)
 end
 -- A plain sphere in the kind's colour: a fresh SpecialMesh Sphere (no MeshId, no TextureId), sized by the part.
 function Look:plain()
-	if not self.textured or self.isPlain or not self.body.Parent then return end
+	if not self.textured or self.isPlain then return end
+	if not self.body.Parent then
+		-- code review: a body with no parent (between parents) goes plain once it is parented (its AncestryChanged), or
+		-- at the latest on the next build (Look.retryPlain); it never stays textured on a failed id
+		Look.waitingPlain[self]=true
+		if not self.plainWait then
+			pcall(function()
+				self.plainWait=self.body.AncestryChanged:Connect(function()if self.body.Parent then self:plain()end end)
+			end)
+		end
+		return
+	end
+	Look.waitingPlain[self]=nil
+	if self.plainWait then self.plainWait:Disconnect();self.plainWait=nil end
 	self.isPlain=true
 	local old=self.mesh
 	local mesh=Instance.new("SpecialMesh")
@@ -317,5 +345,10 @@ function Look:show(on)
 	local want=if on then self.parent else nil
 	if self.model.Parent~=want then self.model.Parent=want end
 end
-function Look:destroy()self.model:Destroy()end
+function Look:destroy()
+	self.destroyed=true
+	Look.live[self]=nil;Look.waitingPlain[self]=nil
+	if self.plainWait then self.plainWait:Disconnect();self.plainWait=nil end
+	self.model:Destroy()
+end
 return Look
