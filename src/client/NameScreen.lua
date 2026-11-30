@@ -838,6 +838,9 @@ function Screen.mount(deps)
 			if not hooks then return end
 			if message.status=="Saved"and type(message.receipt)=="table"then shopFinish(message.id,{kind="reveal"});return end
 			if hooks.refuse then pcall(hooks.refuse)end
+			-- code review (beta 58): a Hatch another from the reveal has no tile to carry the kind line (Hatch eggs and the
+			-- naming screen are both closed), so it shows as a toast instead of saying nothing
+			if hooks.done==nil and not screen:isOpen()and deps.notify then pcall(deps.notify,Screen.reasonText(message.reason))end
 			shopFinish(message.id,{kind=if message.status=="Retrying"then "retry"else "message",text=Screen.reasonText(message.reason)})
 			-- a Retrying press keeps its op (the next tap resends it: buyEgg's retryEgg); anything else is over
 			if message.status~="Retrying"then shop[message.id]=nil end
