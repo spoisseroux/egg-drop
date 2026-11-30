@@ -267,6 +267,11 @@ end
 function Hub:toysFresh()
  return require(script.Parent.FreshBadges).toys(self.ctx.fresh,self.ctx.state)
 end
+-- The Dress up row's roll-up dot (Studio check, beta 56): this pet's Outfit, Colour, Shine or Charm still NEW
+-- (FreshBadges.dressUp, the Dress up button's own check).
+function Hub:dressFresh()
+ return require(script.Parent.FreshBadges).dressUp(self.ctx.fresh,self.ctx.state,self:petId())
+end
 function Hub:statusCtx()
  local petId=self:activePet();local pet=Pets.byId[petId]
  return{petName=pet and pet.name or "",owned=Hub.ownedCount(self.ctx.state,petId),newItems=Hub.newItems(self.ctx.state),
@@ -458,9 +463,9 @@ function Hub:buildHub(body,W,H,phone)
   Kit.paint(status,"TextColor3",function()return colorOf(s.tone,status,"TextColor3")end)
   if row.id=="pets"or row.id=="name"then Kit.fixedText(status)end -- the pet's name (stays as named)
   self.rows[index]={id=row.id,button=button,stroke=stroke,disc=d,icon=icon,name=name,line=line,status=status,dot=dot}
-  if row.id=="toys"then
+  if row.id=="toys"or row.id=="customize"then
    local Badges=require(script.Parent.FreshBadges)
-   Badges.cornerDot(button,self:toysFresh(),Badges.Dot,Badges.Inset)
+   Badges.cornerDot(button,if row.id=="toys"then self:toysFresh()else self:dressFresh(),Badges.Dot,Badges.Inset)
   end
   button.Activated:Connect(function()self:focusRow(index);self:act()end)
  end

@@ -2154,7 +2154,7 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	-- memory (Nursery.freshSeen) and merged into the save with the next real write, the lease renew or release. No reply.
 	if action=="rackSeen"then
 		local now=os.clock()
-		if now-(board.lastRackSeen or -math.huge)<.5 then return end
+		if now-(board.lastRackSeen or -math.huge)<.2 then return end -- review: a short window, so two sends bunched by lag both land (the client sends one a second)
 		board.lastRackSeen=now
 		local keys=if type(value)=="table"and type(value.keys)=="table"then value.keys else nil
 		if not keys then return end
