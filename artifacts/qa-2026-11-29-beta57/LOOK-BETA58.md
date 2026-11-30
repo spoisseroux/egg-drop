@@ -48,3 +48,24 @@ When the stage has no Hatch another, pity tray or odds tray:
 - Stages with the odds tray keep today's layout, but the same foot rule.
 
 No timers, no "hurry" words anywhere; copy unchanged.
+
+## 3. Restyle (Spencer: "not cute", "doesn't match the other UI")
+
+The sheet is a flat navy rectangle with borderless navy cards. It must be built from the same parts as Hatch eggs (`EggHatchView` lines 1163-1178, 1384-1398). No new styles.
+
+**Shell.**
+- Phone: transparent root + `Kit.sheet(root,W,H)` (rim, `shellLip` lip, 3 px ink outline, r16, moving checker) + `Kit.halftone(root,"hatch",true)`. Content goes in a Body frame at `sheet.ZIndex+3`.
+- Desktop: `Kit.frame(...,"panel",...,30)` + `Kit.stroke` + `Kit.halftone(panel,"hatch")` + the gradient, as Hatch eggs.
+- Header: `Kit.header(body,{title=model.title,eyebrow=model.line,tint="hatch",compact=phone,width=W,left=24,wallet=false,help=false,onBack=close})`. That gives the orange title plate with sparkle and the round cream back key (`Kit.backArrow`). Delete the custom Title/Line labels and InfoCard's close x. No Stars capsule: nothing is bought here.
+- Notice stays a `selected` capsule with `Kit.stroke`. Desktop B key stays (`Kit.button` primary).
+
+**Cards.** `Kit.tile(list,"Card_"..id,{radius=12,compact=phone,selectable=false})` + `Kit.setTileLip(tile,Kit.tileLip(phone))`: cream face, ink outline, darker lip. They do not press, hover or take focus. Deck cards keep their accent trim on the tile's stroke.
+- Well: `Kit.well(tile,"Well",pos,size,10)` (ink stroke, dot grid). Fill, preview and colour chip unchanged.
+- Name: role `Name`, colour `text` (ink on cream), as `RecipeName`.
+- Pill: the odds row's `Rarity` capsule: r999, `RackShop.Pill[rarity]` fill, white `Small` word, no outline.
+- %: `Counter`, `text` (ink). Owned: `Kit.check` + `soft`. Locked line: `Small`, `soft`.
+- Footer line: `Small`, `soft`, on the sheet.
+
+**Numbers changed from section 1 (phone).** Sheet inset 8 (Kit.sheet). Header 60 (Kit.header compact), not 40. List starts x 3 inside its column so the 2 px outline is never clipped. Card stays 76; the 3 px lip sits inside the 8 px gap (desktop: 4 in 12). Everything else as section 1. If three rows no longer fit, show two and a clear peek of the third; never shrink the tile.
+
+**Check on the phone shot:** every corner rounded, checker visible between cards, title plate and back key identical to Hatch eggs side by side.
