@@ -37,6 +37,12 @@
 --           old order, counts from zero: the old rule).
 --   A save that got Paint under the old order is simply owed the Outfit gift next. A malformed `outfit` record closes
 --   the Outfit gift alone (it reads as granted); the other kinds read on as before, so the switch off is unchanged.
+-- Beta (61) row 2 (Spencer: "The free egg bubble ... can we just get rid of this? that free paint egg"): the Paint gift is
+-- retired (Gifts.Retired). No save is ever offered or given it again: due answers Retired, so the server never makes it
+-- ready and giftEgg refuses it. A Paint record already saved stays readable and final (AlreadyGranted; an unseen one
+-- still replays once, then giftSeen latches it), and an older save's record keeps anchoring the gifts after it. Without
+-- one, the Toy and Snack gifts count from the Outfit record (rack on) or from the opening itself (rack off, or an
+-- Outfit gift that can never be given).
 local Shared=script.Parent
 local Hue=require(Shared.HueCatalog)
 local Toys=require(Shared.ToyCatalog)
@@ -48,6 +54,7 @@ local Gifts={}
 Gifts.Version=1
 Gifts.Kinds=table.freeze({"paint","toy","snack"})
 Gifts.Crankable=table.freeze({paint=true,toy=true,outfit=true}) -- the kinds HatchProgress.giftEgg grants (the Snack rides statEggBuy)
+Gifts.Retired=table.freeze({paint=true}) -- beta 61 row 2: never offered or given again; a saved record stays readable
 Gifts.RackKinds=table.freeze({"outfit","paint","toy","snack"}) -- the chain while DailyRack "rack" is on
 Gifts.OutfitItem="beanie" -- the brief's Pom Beanie; else the rig's first common Hat the pet does not own
 Gifts.OwnedLimit=Wear.OwnedLimit
@@ -180,7 +187,7 @@ local function laterDay(today,r)return canonicalDay(today)and tonumber(today)>to
 -- order3 (beta 60, Onboard `order3`: the first gift opens at the hello, before the tuck, which now follows the deck)}. `today` is the server day ("20000"). No veteran check: a save owed the chain (`v`) is a new
 -- save by construction, and a few wins must never cancel its later gifts (architect review 2); the client's leads
 -- skip veterans. Reasons: AlreadyGranted (a record, or a broken field), NotOwed, MeetPipFirst, NotDue, AllOwned,
--- InvalidGift. The Snack's deliverability (switch, pouch, stats) is the server's (HatchProgress.giftReady).
+-- InvalidGift, Retired (beta 61 row 2: the Paint gift). The Snack's deliverability (switch, pouch, stats) is the server's (HatchProgress.giftReady).
 function Gifts.due(state,kind,today,ctx)
 	ctx=ctx or {}
 	local rack=ctx.rack==true
@@ -189,6 +196,8 @@ function Gifts.due(state,kind,today,ctx)
 	if type(state)~="table"then return false,"NotOwed"end
 	local view=Gifts.read(state)
 	if view.broken or view.records[kind]or(kind=="outfit"and view.outfitBroken)then return false,"AlreadyGranted"end
+	-- beta 61 row 2: a retired gift (Paint) is never due; a record already saved answered AlreadyGranted above
+	if Gifts.Retired[kind]then return false,"Retired"end
 	if not view.owed then return false,"NotOwed"end
 	local f=Gifts.facts(state,ctx.mask,ctx.teach)
 	if not f.pet then return false,"MeetPipFirst"end
@@ -199,27 +208,21 @@ function Gifts.due(state,kind,today,ctx)
 		if block then return false,block end
 		return true
 	end
-	if kind=="paint"then
-		if rack then
-			local outfit=view.records.outfit
-			if outfit then
-				if since(f,outfit)<Gifts.ToyRounds and not laterDay(today,outfit)then return false,"NotDue"end
-				return true
-			end
-			-- No Outfit record: Paint waits for it, unless it can never be given (then Paint keeps its own trigger).
-			if not view.outfitBroken then
-				local block=Gifts.outfitBlock(state,ctx.petId)
-				if block~="AllOwned"and block~="ClosetFull"then return false,"NotDue"end
-			end
+	-- What the Toy and Snack count from: an older save's Paint record (granted before beta 61), else (rack on) the Outfit
+	-- record, else the opening itself (rack off, or an Outfit gift that can never be given: no hat left, closet full).
+	local from=view.records.paint
+	if not from and rack then
+		from=view.records.outfit
+		if not from and not view.outfitBroken then
+			local block=Gifts.outfitBlock(state,ctx.petId)
+			if block~="AllOwned"and block~="ClosetFull"then return false,"NotDue"end
 		end
-		if not opening then return false,"NotDue"end
-		return true
 	end
-	local paint=view.records.paint
-	if not paint then return false,"NotDue"end
+	if not from and not opening then return false,"NotDue"end
 	if kind=="toy"then
-		local rounds=if rack then since(f,paint)else f.rounds
-		if rounds<Gifts.ToyRounds and not laterDay(today,paint)then return false,"NotDue"end
+		-- rack off with a Paint record: the old rule (rounds from the Bear); no record: rounds from the Bear, no day rule
+		local rounds=if rack then since(f,from)else f.rounds
+		if rounds<Gifts.ToyRounds and not(from~=nil and laterDay(today,from))then return false,"NotDue"end
 		if #Toys.remaining(state.toyUnlocks)==0 then return false,"AllOwned"end
 		return true
 	end

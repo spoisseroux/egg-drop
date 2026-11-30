@@ -537,6 +537,27 @@ function Log:syncPeek(on)
  table.insert(avoid,{x=right-90-8-80,y=0,w=180,h=44})
  return Peek.show(footer,{rect=Log.PeekSlot,avoid=avoid,align="center",key="quests"})
 end
+-- Pure (beta 61 row 3): the phone list's CanvasPosition.Y that shows a block [top, bottom] in a window `view` high,
+-- scrolled to `y` now (the least move: up to its top, or down until its bottom shows; never below 0).
+function Log.scrollFor(top,bottom,y,view)
+ if top<y then y=top elseif bottom>y+view then y=bottom-view end
+ return math.max(0,y)
+end
+-- Phone: scroll the row list so `holder` (a row or the stamp block) is in view. False with no list (desktop).
+function Log:scrollShow(holder)
+ if not(self.rowList and holder and holder:IsDescendantOf(self.rowList))then return false end
+ local top=holder.Position.Y.Offset;local bottom=top+holder.Size.Y.Offset+self.rowInset*2
+ local view=self.rowList.AbsoluteWindowSize.Y;if view<=0 then view=self.rowList.Size.Y.Offset end
+ self.rowList.CanvasPosition=Vector2.new(0,Log.scrollFor(top,bottom,self.rowList.CanvasPosition.Y,view))
+ return true
+end
+-- Beta 61 row 3 (Spencer: "it was pointing past the bottom of the screen with a big rect highlight"): on a phone the
+-- stamp block sits under the three rows inside the scrolling list, below its fold, so the lesson's ring and hand landed
+-- on a clipped button. The stamp lesson calls this before it points: the block scrolls into view.
+function Log:revealStamp()
+ if not(self.visible and self.tab=="daily"and self.panel and self.panel.Visible)then return false end
+ return self:scrollShow(self.panel)
+end
 function Log:focusables()
  if self.tab=="history"then return {}end
  local list={}
@@ -556,12 +577,7 @@ function Log:paintFocus()
  self.ring.attach(inner or target,12)
  -- Phone: keep the focused row (or the stamp card) in view.
  if self.rowList and target:IsDescendantOf(self.rowList)then
-  local holder=if target==self.stampButton then self.panel else target
-  local top=holder.Position.Y.Offset;local bottom=top+holder.Size.Y.Offset+self.rowInset*2
-  local view=self.rowList.AbsoluteWindowSize.Y;if view<=0 then view=self.rowList.Size.Y.Offset end
-  local y=self.rowList.CanvasPosition.Y
-  if top<y then y=top elseif bottom>y+view then y=bottom-view end
-  self.rowList.CanvasPosition=Vector2.new(0,math.max(0,y))
+  self:scrollShow(if target==self.stampButton then self.panel else target)
  end
  self.overlay.layer:SetAttribute("FocusIndex",self.focusIndex)
 end

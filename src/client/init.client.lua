@@ -7013,6 +7013,8 @@ do
      focused=function()return require(script.WindowFocus).focused()end, -- beta 44 note 13: alt-tab never parks a lesson
      -- beta 60 (PLAN-ONBOARD-ORDER): the new order and its stamp book lesson; the nest off counts as tucked
      order3=function()return OnboardSwitch.order3On()end,nestOn=function()return OnboardSwitch.on("nest")end,
+     -- beta 61 row 3: the stamp landed and the book is saved: the quest log and the menu close for "Tutorial complete!"
+     stampDone=function()if wiring then wiring:stampDone()end end,
      target=function(id,f)
       if anyCard()then return nil end
       if id=="dress"then

@@ -1302,6 +1302,8 @@ function Hatching.giftEgg(handle, kind, ctx)
 		if GiftEggs.granted(handle.state, kind) then
 			return true, "AlreadyGranted", GiftEggs.publicRecord(kind, GiftEggs.record(handle.state, kind))
 		end
+		-- beta 61 row 2: the Paint gift is retired (GiftEggs.Retired): refused before any write; a saved one answered above
+		if GiftEggs.Retired[kind] then return false, "Retired" end
 		if handle.pending then return false, "Pending" end
 	end
 	local candidate

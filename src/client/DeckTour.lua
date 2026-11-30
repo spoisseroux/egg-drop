@@ -22,6 +22,15 @@
 --   Left      the deck left before the end: nothing saved, the tour waits for the next ready opener.
 -- The dealt round never gets a drop, so leaving it is the "fresh board" case (no award, no round counted:
 -- TourRound.spec). Graduated (`done`) or a save never owed the chain: nothing. Pure rules first (DeckTour.spec).
+-- Beta (61) row 8 (Spencer: "i accidentally skipped the pocket deck tutorial bc i kept clicking the controls accidentally,
+-- maybe make the player click the box to acknowledge ... or only the a will progress if the screen is not pressed / wait
+-- a second after the pocket deck opens up and the tutorial is shown"): the tour moves on only by its own box.
+--   Next      a tap or click on the box (the pointer's words, "Do these to win!  1/6"), or A / Enter while no finger is
+--             on the screen (Tour.keyOk: none down, none lifted in the last TouchGap s). A tap anywhere else, the d-pad,
+--             Space, R1, B and L1 do nothing (the keys are still sunk, so they never reach the deck under the tour).
+--   Skip      only the Skip button inside the box (the box keeps SkipRoom px for it at its right end).
+--   Settle    nothing moves it for Settle s after the deck opened and after each step shows (Tour.settled).
+-- Tour:press(action) is the input's way in (the box, the keys); Tour:act stays the step itself.
 local Tour={};Tour.__index=Tour
 Tour.Steps=table.freeze({
 	table.freeze({id="goals",cards=table.freeze({"Goals"}),words="teach.tour1"}),
@@ -32,7 +41,8 @@ Tour.Steps=table.freeze({
 	table.freeze({id="quests",cards=table.freeze({"QuestHandle","DailyQuests"}),words="teach.tourQuests"}),
 })
 -- Keys by name (KeyCode names), bound at High+900 only while a step shows (they sink: no drop, no item, no Back).
-Tour.KeyNames=table.freeze({next=table.freeze({"Return","KeypadEnter","Space","ButtonA","ButtonR1"}),skip=table.freeze({"ButtonB","ButtonL1"})})
+-- Beta 61 row 8: only A and Enter go on; Space, R1, B and L1 are sunk and do nothing (no key skips).
+Tour.KeyNames=table.freeze({next=table.freeze({"Return","KeypadEnter","ButtonA"}),sink=table.freeze({"Space","ButtonR1","ButtonB","ButtonL1"})})
 -- Never the tour's: aiming, the menu, the items' own keyboard key, leaving.
 Tour.Forbidden=table.freeze({"Left","Right","Up","Down","A","D","M","B","Backspace","Escape","ButtonX","ButtonY","ButtonSelect","ButtonStart","DPadLeft","DPadRight"})
 Tour.Glyphs=table.freeze({key="ENTER",glyph="A"})
@@ -45,6 +55,9 @@ Tour.CloseRetry=.25  -- s between two Back asks while the garden switch is busy
 Tour.CloseGiveUp=10  -- s of asking before the tour lets go of the hold (the player can still leave by hand)
 Tour.SkipGrace=.35   -- s the hold stays after Skip (the tap's own release never drops)
 Tour.MissingGrace=1  -- s a step's card may be missing (the HUD rebuilding) before the tour moves past it
+Tour.Settle=1        -- beta 61 row 8: s after the deck opened, and after each step shows, before anything moves the tour
+Tour.TouchGap=.3     -- beta 61 row 8: s after the last finger left the screen before A / Enter count
+Tour.SkipRoom=66     -- beta 61 row 8: px the box keeps at its right end for the Skip button inside it
 -- Beta 49 note 4: while a step shows, one clear Active frame over the whole screen (the tour's overlay, DisplayOrder 11)
 -- sinks every tap, so a tap on a lit card is Next and nothing under it (the deck's cards are plain Frames that never sink
 -- a click: the Goals card's tap reached the Bonus Egg's pill in the garden behind the deck). The tour still reads the tap
@@ -105,11 +118,29 @@ function Tour.keysSafe()
 	end
 	return true
 end
--- What a key does in the tour: "next", "skip" or nil.
+-- What a key does in the tour: "next" (A, Enter), or nil (a sunk key, or not the tour's).
 function Tour.keyAction(name)
 	if table.find(Tour.KeyNames.next,name)then return "next"end
-	if table.find(Tour.KeyNames.skip,name)then return "skip"end
 	return nil
+end
+-- Beta 61 row 8: what a tap does: hit "skip" (the Skip button in the box) skips, "box" (the box) goes on; anywhere
+-- else (the board, the deck's controls): nothing.
+function Tour.tapAction(hit)
+	if hit=="skip"then return "skip"end
+	if hit=="box"then return "next"end
+	return nil
+end
+-- Beta 61 row 8: may A / Enter act? Not while a finger is on the screen (a touch phone's deck controls), nor TouchGap s
+-- after the last one lifted. touching: fingers down now; liftedAt: when the last one lifted (nil: never).
+function Tour.keyOk(touching,liftedAt,now)
+	if(touching or 0)>0 then return false end
+	return liftedAt==nil or(now or 0)-liftedAt>=Tour.TouchGap
+end
+-- Beta 61 row 8: has the tour settled? Settle s since the deck opened and since this step showed.
+function Tour.settled(now,openedAt,shownAt)
+	if type(now)~="number"then return false end
+	if type(shownAt)~="number"or now-shownAt<Tour.Settle then return false end
+	return type(openedAt)~="number"or now-openedAt>=Tour.Settle
 end
 -- Is the Harder pays more line on this step? Only on step 3, only on an unguided round (a guided one has no level).
 function Tour.subOn(step,guided)return step~=nil and step.sub~=nil and guided~=true end
@@ -153,7 +184,11 @@ function Tour:bind(on)
 		for _,list in pairs(Tour.KeyNames)do for _,name in ipairs(list)do table.insert(keys,Enum.KeyCode[name])end end
 		pcall(CAS.BindActionAtPriority,CAS,"EggDropDeckTour",function(_,state,input)
 			if not self.active then return Enum.ContextActionResult.Pass end
-			if state==Enum.UserInputState.Begin then self:act(Tour.keyAction(input.KeyCode.Name)or "next")end
+			-- beta 61 row 8: A / Enter only with no finger on the screen; the sunk keys do nothing
+			if state==Enum.UserInputState.Begin and Tour.keyOk(self.touching,self.liftedAt,self.now)then
+				local action=Tour.keyAction(input.KeyCode.Name)
+				if action then self:press(action)end
+			end
 			return Enum.ContextActionResult.Sink
 		end,false,Enum.ContextActionPriority.High.Value+900,table.unpack(keys))
 	elseif not on and self.bound then
@@ -161,23 +196,36 @@ function Tour:bind(on)
 		pcall(CAS.UnbindAction,CAS,"EggDropDeckTour")
 	end
 end
--- A tap anywhere (ARCH-REVIEW-SIMPLIFY 2: the whole deck, the board's well included) is Next; the Skip pill is Skip.
+-- Beta 61 row 8: a tap on the box is Next, on the Skip button inside it Skip; anywhere else nothing (it is still sunk:
+-- the tour's sink frame). Fingers on the screen are counted for the keys' rule (Tour.keyOk).
 function Tour:listen()
 	if self.listening or self.d.listen==false then return end
-	self.listening=game:GetService("UserInputService").InputBegan:Connect(function(input)
-		if not self.active or not self.keysOn then return end
+	local UIS=game:GetService("UserInputService")
+	self.touching=0
+	self.touchEnded=UIS.InputEnded:Connect(function(input)
+		if input.UserInputType==Enum.UserInputType.Touch then
+			self.touching=math.max(0,(self.touching or 0)-1);self.liftedAt=self.now
+		end
+	end)
+	self.listening=UIS.InputBegan:Connect(function(input)
 		local kind=input.UserInputType
+		if kind==Enum.UserInputType.Touch then self.touching=(self.touching or 0)+1 end
+		if not self.active or not self.keysOn then return end
 		if kind~=Enum.UserInputType.MouseButton1 and kind~=Enum.UserInputType.Touch then return end
 		local gui=self.d.playerGui and self.d.playerGui()
-		if gui and self.skipPill then
+		local box=self.d.pointer and self.d.pointer.labelNode and self.d.pointer:labelNode()
+		local hit=nil
+		if gui then
 			local ok,hits=pcall(gui.GetGuiObjectsAtPosition,gui,input.Position.X,input.Position.Y)
 			if ok then
-				for _,hit in ipairs(hits)do
-					if hit==self.skipPill or hit:IsDescendantOf(self.skipPill)then self:act("skip");return end
+				for _,node in ipairs(hits)do
+					if self.skipPill and(node==self.skipPill or node:IsDescendantOf(self.skipPill))then hit="skip";break end
+					if box and(node==box or node:IsDescendantOf(box))then hit="box"end
 				end
 			end
 		end
-		self:act("next")
+		local action=Tour.tapAction(hit)
+		if action then self:press(action)end
 	end)
 end
 function Tour:pill(parent,name,text,z)
@@ -232,6 +280,23 @@ local function placeUnder(p,card,gui,above)
 	local y=math.clamp(if above then at.Y-30 else at.Y+size.Y+8,4,math.max(4,gui.AbsoluteSize.Y-30))
 	p.Position=UDim2.fromOffset(x,y)
 end
+-- Beta 61 row 8: an input's press (the box, its Skip button, A / Enter): nothing until the tour has settled (Settle s
+-- since the deck opened and since this step showed). -> true when it acted.
+function Tour:press(action)
+	local a=self.active
+	if not a or action==nil then return false end
+	if not Tour.settled(self.now,self.gate and self.gate.openedAt,a.shownAt)then return false end
+	self:act(action)
+	return true
+end
+-- Beta 61 row 8: the Skip button at the box's right end, inside its SkipRoom, centred on its height.
+function Tour.placeInBox(p,box,gui)
+	local origin=gui.AbsolutePosition
+	local at,size=box.AbsolutePosition-origin,box.AbsoluteSize
+	local w=math.max(48,p.AbsoluteSize.X)
+	local h=p.Size.Y.Offset
+	p.Position=UDim2.fromOffset(math.floor(at.X+size.X-w-5),math.floor(at.Y+(size.Y-h)/2))
+end
 function Tour:act(action)
 	local a=self.active
 	if not a or action==nil then return end
@@ -239,6 +304,7 @@ function Tour:act(action)
 	if nextAt then
 		a.at=nextAt
 		a.missing=nil
+		a.shownAt=nil -- beta 61 row 8: the next step's own Settle starts when it shows
 		return
 	end
 	self:finish(if action=="skip"then "skip"else "done")
@@ -370,22 +436,34 @@ function Tour:step(now,dt)
 		return
 	end
 	a.missing=nil
+	a.shownAt=a.shownAt or now -- beta 61 row 8: this step's Settle runs from here
 	self:listen();self:bind(true)
 	local count=d.text("teach.count",{n=a.at,of=#a.plan})
 	local line=Tour.label(d.text(s.words),count)
+	local overlay=nil
 	if d.pointer then
 		local opts=table.clone(Tour.Glyphs);opts.gui=self:overlayFor(card);opts.rect=true
+		opts.labelRoom=Tour.SkipRoom -- beta 61 row 8: room for the Skip button inside the box
 		d.pointer:show(card,line,opts);d.pointer:step(dt or 0)
 		self:sink(opts.gui)
+		overlay=opts.gui
 	end
 	local lit={[name]=true}
 	if s.also then lit[s.also]=true end
 	self:dim(lit)
 	local gui=card
 	while gui and not gui:IsA("LayerCollector")do gui=gui.Parent end
-	if gui then
+	-- beta 61 row 8: the Skip button sits inside the box (the pointer's words), in the tour's overlay over it; with no box
+	-- drawn (none yet, a pointer without one) it waits under the card as before
+	local box=d.pointer and d.pointer.labelNode and d.pointer:labelNode()
+	if box and overlay then
+		local skip=self:pill(overlay,"skipPill",d.text("coach.skip"),997)
+		Tour.placeInBox(skip,box,overlay)
+	elseif gui then
 		local skip=self:pill(gui,"skipPill",d.text("coach.skip"),997)
 		placeUnder(skip,card,gui)
+	end
+	if gui then
 		local subCard=Tour.subOn(s,a.guided)and cardOf(deck,s.sub)or nil
 		if subCard then
 			local sub=self:pill(gui,"subPill",d.text(s.subWords),996)
@@ -417,6 +495,7 @@ function Tour:destroy()
 	self:sink(nil)
 	self:hold(false)
 	if self.listening then self.listening:Disconnect();self.listening=nil end
+	if self.touchEnded then self.touchEnded:Disconnect();self.touchEnded=nil end
 	if self.overlay then self.overlay:Destroy();self.overlay=nil end
 end
 return Tour

@@ -25,6 +25,10 @@
 -- start). Re-read on every tap, so a late gift pushes it back. The card's own 5 to 7 s life always ends later.
 -- Beta 60 row 13 (Onboard `order3`, deps.course): "Tutorial complete!", the course's end card: four stamps (Hatch,
 -- Play, Nest, Stamp) and the +5 welcome gift as the course-end gift; the rest as above.
+-- Beta 61 row 3 (Spencer: "the complete thing should show until the player clicks things to do"): "Tutorial complete!"
+-- (deps.course) stays up: no 5 to 7 s life, no tap-anywhere or B/Esc close (B/Esc are swallowed); only its own button
+-- closes it ("What's next?": Things to do; A or Enter press it on a pad or keyboard), still SettleGap s after the last
+-- beat (Card.closable). The +5 is the server's, asked as the card opens, as before (Card.stays, Card.press).
 -- The top half is pure (spec-checked offline); show() builds the card.
 --   AllSetCard.show(playerGui, {copy(key, vars), pet (name), petId, appearance, play(cue, speed, gain), haptic(name),
 --     reduced(), cheer() (the server's jump-spin), next() (opens Things to do), done(),
@@ -111,6 +115,18 @@ function Card.settled(arrived,total,reduced)
 end
 function Card.closable(t,arrived,total,reduced)return t>=Card.settled(arrived,total,reduced)+Card.SettleGap end
 function Card.over(t,life)return t>=(life or Card.T.life)end
+-- Beta 61 row 3: does this card stay up until its button (the course's end card)?
+function Card.stays(course)return course==true end
+-- Pure: what an input does at t. kind: "tap" (anywhere, or on the card), "back" (B / Esc), "button" (the button, or A /
+-- Enter on a card that stays). -> "close" (the card closes), "press" (the button's action: it closes and leads on), or
+-- nil (nothing: not settled yet, or a staying card's tap or back).
+function Card.input(kind,t,stay,arrived,total,reduced)
+	if not Card.closable(t,arrived,total,reduced)then return nil end
+	if kind=="button"then return "press"end
+	if stay==true then return nil end
+	if kind=="tap"or kind=="back"then return "close"end
+	return nil
+end
 
 -- The welcome gift. `arrived`: the card's clock when the server's Saved landed (nil: no gift, the card as before).
 -- The fun pass: each Star flies `fly` s from the headshot to the pill, `gap` s after the one before (at most `stars`
@@ -226,6 +242,7 @@ function Card.show(parent,deps)
 		self.open=false
 		if self.link then pcall(function()self.link:Disconnect()end)end
 		if self.action then pcall(function()game:GetService("ContextActionService"):UnbindAction(self.action)end)end
+		if self.pressAction then pcall(function()game:GetService("ContextActionService"):UnbindAction(self.pressAction)end)end
 		pcall(function()gui:Destroy()end)
 		return nil
 	end
@@ -340,14 +357,17 @@ build=function(self,gui,deps)
 		BackgroundColor3=Card.Button,Text=copy("onbAllSet.next"),TextColor3=Card.Ink,Font=Enum.Font.BuilderSansExtraBold,TextSize=18,AutoButtonColor=true,
 		BorderSizePixel=0,Visible=false,Selectable=true,ZIndex=7})
 	node("UICorner",self.button,{CornerRadius=UDim.new(0,19)})
-	self.button.Activated:Connect(function()
-		if not self.open or not self:canClose()then return end
+	-- beta 61 row 3: the course's end card stays until its button
+	self.stay=Card.stays(deps.course==true)
+	local function press()
+		if not self.open or self:act("button")~="press"then return end
 		local hatch=self.hatchReady==true
 		self:close()
 		-- "Hatch one!": the way to the egg machine (its crank and emerge play before any reveal); else Things to do
 		if hatch and deps.hatch then pcall(deps.hatch)elseif deps.next then pcall(deps.next)end
-	end)
-	local function tryClose()if self:canClose()then self:close()end end
+	end
+	self.button.Activated:Connect(press)
+	local function tryClose()if self:act("tap")=="close"then self:close()end end
 	-- the full-screen tap catcher last (under everything: ZIndex 1), once the rest is built
 	local hit=node("TextButton",gui,{Name="TapToClose",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),AutoButtonColor=false,ZIndex=1})
 	hit.Activated:Connect(tryClose)
@@ -357,9 +377,18 @@ build=function(self,gui,deps)
 	self.action="EggDropAllSet2Close"
 	ContextActionService:BindActionAtPriority(self.action,function(_,state)
 		if state~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
-		tryClose()
+		if self:act("back")=="close"then self:close()end
 		return Enum.ContextActionResult.Sink
 	end,false,Enum.ContextActionPriority.High.Value,Enum.KeyCode.ButtonB,Enum.KeyCode.Escape)
+	-- beta 61 row 3: a card that stays is closed by its button only, so a pad or a keyboard presses it with A or Enter
+	if self.stay then
+		self.pressAction="EggDropAllSet2Press"
+		ContextActionService:BindActionAtPriority(self.pressAction,function(_,state)
+			if state~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+			if self.button.Visible then press()end
+			return Enum.ContextActionResult.Sink
+		end,false,Enum.ContextActionPriority.High.Value,Enum.KeyCode.ButtonA,Enum.KeyCode.Return,Enum.KeyCode.KeypadEnter)
+	end
 	if deps.cheer then pcall(deps.cheer)end
 	-- the welcome gift: asked once; only a Saved answer while the card is up shows it
 	if deps.gift then pcall(deps.gift,function(stars)self:gift(stars)end)end
@@ -374,6 +403,11 @@ end
 function Card:canClose()
 	local reduced=self.deps.reduced~=nil and self.deps.reduced()==true
 	return Card.closable(self.t,self.giftArrived,self.giftStars,reduced)
+end
+-- Beta 61 row 3: what `kind` of input does now (Card.input).
+function Card:act(kind)
+	local reduced=self.deps.reduced~=nil and self.deps.reduced()==true
+	return Card.input(kind,self.t,self.stay,self.giftArrived,self.giftStars,reduced)
 end
 -- The server's Saved landed: show the gift from now (once; nothing after the card's own end or once it closed).
 function Card:gift(stars)
@@ -449,13 +483,14 @@ function Card:step(dt,last,reduced)
 	if self.shots and self.shotCard then
 		self.shots:pump({self.shotCard()},function()self.paw.Visible=false end)
 	end
-	if Card.over(t,Card.life(arrived))then self:close()end
+	if not self.stay and Card.over(t,Card.life(arrived))then self:close()end
 end
 function Card:close()
 	if not self.open then return end
 	self.open=false
 	if self.link then self.link:Disconnect();self.link=nil end
 	pcall(function()game:GetService("ContextActionService"):UnbindAction(self.action)end)
+	if self.pressAction then pcall(function()game:GetService("ContextActionService"):UnbindAction(self.pressAction)end)end
 	if self.shots then pcall(function()self.shots:clear()end)end
 	self.gui:Destroy()
 	if self.deps.done then pcall(self.deps.done)end
