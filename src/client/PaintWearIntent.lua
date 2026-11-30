@@ -12,6 +12,7 @@ local Copy=require(Shared:WaitForChild("UICopy"))
 local Intent={};Intent.__index=Intent
 Intent.Timeout=12 -- s with no answer: let go, kindly (the server's answer may still land: the snapshot shows it)
 Intent.Gap=.4 -- s from one send of a chain to the next (the server's request throttle is .3 s)
+Intent.ChainRetries=2 -- a chained channel refused Throttled or Busy goes again this many times (code review, beta 60)
 function Intent.new(d)return setmetatable({d=d or {},pending=nil,queue=nil,status="Ready",message=nil},Intent)end
 function Intent:notify()if self.d.changed then pcall(self.d.changed,self)end end
 local function reasonText(reason)
@@ -54,6 +55,7 @@ function Intent:advance(now)
 	local channel=table.remove(q.channels,1)
 	if #q.channels==0 then self.queue=nil end
 	self:send(q.petId,channel,q.colourId)
+	self.pending.chained=true;self.pending.tries=q.tries or 0
 	self:notify()
 	return true
 end
@@ -81,6 +83,14 @@ function Intent:receive(packet)
 		end
 	elseif packet.status=="Retrying"then
 		self.status="Retrying";self.message=reasonText("Retrying")
+	elseif p.chained and(packet.reason=="Throttled"or packet.reason=="Busy")and(p.tries or 0)<Intent.ChainRetries then
+		-- code review (beta 60): a chained channel refused by the shared throttle or a save in flight (another action
+		-- right after "Use it!") goes again, so the pet is never left half-worn; its own channel first, then the rest
+		self.pending=nil
+		local rest=if self.queue then self.queue.channels else {}
+		table.insert(rest,1,p.value.channel)
+		self.queue={petId=p.value.petId,colourId=p.value.colourId,channels=rest,ready=self:clock()+Intent.Gap*2,tries=(p.tries or 0)+1}
+		self.status="Pending"
 	else
 		self.pending=nil;self.queue=nil;self.status="Rejected";self.message=reasonText(packet.reason)
 	end

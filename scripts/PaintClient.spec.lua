@@ -284,9 +284,25 @@ return function(client)
 		sent={};now=0
 		assert(i:wearAll("pip",{"main","secondary"},"tide"));now=Intent.Timeout+1
 		assert(i:step(now)and i.queue==nil and not i:busy()and #sent==1)
+		-- code review (beta 60): the chained secondary refused Throttled / Busy goes again (twice at most), never half-worn
+		sent={};now=0
+		assert(i:wearAll("pip",{"main","secondary"},"moss"))
+		i:receive({action="paintWear",id=sent[1].id,status="Saved"});now=Intent.Gap;i:step(now)
+		assert(#sent==2 and sent[2].channel=="secondary")
+		assert(i:receive({action="paintWear",id=sent[2].id,status="Rejected",reason="Throttled"})and i:busy()and i.queue~=nil,"re-queued")
+		now=now+Intent.Gap*2;i:step(now)
+		assert(#sent==3 and sent[3].channel=="secondary"and sent[3].id~=sent[2].id,"the secondary again")
+		assert(i:receive({action="paintWear",id=sent[3].id,status="Rejected",reason="Busy"})and i.queue~=nil,"a second try")
+		now=now+Intent.Gap*2;i:step(now);assert(#sent==4)
+		assert(i:receive({action="paintWear",id=sent[4].id,status="Rejected",reason="Busy"})and not i:busy()and i.status=="Rejected","then it lets go")
+		-- a first-channel Throttled is the player's own pick: refused at once
+		sent={};now=0
+		assert(i:wearAll("pip",{"main","secondary"},"moss"))
+		assert(i:receive({action="paintWear",id=sent[1].id,status="Rejected",reason="Throttled"})and not i:busy())
 		-- one channel (a finish) and bad input
-		assert(i:wearAll("pip",{"mat"},"gloss")and sent[2].channel=="mat"and i.queue==nil)
-		i:receive({action="paintWear",id=sent[2].id,status="Saved"})
+		sent={}
+		assert(i:wearAll("pip",{"mat"},"gloss")and sent[1].channel=="mat"and i.queue==nil)
+		i:receive({action="paintWear",id=sent[1].id,status="Saved"})
 		assert(not i:wearAll("pip",{},"gloss")and not i:wearAll("pip",{"main",3},"gloss")and not i:wearAll("pip",nil,"gloss"))
 	end)
 	test("the Paint Egg reveal's Use it!: a colour wears main and secondary (in turn, as the reveal shows it); a finish the finish; a charm nothing",function()
