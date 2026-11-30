@@ -61,7 +61,7 @@ ui.book.toast.claimed,Page milestone,,Collection book
 ui.book.toast.plate,{name} faceplate unlocked,,Collection book; e.g. Pet Park faceplate unlocked
 ui.book.where.balls,"In Deck style, under Balls.",,Collection book
 ui.book.where.charmEarned,Earned by playing. Check its page.,,Collection book
-ui.book.where.charmEgg,Hatches from the Customization Egg.,,Collection book; also ui.book.where.finishJar
+ui.book.where.charmEgg,Hatches from the Customization Egg.,,"Collection book; also ui.book.where.finishJar, ui.paint.egg.where"
 ui.book.where.discoveries,Play a round and it will turn up.,,Collection book
 ui.book.where.faceplates,"In Deck style, under Faceplates.",,Collection book
 ui.book.where.pets,Say hello in Companions.,,Collection book
@@ -138,32 +138,35 @@ ui.colours.mat.matte,"Soft and flat, like felt.",,Menu text
 ui.colours.mat.satin,"A soft, wide shine, like a balloon.",,Menu text
 ui.colours.panel.find,Find more,,Menu text
 ui.colours.panel.line,{family} · {tier},,Menu text; e.g. {family} · {tier}
+ui.colours.panel.locked,Locked,,"Menu text; also ui.paint.lockedChip, ui.pool3.charm.locked"
+ui.colours.panel.lockedButton,Customization Egg,,"Menu text; also ui.hatch.egg.look.name, ui.hatch.egg.paint.name, ui.paint.egg.look"
+ui.colours.panel.lockedLine,From the Customization Egg,,Menu text
 ui.colours.panel.more,More colours,,Menu text
 ui.colours.panel.moreCount,{count} to find,,Menu text; e.g. 3 to find
-ui.colours.panel.moreLine,{count} more colours to find in the Paint Egg.,,Menu text; e.g. 3 more colours to find in the Paint Egg.
-ui.colours.panel.moreShine,More shine,,Menu text
-ui.colours.panel.moreShineLine,{count} more shines to find in the Paint Egg.,,Menu text; e.g. 3 more shines to find in the Paint Egg.
+ui.colours.panel.moreLine,{count} more colours to find in the Customization Egg.,,Menu text; e.g. 3 more colours to find in the Customization Egg.
+ui.colours.panel.moreShine,More materials,,Menu text
+ui.colours.panel.moreShineLine,{count} more materials to find in the Customization Egg.,,Menu text; e.g. 3 more materials to find in the Customization Egg.
 ui.colours.panel.now,Now,,Menu text
 ui.colours.panel.oldPaint,Your old paint,,Menu text
 ui.colours.panel.oldPaintLine,The paint your pet had before. Pick a colour to change it.,,Menu text
-ui.colours.panel.oldShine,Your old shine,,Menu text
-ui.colours.panel.oldShineLine,The shine your pet had before.,,Menu text
+ui.colours.panel.oldShine,Your old material,,Menu text
+ui.colours.panel.oldShineLine,The material your pet had before.,,Menu text
 ui.colours.panel.original,Original,,"Menu text; also ui.r4.customize.finish.original, ui.r4.customize.finish.sheen.zero, ui.rack.toy.original"
 ui.colours.panel.originalLine,The colour your pet was born with.,,Menu text
 ui.colours.panel.standard,Standard,,Menu text; also catalog.MaterialCatalog.ById.standard.name
-ui.colours.panel.standardLine,The soft shine your pet was born with.,,Menu text
+ui.colours.panel.standardLine,The material your pet was born with.,,Menu text
 ui.colours.panel.wear,Paint it,,Menu text
 ui.colours.panel.wearing,Wearing,,Menu text
 ui.colours.reason.Busy,Try again in a moment.,,"Menu text; also ui.colours.reason.Pending, ui.colours.reason.Throttled, ui.onbGift.busy, ui.rack.answer.busy"
 ui.colours.reason.InvalidPaint,That didn't work. Try again.,,"Menu text; also ui.colours.reason.Oops, ui.rack.answer.oops"
-ui.colours.reason.NotOwned,Find that one in the Paint Egg first.,,Menu text
+ui.colours.reason.NotOwned,Find that one in the Customization Egg first.,,Menu text
 ui.colours.reason.NotReady,Not ready yet. Try again later.,,Menu text
 ui.colours.reason.RackBroken,Your colours need a moment. Try again later.,,Menu text
 ui.colours.reason.Retrying,Still saving… try again.,,Menu text
 ui.colours.reason.RevealPending,Open your last egg first.,,Menu text; also ui.rack.answer.reveal
 ui.colours.reason.Unowned,Bring your pet out first.,,"Menu text; also ui.hatch.stat.reason.PetNotOut, ui.rack.refuse.pet"
 ui.colours.reveal.charm,{item} is in your Charm tab!,,Menu text; e.g. Squeaky Bone is in your Charm tab!
-ui.colours.reveal.description,Yours to keep. Change it any time in Dress up.,,Menu text
+ui.colours.reveal.description,Yours to keep. Change it any time in Customize.,,Menu text
 ui.colours.reveal.use,Use it!,,"Menu text; also ui.rack.deck.use, ui.rack.toy.use"
 ui.colours.reveal.worn,{item} on!,,Menu text; e.g. Squeaky Bone on!; also ui.rack.reveal.worn
 ui.colours.tier.common,Common,,Menu text; also ui.rack.rarity.common
@@ -267,7 +270,7 @@ ui.dash.result.today,{done} of {total} today,,Menu text; e.g. {done} of 12 today
 ui.dash.result.tomorrow,Stars again tomorrow,,Menu text
 ui.dash.result.trial,{time} s!,,Menu text; e.g. {time} s!
 ui.dash.result.tryAgain,Try again for a cup!,,Menu text
-ui.dash.say.soon,A Garden Dash starts soon! Join at the starting line.,,Chat message to everyone: a pet race in the garden is about to start
+ui.dash.say.soon,🏁 A Garden Dash is starting at the gate!,,Chat message to everyone: a pet race in the garden is about to start
 ui.dash.say.won,{player}'s {pet} won the Garden Dash!,,"Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name); e.g. Sam's Bear won the Garden Dash!"
 ui.dash.say.wonPet,{player}'s pet won the Garden Dash!,,Chat message to everyone: who won the pet race ({player} a display name); e.g. Sam's pet won the Garden Dash!
 ui.dash.stats,Stats On,,Menu text
@@ -333,7 +336,7 @@ ui.fruit.popStat,+{xp} {stat},,Menu text; e.g. +{xp} {stat}
 ui.fruit.shake,Shake,,Menu text
 ui.fruit.tree,Fruit tree,,Menu text
 ui.hatch.display.charm,A charm for your pet,,Hatch eggs screen
-ui.hatch.display.finish,A material for your pet,,Hatch eggs screen
+ui.hatch.display.finish,A material for your pet,,Hatch eggs screen; also ui.paint.egg.shineFor
 ui.hatch.display.firstFriend,Your first friend,,Hatch eggs screen
 ui.hatch.display.friend,New friend,,Hatch eggs screen
 ui.hatch.display.line,The display wakes up,,Hatch eggs screen
@@ -353,8 +356,7 @@ ui.hatch.egg.hue.description,Hatches one pigment jar to change your pet's colour
 ui.hatch.egg.hue.line,A jar of colour,,Hatch eggs screen
 ui.hatch.egg.hue.per,1 jar per egg,,Hatch eggs screen
 ui.hatch.egg.look.description,"Hatches one jar of colour or material. Now and then, a rare charm.",,Hatch eggs screen
-ui.hatch.egg.look.line,"Colours, materials and the odd charm",,Hatch eggs screen
-ui.hatch.egg.look.name,Customization Egg,,Hatch eggs screen
+ui.hatch.egg.look.line,"Colours, materials and the odd charm",,Hatch eggs screen; also ui.paint.egg.lookLine
 ui.hatch.egg.material.description,Smooth and heavy. Hatches one material that changes how your pet's body catches the light.,,Hatch eggs screen
 ui.hatch.egg.material.line,A fresh new coat,,Hatch eggs screen
 ui.hatch.egg.material.per,1 material per egg,,Hatch eggs screen
@@ -366,9 +368,8 @@ ui.hatch.egg.outfit.description,Hatches one of today's outfit picks for your pet
 ui.hatch.egg.outfit.line,"Today's picks: hats, tees and more",,Hatch eggs screen
 ui.hatch.egg.outfit.name,Outfit Egg,,Hatch eggs screen; also ui.rack.closet.tile
 ui.hatch.egg.outfit.per,1 outfit per egg,,Hatch eggs screen
-ui.hatch.egg.paint.description,"Hatches one of today's colours or shines for your pet. Now and then, a charm. Tap a pick to see it on.",,Hatch eggs screen
-ui.hatch.egg.paint.name,Paint Egg,,Hatch eggs screen; also ui.paint.egg.look
-ui.hatch.egg.paint.per,"1 colour, shine or charm per egg",,Hatch eggs screen
+ui.hatch.egg.paint.description,"Hatches one of today's colours or materials for your pet. Now and then, a charm. Tap a pick to see it on.",,Hatch eggs screen
+ui.hatch.egg.paint.per,"1 colour, material or charm per egg",,Hatch eggs screen
 ui.hatch.egg.stat.description,Hatches one Stat Snack. Feed it to your pet: the next XP it earns in that stat counts extra.,,Hatch eggs screen
 ui.hatch.egg.stat.line,A snack that speeds up training,,Hatch eggs screen
 ui.hatch.egg.stat.name,Stat Egg,,Hatch eggs screen
@@ -393,9 +394,9 @@ ui.hatch.look.jar.jelly,Jelly jar,,Hatch eggs screen; also catalog.BookCatalog.P
 ui.hatch.look.jar.matte,Matte jar,,Hatch eggs screen; also catalog.BookCatalog.Pages.toys.items.8.name
 ui.hatch.look.later,Later,,"Hatch eggs screen; also ui.nestReveal.later, ui.onbGift.card.later, ui.rack.reveal.later"
 ui.hatch.look.missing,Charms are {each} each. Still to find: {shapes}.,,Hatch eggs screen; e.g. Charms are {each} each. Still to find: {shapes}.
-ui.hatch.look.notReady,Customization Eggs are not ready yet.,,Hatch eggs screen; also ui.hatch.look.reason.NotReady
+ui.hatch.look.notReady,Customization Eggs are not ready yet.,,"Hatch eggs screen; also ui.hatch.look.reason.NotReady, ui.paint.egg.notReady"
 ui.hatch.look.openSaved.charm,Open saved charm,,Hatch eggs screen
-ui.hatch.look.openSaved.finish,Open saved material,,Hatch eggs screen
+ui.hatch.look.openSaved.finish,Open saved material,,Hatch eggs screen; also ui.paint.shine.openSaved
 ui.hatch.look.pity,A charm within {count} eggs,,Hatch eggs screen; e.g. A charm within 3 eggs
 ui.hatch.look.pityOne,Next egg: a charm,,Hatch eggs screen
 ui.hatch.look.pityRule,"If 14 eggs pass without a charm, the next one is a charm.",,Hatch eggs screen
@@ -476,7 +477,7 @@ ui.hatch.reveal.kind.feature,FEATURE,,Hatch eggs screen
 ui.hatch.reveal.kind.finish,MATERIAL JAR,,Hatch eggs screen
 ui.hatch.reveal.kind.hue,COLOUR JAR,,Hatch eggs screen
 ui.hatch.reveal.kind.item,ITEM,,Hatch eggs screen
-ui.hatch.reveal.kind.material,MATERIAL,,Hatch eggs screen
+ui.hatch.reveal.kind.material,MATERIAL,,Hatch eggs screen; also ui.paint.egg.kindShine
 ui.hatch.reveal.kind.name,NAME PIECE,,Hatch eggs screen
 ui.hatch.reveal.kind.stat,STAT SNACK,,Hatch eggs screen; also ui.hatch.stat.reveal.kind
 ui.hatch.reveal.kind.toy,TOY,,Hatch eggs screen
@@ -541,8 +542,8 @@ ui.info.egg.deck.per,1 plate or ball theme,,Menu text
 ui.info.egg.deck.tagline,A new look for your Pocket Deck.,,Menu text
 ui.info.egg.look.charm,"Now and then, a rare charm",,Menu text
 ui.info.egg.look.odds,Pick it to see the odds,,Menu text
-ui.info.egg.look.per,1 paint pot or 1 shine,,Menu text
-ui.info.egg.look.tagline,Paint and shine for your pet.,,Menu text
+ui.info.egg.look.per,1 paint pot or 1 material,,Menu text
+ui.info.egg.look.tagline,Colours and materials for your pet.,,Menu text
 ui.info.egg.name.every,Yours for every pet,,Menu text; also ui.names.reveal.line
 ui.info.egg.name.left,{count} pieces left to find,,Menu text; e.g. 3 pieces left to find; also ui.names.egg.left
 ui.info.egg.name.never,Never one you have,,Menu text
@@ -550,8 +551,8 @@ ui.info.egg.name.tagline,New names for your pets.,,Menu text
 ui.info.egg.outfit.per,1 outfit from today's picks,,Menu text
 ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text; also ui.info.egg.paint.see
 ui.info.egg.outfit.tagline,"Hats, tees and more for your pet.",,Menu text
-ui.info.egg.paint.per,"1 colour, shine or charm",,Menu text
-ui.info.egg.paint.tagline,New colours and shines for your pet.,,Menu text
+ui.info.egg.paint.per,"1 colour, material or charm",,Menu text
+ui.info.egg.paint.tagline,New colours and materials for your pet.,,Menu text
 ui.info.egg.stat.tagline,A snack that speeds up training.,,Menu text
 ui.info.egg.stat.xp,Extra XP in one stat,,Menu text
 ui.info.egg.toy.leftOne,1 toy left to find,,Menu text
@@ -560,7 +561,7 @@ ui.info.egg.toyDaily.per,1 toy or toy colour per egg,,Menu text
 ui.info.egg.toyDaily.tagline,"Today's toys, each in its own colour.",,Menu text
 ui.info.egg.toycolour.tagline,A new colour for a toy you own.,,Menu text
 ui.info.free,Free,,"Menu text; also ui.onbGift.card.free, ui.onbGift.shop.price, ui.paint.free, ui.r4.hue.free"
-ui.info.hatch,Hatch,,"Menu text; also ui.onb3.nest.hatch, ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
+ui.info.hatch,Hatch,,"Menu text; also ui.onb3.nest.hatch, ui.onbAllSet.hatchStamp, ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
 ui.info.more,More,,Menu text
 ui.info.nest.free,Always free,,Menu text
 ui.info.nest.inside,Inside: {item} and {stars} Stars,,Menu text; e.g. Inside: Squeaky Bone and {stars} Stars
@@ -575,8 +576,8 @@ ui.info.thing.book.pages,Fill pages for Stars,,Menu text
 ui.info.thing.book.tagline,Every find goes in your book.,,Menu text
 ui.info.thing.customize.from,Pots come from the {egg},,Menu text; e.g. Pots come from the Toy Egg
 ui.info.thing.customize.pot,Pick a paint pot,,Menu text
-ui.info.thing.customize.shine,Add a shine,,Menu text
-ui.info.thing.customize.tagline,Paint it. Make it shine.,,Menu text
+ui.info.thing.customize.shine,Add a material,,Menu text
+ui.info.thing.customize.tagline,Paint it. Pick a material.,,Menu text
 ui.info.thing.dash.others,Race other players,,Menu text
 ui.info.thing.dash.prizes,Stars races today: {done} of {total},,Menu text; e.g. Stars races today: {done} of 12; also ui.things.dash.prizes
 ui.info.thing.dash.run,"Run, jump and dash",,Menu text
@@ -631,7 +632,7 @@ ui.inspect.sent,Hello!,,Menu text
 ui.inspect.setting.off,Pet greetings: Off,,Menu text
 ui.inspect.setting.on,Pet greetings: On,,Menu text
 ui.inspect.slot.charm,Charm,,Menu text; also ui.paint.tab.charm
-ui.inspect.slot.finish,Material,,Menu text; also ui.r4.customize.finish.title
+ui.inspect.slot.finish,Material,,"Menu text; also ui.paint.shine.title, ui.r4.customize.finish.title"
 ui.inspect.slot.toy,Toy,,Menu text
 ui.inspect.spin,Drag to turn,,Menu text
 ui.inspect.statsNone,No stats to show yet.,,Menu text
@@ -727,7 +728,7 @@ ui.notice.bond.next,"Keep petting, playing rounds and going on Play dates. The h
 ui.notice.bond.title,Bond grew,,Menu text
 ui.notice.bond.what,Hearts show how close you and {pet} are. Each new level unlocks a trick.,,Menu text; e.g. Hearts show how close you and Bear are. Each new level unlocks a trick.
 ui.notice.customize.next,Open Companions and pick Customize or Wardrobe. New pieces hatch from eggs.,,Menu text
-ui.notice.customize.title,Customize your pet,,Menu text; also ui.things.customize.name
+ui.notice.customize.title,Customize your pet,,"Menu text; also ui.paint.notice.title, ui.things.customize.name"
 ui.notice.customize.what,"Colour jars, charms, toys and outfits change how {pet} looks. Looks only.",,"Menu text; e.g. Colour jars, charms, toys and outfits change how Bear looks. Looks only."
 ui.notice.dashIntro.next,Tap Show me and follow the trail to the race.,,Menu text
 ui.notice.dashNew.next,Race your pet. It's free! Tap Show me to find it.,,Menu text
@@ -886,12 +887,15 @@ ui.onb3.tip.park,Pets play together in here.,,"First-session onboarding: pet bub
 ui.onb3.tip.style,Dress up your Pocket Deck here.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.week.line,{pet} loves the garden. A new egg naps in the nest after every hatch.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear loves the garden. A new egg naps in the nest after every hatch."
 ui.onb3.week.title,Welcome week done!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+ui.onbAllSet.done,Tutorial complete!,,Menu text
 ui.onbAllSet.gift,+{count} ★ Welcome gift!,,Menu text; e.g. +3 ★ Welcome gift!
 ui.onbAllSet.giftSub,A welcome gift from {pet}.,,Menu text; e.g. A welcome gift from Bear.
 ui.onbAllSet.hatch,Hatch one!,,Menu text
 ui.onbAllSet.nest,Nest,,Menu text
 ui.onbAllSet.next,What's next?,,Menu text
 ui.onbAllSet.pet,Pet,,Menu text; also ui.pet.unnamed
+ui.onbAllSet.play,Play,,Menu text; also ui.things.play
+ui.onbAllSet.stamp,Stamp,,Menu text
 ui.onbAllSet.stars,Stars,,"Menu text; also ui.r3.help.dash.d.title, ui.report.category.stars, ui.store.starsRow"
 ui.onbAllSet.sub,{pet} loves it here.,,Menu text; e.g. Bear loves it here.
 ui.onbAllSet.things,More to try in Things to do!,,Menu text
@@ -959,48 +963,41 @@ ui.onboarding.welcome.static,↓,,First-round coaching
 ui.paint.charmOwned,Yours to keep. It floats in your pet's tummy-and-ears colour.,,Menu text
 ui.paint.charmTip,"Charms take {pet}'s tummy-and-ears colour.
 Change it on the Colour tab.",,Menu text; e.g. Charms take Bear's tummy-and-ears colour.
-ui.paint.coach,Dress up {pet} and swap pets.,,Menu text; e.g. Dress up Bear and swap pets.
+ui.paint.coach,"Customize {pet}, try on outfits and swap pets.",,"Menu text; e.g. Customize Bear, try on outfits and swap pets."
 ui.paint.current,Current,,Menu text
 ui.paint.describe.iris,Dusk in a pot. Smells faintly of plums.,,Menu text
 ui.paint.describe.tide,"A pot of sea, caught on a calm day.",,Menu text
-ui.paint.door,Dress up,,"Menu text; also ui.paint.help.title, ui.paint.title"
-ui.paint.egg.charm,Rare in the Paint Egg,,Menu text
-ui.paint.egg.charmNone,"No charm yet. Charms are rare in the Paint Egg, or earned.",,Menu text
+ui.paint.door,Customize,,"Menu text; also ui.paint.help.title, ui.paint.title, ui.r3.help.companions.c.title, ui.r3.help.garden.c.title"
+ui.paint.egg.charm,Rare in the Customization Egg,,"Menu text; also ui.pool3.charm.dot.rule, ui.pool3.charm.egg.rule, ui.pool3.charm.pebble.rule, ui.pool3.charm.ring.rule"
+ui.paint.egg.charmNone,"No charm yet. Charms are rare in the Customization Egg, or earned.",,Menu text; also ui.pool3.charm.none
 ui.paint.egg.kindPot,PAINT POT,,Menu text
-ui.paint.egg.kindShine,SHINE,,Menu text
-ui.paint.egg.lookDescription,"Hatches one paint pot or one shine. Now and then, a rare charm.",,Menu text
-ui.paint.egg.lookLine,"Paint, shine and the odd charm",,Menu text
+ui.paint.egg.lookDescription,"Hatches one paint pot or one material. Now and then, a rare charm.",,Menu text
 ui.paint.egg.medal,{name} medal! A free Snack Egg is yours.,,Menu text; e.g. Pet Park medal! A free Snack Egg is yours.
-ui.paint.egg.notReady,Paint Eggs are not ready yet.,,Menu text
-ui.paint.egg.shineFor,Shine for your pet,,Menu text
 ui.paint.egg.snacksEmpty,No snacks yet. Hatch a Snack Egg.,,Menu text
 ui.paint.egg.stat,Snack Egg,,Menu text
 ui.paint.egg.statDescription,Hatches one training snack. Feed it to your pet: the next XP it earns in that stat counts extra.,,Menu text
 ui.paint.egg.statEggs,{count} Snack Eggs,,Menu text; e.g. 3 Snack Eggs
 ui.paint.egg.statNotReady,Snack Eggs are not ready yet.,,Menu text
-ui.paint.egg.where,Hatches from the Paint Egg.,,Menu text
 ui.paint.full,Full,,Menu text
 ui.paint.fullLine,{target} is as {colour} as it gets.,,Menu text; e.g. 3 is as {colour} as it gets.
-ui.paint.hatch,Hatch a Paint Egg,,Menu text
-ui.paint.help.line,"Paint, shine, outfits and charms, all behind Dress up.",,Menu text
-ui.paint.hub.line,"Colour, shine, outfits and charms",,Menu text
-ui.paint.hub.tile,"Pets, dress up and toys",,Menu text
+ui.paint.hatch,Hatch a Customization Egg,,Menu text
+ui.paint.help.line,"Colours, materials and charms in Customize. Outfits in the Wardrobe.",,Menu text
+ui.paint.hub.line,"Colours, materials and charms",,Menu text
+ui.paint.hub.tile,"Pets, wardrobe, customize and toys",,Menu text
 ui.paint.legacy,Your carried egg: choose its free pot once.,,Menu text
 ui.paint.line,{target} {count} of 5 → {next} of 5,,Menu text; e.g. 3 3 of 5 → {next} of 5
 ui.paint.lineMix,{colour} mixes {a} and {b}. Next: one {pot}.,,Menu text; e.g. {colour} mixes {a} and {b}. Next: one {pot}.
-ui.paint.lockedChip,Locked,,Menu text; also ui.pool3.charm.locked
-ui.paint.lockedLine,Win it from a Paint Egg.,,Menu text
-ui.paint.lockedMix,Needs a {pot}. Win it from a Paint Egg.,,Menu text; e.g. Needs a {pot}. Win it from a Paint Egg.
+ui.paint.lockedLine,Win it from a Customization Egg.,,Menu text
+ui.paint.lockedMix,Needs a {pot}. Win it from a Customization Egg.,,Menu text; e.g. Needs a {pot}. Win it from a Customization Egg.
 ui.paint.mix.citrus_iris,Coral,,Menu text
 ui.paint.mix.citrus_rose,Orange,,"Menu text; also catalog.BallThemes.ById.marbles.names.2, catalog.BallThemes.ById.smileys.names.2"
 ui.paint.mix.citrus_tide,Green,,"Menu text; also catalog.BallThemes.ById.marbles.names.3, catalog.BallThemes.ById.smileys.names.3"
 ui.paint.mix.iris_rose,Magenta,,Menu text
 ui.paint.mix.iris_tide,Indigo,,Menu text
 ui.paint.mix.rose_tide,Violet,,"Menu text; also catalog.BallThemes.ById.bubbles.names.5, catalog.BallThemes.ById.marbles.names.5, catalog.BallThemes.ById.smileys.names.5"
-ui.paint.more.hues,Win more pots from the Paint Egg.,,Menu text
-ui.paint.none,No pots yet. Win them from the Paint Egg.,,Menu text
-ui.paint.notice.next,Tap Dress up on your pet. New pieces hatch from eggs.,,Menu text
-ui.paint.notice.title,Dress up your pet,,Menu text; also ui.things.dress.name
+ui.paint.more.hues,Win more pots from the Customization Egg.,,Menu text
+ui.paint.none,No pots yet. Win them from the Customization Egg.,,Menu text
+ui.paint.notice.next,Tap Customize on your pet. New pieces hatch from eggs.,,Menu text
 ui.paint.notice.what,"Paint, charms, toys and outfits change how {pet} looks. Looks only.",,"Menu text; e.g. Paint, charms, toys and outfits change how Bear looks. Looks only."
 ui.paint.paint,Paint,,Menu text
 ui.paint.painting,Painting…,,Menu text
@@ -1009,12 +1006,12 @@ ui.paint.pot.iris,Purple,,Menu text
 ui.paint.pot.rose,Pink,,"Menu text; also catalog.BallThemes.ById.marbles.names.4, catalog.BallThemes.ById.smileys.names.4"
 ui.paint.pot.tide,Blue,,"Menu text; also catalog.BallThemes.ById.marbles.names.1, catalog.BallThemes.ById.smileys.names.1"
 ui.paint.potName,{colour} pot,,Menu text; e.g. {colour} pot
-ui.paint.promise.finish,One step of shine. Normal is free.,,Menu text
+ui.paint.promise.finish,One step of material. Normal is free.,,Menu text
 ui.paint.promise.hue,"One pot, one step of colour. Back to white is free.",,Menu text
 ui.paint.reason.InvalidPot,That was not saved. Try again.,,Menu text; also ui.paint.reason.OperationConflict
 ui.paint.reason.MeetPipFirst,Hatch a pet first.,,Menu text
 ui.paint.reason.NotReady,Paint pots are not ready yet.,,Menu text
-ui.paint.reason.NotSold,Pots come from the Paint Egg.,,Menu text
+ui.paint.reason.NotSold,Pots come from the Customization Egg.,,Menu text
 ui.paint.reason.PriceChanged,The price changed. Check it and tap again.,,Menu text
 ui.paint.reason.Retrying,Still saving… your pot will show here.,,Menu text
 ui.paint.reason.RevealPending,Open your new item first.,,Menu text
@@ -1025,18 +1022,16 @@ ui.paint.shine.already,Already normal,,Menu text
 ui.paint.shine.clear,See-through,,Menu text; also ui.paint.shine.clear2
 ui.paint.shine.clear1,A bit see-through,,Menu text
 ui.paint.shine.clearLine,Back to normal from {look}. Free.,,Menu text; e.g. Back to normal from {look}. Free.
-ui.paint.shine.eggLink,Find more in the Paint Egg ›,,Menu text
-ui.paint.shine.empty,Find shine in the Paint Egg.,,Menu text
+ui.paint.shine.eggLink,Find more in the Customization Egg ›,,Menu text
+ui.paint.shine.empty,Find materials in the Customization Egg.,,Menu text
 ui.paint.shine.helper,Shiny and Soft move one step. See-through has three.,,Menu text
 ui.paint.shine.max,As far as it goes.,,Menu text
-ui.paint.shine.more,More shine hatches from Paint Eggs.,,Menu text
+ui.paint.shine.more,More materials hatch from Customization Eggs.,,Menu text; also ui.r4.customize.moreMaterials
 ui.paint.shine.none,None yet,,Menu text
 ui.paint.shine.normal,Normal,,Menu text
-ui.paint.shine.openSaved,Open saved shine,,Menu text
 ui.paint.shine.reset,Back to normal,,Menu text
 ui.paint.shine.shiny,Shiny,,Menu text
 ui.paint.shine.soft,Soft,,Menu text; also ui.r4.customize.finish.sheen.m1
-ui.paint.shine.title,Shine,,"Menu text; also ui.paint.tab.shine, ui.r4.customize.finish.sheenAxis, ui.r4.customize.finish.shine"
 ui.paint.shine.use,Use {item},,Menu text; e.g. Use Squeaky Bone
 ui.paint.shop.looks,Looks,,Menu text
 ui.paint.shop.snacks,Snacks,,Menu text; also ui.stats.snacks.open
@@ -1044,6 +1039,7 @@ ui.paint.status,{count}/5 · ×{stock},,Menu text; e.g. 3/5 · ×{stock}
 ui.paint.statusLocked,{count}/5 · Locked,,Menu text; e.g. 3/5 · Locked
 ui.paint.statusMix,{count}/5,,Menu text; e.g. 3/5
 ui.paint.tab.colour,Colour,,Menu text
+ui.paint.tab.shine,Materials,,Menu text
 ui.paint.target.main,Body,,Menu text
 ui.paint.target.secondary,Tummy & ears,,Menu text
 ui.paint.white,Back to white,,Menu text
@@ -1076,13 +1072,11 @@ ui.pet.cuddle.rub,Rub {pet}!,,Petting reward; e.g. Rub Bear!
 ui.pet.hello,First hello! +{count} ★,,Petting reward; e.g. First hello! +3 ★
 ui.pet.star,+1 ★,,Petting reward
 ui.phoneDeck.b.items,Items,,Menu text
-ui.pool3.charm.dot.rule,Rare in the Customization Egg,,"Menu text; also ui.pool3.charm.egg.rule, ui.pool3.charm.pebble.rule, ui.pool3.charm.ring.rule"
 ui.pool3.charm.earned,Earned,,Menu text
 ui.pool3.charm.fallback.rule,Keep playing to earn this charm,,Menu text
 ui.pool3.charm.findInEggs,Find in eggs,,Menu text
 ui.pool3.charm.heart.rule,Finish the Wardrobe page in the book,,Menu text
 ui.pool3.charm.leaf.rule,Collect 14 daily stamps,,Menu text
-ui.pool3.charm.none,"No charm yet. Charms are rare in the Customization Egg, or earned.",,Menu text
 ui.pool3.charm.star.rule,Claim 4 weekly bonuses,,Menu text
 ui.qa.coach.sayHi,Say hi to {pet},,Menu text; e.g. Say hi to Bear
 ui.qa.coach.welcome,Merge balls. Hatch a friend.,,Menu text
@@ -1103,7 +1097,6 @@ ui.r3.help.companions.a.title,Bond hearts,,Menu text
 ui.r3.help.companions.b.line,"Hats and bits to wear, bought with Stars. Looks only.",,Menu text
 ui.r3.help.companions.b.title,Wardrobe,,Menu text; also catalog.BookCatalog.Pages.wardrobe.name
 ui.r3.help.companions.c.line,"Use colour jars, add a charm or hand over a toy.",,Menu text
-ui.r3.help.companions.c.title,Customize,,Menu text; also ui.r3.help.garden.c.title
 ui.r3.help.companions.d.line,Toys and colour jars hatch from eggs. Spend Stars at Hatch eggs.,,Menu text
 ui.r3.help.dash.a.line,Your pet runs. You help.,,Menu text
 ui.r3.help.dash.a.title,Run,,Menu text
@@ -1179,11 +1172,11 @@ ui.r4.customize.finish.sheen.m3,Chalky,,Menu text
 ui.r4.customize.finish.sheen.p1,Satin,,Menu text; also catalog.ColourCatalog.MatById.satin.name
 ui.r4.customize.finish.sheen.p2,Glossy,,Menu text; also catalog.ColourCatalog.MatById.gloss.name
 ui.r4.customize.finish.sheen.p3,Glassy,,Menu text; also catalog.ColourCatalog.MatById.glassy.name
+ui.r4.customize.finish.sheenAxis,Shine,,Menu text; also ui.r4.customize.finish.shine
 ui.r4.customize.finish.stop,{item} {count}/{total},,Menu text; e.g. Squeaky Bone 3/12
 ui.r4.customize.finish.useJar,Use a {item} jar,,Menu text; e.g. Use a Squeaky Bone jar
 ui.r4.customize.moreFinishes,More material jars hatch from Customization Eggs.,,Menu text
 ui.r4.customize.moreHues,More colour jars hatch from Customization Eggs.,,Menu text
-ui.r4.customize.moreMaterials,More materials hatch from Customization Eggs.,,Menu text
 ui.r4.customize.moreToys,More toys hatch from Toy Eggs.,,Menu text
 ui.r4.customize.newBadge,NEW,,Menu text
 ui.r4.customize.subtitle,"Hue, charm and material",,Menu text
@@ -1250,7 +1243,7 @@ ui.rack.paintLine,Every colour comes back,,Menu text
 ui.rack.rarity.uncommon,Uncommon,,Menu text
 ui.rack.refuse.broken,Your picks need a moment. Try again later.,,Menu text
 ui.rack.refuse.skin,That colour is not yours yet.,,Menu text
-ui.rack.reveal.description,Yours to keep. Wear it any time in Dress up.,,Menu text
+ui.rack.reveal.description,Yours to keep. Wear it any time in the Wardrobe.,,Menu text
 ui.rack.reveal.detail,{rarity} · {percent},,Menu text; e.g. {rarity} · {percent}
 ui.rack.reveal.wear,Wear it!,,Menu text
 ui.rack.splash,Today's splash,,Menu text
@@ -1485,7 +1478,8 @@ ui.style.promise.faceplates,Fixed prices. No random plates.,,Deck style screen
 ui.teach.colour,Pick a colour!,,Menu text
 ui.teach.count,{n}/{of},,Menu text; e.g. {n}/{of}
 ui.teach.deckInvite,Let's try playing a game!,,Menu text
-ui.teach.dress,Dress up!,,Menu text
+ui.teach.deckLearn,Let's learn to play!,,Menu text
+ui.teach.dress,Customize!,,Menu text
 ui.teach.feed,Feed {pet}!,,Menu text; e.g. Feed Bear!
 ui.teach.go,Go!,,Menu text
 ui.teach.level,Tap to change level!,,Menu text
@@ -1501,6 +1495,9 @@ ui.teach.skipDone,Tips are off,,Menu text
 ui.teach.skipLine,You can still find everything in the Menu.,,Menu text
 ui.teach.skipTitle,No more tips?,,Menu text
 ui.teach.snack,Snack time!,,Menu text
+ui.teach.stampDaily,A new stamp every day!,,Menu text
+ui.teach.stampQuests,Your daily stamp!,,Menu text
+ui.teach.stampTap,Tap to stamp!,,Menu text
 ui.teach.stats,See {pet} grow!,,Menu text; e.g. See Bear grow!
 ui.teach.things,All the games!,,Menu text
 ui.teach.tipChain,Chain! Quick merges score more,,Menu text
@@ -1514,19 +1511,19 @@ ui.teach.tourPays,A win pays Stars ★,,Menu text
 ui.teach.tourQuests,Tap here for quests ★,,Menu text
 ui.teach.tourScore,Your high score. Goals win Stars!,,Menu text
 ui.things.book.name,Fill your collection book,,Things to do page
-ui.things.customize.line,Paint and shine,,Things to do page
+ui.things.customize.line,Colours and materials,,Things to do page
 ui.things.dash.gather,Race: {count} of 8,,Things to do page; e.g. Race: 3 of 8
 ui.things.dash.idle,Start a race,,Things to do page
 ui.things.dash.live,A race is on,,Things to do page
 ui.things.den.line,Games inside the cave,,Things to do page
 ui.things.dress.line,Try on outfits,,Things to do page
+ui.things.dress.name,Dress up your pet,,Things to do page
 ui.things.finds.done,All found today,,Things to do page
 ui.things.finds.later,Come back later,,Things to do page
 ui.things.finds.name,Garden finds,,Things to do page
 ui.things.finds.one,1 find waiting,,Things to do page
 ui.things.finds.waiting,{count} finds waiting,,Things to do page; e.g. 3 finds waiting
 ui.things.new,New,,Things to do page
-ui.things.play,Play,,Things to do page
 ui.things.quests.name,Finish quests,,Things to do page
 ui.things.stats.name,See your pet's stats,,Things to do page
 ui.things.style.name,Change your deck style,,Things to do page
