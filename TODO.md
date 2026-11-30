@@ -60,9 +60,9 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (59) notes, 2026-11-29 (Spencer, phone)** — working on:
-  - [ ] Reveal card: left edge on the Later key's left edge; the close x and NEW! inside the card, lower.
-  - [ ] Colours: "the secondary color in the preview ... should either be the same color (... a little more saturation ...) or just white" — tone-on-tone: the secondary channel draws a colour slightly more saturated and deeper; colour previews show both channels; "Use it!" wears both.
+- [ ] **Beta (60), v204 on the beta — beta (59) notes, 2026-11-29 (Spencer, phone)**, built:
+  - [x] Reveal card: left edge on the Later key's left edge; the close x and NEW! inside the card, lower.
+  - [x] Colours: "the secondary color in the preview ... should either be the same color (... a little more saturation ...) or just white" — tone-on-tone: the secondary channel draws a colour slightly more saturated and deeper; colour previews show both channels; "Use it!" wears both.
 - [ ] **Beta (58) notes, 2026-11-29 (Spencer, phone)**
   - [ ] **Built, needs a Studio look:** hatch reveal: "can we fill the space and make the desc font bigger / more fun?" (Fable LOOK-REVEAL): the cream reveal card on free stages (chip, NEW! starburst for a first-owned result, ink name 44, the Fun role 22 up to 3 lines, odds and egg pills), Fun 18 and name 40 on odds-tray stages; StageKeys covers the card's rects. Check in Studio: the NEW! star's rotation and outline, the pills' fit, the card on PC (taller: the words centre), portrait.
   - [x] Live game icon: L1 "Toy crown" uploaded (Spencer: "l1"), moderation pending. Was: "it feels a bit empty. at the top, maybe add a bunch of toys around it? look at old tamagotchi marketing material from like magazines" (Fable ICON-DIRECTION, drafts from real renders; Spencer's OK before posting).
