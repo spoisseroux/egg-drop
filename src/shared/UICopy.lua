@@ -61,7 +61,7 @@ local Table={
   -- v2 hatch result card (V2-HATCH-REDESIGN-2026-11-19 2.5, R1.1): the odds tray, Hatch
   -- another, the pity tray, the skip chip and the Rare stamp.
   result={inThisEgg="IN THIS EGG",youGot="YELLOW = YOU GOT",again="Hatch another",againPrice="Hatch another  ★ {count}",
-   hatching="Hatching…",more="+{count} more",tapToSkip="Tap to skip",stamp={rare="RARE!"},
+   hatching="Hatching…",more="+{count} more",tapToSkip="Tap to skip",stamp={rare="RARE!",new="NEW!"},
    need="{count} more Stars needed",soldOut="Back tomorrow",pouchFull="Pouch is full. Feed a snack first.",allToys="Every toy found",
    allFound="All collected",stockToys="{count} toys left to find",stockNest="{count} left in today's nest"},
   -- Restricted players (paid random items): the fixed next item instead of the odds.

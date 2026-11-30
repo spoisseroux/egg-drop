@@ -113,6 +113,7 @@ Beta (58), 2026-11-29: your beta (57) notes, rows 100-101 (test doc `artifacts/q
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| 102 | **Reveal card**: on gift and pick reveals (Paint, Outfit, Toy, Deck Eggs, the onboarding gifts, the napping egg) the words sit on a cream card from the top of the preview down to just above the keys: the rarity chip, a big ink name, the description bigger and in the round display font (up to 3 lines), a lemon odds pill with a tier dot ("Common · 17%") and an egg pill ("Paint Egg"); a lemon **NEW!** starburst on the card's corner for something you didn't own (never on Stars), wobbling once (still under Reduced Motion). The card rises in with the chip. Machine hatches with the odds tray keep their layout, with a bigger name and description | next | Hatch eggs > Paint Egg on the phone, then the Outfit and Deck Eggs; a napping egg that pays Stars (no NEW!); portrait; PC | none |
 
 ## Scoped, not built
 

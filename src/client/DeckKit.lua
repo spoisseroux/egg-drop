@@ -113,7 +113,7 @@ local function face(family,weight)return Font.new("rbxasset://fonts/families/"..
 local sans,mono=function(w)return face("BuilderSans",w)end,function(w)return face("RobotoMono",w)end
 -- UI personality T1: Fredoka One is the display face for screen titles, item and
 -- pet names and button labels. Only at 15 px and up (smaller sizes fall back to
--- Builder Sans Bold), never sentences, never numbers. DeckArt keeps Builder Sans.
+-- Builder Sans Bold), never sentences (but the reveal's Fun line), never numbers. DeckArt keeps Builder Sans.
 Kit.DisplayFace=Font.new("rbxasset://fonts/families/FredokaOne.json")
 Kit.DisplayMin=15
 Kit.Type={
@@ -125,9 +125,12 @@ Kit.Type={
  CounterL={34,22,mono(Enum.FontWeight.Bold)},Strong={16,14,sans(Enum.FontWeight.Bold)},
  -- DECK-AERO-BRIEF 2 (Alive deckglass): the glass HUD's numbers in Builder Sans ExtraBold (Roboto Mono leaves the deck).
  HudCounter={18,15,sans(Enum.FontWeight.ExtraBold)},HudCounterL={34,22,sans(Enum.FontWeight.ExtraBold)},
+ -- LOOK-REVEAL (qa-2026-11-29-beta58; Spencer: "make the desc font bigger / more fun"): the reveal's fun line, the one
+ -- sentence role in the display face (up to three lines on the reveal card).
+ Fun={22,18,Kit.DisplayFace},
 }
 -- Roles drawn in the display face, and the face they use under Kit.DisplayMin.
-Kit.DisplayRoles={Title=true,Name=true,Button=true}
+Kit.DisplayRoles={Title=true,Name=true,Button=true,Fun=true}
 local displayFallback=sans(Enum.FontWeight.Bold)
 -- The face a role actually draws with at `size` (the display roles drop to Builder
 -- Sans Bold under 15 px).

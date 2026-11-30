@@ -730,7 +730,7 @@ function Rack.mount(deps)
 		end
 		local name=Rack.pickName(egg,petId,record.item,chance and chance.name)
 		local options={text=function(key,vars)return Copy.get(key,vars)end,audio=deps.audio,reduceEffects=deps.reduced,reduced=deps.reduced,
-			itemName=name,rarity=record.rarity,
+			itemName=name,rarity=record.rarity,eggName=Copy.get(K.name), -- the reveal card's egg pill (LOOK-REVEAL)
 			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity),percent=chance.value})
 				else Rack.rarityName(record.rarity),
 			closed=function()if deps.closed then pcall(deps.closed)end end}

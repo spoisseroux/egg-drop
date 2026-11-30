@@ -23,6 +23,9 @@
 --   detail()    the host's supporting line; description() one fun line (default Stage.describe)
 --   effect()    an effect line under the name (a Stat Snack's boost), optional
 --   sticker()   the kind word on the sticker (default from hatch.reveal.kind.*)
+--   fresh()     true when the result is the player's first of it: the NEW! sticker on the reveal card (never for an
+--               already-owned result; nil: no sticker)
+--   egg()       the egg's name for the card's egg pill ("Paint Egg"; nil: no pill)
 --   quietText   (medals) no sticker, a larger effect line, and the words centred on the well
 --   actions()   {{source=GuiButton, primary=bool, act=function}}: the host's receipt buttons,
 --               mirrored (text / enabled / visible) and called only once the receipt is ready
@@ -642,7 +645,7 @@ function Stage.show(parent,options)
  local aero=if options.aero~=nil then options.aero==true else Rarity.aeroOn()
  local self=setmetatable({options=options,scene=options.scene,tier=tier,aero=aero,look=Rarity.lookOf(tier,aero),stageLook=Rarity.stageLook(tier,aero),
   kind=Stage.resultKind(options.kind or "item",options.result),age=0,lastAge=0,clock=0,openClock=0,connections={},buttons={},watched={},
-  pieces={},cannons={},orbit={},checker=0,rays=0,shaftTurn=0,orbitTurn=0},Stage)
+  pieces={},cannons={},orbit={},checker=0,rays=0,shaftTurn=0,orbitTurn=0,alive=Kit.alive("springs")},Stage)
  local root=Kit.frame(parent,"ItemRevealStage",nil,UDim2.new(),UDim2.fromScale(1,1))
  root.ZIndex=options.zIndex or 80;root.BackgroundTransparency=1;root.Active=true;root.ClipsDescendants=true
  root:SetAttribute("RevealTier",tier);root:SetAttribute("RevealKind",self.kind);root:SetAttribute("PopOutStage",true)
@@ -739,6 +742,37 @@ function Stage:build()
  self.rainbowGradient=node("UIGradient",self.rainbowStroke,{Color=rainbowSequence()})
  -- Text column: sticker, name, effect line, fun line; the "In this egg" tray.
  local tz=z+9
+ -- LOOK-REVEAL (qa-2026-11-29-beta58): on a free stage the words sit on a cream card (L.card) with the odds pill (tier
+ -- dot, the host's line), the egg pill and, for a first-owned result, the lemon NEW! starburst on its corner.
+ self.card=frame(root,"RevealCard",z+8,{BackgroundTransparency=0,BackgroundColor3=Stage.Cream,Visible=false})
+ self.cardCorner=node("UICorner",self.card,{CornerRadius=UDim.new(0,16)})
+ self.cardStroke=node("UIStroke",self.card,{Color=Stage.Ink,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+ self.oddsPill=frame(self.card,"OddsPill",tz,{BackgroundTransparency=0,BackgroundColor3=Stage.Lemon,Visible=false})
+ node("UICorner",self.oddsPill,{CornerRadius=UDim.new(.5,0)})
+ self.oddsStroke=node("UIStroke",self.oddsPill,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+ self.tierDot=frame(self.oddsPill,"TierDot",tz+1,{BackgroundTransparency=0,BackgroundColor3=look.color,AnchorPoint=Vector2.new(0,.5)})
+ node("UICorner",self.tierDot,{CornerRadius=UDim.new(.5,0)})
+ self.tierDotStroke=node("UIStroke",self.tierDot,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+ self.oddsText=label(self.oddsPill,"Text",tz+1,15,Stage.Ink,{TextTruncate=Enum.TextTruncate.AtEnd})
+ self.eggPill=frame(self.card,"EggPill",tz,{BackgroundTransparency=0,BackgroundColor3=Color3.new(1,1,1),Visible=false})
+ node("UICorner",self.eggPill,{CornerRadius=UDim.new(.5,0)})
+ self.eggStroke=node("UIStroke",self.eggPill,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+ self.eggIcon=image(self.eggPill,"Egg","egg",tz+1,{ImageColor3=if Kit.contrast(look.color,Color3.new(1,1,1))>=3 then look.color else Stage.Ink})
+ self.eggText=label(self.eggPill,"Text",tz+1,15,Stage.Ink,{TextTruncate=Enum.TextTruncate.AtEnd})
+ -- NEW!: a 12-point star from three squares turned 0, 30 and 60 degrees, an ink set under a lemon set (the outline).
+ self.newBadge=frame(root,"NewSticker",tz+2,{AnchorPoint=Vector2.new(.5,.5),Rotation=10,Visible=false})
+ self.newScale=node("UIScale",self.newBadge,{Scale=1})
+ self.newInk,self.newFill={},{}
+ for index,turn in ipairs({0,30,60})do
+  self.newInk[index]=frame(self.newBadge,"Ink"..index,tz+2,{BackgroundTransparency=0,BackgroundColor3=Stage.Ink,AnchorPoint=Vector2.new(.5,.5),
+   Position=UDim2.fromScale(.5,.5),Rotation=turn})
+ end
+ for index,turn in ipairs({0,30,60})do
+  self.newFill[index]=frame(self.newBadge,"Fill"..index,tz+3,{BackgroundTransparency=0,BackgroundColor3=Stage.Lemon,AnchorPoint=Vector2.new(.5,.5),
+   Position=UDim2.fromScale(.5,.5),Rotation=turn})
+ end
+ self.newText=label(self.newBadge,"Text",tz+4,16,Stage.Ink,{FontFace=Kit.DisplayFace,Size=UDim2.fromScale(1,1),
+  TextXAlignment=Enum.TextXAlignment.Center,Text=Copy.get("hatch.result.stamp.new")})
  self.sticker=frame(root,"Sticker",tz,{BackgroundTransparency=0,BackgroundColor3=look.color,AnchorPoint=Vector2.new(0,.5),Visible=false})
  node("UICorner",self.sticker,{CornerRadius=UDim.new(.5,0)})
  node("UIStroke",self.sticker,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
@@ -931,8 +965,12 @@ function Stage:pullText()
  local describe=if o.description then o.description()else Stage.describe(self.kind,o.result)
  local detail=if o.detail then o.detail()else nil
  if self.effect.Text~=effect then self.effect.Text=effect;self:layoutText()end
- if type(describe)=="string"and self.describe.Text~=describe then self.describe.Text=describe end
- if type(detail)=="string"and self.hostLine.Text~=detail then self.hostLine.Text=detail end
+ if type(describe)=="string"and self.describe.Text~=describe then self.describe.Text=describe;self:layoutText()end
+ if type(detail)=="string"and self.hostLine.Text~=detail then self.hostLine.Text=detail;self.oddsText.Text=detail;self:layoutText()end
+ if o.fresh then local ok,fresh=pcall(o.fresh);self.isNew=ok and fresh==true end
+ local egg=if o.egg then o.egg()else nil
+ egg=if type(egg)=="string"then egg else ""
+ if self.eggText.Text~=egg then self.eggText.Text=egg;self:layoutPills()end
  if o.sticker then local word=o.sticker();if type(word)=="string"and word~=""then self.stickerText.Text=word end end
  self:pullTray()
 end
@@ -958,7 +996,8 @@ function Stage:layout()
  if self.destroyed then return end
  local size=self.root.AbsoluteSize;local W,H=math.max(1,size.X),math.max(1,size.Y)
  local safe,bar=Stage.safeArea(self.root)
- local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),safe=safe});self.L=L;self.staticDone=false
+ local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe})
+ self.L=L;self.staticDone=false
  if self.aeroParts then Stage.placeAeroScreen(self,W,H,L.s)end
  do
   local ring=Stage.edgeRing(if L.phone then Stage.EdgeRadius.phone else Stage.EdgeRadius.regular)
@@ -970,6 +1009,9 @@ function Stage:layout()
  self.name.TextSize=tx.name;self.nameStroke.Thickness=math.max(2,math.floor(3*L.s+.5))
  tx.effect=if self.options.quietText then math.max(14,math.floor(16.3*L.s+.5))else tx.line
  self.effect.TextSize=tx.effect;self.describe.TextSize=tx.small+1;self.hostLine.TextSize=tx.small
+ -- the card's name is ink with no stroke; the description is ink on the card, the shell's lilac elsewhere
+ self.name.TextColor3=if L.card then Stage.Ink else Color3.new(1,1,1);self.nameStroke.Enabled=L.card==nil
+ self.describe.TextColor3=if L.card then Stage.Ink else Color3.fromHex("#F2EEFF")
  self.trayTitle.TextSize=tx.small;self.trayKeyText.TextSize=math.max(11,tx.small-1)
  self.pityLine.TextSize=tx.small+1;self.pitySub.TextSize=tx.small
  self.stamp.TextSize=tx.stamp;self.skipText.TextSize=tx.small
@@ -984,6 +1026,7 @@ function Stage:layout()
  self.pitySub.Position=UDim2.fromOffset(pad,math.floor(L.pityTray.h*.52));self.pitySub.Size=UDim2.fromOffset(L.pityTray.w-pad*2,math.floor(L.pityTray.h*.38))
  local closeX,closeY=Stage.closeRect(W,H,L.phone,safe,bar)
  self.close.Position=UDim2.fromOffset(closeX,closeY)
+ self:layoutCard(closeX,closeY)
  self.skipChip.Size=UDim2.fromOffset(math.floor(110*L.s),math.floor(24*L.s));self.skipChip.Position=UDim2.fromOffset(math.floor(W/2),H-math.floor(10*L.s))
  place(self.lines,{x=L.line1.x,y=L.line1.y,w=L.line1.w,h=math.max(L.line1.h,StageLayout.textEnd(L)-L.line1.y)})
  self.effect.Position=UDim2.new();self.effect.Size=UDim2.fromOffset(L.line1.w,L.line1.h)
@@ -1017,13 +1060,16 @@ function Stage:quietLayout()
  place(self.lines,{x=L.line1.x,y=L.line1.y,w=L.line1.w,h=effectH+2+L.line2.h*2+2})
  self.effect.Size=UDim2.fromOffset(L.line1.w,effectH)
 end
--- The name shrinks to its column (never below 18 px) instead of clipping.
+-- The Fun line's fit (ItemStageLayout.funFit, pure) measures in the Fun role.
+Stage.funFit=StageLayout.funFit
+local function funMeasure(text,size,width)return Kit.measure(text,"Fun",size,width)end
+-- The name shrinks to its column (never below 18 px; 28 on the reveal card) instead of clipping.
 function Stage:layoutText()
  local L=self.L;if not L then return end
  self:quietLayout()
  local text=self.name.Text
  local wanted=Kit.measure(text,"Title",L.text.name).X
- local size=if wanted>L.textW-8 then math.max(18,math.floor(L.text.name*(L.textW-8)/math.max(1,wanted)))else L.text.name
+ local size=if wanted>L.textW-8 then math.max(L.text.nameMin or 18,math.floor(L.text.name*(L.textW-8)/math.max(1,wanted)))else L.text.name
  self.name.TextSize=size
  local w=math.min(L.textW,math.ceil(Kit.measure(text,"Title",size).X*1.08)+12)
  self.nameW,self.nameH=w,L.name.h
@@ -1031,12 +1077,86 @@ function Stage:layoutText()
  local sw=math.ceil(Kit.measure(self.stickerText.Text,"Label",L.text.sticker).X)+math.floor(24*L.s)
  self.stickerW=math.min(L.textW,sw)
  self.sticker.Size=UDim2.fromOffset(self.stickerW,L.sticker.h)
- -- With no effect line the fun line moves up into its place.
  local hasEffect=self.effect.Text~=""
+ if L.card then
+  -- the card: an effect line (if any) on top, then the Fun description, up to three lines in its box (LOOK-REVEAL);
+  -- the host's line is the odds pill
+  local effectH=if hasEffect then math.ceil(L.text.effect*1.3)else 0
+  self.effect.Size=UDim2.fromOffset(L.line1.w,math.max(1,effectH))
+  local y=if hasEffect then effectH+2 else 0
+  local h=math.max(1,L.line1.h-y)
+  local fun=Stage.funFit(self.describe.Text,L.line1.w,h,L.text.fun,math.min(L.text.fun,12),3,funMeasure)
+  self.describe.TextSize=fun;self.describe.FontFace=Kit.faceFor("Fun",fun)
+  self.describe.TextYAlignment=Enum.TextYAlignment.Top
+  self.describe.Position=UDim2.fromOffset(0,y);self.describe.Size=UDim2.fromOffset(L.line1.w,h)
+  self.hostLine.Visible=false
+  self:layoutPills()
+  return
+ end
+ -- With no effect line the fun line moves up into its place.
  local y=if hasEffect then L.line1.h+2 else 0
- self.describe.Position=UDim2.fromOffset(0,y);self.describe.Size=UDim2.fromOffset(L.line1.w,L.line2.h+(if hasEffect then 0 else 4))
+ local h=L.line2.h+(if hasEffect then 0 else 4)
+ if not L.free then
+  -- odds-tray stages: the description in the Fun role (18); two lines when nothing sits under it
+  local host=not hasEffect and self.hostLine.Text~=""
+  if not hasEffect and not host then h=math.max(h,StageLayout.textEnd(L)-L.line1.y)end
+  local fun=Stage.funFit(self.describe.Text,L.line1.w,h,L.text.fun,12,if hasEffect or host then 1 else 2,funMeasure)
+  self.describe.TextSize=fun;self.describe.FontFace=Kit.faceFor("Fun",fun)
+ end
+ self.describe.Position=UDim2.fromOffset(0,y);self.describe.Size=UDim2.fromOffset(L.line1.w,h)
  self.hostLine.Position=UDim2.fromOffset(0,y+L.line2.h+2);self.hostLine.Size=UDim2.fromOffset(L.line1.w,L.line2.h)
  self.hostLine.Visible=not hasEffect
+end
+-- The reveal card (LOOK-REVEAL): its rect, corner and stroke, and the NEW! sticker clear of the corner close.
+function Stage:layoutCard(closeX,closeY)
+ local L=self.L
+ if not(L and L.card)then self.card.Visible=false;self.newBadge.Visible=false;self.badgeRect=nil;return end
+ place(self.card,L.card)
+ self.cardCorner.CornerRadius=UDim.new(0,L.radius)
+ self.cardStroke.Thickness=math.max(2,math.floor(3*L.s+.5))
+ local close=if self.options.onClose then {x=closeX,y=closeY,w=Stage.CloseSize,h=Stage.CloseSize}else nil
+ local b=StageLayout.badgeClear(L,close,6);self.badgeRect=b
+ self.newBadge.Size=UDim2.fromOffset(b.w,b.h)
+ local side=math.floor(b.w*.7+.5);local edge=math.max(2,math.floor(2*L.s+.5))
+ for index=1,3 do
+  self.newInk[index].Size=UDim2.fromOffset(side+edge*2,side+edge*2);self.newFill[index].Size=UDim2.fromOffset(side,side)
+ end
+ self.newText.TextSize=L.text.new
+ self:layoutPills()
+end
+-- The odds pill (a tier dot, the host's line) and the egg pill (the egg, its name) along L.line2, inside the card;
+-- the egg pill only when it fits beside the odds.
+function Stage:layoutPills()
+ local L=self.L;if not(L and L.card)then return end
+ local p,c,s=L.line2,L.card,L.s
+ local size=L.text.pill
+ local pad=math.floor(12*s+.5);local inner=math.floor(6*s+.5);local gap=math.floor(8*s+.5)
+ local dot=math.max(8,math.floor(14*s+.5));local edge=math.max(1,math.floor(2*s+.5))
+ local x0,y0=p.x-c.x,p.y-c.y
+ self.oddsText.TextSize=size;self.eggText.TextSize=size
+ self.oddsStroke.Thickness=edge;self.eggStroke.Thickness=edge;self.tierDotStroke.Thickness=edge
+ local odds=self.oddsText.Text
+ self.oddsShown=odds~=""
+ local oddsW=0
+ if self.oddsShown then
+  local tw=math.ceil(Kit.measure(odds,"Strong",size).X)+2
+  oddsW=math.min(p.w,pad+dot+inner+tw+pad)
+  self.oddsPill.Position=UDim2.fromOffset(x0,y0);self.oddsPill.Size=UDim2.fromOffset(oddsW,p.h)
+  self.tierDot.Position=UDim2.fromOffset(pad,math.floor(p.h/2));self.tierDot.Size=UDim2.fromOffset(dot,dot)
+  self.oddsText.Position=UDim2.fromOffset(pad+dot+inner,0);self.oddsText.Size=UDim2.fromOffset(math.max(1,oddsW-pad*2-dot-inner),p.h)
+ end
+ local egg=self.eggText.Text
+ local iconH=math.floor(24*s+.5);local iconW=math.floor(iconH*256/320+.5);local lead=math.floor(8*s+.5)
+ local ex=if self.oddsShown then x0+oddsW+gap else x0
+ local room=x0+p.w-ex
+ self.eggShown=egg~=""and room>=lead+iconW+inner+math.floor(40*s)+pad
+ if self.eggShown then
+  local tw=math.ceil(Kit.measure(egg,"Strong",size).X)+2
+  local ew=math.min(room,lead+iconW+inner+tw+pad)
+  self.eggPill.Position=UDim2.fromOffset(ex,y0);self.eggPill.Size=UDim2.fromOffset(ew,p.h)
+  self.eggIcon.Position=UDim2.fromOffset(lead+math.floor(iconW/2),math.floor(p.h/2));self.eggIcon.Size=UDim2.fromOffset(iconW,iconH)
+  self.eggText.Position=UDim2.fromOffset(lead+iconW+inner,0);self.eggText.Size=UDim2.fromOffset(math.max(1,ew-lead-iconW-inner-pad),p.h)
+ end
 end
 function Stage:layoutTray()
  local L=self.L;if not L then return end
@@ -1450,7 +1570,8 @@ function Stage:paintText(s,still)
  local la=1-s.lines
  self.effect.TextTransparency=la;self.describe.TextTransparency=la;self.hostLine.TextTransparency=la
  self.effect.Visible=self.effect.Text~="";self.describe.Visible=self.describe.Text~=""
- self.hostLine.Visible=self.hostLine.Text~=""and self.effect.Text==""
+ self.hostLine.Visible=self.hostLine.Text~=""and self.effect.Text==""and L.card==nil
+ self:paintCard(s,still,la)
  -- Tray and keys rise 70 px (Expo Out, 0.30 s).
  local rise=math.floor((1-s.tray)*70*L.s)
  local data=self.trayData
@@ -1476,6 +1597,42 @@ function Stage:paintText(s,still)
  self.againButton.Position=UDim2.fromOffset(L.again.x,L.again.y+brise)
  self:paintAgain(false)
  self.close.Visible=s.input and self.options.onClose~=nil
+end
+-- The card rises 12 px with the sticker's pop (a fade under Reduced Motion); its pills fade with the lines; NEW! pops
+-- with the sticker and wobbles once as it lands (springs on; none under Reduced Motion or on a reopen).
+function Stage:paintCard(s,still,la)
+ local L=self.L;local c=L.card
+ local on=c~=nil and s.named and s.sticker>0
+ self.card.Visible=on
+ local badge=on and self.isNew==true and self.badgeRect~=nil
+ self.newBadge.Visible=badge
+ if not on then return end
+ local rise=if s.reduced then 0 else math.floor((1-math.min(1,s.sticker))*12*L.s+.5)
+ self.card.Position=UDim2.fromOffset(c.x,c.y+rise)
+ -- the words ride up with the card
+ self.sticker.Position=UDim2.fromOffset(L.sticker.x,L.sticker.y+math.floor(L.sticker.h/2)+rise)
+ self.nameGroup.Position=UDim2.fromOffset(L.name.x,L.name.y+rise)
+ self.lines.Position=UDim2.fromOffset(L.line1.x,L.line1.y+rise)
+ local fade=if s.reduced then 1-s.sticker else 0
+ self.card.BackgroundTransparency=fade;self.cardStroke.Transparency=fade
+ self.oddsPill.Visible=self.oddsShown==true and s.lines>0
+ self.eggPill.Visible=self.eggShown==true and s.lines>0
+ for _,o in ipairs({self.oddsPill,self.tierDot,self.eggPill})do o.BackgroundTransparency=la end
+ for _,o in ipairs({self.oddsStroke,self.tierDotStroke,self.eggStroke})do o.Transparency=la end
+ self.oddsText.TextTransparency=la;self.eggText.TextTransparency=la;self.eggIcon.ImageTransparency=la
+ if not badge then return end
+ local b=self.badgeRect
+ self.newBadge.Position=UDim2.fromOffset(b.x+math.floor(b.w/2),b.y+math.floor(b.h/2)+rise)
+ self.newScale.Scale=if s.reduced or s.sticker>=1 then 1 else math.max(.01,s.sticker)
+ local wobble=0
+ if not still and not s.settled and self.alive then
+  self.newAt=self.newAt or self.age
+  local u=ramp(self.age,self.newAt+.06,.40)
+  wobble=if u>0 and u<1 then 14*math.sin(u*math.pi*2)*(1-u)else 0
+ end
+ self.newBadge.Rotation=10+wobble
+ for index=1,3 do self.newInk[index].BackgroundTransparency=fade;self.newFill[index].BackgroundTransparency=fade end
+ self.newText.TextTransparency=fade
 end
 function Stage:paintAgain(force)
  local s=self.lastSample;if not s then return end

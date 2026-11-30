@@ -103,13 +103,25 @@ function Stage.result(record,options)
 	end
 	return nil
 end
+-- Pure: does the record grant the player something they did not own (LOOK-REVEAL: the card's NEW! sticker, first time
+-- owned only)? Every gift and pick record does: the rack eggs pick only unowned items (RackState and PaintRackState
+-- refuse AlreadyOwned), the napping egg pays Stars in place of an item the pet owns (NestState.resolve: kind "stars"),
+-- the Nest Charm comes once (the seventh egg), and the onboarding gifts are a fresh save's first. Stars are never new;
+-- a record that says it was owned (`owned`, `duplicate`) never is.
+function Stage.isNew(record)
+	if type(record)~="table"or record.owned==true or record.duplicate==true then return false end
+	if record.kind=="nest"then return record.gift~="stars"and Stage.NestGifts[record.gift]~=nil end
+	return Stage.result(record)~=nil
+end
 Stage.Picks=table.freeze({rack={description="rack.reveal.description",primary="rack.reveal.wear"},
 	rackToy={description="rack.toy.description",primary="rack.toy.use"},rackDeck={description="rack.deck.description",primary="rack.deck.use"},
 	rackPaint={description="colours.reveal.description",primary="colours.reveal.use"}})
--- Pure: the stage's words. -> {sticker, name, detail, primary, secondary (nil: one key), description?}
+-- Pure: the stage's words. -> {sticker, name, detail, primary, secondary (nil: one key), description?, fresh (the NEW!
+-- sticker), egg? (options.eggName: the card's egg pill)}
 function Stage.words(record,options)
 	local text=options.text
-	local w={sticker=text("onbGift.card.from",{pet=options.pet}),secondary=text("onbGift.card.later")}
+	local w={sticker=text("onbGift.card.from",{pet=options.pet}),secondary=text("onbGift.card.later"),fresh=Stage.isNew(record),
+		egg=if type(options.eggName)=="string"and options.eggName~=""then options.eggName else nil}
 	if record.kind=="nest"then
 		local gift=Stage.NestGifts[record.gift]or "stars"
 		local keys=Stage.Nest[gift]
@@ -280,6 +292,7 @@ function Stage.show(playerGui,record,options)
 		reveal.options.stage={parent=host,owns=owns,zIndex=20,
 			name=function()return words.name end,detail=function()return words.detail end,sticker=function()return words.sticker end,
 			description=if words.description then function()return words.description end else nil,
+			fresh=function()return words.fresh end,egg=if words.egg then function()return words.egg end else nil,
 			actions=function()
 				local list={}
 				if words.secondary then table.insert(list,{text=words.secondary,primary=false,act=function()flow.choose(false)end})end
