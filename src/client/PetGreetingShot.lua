@@ -180,6 +180,29 @@ function Shot.maximumReach(size, aspect, crestPixelReserve, viewportHeight, safe
 		horizontal*.5/(math.tan(math.rad(Shot.Fov)*.5)*math.max(.1,aspect)))
 	return start*1.12^8+2.8+size.Magnitude*.5+1
 end
+-- Code review (beta 65): maximumReach counts only the top inset, but a framed plan (Shot.plan with `frame`) sizes the
+-- body by the free rect's whole height, so its lens can stand farther back. This is the framed search's own first
+-- distance (Shot.plan's `start` with the free rect's safe fraction) a step out, plus the lens' lift and shift at that
+-- distance, the staged spot's reach and the body: the foliage collected up front for the usual framed plan.
+-- (RoomView.planGreeting still grows the set when a candidate stands farther out: Shot.blockReach.)
+function Shot.framedReach(size,aspect,viewportHeight,frame,crestPixelReserve,animationTopReserve,animationSideReserve)
+	if type(frame)~="table"then return 0 end
+	local height=math.max(1,viewportHeight or 1000)
+	local tangent=math.tan(math.rad(Shot.Fov)*.5)
+	local safeFraction=math.max(.1,1-((frame.top or 0)+(frame.bottom or 0))/height)
+	local horizontal=math.max(size.X,size.Z)+(animationSideReserve or .35)
+	local start=math.max(2,(size.Y+(animationTopReserve or .8)+.08)/(tangent*safeFraction),horizontal/(tangent*math.max(.1,aspect)))
+	local distance=start*1.25
+	local lift=math.abs((crestPixelReserve or 0)+(frame.top or 0)-(frame.bottom or 0))/height*distance*tangent
+	local shift=math.abs((frame.right or 0)-(frame.left or 0))/height*distance*tangent
+	return distance+lift+shift+.18+Shot.StageReach+size.Magnitude+1
+end
+-- Pure (code review, beta 65): the reach (from the player's root) the visual blockers must cover for one candidate
+-- lens: every point of a segment lies no farther from the root than its farther end, so the lens and the target (the
+-- pet's body, `size` round it) bound every ray `clear` casts.
+function Shot.blockReach(rootPosition,position,target,size)
+	return math.max((position-rootPosition).Magnitude,(target-rootPosition).Magnitude+size.Magnitude)+.5
+end
 
 -- Finite segment against a conservatively padded oriented visual box. This
 -- handles authored CanQuery=false signs/foliage without changing their physics.
@@ -350,6 +373,19 @@ function Shot.plan(args)
 	end
 	end
 	return nil
+end
+
+-- Code review (beta 65): the framed plan first; when no framed lens fits (the free rect is narrower, so its fit can
+-- stand the camera back past the floor or into the foliage `clear` refuses) the plan without `frame` (the beta 63
+-- path), so focus and a reframe never fail where the old plan stood. plain: the args the old path changes (its own
+-- top inset). Pure apart from args' callbacks.
+function Shot.planFramed(args,plain)
+	local plan=Shot.plan(args)
+	if plan or args.frame==nil then return plan end
+	local again=table.clone(args)
+	again.frame=nil
+	for key,value in pairs(plain or {})do again[key]=value end
+	return Shot.plan(again)
 end
 
 function Shot.capture(camera, root)

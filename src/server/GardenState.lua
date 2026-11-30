@@ -654,7 +654,10 @@ end
 function Garden:leadFree(actor)
     return actor~=nil and actor.mode=="Room"and not actor.park and not actor.care and not actor.dash and not actor.toyReservation
 end
-function Garden:lead(id,points,goal,nest)
+-- Code review (beta 65): `face` is where an arrival looks (the egg machine's prompt for GiftBearRun's run), kept apart
+-- from `nest`: leadExempt lets a re-planned leg through the keep-outs `nest` stands in, so a facing point inside a
+-- prop's footprint (the machine) must never be the nest. nil: it faces the nest (or the goal).
+function Garden:lead(id,points,goal,nest,face)
     local actor,input=self.actors[id],self.inputs[id]
     if not input or not self:leadFree(actor)or typeof(goal)~="Vector3"then return false end
     if type(points)~="table"then points={}end
@@ -665,12 +668,13 @@ function Garden:lead(id,points,goal,nest)
     local at=sample and sample.position or input.anchor
     self:release(actor)
     actor.leadSeq=(actor.leadSeq or 0)+1
-    actor.lead={seq=actor.leadSeq,points=points,goal=goal,nest=if typeof(nest)=="Vector3"then nest else nil,phase="start"}
+    actor.lead={seq=actor.leadSeq,points=points,goal=goal,nest=if typeof(nest)=="Vector3"then nest else nil,
+        face=if typeof(face)=="Vector3"then face else nil,phase="start"}
     -- the start: one hop (PetLead.pose) while it turns to the way, then it runs (the onboarding fun pass: the run starts
     -- within 0.6 s; it was two hops, then the turn)
-    local face=goal
-    for _,p in ipairs(points)do if Lead.flat(p,at)>1.5 then face=p;break end end
-    local path,seconds=Garden.leadSettle(at,ZERO,sample and sample.yaw or actor.yaw or 0,face,.05)
+    local way=goal
+    for _,p in ipairs(points)do if Lead.flat(p,at)>1.5 then way=p;break end end
+    local path,seconds=Garden.leadSettle(at,ZERO,sample and sample.yaw or actor.yaw or 0,way,.05)
     local short=Lead.startHops()+.05-seconds
     if short>0 then path[#path].duration+=short;seconds+=short end
     -- "investigate", not "rest": a lead's long holds never sit or doze (PetSitPose, PetExpression), its face curious
@@ -682,6 +686,8 @@ end
 -- The leading pet's walks keep its keep-outs (beta 40: validLeadPath, the lead's plants as well as the water and the
 -- solid props), else the everyday check. Beta 41 review: a plant the walk starts in (`from`: the pet stands in a bush)
 -- or the lead's goal or nest stands in is not counted, as Lead.clean allows (it fell back to the straight planner).
+-- Code review (beta 65): lead.face (where an arrival looks: the egg machine's prompt) is never exempt, so a re-planned
+-- leg cannot cut through the machine's footprint.
 function Garden.leadExempt(from,lead)
     local out={}
     if typeof(from)=="Vector3"then table.insert(out,from)end
@@ -774,7 +780,8 @@ function Garden:leadStep(actor,input,position,now)
     if(lead.phase=="arrive"or lead.lost)and Lead.flat(position,input.position)>Lead.Far then
         actor.lead=nil;actor.idleSince=now;self.dirty=true;self:transition(actor,"follow",input.anchor,.6);return
     end
-    local nest=lead.nest or lead.goal
+    -- the arrival faces `face` (code review, beta 65: never exempted), else the nest
+    local nest=lead.face or lead.nest or lead.goal
     -- beta 40: the owner coming on (following) never makes it stop; a waiting pet runs on at once
     local closing=Garden.leadClosing(position,input.position,actor.ownerVelocity)
     -- poofed off its route: it waits by the owner for the client's new route (never a run off the route)

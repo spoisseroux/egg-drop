@@ -117,6 +117,54 @@ return function(client)
 			table.insert(metrics,string.format("beta 64 (old): body y %.0f..%.0f (centre %.0f vs free %.0f), %.0f px into the Rub pill's band",
 				bodyBox.top,bodyBox.bottom,bodyY,freeY,bodyBox.bottom-freeBottom))
 		end)
+
+		test("code review (beta 65): no framed lens fits (the floor, the foliage): the plan without frame, never nil",function()
+			local free=phoneFree(true)
+			local plainTop=58+48+24
+			local function lens(p)return(p.camera.Position-p.target).Magnitude end
+			local framedPlan=assert(Shot.plan(args(PHONE,bear,free)))
+			local plainPlan=assert(Shot.plan(args(PHONE,bear,nil,plainTop,0)))
+			local refused=lens(framedPlan)
+			assert(math.abs(refused-lens(plainPlan))>.05,"the framed and the old lens differ: "..refused.." vs "..lens(plainPlan))
+			-- a clear that refuses the framed lens wherever it stands (as a bush in front of it would)
+			local argument=args(PHONE,bear,free)
+			argument.clear=function(position,target)return math.abs((position-target).Magnitude-refused)>.01 end
+			assert(Shot.plan(argument)==nil,"the framed plan alone: refused (beta 65: NoGreetingPlan)")
+			local plan=assert(Shot.planFramed(argument,{safeTopInset=plainTop}),"the old path takes over")
+			assert(plan.framed==false and plan.free==nil and math.abs(lens(plan)-lens(plainPlan))<.01,"the old plan exactly")
+			assert(argument.frame==free,"the caller's args untouched")
+			-- a framed lens that fits: the framed plan; no frame and nothing fits: nil, one try
+			assert(Shot.planFramed(args(PHONE,bear,free),{safeTopInset=plainTop}).framed==true)
+			local tries=0
+			local none=args(PHONE,bear,nil,plainTop,0);none.clear=function()tries+=1;return false end
+			assert(Shot.planFramed(none,{safeTopInset=plainTop})==nil)
+			local once=tries;tries=0;Shot.plan(none);assert(tries==once,"no second plan without a frame")
+		end)
+
+		test("code review (beta 65): the blockers' reach covers a framed lens (maximumReach counted only the top inset)",function()
+			local root=Vector3.new(0,7,0)
+			local desk=Vector2.new(1920,1080)
+			local small=Vector2.new(667,375)
+			for _,case in ipairs({
+				{"phone pet2",PHONE,phoneFree(true),bear},{"phone pet2 charm",PHONE,phoneFree(true),charmed},
+				{"desktop pet2",desk,Shot.freeInsets(desk,{x=0,y=58,w=1920,h=1022},Row.freeReserve({cuddle=true,sizes=C.layout(1920,1022),leftColumn=124,rowHeight=48})),bear},
+				{"small phone pet2",small,Shot.freeInsets(small,{x=0,y=58,w=667,h=317},Row.freeReserve({cuddle=true,sizes=C.layout(667,317),leftColumn=124,rowHeight=48})),bear},
+			})do
+				local label,viewport,free,envelope=case[1],case[2],case[3],case[4]
+				local argument=args(viewport,envelope,free)
+				local plan=assert(Shot.plan(argument),label)
+				local size=argument.size
+				local reach=Shot.framedReach(size,argument.aspect,viewport.Y,free,0,argument.animationTopReserve)
+				local lensFromRoot=(plan.camera.Position-root).Magnitude
+				assert(reach>=lensFromRoot,string.format("%s: framed reach %.1f, lens %.1f from the root",label,reach,lensFromRoot))
+				local old=Shot.maximumReach(size,argument.aspect,0,viewport.Y,free.top,argument.animationTopReserve)
+				table.insert(metrics,string.format("%s: lens %.1f from the root; framedReach %.1f (maximumReach %.1f)",label,lensFromRoot,reach,old))
+				-- and the lazy guard: any lens farther out is covered by its own blockReach
+				local need=Shot.blockReach(root,plan.camera.Position,plan.target,size)
+				assert(need>=lensFromRoot and need>=(plan.target-root).Magnitude+size.Magnitude,label..": blockReach")
+			end
+			assert(Shot.framedReach(Vector3.one,1,400,nil)==0,"no frame: nothing extra")
+		end)
 	end)
 	if not ok then error(problem,0)end
 	for _,line in ipairs(metrics)do print("  "..line)end
