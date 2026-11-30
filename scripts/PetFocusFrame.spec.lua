@@ -75,10 +75,11 @@ return function(client)
 			local free,reserve=phoneFree(true)
 			assert(reserve.top==48 and reserve.bottom==46 and reserve.left==124 and reserve.right==72,"pet2 reserve (phone sizes)")
 			-- 58 + 48 + 8; 46 + 8; 62 + 124 + 8; 67 + 72 + 8.
-			assert(free.top==114 and free.bottom==54 and free.left==194 and free.right==147,
+			-- beta 65 row 1: the sides are symmetric (the wider one), so the pet is centred on the screen
+			assert(free.top==114 and free.bottom==54 and free.left==194 and free.right==194,
 				string.format("free %d %d %d %d",free.top,free.bottom,free.left,free.right))
 			local off=phoneFree(false)
-			assert(off.top==58+60+8 and off.bottom==40+8 and off.left==194 and off.right==67+8,"without pet2: the top row and the hint line")
+			assert(off.top==58+60+8 and off.bottom==40+8 and off.left==194 and off.right==194,"without pet2: the top row and the hint line")
 			-- No column laid out yet: the Back key still holds the left; a column that exists reserves its width.
 			assert(Row.freeReserve({cuddle=false}).left==60 and Row.freeReserve({cuddle=false,column=true}).left==124)
 		end)
@@ -96,7 +97,7 @@ return function(client)
 			local desk=Vector2.new(1920,1080)
 			local deskRoot={x=0,y=58,w=1920,h=1022}
 			local deskFree=Shot.freeInsets(desk,deskRoot,Row.freeReserve({cuddle=true,sizes=C.layout(1920,1022),leftColumn=124,rowHeight=48}))
-			assert(deskFree.top==58+54+8 and deskFree.bottom==52+8 and deskFree.left==132 and deskFree.right==96,"desktop free rect")
+			assert(deskFree.top==58+54+8 and deskFree.bottom==52+8 and deskFree.left==132 and deskFree.right==132,"desktop free rect (beta 65: symmetric sides)")
 			framed("desktop pet2",desk,deskFree,bear,.80)
 			framed("desktop pet2 charm",desk,deskFree,charmed,.55)
 			local small=Vector2.new(667,375)

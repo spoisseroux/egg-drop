@@ -19,7 +19,10 @@ local Rail={};local queue=Queue.new(24);local stopped=false;local connection
 local gui,root,row,scroll,fade
 -- QA v735 H5: a line that opens something on a tap (its own `activate`, or a notice card
 -- named by `detail`, see NoticeCards) shows a chevron at its end: 6 px gap + 14 px chevron.
-Rail.MoreWidth=20
+-- Beta (65) row 4 (Spencer: "It still feels like there's too much dead space in that bonus egg timer notification thing
+-- too?"): the chevron sits 4 px after the words and 8 px from the right edge (was 6 and 12).
+Rail.MoreWidth=18
+Rail.MoreRight=8
 -- QA v775's calm gap (one line, then 3 s of nothing) is retired by the spec; the hold while
 -- a tip or notice card is open stays (Rail.held). Kept at 0 for old readers.
 Rail.Gap=0
@@ -136,7 +139,7 @@ function Rail.geometry(width,height,contentWidth,tappable)
  local size=Rail.size(height)
  if not size then return{fits=false,full=false,width=0,height=0,x=Rail.Gutter,y=0,room=0}end
  local cap=math.min(if width<Rail.NarrowBar then Rail.NarrowMaxWidth else Rail.MaxWidth,width-2*Rail.Gutter)
- local pad=8+size.disc+8+12+(if tappable then Rail.MoreWidth else 0)
+ local pad=8+size.disc+8+(if tappable then Rail.MoreWidth+Rail.MoreRight-4 else 12)
  local desired=math.ceil(contentWidth or 0)+pad
  local w=math.clamp(desired,Rail.MinWidth,math.max(Rail.MinWidth,cap))
  return{fits=cap>=Rail.MinWidth,full=cap>=Rail.MinWidth and desired<=cap,width=w,height=size.card,size=size,room=w-pad,
@@ -325,7 +328,7 @@ local function configure(t,data,size,barW,barH)
   t.amount.Position=UDim2.fromOffset(x+shownW+4,drop);t.amount.Size=UDim2.fromOffset(math.ceil(amountW)+1,textH)
  end
  t.more.Visible=tappable
- t.more.Position=UDim2.fromOffset(w-12-14,drop);t.more.Size=UDim2.fromOffset(14,textH)
+ t.more.Position=UDim2.fromOffset(w-Rail.MoreRight-14,drop);t.more.Size=UDim2.fromOffset(14,textH)
  t.timer.Visible=not t.persistent
  t.timer.Position=UDim2.fromOffset(10,face-3-3);t.timer.Size=UDim2.fromOffset(math.max(0,w-20),3)
  t.root:SetAttribute("Truncated",not g.full)

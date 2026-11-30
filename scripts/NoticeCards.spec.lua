@@ -43,7 +43,7 @@ return function(client,parent)
   test("the rail: a line with an action or a detail is tappable, gets a chevron and still fits",function()
    assert(Rail.tappable({activate=function()end})and Rail.tappable({detail={id="quest"}})and not Rail.tappable({text="x"})and not Rail.tappable(nil))
    local plain,tap=Rail.geometry(320,58,100),Rail.geometry(320,58,100,true)
-   assert(tap.width==plain.width+Rail.MoreWidth and tap.fits,"room for the chevron")
+   assert(tap.width==plain.width+Rail.MoreWidth+Rail.MoreRight-4-12 and tap.fits,"room for the chevron (beta 65: tighter)")
    -- Spec 1 widths: 96..260 (220 on a free bar under 600 px); hidden under a 32 px bar.
    assert(Rail.geometry(1280,58,0).width==Rail.MinWidth and Rail.geometry(1280,58,900).width==Rail.MaxWidth and Rail.geometry(320,58,900).width==Rail.NarrowMaxWidth)
    assert(Rail.geometry(1280,58,10).height==44 and Rail.geometry(1280,40,10).height==34 and Rail.geometry(1280,32,10).height==32 and not Rail.geometry(1280,30,10).fits,"44 / 34 / 32 / hidden by bar height (round 3)")

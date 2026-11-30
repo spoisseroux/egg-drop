@@ -245,8 +245,14 @@ Shot.FrameFill=.86 -- the rest body's share of the free height (Studio check: th
 -- rect as insets from each viewport edge, in viewport px.
 function Shot.freeInsets(viewport,root,reserve,gap)
 	gap=gap or Shot.FreeGap;reserve=reserve or {}
+	local left=math.max(0,root.x+(reserve.left or 0)+gap)
+	local right=math.max(0,viewport.X-(root.x+root.w)+(reserve.right or 0)+gap)
+	-- Beta (65) row 1 (Spencer: "The pet is a bit off center (too far to the right) on the petting screen"): the free rect
+	-- was centred between the wide left column and the narrow heart, so the pet sat right of the screen's middle. The
+	-- sides are now symmetric (the wider of the two), so the pet is centred on the screen.
+	local side=math.max(left,right)
 	return{top=math.max(0,root.y+(reserve.top or 0)+gap),bottom=math.max(0,viewport.Y-(root.y+root.h)+(reserve.bottom or 0)+gap),
-		left=math.max(0,root.x+(reserve.left or 0)+gap),right=math.max(0,viewport.X-(root.x+root.w)+(reserve.right or 0)+gap)}
+		left=side,right=side}
 end
 -- Pure: the on-screen box (viewport px) of points given in `rotation`'s space, seen through `camera` (vertical fov).
 function Shot.screenBox(camera,points,rotation,viewport,fov)
