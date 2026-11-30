@@ -239,6 +239,16 @@ end
 Corner.GiftLift=-.6
 Corner.BearSpot=Vector3.new(2.6,0,3)
 Corner.Plaza=18
+-- Beta (65) row 2 (Spencer: "A gift for you! Free egg at the machine should be above the bear until the player enters
+-- the plaza where it moves to above the egg machine"): the gift bubble follows the player in and out of the plaza, so
+-- the edge has hysteresis: in at Plaza studs, out only past PlazaLeave (no flicker standing on the line).
+Corner.PlazaLeave=22
+-- Pure: is `at` in the plaza (flat distance to `hub`)? was: it was in last time (then it stays in up to PlazaLeave).
+function Corner.inPlaza(at,hub,was)
+	if typeof(at)~="Vector3"or typeof(hub)~="Vector3"then return false end
+	local d=Vector2.new(at.X-hub.X,at.Z-hub.Z).Magnitude
+	return d<=(if was==true then Corner.PlazaLeave else Corner.Plaza)
+end
 function Corner.giftHeight(top)return Corner.pinHeight(top)+Corner.GiftLift end
 function Corner.bearSpot(y)return(Corner.frame(y)*CFrame.new(Corner.BearSpot)).Position end
 -- Where the nest stands: the old station's spot once the station is split out and the corner is on; else Nest.Spot.

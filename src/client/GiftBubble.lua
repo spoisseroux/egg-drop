@@ -15,19 +15,27 @@
 -- free egg! ... And the game one too"): set's fourth argument {locked, machine}. locked: no "x" (the course's own
 -- bubbles: GiftChain.Locked); machine: the bubble hangs over the egg machine (options.machine(), the point over the
 -- Eggs pin) instead of the pet, its height exact (no ease).
+-- Beta (65) row 2 (Spencer: "A gift for you! Free egg at the machine should be above the bear until the player enters
+-- the plaza where it moves to above the egg machine"): away from the plaza the machine bubble hung over a far machine
+-- (pinned at the screen's top left, shot-02). It now floats over the Bear until the player is in the plaza
+-- (EggCorner.inPlaza, GiftBearRun's test, held to PlazaLeave once in so the edge never flickers), then over the machine,
+-- and back over the Bear when the player leaves; each hand-off glides (Glide s, eased out; Reduced Motion: a snap).
 -- options: {parent, adornee() -> the pet's part (fallback), origin() -> the pet's ground point (Vector3) or nil,
 --   onTap(), onClose(), reduced() -> bool, text(key) -> words, hidden() -> true under a menu, card or the Deck,
---   ribbon(on), machine() -> the point over the egg machine (Vector3) or nil}
+--   ribbon(on), machine() -> the point over the egg machine (Vector3) or nil, root() -> the player's position (Vector3)
+--   or nil and hub() -> the plaza's middle (beta (65) row 2; without root() a machine bubble is always over the machine)}
 local RunService=game:GetService("RunService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GiftArt=require(Shared:WaitForChild("GiftArt"))
 local Draw=require(script.Parent:WaitForChild("GiftEggArt"))
+local Corner=require(Shared:WaitForChild("EggCorner"))
 local Bubble={};Bubble.__index=Bubble
 Bubble.Ink=GiftArt.color("ink");Bubble.Fill=Color3.fromHex("#FFFFFF")
 Bubble.H=68;Bubble.Lift=2.4
 Bubble.Icon=GiftArt.EggSizes.pill
 Bubble.Height=2.6   -- studs from the pet's ground point to the body (the old adornee) before the lift
 Bubble.EaseY=10     -- 1/s: how fast the height follows the ground point (the hops are filtered, a slope is not)
+Bubble.Glide=.45    -- s: the hand-off between the Bear and the machine (beta (65) row 2)
 -- The words' box (beta 46 note 14): they start right of the icon at TextX; ClearX keeps them off the x (28 px at the
 -- pill's top right, 4 px out) with a margin; the pill is MinW..MaxW wide, longer words shrink to fit (TextScaled).
 Bubble.TextX=66;Bubble.ClearX=40;Bubble.MinW=200;Bubble.MaxW=360
@@ -61,6 +69,16 @@ Bubble.measure=measure
 function Bubble.targetY(at,mode)
 	if mode=="machine"then return at.Y end
 	return at.Y+(if mode=="ground"then Bubble.Height else 1.5)
+end
+-- Pure (beta (65) row 2): does a bubble that wants the machine (`want`) hang over it now? Only with the player in the
+-- plaza and the machine's point known; else over the Bear.
+function Bubble.overMachine(want,plaza,point)
+	return want==true and plaza==true and typeof(point)=="Vector3"
+end
+-- Pure (beta (65) row 2): how far along the hand-off is `t` s in (0..1, eased out; 1: arrived).
+function Bubble.glideK(t)
+	local x=math.clamp((tonumber(t)or 0)/Bubble.Glide,0,1)
+	return 1-(1-x)^3
 end
 -- Pure (beta (64) row 3): is the "x" drawn? Not on a locked bubble.
 function Bubble.closable(look)return not(type(look)=="table"and look.locked==true)end
@@ -157,12 +175,24 @@ function Bubble:ribbon(value)
 end
 -- The chip is gone (part 2); kept as a no-op so an older caller never errors.
 function Bubble:chip()end
+-- Beta (65) row 2: is the player in the plaza (held, Corner.inPlaza's hysteresis)? No root() dep: yes (as beta 64).
+function Bubble:plaza()
+	local root=self.options.root
+	if not root then return true end
+	local ok,at=pcall(root)
+	local hubOk,hub=pcall(function()return self.options.hub and self.options.hub()or nil end)
+	self.inPlaza=Corner.inPlaza(if ok then at else nil,if hubOk then hub else nil,self.inPlaza)
+	return self.inPlaza
+end
 -- The point the bubble hangs from now, and its kind: over the machine (beta (64) row 2, a machine bubble while the
--- machine is there), else the pet's origin when the pet gives one ("ground"), else its part ("part").
+-- machine is there and, beta (65) row 2, the player is in the plaza), else the pet's origin when the pet gives one
+-- ("ground"), else its part ("part").
 function Bubble:ground()
 	if self.where=="machine"and self.options.machine then
 		local m=self.options.machine()
-		if typeof(m)=="Vector3"then return m,"machine"end
+		if Bubble.overMachine(true,self:plaza(),m)then return m,"machine"end
+	else
+		self.inPlaza=nil -- a fresh plaza test the next time a bubble wants the machine
 	end
 	local o=self.options.origin and self.options.origin()or nil
 	if typeof(o)=="Vector3"then return o,"ground"end
@@ -171,15 +201,30 @@ function Bubble:ground()
 	return nil
 end
 -- Every rendered frame: the anchor goes to the pet (X, Z exact; Y eased), so the bubble never jitters with the walk;
--- over the machine it stands still (exact).
+-- over the machine it stands still (exact). Beta (65) row 2: when it changes between the Bear and the machine while
+-- drawn, it glides from where it is to the new point (Glide s); a new bubble, a hidden one or Reduced Motion snaps.
 function Bubble:place(dt)
 	local anchor=self.anchor
 	if not anchor then return end
+	dt=math.max(0,dt or 0)
 	local at,mode=self:ground()
-	if not at then self.y=nil;return end
+	if not at then self.y=nil;self.mode=nil;self.glide=nil;return end
+	local onMachine=mode=="machine"
+	if self.mode~=nil and(self.mode=="machine")~=onMachine then
+		-- the hand-off: from the drawn point (mid-glide too, so a quick turn back never jumps)
+		self.glide=if self.y~=nil and self.gui.Enabled and not self:reduced()then{from=anchor.CFrame.Position,t=0}else nil
+		self.y=nil
+	end
+	self.mode=mode
 	local target=Bubble.targetY(at,mode)
-	self.y=if mode=="machine"then target else Bubble.easeY(self.y,target,dt)
-	anchor.CFrame=CFrame.new(at.X,self.y,at.Z)
+	self.y=if onMachine then target else Bubble.easeY(self.y,target,dt)
+	local point=Vector3.new(at.X,self.y,at.Z)
+	if self.glide then
+		self.glide.t+=dt
+		local k=Bubble.glideK(self.glide.t)
+		if k>=1 then self.glide=nil else point=self.glide.from:Lerp(point,k)end
+	end
+	anchor.CFrame=CFrame.new(point)
 end
 function Bubble:step(dt)
 	self.time+=dt or 0

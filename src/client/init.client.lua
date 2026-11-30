@@ -6610,6 +6610,9 @@ do
      onTap=function()if chain then chain:tap()end end,onClose=function()if chain then chain:close()end end,
      -- beta (64) row 2: the first gift's bubble hangs over the egg machine
      machine=function()return clientUI.eggCornerGiftPoint and clientUI.eggCornerGiftPoint()end,
+     -- Beta (65) row 2 (Spencer: "should be above the bear until the player enters the plaza"): over the machine only
+     -- with the player in the plaza (GiftBearRun's test around the hub), else over the Bear
+     root=rootPosition,hub=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Hub end,
      -- the bubble hides under any menu, card or the Deck
      hidden=function()
       return board:GetAttribute("Mode")~="Room"or clientUI.anyModalOpen()==true or Reveal.isOpen()

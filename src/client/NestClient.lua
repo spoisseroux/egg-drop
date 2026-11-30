@@ -1089,7 +1089,7 @@ end
 -- (deps.status(data) -> a NotificationRail status handle), not a chip in the lane above the dock (that lane is the
 -- Throw button's and, rarely, "Park full"). The nest icon on its disc, "Egg 4 h" / "Egg 12 min" ("4 h" when
 -- deps.narrow(): a top bar under 360 px), and "Hatch egg!" in gold when ready; the accessible label explains the egg;
--- a tap lays the Show me trail. Priority (HudChips.Priority): ready > the play date (in a park) > the clock. The rail
+-- a tap opens the Bonus Egg card (beta (65) row 3, Client:ticketTap; the Show me trail when the card cannot open). Priority (HudChips.Priority): ready > the play date (in a park) > the clock. The rail
 -- hides it where it hides everything (rounds, the Deck, full screens). Without deps.status there is no ticket.
 Client.TicketKey="nest-egg"
 Client.TicketPriority=table.freeze({ready=.5,clock=-200}) -- HudChips.Priority (the play date is -100)
@@ -1147,12 +1147,33 @@ function Client:paintTicket(left)
 	if self.ticket and self.ticketKey==key then return end
 	self.ticketKey=key
 	if not self.ticket then
-		data.activate=function()if self.d.show then pcall(self.d.show)end;return true end
+		data.activate=function()self:ticketTap();return true end
 		self.ticket=status(data)
 		if self.flyArmed then self.flyArmed=nil;self:startFly()end
 	else
 		self.ticket:update(data)
 	end
+end
+-- Beta (65) row 3 (Spencer: "The bonus egg notification should be clickable (i didn't check if it is) to explain the
+-- bonus egg again like the onboarding card"): a tap on the ticket opens the Bonus Egg card (deps.help: the same card as
+-- the nest's "?" disc and the first tuck's onboarding card). Ready ("Hatch egg!"), that card reads "Hatch me!" and its
+-- key is Hatch (infoAct: hatch, or Show me to the nest when it cannot hatch from here). Only when the card cannot open
+-- (no help dep, a card or menu up) does the tap lay the Show me trail, as before.
+-- Pure: the tap's action, "help" or "show" (nil: nothing to do). canHelp: the card can open now.
+function Client.ticketAction(canHelp,canShow)
+	if canHelp==true then return "help"end
+	return if canShow==true then "show"else nil
+end
+-- The ticket's tap: -> the action taken ("help", "show") or nil.
+function Client:ticketTap()
+	local canHelp=self.d.help~=nil and self.isOpen==true and self.view~=nil and not World.blocked()
+	local action=Client.ticketAction(canHelp,self.d.show~=nil)
+	if action=="help"then
+		if self:help()then return "help"end
+		action=Client.ticketAction(false,self.d.show~=nil)
+	end
+	if action=="show"then pcall(self.d.show);return "show"end
+	return nil
 end
 function Client:dropTicket()
 	if self.ticket then pcall(self.ticket.cancel,self.ticket)end

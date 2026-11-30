@@ -25,9 +25,10 @@ Run.PlanFor=6          -- s a route plan may take (pathfinding yields); longer c
 
 local function flat(a,b)return Vector2.new(a.X-b.X,a.Z-b.Z).Magnitude end
 local function call(fn,...)if fn then local ok,a,b=pcall(fn,...);if ok then return a,b end end;return nil end
--- Pure: is `at` in the plaza (within Corner.Plaza of `hub`, flat)?
-function Run.inPlaza(at,hub)
-	return typeof(at)=="Vector3"and typeof(hub)=="Vector3"and flat(at,hub)<=Corner.Plaza
+-- Pure: is `at` in the plaza (within Corner.Plaza of `hub`, flat)? Beta (65) row 2: the rule lives in EggCorner
+-- (Corner.inPlaza), shared with the gift bubble, which also holds it to Corner.PlazaLeave once in (`was`).
+function Run.inPlaza(at,hub,was)
+	return Corner.inPlaza(at,hub,was)
 end
 -- Pure: should a run be asked now? c = {want, root, hub, pet, spot, busy}
 function Run.wanted(c)
