@@ -2,7 +2,7 @@
   "className": "SurfaceAppearance",
   "properties": {
     "AlphaMode": "Overlay",
-    "ColorMap": "rbxassetid://109040559659771",
+    "ColorMap": "rbxassetid://132217078330162",
     "MetalnessMap": "rbxassetid://126679686265779",
     "RoughnessMap": "rbxassetid://101362074171738",
     "Color": [
@@ -16,7 +16,7 @@
       1
     ],
     "EmissiveStrength": 0,
-    "EmissiveMaskContent": "rbxassetid://104012170732022"
+    "EmissiveMaskContent": "rbxassetid://132217078330162"
   },
   "attributes": {
     "MaterialProfile": "BodyMetallic",
@@ -24,8 +24,6 @@
     "MetallicRoughness": 36,
     "MetallicMetalness": 166,
     "NativeVerified": true,
-    "Candidate": "Metallic v2 (Fable, 2026-11-30): chrome painted into the maps (scripts/build_metallic_chrome_maps.py). Native Studio check on Pocket Pals Beta, garden day and night and ViewportFrames: artifacts/qa-2026-11-30-beta62/renders/metallic-v2-*.jpg",
-    "ChromeMap": "metallic-chrome.png",
-    "ChromeGlow": "metallic-chrome-glow.png"
+    "Candidate": "Metallic v3 (Fable, 2026-11-30): a plain polished metal (metalness 166, roughness 36); the reflection is the cue's mirror shells (PetMaterialCues.Specs.metallic.mirror). Native Studio check on Pocket Pals Beta, garden day, golden and night and ViewportFrames: artifacts/qa-2026-11-30-beta62/renders/metallic-v3-*.jpg"
   }
 }

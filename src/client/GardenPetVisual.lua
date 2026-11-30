@@ -521,7 +521,7 @@ function Visual:update(dt)
  end
  -- Beta 61 row 10: the finish's part cues (rim shell, catchlights, sparkles) follow the posed pieces.
  -- only while the finish has parts (or the last one's must come down): Matte and Standard cost nothing here
- if not self.cueFailed and FinishCues.wants(self)then local ok,why=pcall(FinishCues.sync,self,os.clock());if not ok then self.cueFailed=true;warn("[FinishCues] "..tostring(why))end end
+ if not self.cueFailed and FinishCues.wants(self)then local ok,why=pcall(FinishCues.sync,self,os.clock(),daylight);if not ok then self.cueFailed=true;warn("[FinishCues] "..tostring(why))end end
  Bounds.finish(self);Bounds.finish(self.bodyHull)
  self.bodyBoundsFrame,self.bodyBoundsSize=self.bodyHull.rigBoundsFrame,self.bodyHull.rigBoundsSize
 end

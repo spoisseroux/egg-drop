@@ -70,8 +70,8 @@ return function()
 		-- beta (62) row 2 ("Can we build metallic and frosted?"): both epic and dealt; Metallic on the Glossy base until its
 		-- own surface (BodyMetallic) is verified, Frosted on the Matte base. The old Material Egg's `metal` id stays free.
 		assert(C.mat("metallic").tier=="epic"and C.mat("frosted").tier=="epic")
-		-- beta (63) render: Metallic read as plastic and was held; Metallic v2 (the chrome painted into its surface) passed
-		-- its render the same day, so both are dealt again
+		-- beta (63) render: Metallic read as plastic and was held; v2 (chrome painted into the surface) split the Bear's
+		-- head and was held again; Metallic v3 (the mirror shells, a real sky reflection) passed its render: both dealt
 		for _,id in ipairs({"metallic","frosted"})do assert(C.dealable(id)and C.kind(id)=="mat"and C.Hold[id]==nil,id)end
 		assert(C.mat("metallic").name=="Metallic"and C.mat("frosted").name=="Frosted")
 		assert(C.matLook("metallic").finish=="gloss"and C.matLook("frosted").finish=="matte")

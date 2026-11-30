@@ -120,16 +120,40 @@ return function(client)
 			assert(Cues.of({paintMat=id})==id and C.mat(id)and C.mat(id).tier=="epic"and Copy.has("colours.mat."..id),id)
 		end
 		assert(Cues.hasParts("frosted")and Cues.wants({appearance={paintMat="frosted"}}))
-		-- Metallic v2: the chrome is painted into its surface, so the cue puts up no parts (no shell, no streak); a pet
-		-- changing to it still takes the last finish's parts down
-		assert(not Cues.hasParts("metallic")and not Cues.wants({appearance={paintMat="metallic"}}))
-		assert(Cues.wants({appearance={paintMat="metallic"},cueKey="gloss"})and not Cues.wants({appearance={paintMat="metallic"},cueKey="metallic"}))
+		-- Metallic v3: its reflection is the mirror shells (parts), so it syncs every frame like the other parts finishes
+		assert(Cues.hasParts("metallic")and Cues.wants({appearance={paintMat="metallic"}}))
+		assert(Cues.wants({appearance={paintMat="metallic"},cueKey="gloss"})and Cues.wants({appearance={paintMat="metallic"},cueKey="metallic"}))
 		-- a dressed token (Metallic's old-look base is Glossy, Frosted's is Matte): the worn id still wins
 		assert(Cues.of(C.dress({paintMat="metallic"}))=="metallic"and Cues.of(C.dress({paintMat="frosted"}))=="frosted")
 		local m,f=Cues.spec("metallic"),Cues.spec("frosted")
-		assert(m.rim==nil and m.shine==nil and m.sparkle==nil and m.tone==nil,"Metallic v2: no parts, the colour untouched")
-		-- its glow is fixed and its own (the surface's painted mask); no other finish has one
-		assert(Cues.emissive("metallic")==.6 and Cues.emissive("frosted")==nil and Cues.emissive("gloss")==nil and Cues.emissive(nil)==nil)
+		assert(m.rim==nil and m.shine==nil and m.sparkle==nil and m.tone==nil,"Metallic v3: no rim, streak or dots, the colour untouched")
+		-- Metallic v3 (Spencer on v2's painted bands: "um the gradients are like inverted? sometihng weird"): nothing is
+		-- painted. A mirror shell (a bare mesh copy, full Reflectance) shows the real sky, a hair off the surface so the
+		-- face stays on top; only Metallic has one, and v2's fixed painted glow is gone
+		local mirror=m.mirror
+		assert(mirror and mirror.reflectance==1 and mirror.material=="SmoothPlastic"and Enum.Material[mirror.material]~=nil)
+		assert(mirror.pad>0 and mirror.pad<=.006,"the shell clears the surface but stays under the blush, mouth and eyes: "..mirror.pad)
+		assert(m.emissive==nil and Cues.emissive==nil,"no painted glow mask any more")
+		for id,spec in pairs(Cues.Specs)do assert(id=="metallic"or spec.mirror==nil,id)end
+		-- the mirror's share follows the colour's brightness, so a dark body keeps its colour under a bright sky
+		local black,white,navy=Cues.mirror(Color3.new(0,0,0),mirror),Cues.mirror(Color3.new(1,1,1),mirror),Cues.mirror(Color3.fromHex(C.colour("midnight").hex),mirror)
+		assert(black==mirror.low and near(white,mirror.high,1e-6)and navy>black and navy<white and navy<.16,"midnight "..navy)
+		assert(mirror.low>=.1 and mirror.high<=.25 and mirror.low<mirror.high,"a sheen over the colour, never a mirror ball")
+		for _,row in ipairs(C.Rows)do
+			local share=Cues.mirror(Color3.fromHex(row.hex),mirror)
+			assert(share>=mirror.low-1e-6 and share<=mirror.high+1e-6,row.id)
+		end
+		assert(Cues.mirror(nil,mirror)==mirror.low and Cues.mirror(Color3.new(1,1,1),nil)==0)
+		-- it fades out with the daylight: a night sky is dark, and a mirror would put the dark on top of the pet
+		assert(Cues.mirrorDay(1,mirror)==1 and Cues.mirrorDay(.9,mirror)==1 and Cues.mirrorDay(.12,mirror)==0 and Cues.mirrorDay(0,mirror)==0)
+		local dusk=Cues.mirrorDay(.55,mirror)
+		assert(dusk>0 and dusk<1 and Cues.mirrorDay(.4,mirror)<dusk,"a smooth step through dusk")
+		assert(Cues.mirrorDay(nil,mirror)==1 and Cues.mirrorDay(0/0,mirror)==1,"no clock: full")
+		-- the body-colour pieces only: never the face, a charm, a wearable or the secondary trims
+		assert(Cues.mirrors({name="Head",colorRole="body"})and Cues.mirrors({name="FootL",colorRole="body"}))
+		assert(not Cues.mirrors({name="Muzzle",colorRole="secondary"})and not Cues.mirrors({name="EyeL",colorRole="face"}))
+		assert(not Cues.mirrors({name="CharmDot",colorRole="secondary",role="charm"})and not Cues.mirrors({name="Hat",colorRole="body",role="wear"}))
+		assert(not Cues.mirrors({name="Cheek",colorRole="body",faceRole="cheek"})and not Cues.mirrors(nil))
 		assert(f.rim.material=="Ice"and f.rim.frost==.5 and f.sparkle.still==true and f.sparkle.dots==8 and f.shine==nil)
 		assert(Enum.Material[f.rim.material]~=nil)
 		assert(Cues.glow("metallic")==.6 and Cues.glow("frosted")==.35)
@@ -143,12 +167,11 @@ return function(client)
 			end
 		end
 	end)
-	test("beta 62 row 2: both read on every colour: Metallic the colour itself (its bands are in the surface), Frosted paler and icier",function()
+	test("beta 62 row 2: both read on every colour: Metallic the colour itself (the mirror is a shell over it), Frosted paler and icier",function()
 		local function luma(c)return .299*c.R+.587*c.G+.114*c.B end
 		for _,row in ipairs(C.Rows)do
 			local c=Color3.fromHex(row.hex)
-			-- Metallic v2: the catalogue colour untouched (the painted bands only ever darken it, so it is the brightest
-			-- thing on the pet and still the colour)
+			-- Metallic: the catalogue colour untouched (the mirror shell lays the sky over it)
 			local m=Cues.tone(c,"metallic",0,false)
 			assert(m==c,row.id.." metallic keeps the colour")
 			-- Frosted: 28% toward ice, so paler (or as pale) and bluer, and still nearer its own colour than to ice

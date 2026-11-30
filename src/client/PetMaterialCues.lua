@@ -15,13 +15,17 @@
 -- qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md). Both read on every colour because each cue is worked out from the body
 -- colour, never a fixed tint, and the shells carry the engine materials the body's SurfaceAppearance hides (a shell is
 -- a bare copy of the mesh, so Enum.Material shows on it):
---   Metallic the authored BodyMetallic surface (PetMaterials.matProfile; the Glossy surface if a template is missing).
---            Metallic v2 (Fable, 2026-11-30, the beta 63 render: "glossy plastic, a white sticker"): the chrome is
---            painted into the surface's maps (scripts/build_metallic_chrome_maps.py: hard-edged light and dark
---            reflections the tint colours), so the cue puts up no parts: no shell (it washed the bands out) and no
---            streak (it read as a sticker). The colour is the catalogue colour untouched (the bands do the darkening),
---            and the glow is a fixed .6 through the surface's own mask (the lit reflections and a floor under the
---            rest), day and night, only while that surface is worn (Cues.emissive).
+--   Metallic the authored BodyMetallic surface (PetMaterials.matProfile; the Glossy surface if a template is missing):
+--            a plain polished metal, nothing painted on it. Metallic v3 (Fable, 2026-11-30; Spencer on v2's painted
+--            chrome: "um the gradients are like inverted? sometihng weird"): the reflection is the engine's own. In the
+--            world every body piece wears a mirror shell: a bare copy of its mesh, Reflectance 1, mostly see-through,
+--            a hair bigger than the piece (Specs.metallic.mirror.pad, small enough that the eyes, blush and mouth stay
+--            on top). A bare part's Reflectance shows the real sky, so the light is always the right way up: sky and
+--            clouds on top, a horizon, the body colour underneath, on every rig, with no UVs. How much mirror follows
+--            the colour's brightness (Cues.mirror): a dark body keeps its colour. It fades out with the daylight
+--            (Cues.mirrorDay): a night sky is dark, so a mirror would put the dark on top. A ViewportFrame has no sky
+--            (the mirror would only grey the pet). At night and in a preview the pet wears the surface alone: polished
+--            paint under the ordinary light. No streak, no colour shift.
 --   Frosted  the Matte surface, the colour 28% toward ice and 10% less saturated, glow x .35, an Ice shell (the frost
 --            colour, transparency .55) and eight still frost specks. The frost colour is ice white, or glacier blue
 --            where the body is nearer white than blue (Cues.frost), so white and cream bodies still show their coat.
@@ -32,7 +36,7 @@
 -- What shows under the body's SurfaceAppearance: the colour (part and surface tint), the glow (EmissiveStrength) and the
 -- separate parts (shell, catchlights, dots, emitter). The SA's own roughness/metalness maps draw the reflections, so
 -- Reflectance on an SA body is written but masked; Enum.Material is masked too (PetMaterials keeps SmoothPlastic), which
--- is why Frosted (beta 62 row 2, above) puts Ice on its shell, never on the body, and Metallic paints its own maps. A body with no SA (materials off, the native recipe) shows
+-- is why Frosted (beta 62 row 2, above) puts Ice on its shell, never on the body, and Metallic's mirror is a shell. A body with no SA (materials off, the native recipe) shows
 -- Reflectance in full. Face, eyes, mouth, charms and the eye catchlights never take a cue (PetMaterials.profile "Body"
 -- and the Body / Head / tummy pieces only).
 local Cues={}
@@ -47,7 +51,11 @@ Cues.Specs=table.freeze({
 		hue=table.freeze({degrees=12,period=6})}),
 	velvet=table.freeze({reflectance=0,glow=0,rim=table.freeze({lighten=.25,transparency=.82,scale=1.03,material="Fabric"})}),
 	-- Beta (62) row 2: Metallic and Frosted
-	metallic=table.freeze({reflectance=.2,glow=.6,emissive=.6}),
+	-- mirror: the shell's size is the piece's plus `pad` a side (rig units: x the pet's scale); its share of pure
+	-- reflection runs from `low` (a black body) to `high` (a white one), x the daylight between `dusk` and `day`
+	-- (Cues.mirrorDay). World only.
+	metallic=table.freeze({reflectance=.2,glow=.6,
+		mirror=table.freeze({pad=.0045,low=.14,high=.2,dusk=.3,day=.7,reflectance=1,material="SmoothPlastic",lighten=0})}),
 	frosted=table.freeze({reflectance=0,glow=.35,tone=table.freeze({value=1,sat=.9,ice=.28}),
 		rim=table.freeze({lighten=.35,transparency=.55,scale=1.035,material="Ice",frost=.5}),
 		sparkle=table.freeze({still=true,dots=8,dotSize=.05,transparency=.1})}),
@@ -147,9 +155,26 @@ end
 -- Pure: the glow multiplier and the Reflectance for a cue (no cue: glow x1, the part's own Reflectance).
 function Cues.glow(cue)local spec=Cues.spec(cue);return if spec then spec.glow else 1 end
 function Cues.reflectance(cue,base)local spec=Cues.spec(cue);return if spec then spec.reflectance else(base or 0)end
--- Pure: the fixed EmissiveStrength of a cue whose own surface carries a painted glow mask (Metallic), or nil. Only for
--- that surface (PetMaterials.paint): on any other the mask is the whole body.
-function Cues.emissive(cue)local spec=Cues.spec(cue);return spec and spec.emissive or nil end
+-- Pure: Metallic's mirror share (0..1) over a body colour: more on a light body, less on a dark one, so Midnight
+-- stays Midnight under a bright sky. A mirror shell's transparency is 1 minus this.
+function Cues.mirror(c,mirror)
+	if type(mirror)~="table"then return 0 end
+	if typeof(c)~="Color3"then return mirror.low end
+	local luma=math.clamp(.2126*c.R+.7152*c.G+.0722*c.B,0,1)
+	return mirror.low+(mirror.high-mirror.low)*luma
+end
+-- Pure: the mirror's strength (0..1) for a daylight (PetFace.daylight: 1 day, 0 night): none at or under `dusk`, full
+-- from `day`, a smooth step between. No daylight given (a caller with no clock): full.
+function Cues.mirrorDay(daylight,mirror)
+	if type(mirror)~="table"or type(daylight)~="number"or daylight~=daylight then return 1 end
+	local t=math.clamp((daylight-mirror.dusk)/(mirror.day-mirror.dusk),0,1)
+	return t*t*(3-2*t)
+end
+-- Pure: does a piece wear a mirror shell? The body-colour pieces only: never the face, a charm, a wearable or the
+-- secondary trims (the muzzle and ear inners keep their own colour clean).
+function Cues.mirrors(entry)
+	return type(entry)=="table"and entry.colorRole=="body"and entry.role==nil and entry.faceRole==nil
+end
 -- Pure: the point on an ellipsoid of half-extents `half` along the local direction `d` (both Vector3), pulled in by
 -- `inset` (1 = on the surface), and the surface normal there (unit).
 function Cues.surfacePoint(half,d,inset)
@@ -188,7 +213,7 @@ end
 -- Pure: does a cue put up parts (a rim, catchlights, sparkles)? Matte and the plain finishes do not: no per-frame sync.
 function Cues.hasParts(cue)
 	local spec=Cues.spec(cue)
-	return spec~=nil and(spec.rim~=nil or spec.shine~=nil or spec.sparkle~=nil)
+	return spec~=nil and(spec.rim~=nil or spec.shine~=nil or spec.sparkle~=nil or spec.mirror~=nil)
 end
 -- Pure: Pearl's drift is sampled at Cues.DriftHz (code review: never a colour write every frame).
 Cues.DriftHz=10
@@ -245,7 +270,7 @@ local function clear(entry)
 	for _,name in pairs(Cues.Names)do
 		for _,c in ipairs(part:GetChildren())do if c.Name==name then c:Destroy()end end
 	end
-	entry.cueShineKey,entry.cueDotKey,entry.cueRimColor,entry.cueDotColor=nil,nil,nil,nil
+	entry.cueShineKey,entry.cueDotKey,entry.cueRimColor,entry.cueDotColor,entry.cueRimAlpha=nil,nil,nil,nil,nil
 end
 -- Code review: in the world (and a WorldModel) a cue part is welded to its piece, so posing the piece moves it and
 -- nothing writes its CFrame each frame; a plain ViewportFrame has no joints, so there it is placed by hand.
@@ -289,13 +314,15 @@ local function setTransparency(part,src,own,hidden)
 	local t=if hidden then 1 else Cues.shellTransparency(src.Transparency,own)
 	if part.Transparency~=t then part.Transparency=t end
 end
-local function syncRim(entry,spec,hidden,useWeld)
+-- r: a rim spec (Satin, Velvet, Frosted: `scale`, `transparency`) or Metallic's mirror (`pad` x the pet's scale a
+-- side, its transparency from the piece's colour).
+local function syncRim(entry,r,hidden,useWeld,petScale,strength)
 	local src=entry.part
 	local rim=entry.cueRim
 	if not rim or rim.Parent~=src then rim=child(src,Cues.Names.rim,"BasePart")or shell(entry);entry.cueRim=rim;entry.cueRimColor=nil end
 	if not rim then return end
-	local r=spec.rim
-	local size=src.Size*r.scale
+	local size=src.Size*(r.scale or 1)
+	if r.pad then local pad=2*r.pad*(petScale or 1);size+=Vector3.new(pad,pad,pad)end
 	if rim.Size~=size then rim.Size=size end
 	follow(useWeld,rim,src,CFrame.identity)
 	local color=src.Color
@@ -305,8 +332,16 @@ local function syncRim(entry,spec,hidden,useWeld)
 		if rim.Material~=material then rim.Material=material end
 		local reflectance=r.reflectance or 0
 		if rim.Reflectance~=reflectance then rim.Reflectance=reflectance end
+		entry.cueRimAlpha=if r.low then 1-Cues.mirror(color,r)else r.transparency
 	end
-	setTransparency(rim,src,r.transparency,hidden)
+	local own=entry.cueRimAlpha or r.transparency or 0
+	if strength then own=1-(1-own)*strength end
+	setTransparency(rim,src,own,hidden)
+end
+local function dropRim(entry)
+	local rim=entry.cueRim or(entry.part and entry.part:FindFirstChild(Cues.Names.rim))
+	if rim then rim:Destroy()end
+	entry.cueRim,entry.cueRimColor,entry.cueRimAlpha=nil,nil,nil
 end
 -- The local frame of a catchlight or dot on `src`: a point on its ellipsoid along a direction given in the pet's
 -- axes, its thin side along the surface normal.
@@ -406,7 +441,7 @@ function Cues.wants(visual)
 end
 -- Each frame, after the pieces are posed (GardenPetVisual:update, only while Cues.wants): the shells, catchlights and
 -- sparkles follow the pieces they sit on. Cue parts live under their piece, so a rig swap carries or retires them.
-function Cues.sync(visual,now)
+function Cues.sync(visual,now,daylight)
 	if type(visual)~="table"or type(visual.pieces)~="table"then return end
 	local cue=Cues.of(visual.appearance)
 	local key=cue or ""
@@ -417,9 +452,20 @@ function Cues.sync(visual,now)
 	end
 	if not Cues.hasParts(cue)then return end
 	local spec=Cues.Specs[cue]
+	local useWeld=welds(visual)
+	-- Metallic's mirror shells: every body-colour piece, in the world only (a viewport has no sky to mirror). Before the
+	-- head check: a rig with no Head piece still wears them.
+	if spec.mirror then
+		local strength=Cues.mirrorDay(daylight,spec.mirror)
+		local on=visual.worldContext==true and strength>0
+		for _,entry in ipairs(visual.pieces)do
+			if entry.part and entry.part.Parent and Cues.mirrors(entry)then
+				if on then syncRim(entry,spec.mirror,entry.renderHidden==true,useWeld,visual.scale,strength)else dropRim(entry)end
+			end
+		end
+	end
 	local head=find(visual.pieces,"Head")
 	if not head then return end
-	local useWeld=welds(visual)
 	-- the pet's axes, worked out only when a part is placed again
 	local front,up,right
 	local function axesOf()
@@ -430,7 +476,7 @@ function Cues.sync(visual,now)
 	if spec.rim then
 		for _,name in ipairs(Cues.RimPieces)do
 			local entry=find(visual.pieces,name)
-			if entry then syncRim(entry,spec,entry.renderHidden==true,useWeld)end
+			if entry then syncRim(entry,spec.rim,entry.renderHidden==true,useWeld)end
 		end
 	end
 	if spec.shine then

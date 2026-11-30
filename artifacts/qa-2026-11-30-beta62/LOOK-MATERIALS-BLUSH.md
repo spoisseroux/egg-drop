@@ -1,6 +1,6 @@
 # LOOK: Metallic, Frosted and the blush (beta 62 rows 2 and 10) — Fable, 2026-11-30
 
-The rules are checked offline (`PetBlush.spec`, `MaterialCues.spec`). Metallic v2 was built and checked in Studio (below); the blush and Frosted were rendered on beta (63).
+The rules are checked offline (`PetBlush.spec`, `MaterialCues.spec`). Metallic v3 was built and checked in Studio (below); the blush and Frosted were rendered on beta (63).
 
 ## Row 10: the blush follows the body
 
@@ -33,53 +33,55 @@ Spencer: "Can we build metallic and frosted? Is it possible with all the colors 
 
 Yes to both, on every colour. Both epic.
 
-### Metallic v2 (2026-11-30): the chrome is painted in
+### Metallic v3 (2026-11-30): a real reflection, nothing painted
 
-**What went wrong with v1.** The beta (63) render read as glossy plastic with a white sticker on it. Two causes:
+**What went wrong before.**
 
-- A metal only looks like metal by what it reflects. The garden's reflections are set low (`EnvironmentSpecularScale` .2 to .25), and a small round pet reflects a smooth blue-to-green blur. Full metalness with low roughness, properly applied, still read as plastic on Dragonfruit and Bluebell.
-- The streak was a white ellipsoid stuck to the head and tummy. It did not follow the surface or the light, so it read as a sticker. The Metal shell over the body only greyed the colour.
+- v1 (beta 63): glossy plastic with a white sticker. The garden's own reflections are set low (`EnvironmentSpecularScale` .2), so a metal surface on a small round pet reflects almost nothing.
+- v2: I painted the reflection into the surface. Spencer: "um the gradients are like inverted? sometihng weird". He was right. The Bear's head sits on one row of its UVs, so painted bands can only run round it, never top to bottom: the head came out split into a bright half and a dark half (a panda mask on white), and the tummy dome was darker than the body round it, the opposite of light from above. Any painted map has this problem on these rigs. v2's maps and their script are deleted.
 
-**The look now.** The reflection is drawn into the surface, the way chrome is drawn in a cartoon: flat bright areas, a hard edge, then dark lifting back to light. The maps are greyscale and the body colour tints them, so it works on every colour and nothing is ever brighter than the colour itself. Reads as a foil balloon or a chrome toy.
+**The look now.** The reflection is the engine's own, so the light is always the right way up.
 
-| | Two-tone pets (Bear, Bunny) | One-colour pets |
+A bare part (no SurfaceAppearance) with `Reflectance` shows the real sky, at full strength, whatever the garden's reflection setting. So in the garden each body-colour piece of a Metallic pet wears a **mirror shell**: a bare copy of its mesh, SmoothPlastic, `Reflectance` 1, mostly see-through, a hair bigger than the piece. What you see is the body colour with the sky laid over it: sky and clouds on top, a horizon line, the body colour again underneath. It moves as the pet and the camera move. It needs no UVs, so it is the same on all eight rigs (Puddle included, which v2 could not do).
+
+| | Value | Why |
 |---|---|---|
-| Template | `BodyTwoToneMetallic` | `BodyMetallic` (also the Bear's and Bunny's muzzle and ear inners) |
-| Why two layouts | The head sits on one row of the gradient UVs, so only bands that run round it can show | UV v runs down the pet and tiles about every two thirds of a head |
-| Head | The face is the bright reflection, clean to just outside the eyes. A hard edge there drops to dark, which lifts in one long gradient round the side. A smaller pair at the back | One horizon line a tile: brightening to a lit line, a hard edge to a thin dark band, lifting back |
-| Tummy, paws, feet | Polished domes: bright in the middle, darkening out to a hard edge against the body | The same horizon bands |
-| Glow | The face and the dome middles | The lit line |
+| Surface under the shell | `BodyMetallic` / `BodyTwoToneMetallic`: metalness .65, roughness 36/255, plain (white map; the two-tone gradient on the Bear and Bunny) | a polished paint with a small hard highlight; keeps the two-tone tummy and tips |
+| Shell size | the piece plus .0045 x the pet's scale a side (about .006 studs on a garden Bear) | the blush, mouth and eyes sit further out than that, so the face stays on top. At 1.02x the blush dimmed and the eyes got a blue rim |
+| Mirror share | 14% on a black body up to 20% on a white one, by the colour's brightness | the sky is far brighter than a dark colour: at one share for all, Midnight turned sky blue. At 24% white turned ice blue and read as Frosted |
+| Daylight | full by day, fading through dusk, none at night | a night sky is dark, so a night mirror puts the dark on top of the pet: the same "inverted" read |
+| Which pieces | body-colour pieces only | the muzzle, ear inners, hands and feet in the second colour stay clean; never the face, a charm or a wearable |
+| Glow | the ordinary pet glow x .6 | v2's fixed painted glow is gone |
+| Colour | the catalogue colour, untouched | darkening it under the mirror turned Lemon Zap lime |
 
-Shared numbers: metalness .65 (166/255), roughness 36/255, the glow a fixed .6 day and night through the surface's own mask (lit areas full, 30% under the rest so the pet is not dark at night). No shell, no streak, no colour shift: the cue (`PetMaterialCues.Specs.metallic`) puts up no parts.
+No streak, no catchlight blobs, no colour shift.
 
-**Rules I kept.**
-- Darks never cross the face. An early pass had the dark band through the eyes: it read as a mask.
-- No lit outline lines. A glowing thin line along an edge reads as a drawing on the pet, not a reflection.
-- Dark bands stay thin on the one-colour pets for the same mask reason.
+**Night and previews.** At night and in a ViewportFrame (no sky there: the mirror only greys the pet) there are no shells. The pet wears the surface alone: polished paint, brighter on top, darker underneath, a small sharp highlight, the usual night glow. It is clean and it is not chrome. That is the honest limit: the chrome read needs a sky.
 
-**Checked in Studio** (Pocket Pals Beta, Play, pets built by the real `GardenPetVisual`, the final maps put on their surfaces by hand), `renders/`:
+**Checked in Studio** (Pocket Pals Beta, Play; the repo's changed `PetMaterialCues`, `PetMaterials` and `GardenPetVisual` running in a cloned client folder, pets built by `GardenPetVisual.new` with `paintMat = "metallic"`, the two templates swapped to the new maps for the session), `renders/`:
 
 | File | Shows |
 |---|---|
-| `metallic-v2-before-plain-surface.jpg` | The same five Bears with no painted map: the plastic read |
-| `metallic-v2-day-bears.jpg` | Dragonfruit, Midnight, Bluebell, Lemon Zap, white. Garden, day |
-| `metallic-v2-day-side.jpg` | The same row from the side; white close up |
-| `metallic-v2-night-bears.jpg` | Garden, night |
-| `metallic-v2-viewportframes.jpg` | ViewportFrames (no environment at all): five Bears, Wick, Orbit, the Bunny |
-| `metallic-v2-day-one-colour-pets.jpg` | Orbit in Midnight, Wick in Lemon Zap |
-| `metallic-v2-day-bunny-puddle.jpg` | The Bunny in Midnight; Puddle in Tide |
+| `metallic-v3-before-v2-day.jpg`, `metallic-v3-before-v2-night.jpg` | v2 from the same camera: the split heads and dark tummies |
+| `metallic-v3-day-bears.jpg` | Dragonfruit, Midnight, Bluebell, Lemon Zap, white. Garden, day, final numbers |
+| `metallic-v3-day-close.jpg` | close up: faces clean, no z-fighting |
+| `metallic-v3-day-back.jpg` | from behind: the horizon across the heads |
+| `metallic-v3-day-bunny-one-colour-pets.jpg` | the Bunny (Midnight; Dragonfruit with Lemon Zap), Orbit, Wick, Puddle |
+| `metallic-v3-day-other-rigs-two-tone.jpg` | Bloom Pip, Foxfire Wick, Eclipse Orbit (x2), the Bear in Tide with a Dragonfruit second colour |
+| `metallic-v3-golden-bears.jpg` | golden hour (daylight .55, the mirror at two thirds): a warm pink sky on them |
+| `metallic-v3-night-bears.jpg` | night: no mirror, the glow |
+| `metallic-v3-viewportframes.jpg` | ViewportFrames: five Bears, the Bunny, Orbit, Wick |
+
+The close, back, Bunny and other-rigs renders were taken with the white share at 24%; the final is 20% (the day-bears and golden renders). The difference only shows on white and the palest colours.
 
 **Not checked, and known gaps.**
-- **The repo's code path has not run in Studio.** Rojo was not running, so the renders are the maps, tint and glow set by hand on live pets to the values the code now writes. The template files, `Cues.emissive` and the cue with no parts are covered by the offline specs only. First beta build: look at one Metallic pet before anything else.
-- **Puddle has no UVs**, so it samples one tone of the map: glossy metal, no bands. It does not read as chrome. Fixing it needs UVs on the Puddle mesh (an art pass), not a new map.
-- Only five of the eight rigs were rendered: the Bear, the Bunny, Orbit, Wick, Puddle. Bloom Pip, Foxfire Wick and Eclipse Orbit share the one-colour layout (seen in a UV test) but were not rendered with the final map.
-- White reads as silver with grey reflections. On the Bear that is a little panda-like from the front. I think it is right for chrome; say if not.
-- Wick's horizon line sits at forehead height (where its UV tile falls) and can look like a cap.
-- Not run on the reveal stage. It is the same surface in world light, so the garden renders should cover it, but nobody has watched a Metallic hatch.
-- Not seen on a phone.
-- The catalogue line now says "Shiny chrome, with bright reflections." (it described the streak). The strings CSV is regenerated; the cloud table still needs the usual sync before a publish.
-
-**How to re-make the maps.** `python scripts/build_metallic_chrome_maps.py` writes the four PNGs to `assets/pet-materials/`. The band positions are the lists at the top of the script. Upload and ids: `assets/pet-materials/UPLOAD.md`.
+- **Not run through Rojo.** The changed Lua ran in Play as patched copies of the Studio modules (the same edits as the repo's), not as a synced build. First beta build: look at one Metallic pet in the garden before anything else.
+- **Not seen on a phone.** The shell sits about .006 studs off the surface. No z-fighting on desktop at any distance I tried; a phone's depth buffer is coarser. If it shimmers, raise `mirror.pad` (and watch the blush).
+- **Previews and night are polished paint, not chrome** (above).
+- Under golden hour the pale colours wash toward the pink sky (Bluebell goes lilac). It is what a mirror does; say if it is too much.
+- Cost: one extra see-through mesh per body-colour piece while the mirror is up (nine on the Bear, eight on the Bunny, two to four on the one-colour pets). Fine for a few Metallic pets; a garden full of them has not been timed.
+- Not run on the reveal stage or with clothes on. A wearable that hugs the body closer than the shell would get the sky over it.
+- The catalogue line still says "Shiny chrome, with bright reflections." No string changed.
 
 ### Frosted (unchanged)
 
@@ -94,16 +96,17 @@ Shared numbers: metalness .65 (166/255), roughness 36/255, the glow a fixed .6 d
 
 The coat and specks are ice white, or glacier blue where the body is nearer white (White, Moonbeam, the creams). Whichever stands further off. Checked for all 55 colours (spec).
 
-**Told apart from the rest.** Matte is darker and chalky with nothing on it. Velvet has a dark centre and a bright fuzzy edge. Frosted is paler with an icy coat and specks. Glossy has a round catchlight; Metallic has hard-edged reflections and dark bands.
+**Told apart from the rest.** Matte is darker and chalky with nothing on it. Velvet has a dark centre and a bright fuzzy edge. Frosted is paler with an icy coat and specks. Glossy has a round catchlight; Metallic mirrors the sky by day.
 
 **Not done, on purpose.**
 - No frost normal map. Puddle has no UVs and the rigs disagree on layout, so a patterned map would smear.
 - No see-through on Frosted. That is Jelly's look, and a translucent body shows the face parts through it.
 - Metalness is .65, not 1. A full metal has no colour of its own and goes dark in ViewportFrame previews and at night.
+- No painted reflections on Metallic (v2): the rigs' UVs cannot carry a top-to-bottom gradient.
 
 **Odds.** The Customization Egg's daily deal has two epic finishes more than before beta (62). Each still shows 1 day in 20 (`PaintRack.Every.epic`), and a row's weight is unchanged. `LookEggCatalog.Tables` is untouched, so no new PoolVersion. Metallic coming off the Hold reshuffles which days the epic finishes land on, from the cycle this ships in.
 
 ## Still needs a look
-1. Metallic through the real code path on the first beta build, on a phone, and one real Metallic hatch on the reveal stage.
+1. Metallic v3 on the first beta build: in the garden by day, on a phone (shimmer on the shell?), and one real Metallic hatch on the reveal stage.
 2. The Ice grain on Frosted's shell at pet size.
 3. Phone side-by-side of all nine finishes on the Bear, day and night.
