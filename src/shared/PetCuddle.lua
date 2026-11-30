@@ -44,6 +44,7 @@ C.RubSpeed=40
 C.FavouriteHint=4
 -- The exit: the pet waves and the camera eases out over .3 s. The camera sits 15% closer than the old shot.
 C.Exit=table.freeze({ease=.3})
+-- Beta (64) row 1: only for an unframed plan; the petting screen's framed plan (PetGreetingShot.freeInsets) is final.
 C.CameraCloser=.15
 
 -- Pure: a fresh visit (the heart starts empty every time the screen opens). first: the guide's first pet (C.First).

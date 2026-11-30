@@ -1098,7 +1098,18 @@ function Room:planGreeting(camera, root, floor)
 	local aspect=camera.ViewportSize.X/math.max(1,camera.ViewportSize.Y)
 	local crestReserve=PetPrestige.crestReserve(self.pet)
 	local topInset,bottomInset=GuiService:GetGuiInset()
-	local safeTop=topInset.Y+(self.focusUI.controlHeight or 44)+24
+	-- Beta (64) row 1 (Spencer: "The petting screen moved the camera up? So the bear is lower? I kinda wanted the
+	-- opposite"): the pet is framed in the free rect between the screen's controls (top pill, bottom Rub pill, the left
+	-- column, the heart), centred on its body, as big as its motion envelope allows (PetGreetingShot.freeInsets).
+	-- GUI positions are core-safe coordinates: add the GUI inset for viewport pixels.
+	local free
+	if self.focusUI.framingReserve then
+		local reserve,at,rootSize=self.focusUI:framingReserve(PetCuddleUI.on())
+		if rootSize.X>0 and rootSize.Y>0 then
+			free=PetGreetingShot.freeInsets(camera.ViewportSize,{x=at.X+topInset.X,y=at.Y+topInset.Y,w=rootSize.X,h=rootSize.Y},reserve)
+		end
+	end
+	local safeTop=if free then free.top else topInset.Y+(self.focusUI.controlHeight or 44)+24
 	local animationRise=.55*(self.pet.worldScale or 1)
 	local reach=PetGreetingShot.maximumReach(size,aspect,crestReserve,camera.ViewportSize.Y,safeTop,animationRise)
 	local visualBlocks=Room.greetingVisualBlocks(lounge,floor,root.Position,reach)
@@ -1109,7 +1120,7 @@ function Room:planGreeting(camera, root, floor)
 	end end
 	local groundQueries,candidates=0,0
 	local plan=PetGreetingShot.plan({
-		rootPosition=root.Position,forward=root.CFrame.LookVector,size=size,silhouette=silhouette,focusEnvelope=focusEnvelope,crestPixelReserve=crestReserve,viewportHeight=camera.ViewportSize.Y,safeTopInset=safeTop,safeBottomInset=bottomInset.Y,safeLeftInset=topInset.X,safeRightInset=bottomInset.X,animationTopReserve=animationRise,
+		rootPosition=root.Position,forward=root.CFrame.LookVector,size=size,silhouette=silhouette,focusEnvelope=focusEnvelope,crestPixelReserve=crestReserve,viewportHeight=camera.ViewportSize.Y,safeTopInset=safeTop,safeBottomInset=bottomInset.Y,safeLeftInset=topInset.X,safeRightInset=bottomInset.X,animationTopReserve=animationRise,frame=free,
 		centerOffset=CFrame.Angles(0,self.pet.yaw or 0,0):VectorToObjectSpace(bounds.Position-self.pet.origin),
 		actualOrigin=self.focusPublicOrigin or self.pet.origin,aspect=aspect,floor={cf=floor.CFrame,size=floor.Size},preferredBearing=self.focusStageBearing,preferredOrigin=self.focusStageOrigin,
 		ground=function(position)
@@ -1174,7 +1185,9 @@ end
 -- clearances still hold); off, the plan's shot exactly.
 function Room.cuddleShot(plan,on)
 	if on==nil then on=PetCuddleUI.on()end
-	if not on then return plan.camera end
+	-- Beta (64) row 1: a framed plan is already sized for the free rect; moving 15% closer scaled it about the screen
+	-- centre and pushed the low Bear's feet off the bottom.
+	if not on or plan.framed then return plan.camera end
 	local target=plan.target
 	return CFrame.new(target+(plan.camera.Position-target)*(1-PetCuddle.CameraCloser))*plan.camera.Rotation
 end

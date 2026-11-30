@@ -10,14 +10,17 @@ local function inside(point, floor, margin)
 	return math.abs(p.X) <= floor.size.X * .5 - margin and math.abs(p.Z) <= floor.size.Z * .5 - margin
 end
 
-function Shot.fits(camera, center, size, aspect, fov, crestPixelReserve, viewportHeight, safeTopInset, safeBottomInset, safeLeftInset, safeRightInset)
-	local vertical = math.tan(math.rad(fov or Shot.Fov) * .5) * .90
+-- edge: the share of each half-screen the subject may use before the insets (.90, a 5% margin, unless a free
+-- frame's insets already carry their own gap; see Shot.freeInsets).
+function Shot.fits(camera, center, size, aspect, fov, crestPixelReserve, viewportHeight, safeTopInset, safeBottomInset, safeLeftInset, safeRightInset, edge)
+	edge=edge or .90
+	local vertical = math.tan(math.rad(fov or Shot.Fov) * .5) * edge
 	local width=math.max(1,(viewportHeight or 1000)*aspect)
-	local left=math.tan(math.rad(fov or Shot.Fov)*.5)*aspect*math.max(.1,.90-2*(safeLeftInset or 0)/width)
-	local right=math.tan(math.rad(fov or Shot.Fov)*.5)*aspect*math.max(.1,.90-2*(safeRightInset or 0)/width)
+	local left=math.tan(math.rad(fov or Shot.Fov)*.5)*aspect*math.max(.1,edge-2*(safeLeftInset or 0)/width)
+	local right=math.tan(math.rad(fov or Shot.Fov)*.5)*aspect*math.max(.1,edge-2*(safeRightInset or 0)/width)
 	local reserve=(crestPixelReserve or 0)+(safeTopInset or 0)
-	local top=if reserve>0 then math.tan(math.rad(fov or Shot.Fov)*.5)*math.max(.1,.90-2*reserve/math.max(1,viewportHeight or 1))else vertical
-	local bottom=math.tan(math.rad(fov or Shot.Fov)*.5)*math.max(.1,.90-2*(safeBottomInset or 0)/math.max(1,viewportHeight or 1))
+	local top=if reserve>0 then math.tan(math.rad(fov or Shot.Fov)*.5)*math.max(.1,edge-2*reserve/math.max(1,viewportHeight or 1))else vertical
+	local bottom=math.tan(math.rad(fov or Shot.Fov)*.5)*math.max(.1,edge-2*(safeBottomInset or 0)/math.max(1,viewportHeight or 1))
 	for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
 		local point = camera:PointToObjectSpace(center + Vector3.new(size.X*x,size.Y*y,size.Z*z)*.5)
 		local depth = -point.Z
@@ -137,20 +140,22 @@ function Shot.captureFocusedSubject(pet)
 	pet:update(0)
 	local worldBody=CFrame.new(saved.origin)*CFrame.Angles(0,saved.yaw or 0,0)*CFrame.new(bodyCenter)
 	-- Beta (63) row 1 (Spencer: "I think the petting screen should be more zoomed in on the pet?"): the motion envelope fills
-	-- .72 of the safe height (was .58), so the pet itself reads big on a phone.
+	-- .72 of the safe height (was .58), so the pet itself reads big on a phone. Beta (64) row 1: only for a plan with
+	-- no free frame; the petting screen's framed plan sizes the body by Shot.FrameFill inside the free rect instead.
 	local envelope={points=points,names=names,center=(low+high)*.5,size=high-low,targetFraction=.72,sweepSamples=17,motionBoundsVersion=IdleMotion.Version}
 	pet.focusEnvelopeCache=pet.focusEnvelopeCache or {}
 	pet.focusEnvelopeCache[key]={center=bodyCenter,size=bodySize,body=bodyPoints,envelope=envelope}
 	return worldBody,bodySize,bodyPoints,envelope,false
 end
 
-function Shot.sweptFits(camera,envelope,rotation,aspect,fov,crest,viewportHeight,topInset,bottomInset,leftInset,rightInset)
+function Shot.sweptFits(camera,envelope,rotation,aspect,fov,crest,viewportHeight,topInset,bottomInset,leftInset,rightInset,edge)
+	edge=edge or .90
 	local height=math.max(1,viewportHeight or 1000);local width=math.max(1,height*aspect)
 	local tangent=math.tan(math.rad(fov or Shot.Fov)*.5)
-	local left=tangent*aspect*math.max(.1,.90-2*(leftInset or 0)/width)
-	local right=tangent*aspect*math.max(.1,.90-2*(rightInset or 0)/width)
-	local top=tangent*math.max(.1,.90-2*((crest or 0)+(topInset or 0))/height)
-	local bottom=tangent*math.max(.1,.90-2*(bottomInset or 0)/height)
+	local left=tangent*aspect*math.max(.1,edge-2*(leftInset or 0)/width)
+	local right=tangent*aspect*math.max(.1,edge-2*(rightInset or 0)/width)
+	local top=tangent*math.max(.1,edge-2*((crest or 0)+(topInset or 0))/height)
+	local bottom=tangent*math.max(.1,edge-2*(bottomInset or 0)/height)
 	local transform=camera:ToObjectSpace(rotation or CFrame.identity)
 	local minimum,part,edge=math.huge,nil,nil
 	for i,point in ipairs(envelope.points)do
@@ -201,6 +206,49 @@ function Shot.segmentBlocked(from, to, parts)
 	return false
 end
 
+-- Beta (64) row 1 (Spencer: "The petting screen moved the camera up? So the bear is lower? I kinda wanted the
+-- opposite"). The petting view frames the pet in the FREE rect: below the top controls (the name pill), above the
+-- bottom pill ("Rub Bear!"), right of the Customize / Stats / Snacks column and left of the Happy heart. Why the Bear
+-- sat low with its feet cut: (1) the plan knew only the old top row (+24 px) and nothing at the bottom or the sides, so
+-- it centred the pet too low and let it run into the Rub pill; (2) it aimed at the motion envelope's centre, which sits
+-- above the body (greeting, ears, charm headroom), so the body itself landed lower still; (3) pet2's camera then moved
+-- 15% closer along the same line (RoomView.cuddleShot), which scales the shot about the screen centre and pushed the
+-- already-low feet off the bottom edge. A plan given `frame` (these insets) aims at the body's own centre, fits the
+-- whole envelope inside the free rect, sizes the body up to FrameFill of the free height, and is final (no closer).
+Shot.FreeGap=8 -- px kept clear between the pet and any control or screen edge
+Shot.FrameFill=.92 -- the rest body's largest share of the free height (the envelope fit usually binds first)
+-- viewport: Vector2 (camera.ViewportSize). root: {x,y,w,h}, the focus root's rect in viewport px. reserve: the
+-- root-local px the controls take from each side ({top,bottom,left,right}, FocusRow.freeReserve). Returns the free
+-- rect as insets from each viewport edge, in viewport px.
+function Shot.freeInsets(viewport,root,reserve,gap)
+	gap=gap or Shot.FreeGap;reserve=reserve or {}
+	return{top=math.max(0,root.y+(reserve.top or 0)+gap),bottom=math.max(0,viewport.Y-(root.y+root.h)+(reserve.bottom or 0)+gap),
+		left=math.max(0,root.x+(reserve.left or 0)+gap),right=math.max(0,viewport.X-(root.x+root.w)+(reserve.right or 0)+gap)}
+end
+-- Pure: the on-screen box (viewport px) of points given in `rotation`'s space, seen through `camera` (vertical fov).
+function Shot.screenBox(camera,points,rotation,viewport,fov)
+	local transform=camera:ToObjectSpace(rotation or CFrame.identity)
+	local tangent=math.tan(math.rad(fov or Shot.Fov)*.5);local aspect=viewport.X/math.max(1,viewport.Y)
+	local box={left=math.huge,right=-math.huge,top=math.huge,bottom=-math.huge}
+	for _,point in ipairs(points)do
+		local p=transform:PointToWorldSpace(point);local depth=-p.Z
+		if depth<=.01 then return nil end
+		local x=viewport.X*.5*(1+p.X/(depth*tangent*aspect));local y=viewport.Y*.5*(1-p.Y/(depth*tangent))
+		box.left,box.right,box.top,box.bottom=math.min(box.left,x),math.max(box.right,x),math.min(box.top,y),math.max(box.bottom,y)
+	end
+	return box
+end
+-- The rest body's own centre (pet space, body-relative): its silhouette's box centre, or the bounds centre.
+function Shot.bodyCentre(silhouette)
+	if not silhouette or #silhouette==0 then return Vector3.zero end
+	local low,high=Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)
+	for _,p in ipairs(silhouette)do
+		low=Vector3.new(math.min(low.X,p.X),math.min(low.Y,p.Y),math.min(low.Z,p.Z))
+		high=Vector3.new(math.max(high.X,p.X),math.max(high.Y,p.Y),math.max(high.Z,p.Z))
+	end
+	return(low+high)*.5
+end
+
 function Shot.plan(args)
 	if not args.floor or args.aspect <= 0 then return nil end
 	local forward = Vector3.new(args.forward.X,0,args.forward.Z)
@@ -215,6 +263,11 @@ function Shot.plan(args)
 	local height=math.max(1,args.viewportHeight or 1000)
 	local topInset,bottomInset=args.safeTopInset or 0,args.safeBottomInset or 0
 	local leftInset,rightInset=args.safeLeftInset or 0,args.safeRightInset or 0
+	-- Beta (64) row 1: a free frame (Shot.freeInsets) replaces the insets; its gap replaces the 5% edge margin.
+	local frame=args.frame
+	if frame then topInset,bottomInset,leftInset,rightInset=frame.top,frame.bottom,frame.left,frame.right end
+	local edge=if frame then 1 else .90
+	local bodyAim=if frame then Shot.bodyCentre(args.silhouette)else nil
 	local reserve=(args.crestPixelReserve or 0)+topInset
 	local safeFraction=math.max(.1,1-(topInset+bottomInset)/height)
 	local tangent=math.tan(math.rad(Shot.Fov)*.5)
@@ -235,7 +288,9 @@ function Shot.plan(args)
 		local offset = rotation:VectorToWorldSpace(args.centerOffset)
 		local right=CFrame.lookAt(-direction,Vector3.zero).RightVector
 		local focusEnvelope=args.focusEnvelope
-		local envelopeOffset=if focusEnvelope then rotation:VectorToWorldSpace(focusEnvelope.center)else Vector3.new(0,(rise-.08)*.5,0)
+		-- Beta (64) row 1: framed, the lens aims at the body's own centre (the envelope's headroom above it no
+		-- longer drags the body low); the fit below still keeps the whole envelope inside the free rect.
+		local envelopeOffset=if bodyAim then rotation:VectorToWorldSpace(bodyAim)elseif focusEnvelope then rotation:VectorToWorldSpace(focusEnvelope.center)else Vector3.new(0,(rise-.08)*.5,0)
 		local function candidate(distance)
 			local lift=(reserve-bottomInset)/height*distance*tangent
 			local shift=(rightInset-leftInset)/(height*args.aspect)*distance*tangent*args.aspect
@@ -245,10 +300,10 @@ function Shot.plan(args)
 		local function fits(distance)
 			local camera=candidate(distance)
 			if focusEnvelope then
-				if not Shot.sweptFits(camera,focusEnvelope,rotation,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset)then return false end
-			elseif not Shot.fits(camera,envelopeCenter,padded,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset)then return false end
+				if not Shot.sweptFits(camera,focusEnvelope,rotation,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge)then return false end
+			elseif not Shot.fits(camera,envelopeCenter,padded,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge)then return false end
 			local occupancy=if args.silhouette then Shot.projectedPointsHeight(camera,args.silhouette,rotation)else Shot.projectedHeight(camera,Vector3.zero,args.size)
-			return occupancy/safeFraction<=(if focusEnvelope then focusEnvelope.targetFraction elseif args.silhouette then .64 else .60)
+			return occupancy/safeFraction<=(if frame then Shot.FrameFill elseif focusEnvelope then focusEnvelope.targetFraction elseif args.silhouette then .64 else .60)
 		end
 		local distance,framed=start,false
 		for _=1,8 do if fits(distance)then framed=true;break end;distance*=1.25 end
@@ -278,9 +333,11 @@ function Shot.plan(args)
 		if inside(position,args.floor,.6) and (not args.clear or args.clear(position,target,origin)) then
 			local bodyFraction=if args.silhouette then Shot.projectedPointsHeight(camera,args.silhouette,CFrame.new(origin)*rotation*CFrame.new(args.centerOffset))/safeFraction else nil
 			local limitingPart,limitingEdge
-			if focusEnvelope then local _,part,edge=Shot.sweptFits(camera,focusEnvelope,CFrame.new(origin)*rotation*CFrame.new(args.centerOffset),args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset);limitingPart,limitingEdge=part,edge end
+			if focusEnvelope then local _,part,side=Shot.sweptFits(camera,focusEnvelope,CFrame.new(origin)*rotation*CFrame.new(args.centerOffset),args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge);limitingPart,limitingEdge=part,side end
+			-- framed: this camera is final (RoomView.cuddleShot leaves it where it is).
 			return {origin=origin,camera=camera,target=target,yaw=yaw,framingSize=if focusEnvelope then focusEnvelope.size else padded,fov=Shot.Fov,bearing=bearing,
-				bodyFraction=bodyFraction,fitLimited=bodyFraction~=nil and bodyFraction<.545,limitingPart=limitingPart,limitingEdge=limitingEdge}
+				bodyFraction=bodyFraction,fitLimited=bodyFraction~=nil and bodyFraction<.545,limitingPart=limitingPart,limitingEdge=limitingEdge,
+				framed=frame~=nil,free=frame}
 		end
 	end
 	end
