@@ -118,16 +118,20 @@ return function(client)
 		local Copy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 		for _,id in ipairs({"metallic","frosted"})do
 			assert(Cues.of({paintMat=id})==id and C.mat(id)and C.mat(id).tier=="epic"and Copy.has("colours.mat."..id),id)
-			assert(Cues.hasParts(id)and Cues.wants({appearance={paintMat=id}}),id)
 		end
+		assert(Cues.hasParts("frosted")and Cues.wants({appearance={paintMat="frosted"}}))
+		-- Metallic v2: the chrome is painted into its surface, so the cue puts up no parts (no shell, no streak); a pet
+		-- changing to it still takes the last finish's parts down
+		assert(not Cues.hasParts("metallic")and not Cues.wants({appearance={paintMat="metallic"}}))
+		assert(Cues.wants({appearance={paintMat="metallic"},cueKey="gloss"})and not Cues.wants({appearance={paintMat="metallic"},cueKey="metallic"}))
 		-- a dressed token (Metallic's old-look base is Glossy, Frosted's is Matte): the worn id still wins
 		assert(Cues.of(C.dress({paintMat="metallic"}))=="metallic"and Cues.of(C.dress({paintMat="frosted"}))=="frosted")
 		local m,f=Cues.spec("metallic"),Cues.spec("frosted")
-		assert(m.rim.material=="Metal"and m.rim.reflectance==.35 and m.shine and m.sparkle==nil)
+		assert(m.rim==nil and m.shine==nil and m.sparkle==nil and m.tone==nil,"Metallic v2: no parts, the colour untouched")
+		-- its glow is fixed and its own (the surface's painted mask); no other finish has one
+		assert(Cues.emissive("metallic")==.6 and Cues.emissive("frosted")==nil and Cues.emissive("gloss")==nil and Cues.emissive(nil)==nil)
 		assert(f.rim.material=="Ice"and f.rim.frost==.5 and f.sparkle.still==true and f.sparkle.dots==8 and f.shine==nil)
-		assert(Enum.Material[m.rim.material]~=nil and Enum.Material[f.rim.material]~=nil)
-		-- the streak: wider than Glossy's catchlight and a quarter as tall (a band, not a dot)
-		assert(m.shine.width>Cues.spec("gloss").shine.width*2 and m.shine.height<.3)
+		assert(Enum.Material[f.rim.material]~=nil)
 		assert(Cues.glow("metallic")==.6 and Cues.glow("frosted")==.35)
 		assert(Cues.reflectance("metallic")==.2 and Cues.reflectance("frosted")==0)
 		-- every finish with a rim keeps its own look: no two share material and transparency
@@ -139,19 +143,14 @@ return function(client)
 			end
 		end
 	end)
-	test("beta 62 row 2: both read on every colour: Metallic deeper and richer, Frosted paler and icier, each still the colour",function()
+	test("beta 62 row 2: both read on every colour: Metallic the colour itself (its bands are in the surface), Frosted paler and icier",function()
 		local function luma(c)return .299*c.R+.587*c.G+.114*c.B end
 		for _,row in ipairs(C.Rows)do
 			local c=Color3.fromHex(row.hex)
-			local h0,s0,v0=Cues.toHSV(c.R,c.G,c.B)
-			-- Metallic: the same hue, 12% darker, 8% richer (capped): never a grey, never another colour
+			-- Metallic v2: the catalogue colour untouched (the painted bands only ever darken it, so it is the brightest
+			-- thing on the pet and still the colour)
 			local m=Cues.tone(c,"metallic",0,false)
-			local h1,s1,v1=Cues.toHSV(m.R,m.G,m.B)
-			assert(near(v1,v0*.88,1e-4)and near(s1,math.min(1,s0*1.08),1e-4),row.id.." metallic tone")
-			if s0>.05 then assert(near(h1,h0,1e-3)or near(math.abs(h1-h0),1,1e-3),row.id.." metallic hue")end
-			-- the streak (white) and the Metal shell (the colour lightened 45%) both stand off the toned body
-			assert(1-luma(m)>=.1,row.id..": a white streak needs a body under 90% luma")
-			assert(luma(Cues.rimColor(m,Cues.spec("metallic").rim))>luma(m)+.04,row.id.." metal shell")
+			assert(m==c,row.id.." metallic keeps the colour")
 			-- Frosted: 28% toward ice, so paler (or as pale) and bluer, and still nearer its own colour than to ice
 			local f=Cues.tone(c,"frosted",0,false)
 			local ice=Cues.Ice.tone

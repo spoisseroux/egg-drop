@@ -231,6 +231,8 @@ function Owner:paint(entry,visual,daylight)
   local cue=Cues.of(visual.appearance)
   if twoTone and secondary and cue then secondary=Cues.tone(secondary,cue,Cues.driftTime(os.clock()),Cues.reduced(visual))end
   strength*=Cues.glow(cue)
+  -- Metallic v2: its own surface glows through a painted mask (the lit reflections), at one strength day and night.
+  if worn then strength=Cues.emissive(cue)or strength end
  end
  if visual.emissionEnabled==false or entry.renderHidden==true or(key=="Charm"and(visual.charmVisible==false or(entry.charmShape or "dot")~=(visual.renderCharmShape or "dot")))then strength=0 end
  -- Emission multiplies albedo; a neutral tint avoids applying the pigment twice.

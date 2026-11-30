@@ -70,9 +70,9 @@ return function()
 		-- beta (62) row 2 ("Can we build metallic and frosted?"): both epic and dealt; Metallic on the Glossy base until its
 		-- own surface (BodyMetallic) is verified, Frosted on the Matte base. The old Material Egg's `metal` id stays free.
 		assert(C.mat("metallic").tier=="epic"and C.mat("frosted").tier=="epic")
-		-- beta (63) render: Metallic read as plastic, so it is held until the chrome look passes; Frosted stays dealt
-		assert(C.kind("metallic")=="mat"and C.Hold.metallic==true and not C.dealable("metallic"),"metallic held")
-		assert(C.dealable("frosted")and C.kind("frosted")=="mat"and C.Hold.frosted==nil,"frosted")
+		-- beta (63) render: Metallic read as plastic and was held; Metallic v2 (the chrome painted into its surface) passed
+		-- its render the same day, so both are dealt again
+		for _,id in ipairs({"metallic","frosted"})do assert(C.dealable(id)and C.kind(id)=="mat"and C.Hold[id]==nil,id)end
 		assert(C.mat("metallic").name=="Metallic"and C.mat("frosted").name=="Frosted")
 		assert(C.matLook("metallic").finish=="gloss"and C.matLook("frosted").finish=="matte")
 		assert(C.mat("metallic").profile=="BodyMetallic"and C.mat("frosted").profile=="BodyMatte")
@@ -93,7 +93,7 @@ return function()
 		-- render check 2026-11-29: the 13 keep the ivory-mouth flag; only Liquorice (weak eyes) stays held
 		for _,id in ipairs(FACE)do assert(inked[id],id.." lacks the flag");assert((C.Hold[id]==true)==(id=="liquorice"),id.." hold")end
 		local held=0;for _ in pairs(C.Hold)do held+=1 end
-		assert(held==4 and C.Hold.treasure_gold==true and not C.dealable("treasure_gold"),"held "..held) -- beta (63): + metallic
+		assert(held==3 and C.Hold.treasure_gold==true and not C.dealable("treasure_gold"),"held "..held)
 		for _,row in ipairs(C.Rows)do if not inked[row.id]and row.id~="treasure_gold"then assert(C.dealable(row.id),row.id)end end
 	end)
 	test("dress: a worn finish's look on a token; an unknown finish id leaves it as it is",function()

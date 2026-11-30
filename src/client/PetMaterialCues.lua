@@ -15,9 +15,13 @@
 -- qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md). Both read on every colour because each cue is worked out from the body
 -- colour, never a fixed tint, and the shells carry the engine materials the body's SurfaceAppearance hides (a shell is
 -- a bare copy of the mesh, so Enum.Material shows on it):
---   Metallic the authored BodyMetallic surface when verified (PetMaterials.matProfile; the Glossy surface until then),
---            the colour 12% darker and 8% richer, glow x .6, a Metal shell (lightened 45%, transparency .62,
---            Reflectance .35) and a long hard streak on the head and tummy (30% of the head's width, a quarter as tall)
+--   Metallic the authored BodyMetallic surface (PetMaterials.matProfile; the Glossy surface if a template is missing).
+--            Metallic v2 (Fable, 2026-11-30, the beta 63 render: "glossy plastic, a white sticker"): the chrome is
+--            painted into the surface's maps (scripts/build_metallic_chrome_maps.py: hard-edged light and dark
+--            reflections the tint colours), so the cue puts up no parts: no shell (it washed the bands out) and no
+--            streak (it read as a sticker). The colour is the catalogue colour untouched (the bands do the darkening),
+--            and the glow is a fixed .6 through the surface's own mask (the lit reflections and a floor under the
+--            rest), day and night, only while that surface is worn (Cues.emissive).
 --   Frosted  the Matte surface, the colour 28% toward ice and 10% less saturated, glow x .35, an Ice shell (the frost
 --            colour, transparency .55) and eight still frost specks. The frost colour is ice white, or glacier blue
 --            where the body is nearer white than blue (Cues.frost), so white and cream bodies still show their coat.
@@ -28,7 +32,7 @@
 -- What shows under the body's SurfaceAppearance: the colour (part and surface tint), the glow (EmissiveStrength) and the
 -- separate parts (shell, catchlights, dots, emitter). The SA's own roughness/metalness maps draw the reflections, so
 -- Reflectance on an SA body is written but masked; Enum.Material is masked too (PetMaterials keeps SmoothPlastic), which
--- is why Metallic and Frosted (beta 62 row 2, above) put Metal and Ice on their shells, never on the body. A body with no SA (materials off, the native recipe) shows
+-- is why Frosted (beta 62 row 2, above) puts Ice on its shell, never on the body, and Metallic paints its own maps. A body with no SA (materials off, the native recipe) shows
 -- Reflectance in full. Face, eyes, mouth, charms and the eye catchlights never take a cue (PetMaterials.profile "Body"
 -- and the Body / Head / tummy pieces only).
 local Cues={}
@@ -43,9 +47,7 @@ Cues.Specs=table.freeze({
 		hue=table.freeze({degrees=12,period=6})}),
 	velvet=table.freeze({reflectance=0,glow=0,rim=table.freeze({lighten=.25,transparency=.82,scale=1.03,material="Fabric"})}),
 	-- Beta (62) row 2: Metallic and Frosted
-	metallic=table.freeze({reflectance=.2,glow=.6,tone=table.freeze({value=.88,sat=1.08}),
-		rim=table.freeze({lighten=.45,transparency=.62,scale=1.03,material="Metal",reflectance=.35}),
-		shine=table.freeze({width=.30,depth=.3,height=.26})}),
+	metallic=table.freeze({reflectance=.2,glow=.6,emissive=.6}),
 	frosted=table.freeze({reflectance=0,glow=.35,tone=table.freeze({value=1,sat=.9,ice=.28}),
 		rim=table.freeze({lighten=.35,transparency=.55,scale=1.035,material="Ice",frost=.5}),
 		sparkle=table.freeze({still=true,dots=8,dotSize=.05,transparency=.1})}),
@@ -145,6 +147,9 @@ end
 -- Pure: the glow multiplier and the Reflectance for a cue (no cue: glow x1, the part's own Reflectance).
 function Cues.glow(cue)local spec=Cues.spec(cue);return if spec then spec.glow else 1 end
 function Cues.reflectance(cue,base)local spec=Cues.spec(cue);return if spec then spec.reflectance else(base or 0)end
+-- Pure: the fixed EmissiveStrength of a cue whose own surface carries a painted glow mask (Metallic), or nil. Only for
+-- that surface (PetMaterials.paint): on any other the mask is the whole body.
+function Cues.emissive(cue)local spec=Cues.spec(cue);return spec and spec.emissive or nil end
 -- Pure: the point on an ellipsoid of half-extents `half` along the local direction `d` (both Vector3), pulled in by
 -- `inset` (1 = on the surface), and the surface normal there (unit).
 function Cues.surfacePoint(half,d,inset)

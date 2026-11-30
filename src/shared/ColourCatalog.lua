@@ -31,9 +31,9 @@ Catalog.Standard="standard"
 -- Beta (62) row 2 (Spencer: "Can we build metallic and frosted? Is it possible with all the colors etc?"; Fable,
 -- qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md): yes, both epic, on every colour. The body's SurfaceAppearance hides
 -- Enum.Material, so neither is the Metal or Glass enum on the body. Metallic is its own authored surface (profile
--- BodyMetallic: a metalness map; PetMaterialConfig.MatProfiles picks it by the worn id, and until that template is
--- verified the pet wears the Glossy surface under the same cues) plus a Metal shell, a long streak catchlight and a
--- deeper tone. Frosted is the Matte surface, the colour paled toward ice, under an Ice shell and still frost specks.
+-- BodyMetallic; PetMaterialConfig.MatProfiles picks it by the worn id, and a pet whose template is missing wears the
+-- Glossy surface): since Metallic v2 the chrome is painted into that surface's maps (hard-edged reflections the tint
+-- colours, the lit ones glowing), with no shell and no streak. Frosted is the Matte surface, the colour paled toward ice, under an Ice shell and still frost specks.
 Catalog.Mats=table.freeze({
 	table.freeze({id="matte",name="Matte",tier="common",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 	table.freeze({id="satin",name="Satin",tier="rare",profile="BodySheenP1",look=table.freeze({sheen=1})}),
@@ -51,9 +51,10 @@ Catalog.Mats=table.freeze({
 -- Studio, artifacts/qa-2026-11-29-beta54/ink-check-authored.jpg): the face sits on the light muzzle, so the mouth reads on
 -- every colour and the eyes read by their highlights on 12 of the 13 dark ones; Liquorice (near black) keeps weak eyes
 -- and stays held. Treasure Gold waits for Metallic; Glassy for the phone side-by-side of Satin, Glossy and Glassy.
--- Beta (63) Studio render, 2026-11-30: Metallic (full metalness or .65) reads as glossy plastic on the round Bear, and its
--- shine streak reads as a white sticker. Held until Fable's chrome look passes a render; Frosted reads and stays dealt.
-Catalog.Hold=table.freeze({liquorice=true,treasure_gold=true,glassy=true,metallic=true})
+-- Beta (63) Studio render, 2026-11-30: Metallic (full metalness or .65) read as glossy plastic on the round Bear, and its
+-- shine streak as a white sticker, so it was held. Metallic v2 (the same day; the chrome painted into the surface,
+-- artifacts/qa-2026-11-30-beta62/renders/metallic-v2-*.jpg) passed its render: dealt again.
+Catalog.Hold=table.freeze({liquorice=true,treasure_gold=true,glassy=true})
 
 local byId,matById={},{}
 for _,row in ipairs(Rows.Rows)do

@@ -119,6 +119,7 @@ Beta (62), 2026-12-01: all 22 beta (61) notes (row 106; test doc `artifacts/qa-2
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| 62.2b | Metallic v2: chrome painted into the surface (no white streak, no shell), back in the Customization Egg | next | Wear Metallic on the Bear and a one-colour pal in a light, a bright and a dark colour: hard-edged reflections on the head sides, polished tummy and paws, a little glow at night; check Customize's preview, the reveal stage, and Puddle (no bands there, just glossy metal) | `ColourCatalog.Hold.metallic = true` holds it again; `NativeVerified` on `BodyMetallic` / `BodyTwoToneMetallic` |
 | 60.12-14 | Onboarding order, the stamp book, "Tutorial complete!", the +5 card's close | (60) | A fresh save: Pet Bear!, the egg machine's free egg, "Let's learn to play!" and the deck tour, Tuck the egg in and the Bonus Egg card, then Menu → Quests → Stamp ("A new stamp every day!"), then "Tutorial complete!" with +5. Tap the card right after the Stars land: it waits about a second. Toy, park, Dash and nest invites only after it | `onboard_order3` (missing = on) |
 
 ## Scoped, not built

@@ -128,7 +128,7 @@ return function(client)
 		local byId,order={},{}
 		for _,c in ipairs(cards)do byId[c.id]=c;table.insert(order,c.id)end
 		-- beta 60 row 7: the catalogue's order, every finish the egg can deal; Glassy is held (ColourCatalog.Hold): absent
-		assert(table.concat(order,",")=="m:standard,m:none,x:matte,x:satin,m:gloss,x:jelly,x:glitter,x:pearl,x:velvet,x:frosted","order: "..table.concat(order,","))
+		assert(table.concat(order,",")=="m:standard,m:none,x:matte,x:satin,m:gloss,x:jelly,x:glitter,x:pearl,x:velvet,x:metallic,x:frosted","order: "..table.concat(order,","))
 		assert(not byId["m:more"]and not byId["x:glassy"]and not byId["m:glassy"],"no More card; a held finish is not listed")
 		local req=Panel.request(byId["m:gloss"],"pip","main")
 		assert(req.channel=="mat"and req.colourId=="gloss")
