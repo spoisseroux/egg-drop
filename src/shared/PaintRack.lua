@@ -9,6 +9,10 @@
 --               Every[t] of the cycle. So a colour's chance to be on a day is 1 / Every[t] whatever the pool size (Hold
 --               moves no rate), it falls as the tier rises, and no id repeats in a day. A tier never deals more than
 --               ceil(n / Every[t]) a day: at most one sparkle and one epic finish (PaintRack.spec holds n <= Every).
+--   sparkle     one slot a day at most, shared by the sparkle colours and the sparkle finishes (beta 61: Pearl): one
+--               sorted pool, group "colour" (its salt kept, "colour:sparkle:<c>"), so each sparkle id still shows on
+--               exactly 1 day in Every.sparkle and two never meet. Paint.dealt(group, "sparkle", day) answers that
+--               group's share of the slot; Paint.deal's `sparkle` is the slot's id, `sparkleKind` "colour" | "mat".
 --   charms      every egg charm the save is missing is an epic row, every day (the Paint Egg keeps the charms).
 --   odds        exact integers (DailyRack.roll): weight common 18, rare 6, epic 2 over today's rows the save does not
 --               own (W). The sparkle colour, unowned, is a flat 1%: units W of 100 W, each row 99 w. Owned rows have 0
@@ -45,19 +49,35 @@ local function build()
 	for _,row in ipairs(Catalog.Rows)do if Catalog.dealable(row.id)then table.insert(out.colour[row.tier],row.id)end end
 	for _,row in ipairs(Catalog.Mats)do if Catalog.dealable(row.id)then table.insert(out.mat[row.tier],row.id)end end
 	for _,group in pairs(out)do for _,list in pairs(group)do table.sort(list)end end
+	-- the one sparkle slot's pool: the sparkle colours and the sparkle finishes together
+	local slot=table.clone(out.colour.sparkle)
+	for _,id in ipairs(out.mat.sparkle)do table.insert(slot,id)end
+	table.sort(slot)
+	out.slot=slot
 	pools=out
 	return out
 end
 -- The ids dealable in a group ("colour" | "mat") and tier, sorted.
 function Paint.pool(group,tier)local p=build();return p[group]and p[group][tier]or {}end
--- The ids of one group and tier dealt on `day`, in their cycle order.
+-- The sparkle slot's pool (both groups), sorted.
+function Paint.slotPool()return build().slot end
+-- The ids of one group and tier dealt on `day`, in their cycle order. The sparkle tier deals from the shared slot and
+-- keeps this group's id, if the slot's is one.
 function Paint.dealt(group,tier,day)
-	local ids=Paint.pool(group,tier)
+	if tier=="sparkle"and(group=="colour"or group=="mat")then
+		local out={}
+		for _,id in ipairs(Paint.dealt("slot","sparkle",day))do
+			if(group=="colour"and Catalog.colour(id))or(group=="mat"and Catalog.mat(id))then table.insert(out,id)end
+		end
+		return out
+	end
+	local ids=if group=="slot"then build().slot else Paint.pool(group,tier)
 	local every=Paint.Every[tier]
 	if not wholeDay(day)or not every or #ids==0 then return {}end
 	local cycle=day//every
 	local k=day-cycle*every
-	local salt=group..":"..tier..":"..cycle
+	-- the slot keeps the sparkle colours' salt (adding a sparkle finish reorders the cycle, as any new id does)
+	local salt=(if group=="slot"then "colour"else group)..":"..tier..":"..cycle
 	local sorted=table.clone(ids)
 	table.sort(sorted,function(a,b)
 		local x,y=Rack.hash(salt,a),Rack.hash(salt,b)
@@ -68,7 +88,8 @@ function Paint.dealt(group,tier,day)
 	for i,id in ipairs(sorted)do if(i-1)%every==k then table.insert(out,id)end end
 	return out
 end
--- Today's deal: {colours = {ids: common, rare, epic}, mats = {ids: common, rare, epic}, sparkle = colour id or nil}.
+-- Today's deal: {colours = {ids: common, rare, epic}, mats = {ids: common, rare, epic}, sparkle = a sparkle colour or
+-- finish id or nil, sparkleKind = "colour" | "mat" | nil}.
 function Paint.deal(day)
 	local d={colours={},mats={},sparkle=nil}
 	if not wholeDay(day)then return d end
@@ -76,7 +97,8 @@ function Paint.deal(day)
 		for _,id in ipairs(Paint.dealt("colour",tier,day))do table.insert(d.colours,id)end
 		for _,id in ipairs(Paint.dealt("mat",tier,day))do table.insert(d.mats,id)end
 	end
-	d.sparkle=Paint.dealt("colour","sparkle",day)[1]
+	d.sparkle=Paint.dealt("slot","sparkle",day)[1]
+	d.sparkleKind=if d.sparkle==nil then nil elseif Catalog.mat(d.sparkle)then "mat"else "colour"
 	return d
 end
 
@@ -214,8 +236,11 @@ function Paint.view(day,owned,mode,missing)
 		row.rarity=Catalog.TierRarity[row.tier];row.weight=Paint.Weights[row.tier]
 		if not row.owned then W+=row.weight;table.insert(unowned,row.id)end
 	end
-	local s=d.sparkle and Catalog.colour(d.sparkle)
-	local sparkleOpen=s~=nil and colours[s.id]~=true and W>0
+	-- the sparkle slot: a colour (its hex) or a finish (beta 61: Pearl), owned by its own set
+	local sKind=d.sparkleKind
+	local s=d.sparkle and(if sKind=="mat"then Catalog.mat(d.sparkle)else Catalog.colour(d.sparkle))
+	local sOwned=s~=nil and(if sKind=="mat"then mats[s.id]==true else colours[s.id]==true)
+	local sparkleOpen=s~=nil and not sOwned and W>0
 	local nextId=nil
 	if W>0 then
 		local best=nil
@@ -238,7 +263,7 @@ function Paint.view(day,owned,mode,missing)
 	local sparkle=nil
 	if s then
 		local units=if mode=="random"and sparkleOpen then W else 0
-		sparkle={id=s.id,kind="colour",tier="sparkle",rarity="legendary",name=s.name,hex=s.hex,owned=colours[s.id]==true,
+		sparkle={id=s.id,kind=sKind or "colour",tier="sparkle",rarity="legendary",name=s.name,hex=s.hex,owned=sOwned,
 			units=units,percent=if total>0 then units/total*100 else 0}
 	end
 	return {egg=Paint.Egg,day=day,mode=mode,rest=W==0,next=if mode=="fixed"then nextId else nil,total=total,price=Paint.Price,

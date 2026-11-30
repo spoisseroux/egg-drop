@@ -1,8 +1,8 @@
 -- The colour system's catalogue (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, PALETTE.md; architect review 1, 3, 5): Fable's
 -- 55 colour ids frozen in order (saves hold them: never renamed, reused or removed), no id colliding with a material id,
 -- an egg charm id, the retired `reset` jar or a two-pot mix key; the tiers (31 common, 14 rare, 5 epic, 5 sparkle) and
--- the finishes' (Matte common, Satin and Glossy rare, Jelly epic, Glassy epic and held; no Metallic, Pearl or Glitter
--- row); the face-ink flag on exactly the 13 face colours, Liquorice on the tunable Hold with Treasure Gold and Glassy (render check).
+-- the finishes' (Matte common, Satin and Glossy rare, Jelly epic, Glassy epic and held; beta 61: Glitter epic, Pearl
+-- sparkle, Velvet rare; no Metallic or Frosted row); the face-ink flag on exactly the 13 face colours, Liquorice on the tunable Hold with Treasure Gold and Glassy (render check).
 -- Offline: scripts/run_dash_server_specs.py.
 return function()
 	local Shared=game:GetService("ReplicatedStorage").Shared
@@ -20,7 +20,8 @@ return function()
 		"sky_blue","bluebell","tide","blueberry","ocean","midnight","lilac","grape_soda","iris","plum","galaxy","cookie_dough",
 		"caramel","cinnamon","chocolate","pebble","stormcloud","charcoal","liquorice","moonbeam","mint_cream","baby_blue",
 		"lavender_milk","peaches_cream","lemon_chiffon"}
-	local FROZEN_MATS={"matte","satin","gloss","jelly","glassy"}
+	-- beta 61 row 10 appended Glitter, Pearl, Velvet (LOOK-MATERIALS)
+	local FROZEN_MATS={"matte","satin","gloss","jelly","glassy","glitter","pearl","velvet"}
 	local FACE={"ruby_jam","raspberry","pine_tree","deep_sea","blueberry","ocean","midnight","plum","galaxy","cinnamon","chocolate",
 		"charcoal","liquorice"}
 
@@ -57,10 +58,16 @@ return function()
 		assert(n.common==31 and n.rare==14 and n.epic==5 and n.sparkle==5,("%d/%d/%d/%d"):format(n.common,n.rare,n.epic,n.sparkle))
 		assert(#C.Families==11)
 	end)
-	test("finishes: Matte common, Satin and Glossy rare, Jelly epic, Glassy epic and held; no Metallic, Pearl or Glitter",function()
+	test("finishes: Matte common, Satin and Glossy rare, Jelly epic, Glassy epic and held; Glitter epic, Pearl sparkle, Velvet rare; no Metallic or Frosted",function()
 		assert(C.mat("matte").tier=="common"and C.mat("satin").tier=="rare"and C.mat("gloss").tier=="rare"and C.mat("jelly").tier=="epic")
 		assert(C.mat("glassy").tier=="epic"and C.Hold.glassy==true and not C.dealable("glassy"))
-		for _,id in ipairs({"metal","pearl_edge","speckle_satin","standard"})do assert(C.mat(id)==nil,id.." has a row")end
+		-- beta 61 row 10: the new finishes, dealt (not held), on the bases their cues build on
+		assert(C.mat("glitter").tier=="epic"and C.mat("pearl").tier=="sparkle"and C.mat("velvet").tier=="rare")
+		for _,id in ipairs({"glitter","pearl","velvet"})do assert(C.dealable(id)and C.kind(id)=="mat",id)end
+		assert(C.matLook("glitter").finish=="matte"and C.matLook("velvet").finish=="matte"and C.matLook("pearl").finish=="gloss")
+		assert(C.mat("glitter").name=="Glitter"and C.mat("pearl").name=="Pearl"and C.mat("velvet").name=="Velvet")
+		-- Metal and Glass draw under the body's SurfaceAppearance as it does: no row until they can look like themselves
+		for _,id in ipairs({"metal","metallic","frosted","pearl_edge","speckle_satin","standard"})do assert(C.mat(id)==nil,id.." has a row")end
 		assert(C.mat("satin").profile=="BodySheenP1"and C.mat("glassy").profile=="BodySheenP3"and C.mat("matte").profile=="BodyMatte")
 		local look=C.matLook("satin");assert(look.finish=="standard"and look.sheen==1 and look.jellyStage==0)
 		look=C.matLook("jelly");assert(look.sheen==0 and look.jellyStage==3)

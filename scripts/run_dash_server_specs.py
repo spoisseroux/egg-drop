@@ -268,7 +268,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # and framing; the reveal keys' geometry and the worn pet's yaw.
           "PicksLayout", "StageKeys",
           # Beta (60) note 5: the Wardrobe pane top-down, the button at the foot (WardrobePaneLayout).
-          "WardrobePane"]
+          "WardrobePane",
+          # Beta 61 rows 10 and 11: the finishes' part cues (PetMaterialCues); the swatch rows, chip and colour sheet.
+          "MaterialCues", "SwatchGrid"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -399,6 +401,8 @@ def client_modules():
                     "ColourPanel.lua", "PaintWearIntent.lua",
                     # One entry per item (beta 56): the fresh set, the badge rules and the colour row's pure parts.
                     "FreshSeen.lua", "FreshBadges.lua", "SwatchRow.lua",
+                    # Beta 61 row 11: the colour sheet behind the "+N" chip (its pure layout; drawing needs the engine).
+                    "SwatchSheet.lua",
                     # Beta (58): the picks sheet's and the reveal stage's pure layouts, the previews' framing, the worn pet's yaw.
                     "RackPicksLayout.lua", "ItemStageLayout.lua", "CardPreviewCache.lua", "HatchDisplayItem.lua",
                     # LOOK-REVEAL: the gift reveal's pure words and its NEW! rule (the stage is required only to show).

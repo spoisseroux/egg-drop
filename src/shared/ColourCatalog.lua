@@ -23,14 +23,21 @@ Catalog.Original="original"
 Catalog.Standard="standard"
 
 -- Finishes (PALETTE.md "Finishes"; architect review 1): Matte common, Satin and Glossy rare, Jelly epic; Glassy epic
--- but held until a phone side-by-side passes. Metallic, Pearl and Glitter have no rows and are never dealt. `look` is
--- what the pet wears (PetMaterials: a permanent finish profile, a sheen stop or a Jelly stage), `profile` the template.
+-- but held until a phone side-by-side passes. `look` is what the pet wears (PetMaterials: a permanent finish profile, a
+-- sheen stop or a Jelly stage), `profile` the template. Append-only: a shipped id never moves or leaves.
+-- Beta 61 row 10 (Fable, qa-2026-11-30-beta61/LOOK-MATERIALS.md): Glitter (epic: the Matte base plus sparkles), Pearl
+-- (sparkle: the Glossy base, its tint drifting +-12 degrees of hue) and Velvet (rare: the Matte base, no glow, a bright
+-- fuzzy rim). Their part cues are the client's (PetMaterialCues, keyed by the worn id). Metallic and Frosted have no row:
+-- the body's SurfaceAppearance draws over Enum.Material Metal and Glass, so neither would look like itself.
 Catalog.Mats=table.freeze({
 	table.freeze({id="matte",name="Matte",tier="common",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 	table.freeze({id="satin",name="Satin",tier="rare",profile="BodySheenP1",look=table.freeze({sheen=1})}),
 	table.freeze({id="gloss",name="Glossy",tier="rare",profile="BodyGloss",look=table.freeze({finish="gloss"})}),
 	table.freeze({id="jelly",name="Jelly",tier="epic",profile="BodyJelly",look=table.freeze({jellyStage=3})}),
 	table.freeze({id="glassy",name="Glassy",tier="epic",profile="BodySheenP3",look=table.freeze({sheen=3})}),
+	table.freeze({id="glitter",name="Glitter",tier="epic",profile="BodyMatte",look=table.freeze({finish="matte"})}),
+	table.freeze({id="pearl",name="Pearl",tier="sparkle",profile="BodyGloss",look=table.freeze({finish="gloss"})}),
+	table.freeze({id="velvet",name="Velvet",tier="rare",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 })
 
 -- [TUNABLE] Held out of the deal (owners, if any, keep wearing them). Render check 2026-11-29 (the authored Bear in

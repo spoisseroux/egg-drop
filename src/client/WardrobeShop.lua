@@ -412,7 +412,7 @@ end
 function Shop:buildPane(pane,pw,ph,compact)
  -- Beta (60) note 5: top-down from the well, the button pinned to the foot (WardrobePaneLayout). Beta 56 (LOOK-ONE-ENTRY
  -- 1): the colour row's room is kept for every card in the closet so the pane never jumps.
- local plan=PaneLayout.plan(pw,ph,compact,{row=self:closet()})
+ local plan=PaneLayout.plan(pw,ph,compact,{row=self:closet(),rows=2}) -- beta 61 row 11: two colour rows when the pane takes them
  self.plan=plan
  local pad,viewH=plan.pad,plan.well.h
  local _,well=Kit.previewWell(pane,"PreviewWell",UDim2.fromOffset(pad,pad),UDim2.fromOffset(pw-pad*2,viewH),12)
@@ -446,7 +446,7 @@ function Shop:buildPane(pane,pw,ph,compact)
  -- focused card.
  if self.swatchRow then self.swatchRow:destroy();self.swatchRow=nil end
  if plan.row then
-  self.swatchRow=SwatchRow.new(pane,{name="Swatches",compact=compact,onTap=function(id)self:tapSwatch(id)end})
+  self.swatchRow=SwatchRow.new(pane,{name="Swatches",compact=compact,rows=plan.row.rows,onTap=function(id)self:tapSwatch(id)end})
   self.swatchRow:place(pad,plan.row.y,plan.width)
   -- A short pane drops the colour's name under the swatches (the item's name already says the colour).
   self.swatchRow.label.Visible=plan.row.name
@@ -465,6 +465,7 @@ function Shop:paintSwatches(item)
   entry.fresh=not entry.locked and Badges.has(self.ctx.fresh,Fresh.outfit(self.petId,entry.id))
   entry.worn=entry.id==worn
  end
+ row:setTitle(Shop.cardName(self.petId,item,item.base or item.id)) -- the colour sheet's title (beta 61 row 11)
  row:set(entries,item.id)
  self.root:SetAttribute("Swatches",#entries)
 end
