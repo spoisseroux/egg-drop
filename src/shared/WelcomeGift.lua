@@ -58,7 +58,8 @@ function Gift.facts(state,mask,teach)
 	local merged=Coach.merge(Coach.mask(state.coachMask),Coach.mask(mask))
 	local stats=if type(state.stats)=="table"then state.stats else {}
 	local nest=if type(state.nest)=="table"then state.nest else nil
-	local toured=Teach.has(Teach.merge(state.teachMask,teach),"deckTour")
+	-- (beta 60 review: the server's tour waiver, `tourWaived`, order3 only, counts as the tour seen)
+	local toured=Teach.has(Teach.merge(state.teachMask,teach),"deckTour")or Teach.has(Teach.merge(state.teachMask,teach),"tourWaived")
 	return{
 		pet=Coach.has(merged,"needHi")or state.lastPetAward~=nil,
 		-- onboarding guardrails: the server's tuck waiver (TeachMarks `tuckWaived`) counts as tucked

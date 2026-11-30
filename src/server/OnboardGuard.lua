@@ -16,6 +16,8 @@
 --   The new order (beta 60, Onboard `order3`, PLAN-ONBOARD-ORDER): hi -> tour (the egg machine's gift counts inside it,
 --                 through the score) -> tuck -> stamp (the stamp book) -> allset -> gifts. Stamp waiver: the stamp step owed
 --                 for StampAfter s of play, or StampParks ignored pointers this session: TeachMarks `stampWaived`.
+--                 Tour waiver (beta 60 review): the tour step owed for TourAfter s of play, or TourParks ignored deck
+--                 invites or pointers this session: TeachMarks `tourWaived` (the tuck and the stamp book wait behind it).
 -- "Play" is time in the server with the window focused (the client says when it is not: alt-tab never counts).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Coach=require(Shared.CoachMarks)
@@ -34,6 +36,8 @@ Guard.Ladder=table.freeze({"hi","tuck","tour","allset"})
 Guard.Ladder3=table.freeze({"hi","tour","tuck","stamp","allset"}) -- Onboard `order3`
 Guard.StampParks=2    -- ignored stamp pointers this session (the client's "park:stamp")
 Guard.StampAfter=180  -- s of play on the stamp step (3 minutes)
+Guard.TourParks=2     -- ignored deck invites or deck pointers this session (the client's "park:tour"), order3 only
+Guard.TourAfter=180   -- s of play on the tour step (3 minutes), order3 only
 
 -- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
 --        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order)}
@@ -64,7 +68,7 @@ function Guard.facts(state,ctx)
 	return{
 		hi=Coach.has(coach,"needHi")or state.lastPetAward~=nil,
 		tucked=ctx.nest==false or Teach.tucked(state,ctx.teach),
-		tour=Teach.has(teach,"deckTour")or rounds>=1,
+		tour=Teach.has(teach,"deckTour")or rounds>=1 or Teach.has(teach,"tourWaived"),
 		allset=Teach.has(teach,"needs"),
 		stamp=Teach.stamped(state,ctx.teach),
 		records=records,seen=seen,rounds=math.min(rounds,Gifts.ToyRounds),
@@ -103,12 +107,12 @@ function Guard.stuckAtJoin(state,ctx)
 	return Teach.stallCount(parked,step)>=Guard.StallSessions-1
 end
 -- The bits that end the course: graduated, the need bubbles over, the tuck waived.
-function Guard.endBits()return bit32.bor(Teach.doneBits(),Teach.bit("tuckWaived"),Teach.bit("stampWaived"))end
+function Guard.endBits()return bit32.bor(Teach.doneBits(),Teach.bit("tuckWaived"),Teach.bit("stampWaived"),Teach.bit("tourWaived"))end
 
 -- ── The session tracker ───────────────────────────────────────────────────────────────────────────────────────────
 function Guard.new()
-	return setmetatable({idle=0,tuckFor=0,parks=0,stampFor=0,stampParks=0,score=nil,step=nil,stepFor=0,marked={},waived=false,
-		stampWaived=false,ended=false,joined=false},Guard)
+	return setmetatable({idle=0,tuckFor=0,parks=0,stampFor=0,stampParks=0,tourFor=0,tourParks=0,score=nil,step=nil,stepFor=0,marked={},waived=false,
+		stampWaived=false,tourWaived=false,ended=false,joined=false},Guard)
 end
 -- A lead to the nest was parked (the client's LeadParked event); counted only while the tuck is owed.
 function Guard:parked(state,ctx)
@@ -118,7 +122,11 @@ end
 function Guard:stampParked(state,ctx)
 	if Guard.step(state,ctx)=="stamp"then self.stampParks+=1 end
 end
--- One tick: dt of server time, playing (focused and in the game). -> actions {join, waive, waiveStamp, stall = step, graduate}, each
+-- Beta 60 review (`order3`): a deck invite or deck pointer was ignored ("park:tour"); counted only while the tour is owed.
+function Guard:tourParked(state,ctx)
+	if type(ctx)=="table"and ctx.order3==true and Guard.step(state,ctx)=="tour"then self.tourParks+=1 end
+end
+-- One tick: dt of server time, playing (focused and in the game). -> actions {join, waive, waiveTour, waiveStamp, stall = step, graduate}, each
 -- at most once a session; nil when there is nothing to do.
 function Guard:tick(dt,state,ctx,playing)
 	if self.ended or type(state)~="table"then return nil end
@@ -144,6 +152,13 @@ function Guard:tick(dt,state,ctx,playing)
 		if not self.waived and(self.parks>=Guard.TuckParks or self.tuckFor>=Guard.TuckAfter)then
 			self.waived=true
 			act("waive")
+		end
+	end
+	if step=="tour"and type(ctx)=="table"and ctx.order3==true then
+		self.tourFor+=dt
+		if not self.tourWaived and(self.tourParks>=Guard.TourParks or self.tourFor>=Guard.TourAfter)then
+			self.tourWaived=true
+			act("waiveTour")
 		end
 	end
 	if step=="stamp"then

@@ -149,7 +149,7 @@ function Chain.facts(state,live)
 	local teachMask=bit32.bor(tonumber(state.teachMask)or 0,tonumber(live.teachMask)or 0)
 	local function latched(index)return bit32.band(teachMask,2^index)~=0 end
 	local graduated=live.teach==true and latched(16)
-	local deckDone=latched(1)or latched(5)or(tonumber(stats.rounds)or 0)>=1
+	local deckDone=latched(1)or latched(5)or latched(22)or(tonumber(stats.rounds)or 0)>=1 -- 22: the server's tour waiver (beta 60 review)
 	local order3=live.order3==true
 	return{
 		course=live.teach==true and g~=nil and g.owed==true and not graduated and not deckDone,
@@ -311,6 +311,8 @@ function Chain:hide()self.d.bubble.set(false)end
 function Chain:park(why)
 	local a=self.active
 	if not a then return end
+	-- beta 60 review (order3): an ignored deck invite counts toward the server's tour waiver (deps.deckIgnored)
+	if a.step=="deck"and why=="ignored"and self.d.deckIgnored then pcall(self.d.deckIgnored)end
 	self.session.closed[a.step]=true
 	self.active=nil
 	self:hide()

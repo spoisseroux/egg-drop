@@ -2131,6 +2131,11 @@ local function guardOnboarding(player,board,dt)
 		if board.firstSession then board.firstSession:record("OnbTuckWaived")end
 	end
 	-- beta 60 (`order3`): the stamp book waived (StampAfter s of play, or two ignored pointers): Tutorial complete goes on
+	-- beta 60 review (`order3`): the deck tour waived (TourAfter s of play, or two ignored deck invites): the tuck goes on
+	if actions.waiveTour then
+		board.teachPending=TeachMarks.with(board.teachPending,"tourWaived");queued=true
+		if board.firstSession then board.firstSession:record("OnbTourWaived")end
+	end
 	if actions.waiveStamp then
 		board.teachPending=TeachMarks.with(board.teachPending,"stampWaived");queued=true
 		if board.firstSession then board.firstSession:record("OnbStampWaived")end
@@ -2594,13 +2599,15 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		-- beta 60 (`order3`): an ignored stamp pointer has no thermometer; it counts toward the guard's stamp waiver (one
 		-- every 5 s at most, as the parked leads)
 		if request.kind=="park"and TeachMarks.GuardParks[request.id]then
-			if os.clock()-(board.stampParkedAt or -math.huge)<5 then return end
-			board.stampParkedAt=os.clock()
+			board.guardParkedAt=board.guardParkedAt or {}
+			if os.clock()-(board.guardParkedAt[request.id]or -math.huge)<5 then return end
+			board.guardParkedAt[request.id]=os.clock()
 			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
 			local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
 			local Guard=require(script.OnboardGuard)
 			board.onbGuard=board.onbGuard or Guard.new()
-			board.onbGuard:stampParked(saved,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true})
+			local guardCtx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true}
+			if request.id=="tour"then board.onbGuard:tourParked(saved,guardCtx)else board.onbGuard:stampParked(saved,guardCtx)end
 			return
 		end
 		-- the stamp book's latch only once it is behind the save: a stamp on the card, or today's already claimed (the

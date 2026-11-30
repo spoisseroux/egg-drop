@@ -291,6 +291,31 @@ return function(server)
 			local s=Guard.new();assert(run(s,tucked,ctx,Guard.StallMinimum).stall=="stamp","a minute on the stamp step marks the session")
 		end)
 
+		test("beta 60 review: the deck tour's waiver (TourAfter s of play or TourParks ignored deck invites), order3 only",function()
+			Onboard.inject({flags={OnboardingV3=true},studio=true})
+			assert(Guard.TourAfter==180 and Guard.TourParks==2)
+			local ctx,old={nest=true,order3=true},{nest=true}
+			local hello=save({coachMask=hi,nest=untucked})
+			local g=Guard.new()
+			assert(not run(g,hello,ctx,179).waiveTour,"not before 3 minutes")
+			assert(not run(g,hello,ctx,600,false).waiveTour,"alt-tabbed away: the clock stops")
+			assert(run(g,hello,ctx,1).waiveTour,"3 minutes of play on the tour step")
+			assert(not run(g,hello,ctx,5).waiveTour,"once a session")
+			local p=Guard.new()
+			p:tourParked(save({nest=untucked}),ctx);assert(p.tourParks==0,"before the hello: not the tour step")
+			p:tourParked(hello,ctx);assert(not run(p,hello,ctx,1).waiveTour,"one ignored invite: not yet")
+			p:tourParked(hello,ctx);assert(run(p,hello,ctx,1).waiveTour,"two ignored deck invites")
+			-- today's order: never
+			local o=Guard.new();o:tourParked(save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old);o:tourParked(save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old)
+			assert(o.tourParks==0 and not run(o,save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old,400).waiveTour,"off: no tour waiver")
+			-- the waiver saved: the tuck is next, then the stamp; the +5 counts it as the tour seen
+			local waived=save({coachMask=hi,nest=untucked,teachMask=Teach.with(0,"tourWaived")})
+			assert(Guard.step(waived,ctx)=="tuck")
+			local done=save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"},teachMask=Teach.with(0,"tourWaived"),stamps=1})
+			assert(Guard.step(done,ctx)=="allset"and Gift.due(done,true,nil,nil,nil,true))
+			assert(not Teach.validId("tourWaived")and Teach.has(Guard.endBits(),"tourWaived"))
+		end)
+
 		test("beta 60 order3: the load rules keep the new-order tuck (no waiver from the gift) and read stamp 1 as the book seen; old saves mid-course",function()
 			Onboard.inject({flags={OnboardingV3=true},studio=true})
 			local ctx={nest=true,order3=true}

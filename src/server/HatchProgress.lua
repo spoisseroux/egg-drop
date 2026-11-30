@@ -176,7 +176,10 @@ local function migrate(record, now)
 		masteryChallenges = challenges, masteryLegacyMask = 0, totalWins = 0,
 		contracts = legacyContracts(dayOf(now)),
 		revision = 0, epoch = 0, operationSeq = 0, lastAwardSeq = 0,
-		dailyClaimDay = dayOf(now),
+		-- beta 60 review (Onboard `order3`): a brand-new save (no pet yet) starts with today's stamp open, so the stamp
+		-- book lesson teaches the tap and its +4 on day 1 (yesterday's day: the claim gate only asks claimed < today;
+		-- the stamp count never resets, so no streak moves). Off, or a migrated player: the load day counts as claimed.
+		dailyClaimDay = if mask == 0 and Onboard.order3On() then tostring(tonumber(dayOf(now)) - 1) else dayOf(now),
 		petDay = dayOf(now), petCount = 0,
 		lease = { token = "", expiresAt = 0 },
 	}

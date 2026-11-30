@@ -66,7 +66,8 @@ function Needs.facts(state,live)
 		needsOver=live.teach==true and(Teach.has(Teach.merge(state.teachMask,live.teachMask),"needs")or Teach.has(Teach.merge(state.teachMask,live.teachMask),"done")),
 		-- Beta 44 (ARCH-REVIEW-SIMPLIFY 8): the deck tour closes "Play for Stars!" (no round is played in it), and while the
 		-- course still owes the tour the pet's own bubble ("Let's try playing a game!", GiftChain) asks instead.
-		deckTour=live.teach==true and Teach.has(Teach.merge(state.teachMask,live.teachMask),"deckTour"),
+		-- (beta 60 review: the server's tour waiver, `tourWaived`, counts as the tour seen)
+		deckTour=live.teach==true and(Teach.has(Teach.merge(state.teachMask,live.teachMask),"deckTour")or Teach.has(Teach.merge(state.teachMask,live.teachMask),"tourWaived")),
 		course=live.teach==true and type(state.gifts)=="table"and state.gifts.owed==true
 			and not Teach.has(Teach.merge(state.teachMask,live.teachMask),"done"),
 		-- beta 60 (Onboard `order3`, PLAN-ONBOARD-ORDER): the tuck comes after the deck tour

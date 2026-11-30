@@ -126,5 +126,45 @@ return function(server)
 		assert(h.state.stamps == 2 and db.player_1.hatching.stamps == 2 and h.state.nectar == before + 8)
 	end)
 
-	return cases
+	-- Beta 60 review (Onboard `order3`): a brand-new save starts with today's stamp open, so the stamp book lesson
+	-- teaches the tap and its +4 on day 1; off (and for a migrated player) the load day still counts as claimed.
+	test("beta 60 order3: a brand-new save may stamp on day 1; off, or a migrated player, the load day is claimed", function()
+		local Onboard = require(game:GetService("ReplicatedStorage").Shared.Onboard)
+		local function fresh(profile)
+			local db, c = {}, { now = 1700000000, serial = 0, writes = 0 }
+			local adapter = { now = function() return c.now end, guid = function() c.serial += 1; return "n" .. c.serial end,
+				random = function() return .1 end, wait = function() end,
+				update = function(key, transform) c.writes += 1; local v = transform(copy(db[key])); if v then db[key] = copy(v) end; return copy(v) end }
+			local h = H.load(1, profile, adapter)
+			assert(h.status == "Ready", tostring(h.status))
+			return h, c, adapter
+		end
+		local ok, problem = pcall(function()
+			assert(Onboard.inject({ flags = { OnboardingV3 = true }, studio = true }))
+			local h, c, adapter = fresh({})
+			local p = H.public(h)
+			assert(p.dailyAvailable and p.stamps == 0 and p.dailyBonus == 4, "day 1: today's stamp is open")
+			assert(tonumber(h.state.dailyClaimDay) == tonumber(p.dailyDay) - 1 and type(h.state.dailyClaimDay) == "string")
+			local before = h.state.nectar
+			assert(claim(h) and h.state.stamps == 1 and h.state.nectar == before + 4, "stamp 1, +4")
+			assert(not H.public(h).dailyAvailable, "one a day")
+			-- the next day: the next stamp, the count only grows
+			h = nextDay(h, c, adapter)
+			assert(H.public(h).dailyAvailable and claim(h) and h.state.stamps == 2)
+			-- a migrated player (a pet already): the old rule
+			local m = fresh({ rank = 1 })
+			assert(not H.public(m).dailyAvailable, "a migrated save: the load day counts as claimed")
+			-- order3 off: the old rule for a brand-new save too
+			assert(Onboard.inject({ flags = { OnboardingV3 = true }, studio = true, order3 = false }))
+			local off = fresh({})
+			assert(not H.public(off).dailyAvailable and off.state.dailyClaimDay == H.public(off).dailyDay, "off: the load day is claimed")
+			-- `teach` off: the new order is off with it
+			assert(Onboard.inject({ flags = { OnboardingV3 = true }, studio = true, teach = false }))
+			assert(not H.public(fresh({})).dailyAvailable)
+		end)
+		Onboard.inject(nil)
+		assert(ok, problem)
+	end)
+
+	return { passed = #cases, cases = cases }
 end

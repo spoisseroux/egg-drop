@@ -108,6 +108,8 @@ function Lessons.facts(state,live)
 		gift=g~=nil and(g.ready=="outfit"or g.ready=="paint"or unseen~=nil),
 		tucked=live.nestOn==false or Teach.tucked(state,live.teachMask),
 		stamps=tonumber(state.stamps)or 0,
+		-- beta 60 review: today's stamp already claimed, by the snapshot's own days (the server's rule for the latch)
+		stampClaimed=tonumber(state.stampDay)~=nil and tonumber(state.dailyDay)~=nil and tonumber(state.stampDay)>=tonumber(state.dailyDay),
 	}
 end
 -- Each lesson's latch or its fact (ARCH-REVIEW-P2 1, ARCH-REVIEW-TEACH 1 and 9). deckTour and level are DeckTour's.
@@ -116,8 +118,9 @@ function Lessons.done(id,f)
 	if l[id]then return true end
 	if id=="dress"then return f.painted==true end
 	-- a field round played (the Welcome round is not counted), or (beta 44) the deck tour seen
-	if id=="deck"then return l.deckTour==true or(f.rounds or 0)>=1 end
-	if id=="deckTour"then return(f.rounds or 0)>=1 end
+	-- beta 60 review: the server's tour waiver (`tourWaived`, order3) counts as the tour seen
+	if id=="deck"then return l.deckTour==true or l.tourWaived==true or(f.rounds or 0)>=1 end
+	if id=="deckTour"then return l.tourWaived==true or(f.rounds or 0)>=1 end
 	if id=="level"then return(f.rounds or 0)>=2 end
 	if id=="menu"then return f.menuSeen==true end
 	if id=="quests"then return f.questsSeen==true end
@@ -168,6 +171,10 @@ function Lessons.candidates(f,session)
 	return out
 end
 function Lessons.next(f,session)return Lessons.candidates(f,session)[1]end
+-- Beta 60 review: is the stamp book behind the save by the server's own rule for its latch (stamp 1 on the card, or
+-- today's stamp already claimed)? The ring and the latch wait for it (a Stamp button hidden for any other reason, a
+-- save not Ready or a stale day, is not a claimed stamp).
+function Lessons.stampBehind(f)return(f.stamps or 0)>=1 or f.stampClaimed==true end
 -- Every lesson of the course done (graduation rule 1: this build's own list, TeachMarks.Course; beta 60: Course3 under
 -- `order3`, whose stampBook is the stamp lesson).
 function Lessons.finished(f)
@@ -304,15 +311,16 @@ function Lessons:step(now,dt)
 	local stampDone=Lessons.done("stamp",f)
 	if f.on and f.order3 and self.session.stampOwed and stampDone and not self.session.stampRung then
 		local ok,t,w=pcall(self.d.target,"stamp",f)
-		if not id and ok and t and w=="stampDaily"then id,target,words="stamp",t,w
-		else self.session.stampRung=true;self:latch("stampBook")end
+		if not id and ok and t and w=="stampDaily"and Lessons.stampBehind(f)then id,target,words="stamp",t,w
+		else self.session.stampRung=true;if Lessons.stampBehind(f)then self:latch("stampBook")end end
 	end
 	-- an ignored stamp pointer comes back after its rest
 	if self.session.stampBack and now>=self.session.stampBack then self.session.stampBack=nil;self.session.parked.stamp=nil end
 	if not id then
 		for _,candidate in ipairs(Lessons.candidates(f,self.session))do
 			local ok,t,w=pcall(self.d.target,candidate,f)
-			if ok and t and w then id,target,words=candidate,t,w;break end
+			-- beta 60 review: the stamp card's ring only once the stamp is behind the save (never a guess from a hidden button)
+			if ok and t and w and not(candidate=="stamp"and w=="stampDaily"and not Lessons.stampBehind(f))then id,target,words=candidate,t,w;break end
 		end
 	end
 	if not(id and target and words)then
@@ -337,7 +345,7 @@ function Lessons:step(now,dt)
 		if words~="stampDaily"and not stampDone then self.session.stampOwed=true end
 		if words=="stampDaily"then
 			showOnly=true
-			if s.shownFor>=Lessons.StampSeen then
+			if s.shownFor>=Lessons.StampSeen and Lessons.stampBehind(f)then
 				self.session.stampRung=true;self:latch("stampBook")
 				self:hide()
 				return nil
@@ -356,6 +364,8 @@ function Lessons:step(now,dt)
 		-- untouched: it fades, and this lesson waits for the next session (the third such session latches it)
 		self.session.parked[id]=true
 		if Teach.Parkable[id]~=nil then self:send("park:"..id)end
+		-- beta 60 review (order3): an ignored deck pointer also counts toward the server's tour waiver
+		if id=="deck"and f.order3 and self.d.send then pcall(self.d.send,"park:tour")end
 		self:hide()
 		return nil
 	end

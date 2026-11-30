@@ -32,6 +32,9 @@ Teach.Bits=table.freeze({
 	-- "A new stamp every day!" ring), and the server's own waiver of it (StampAfter s of play or two ignored pointers).
 	stampBook=20,
 	stampWaived=21,
+	-- Beta 60 review (`order3`): the server's own waiver of the deck tour (TourAfter s of garden play, or two ignored deck
+	-- invites), since the tuck and the stamp book now wait behind the tour. Counts as the tour seen; never the client's.
+	tourWaived=22,
 })
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.
@@ -47,7 +50,7 @@ function Teach.course(order3)return if order3==true then Teach.Course3 else Teac
 Teach.Parkable=table.freeze({dress=0,reset=1,deck=2,menu=3,quests=4,park=5,dash=6,snacks=7,stats=8,wardrobe=9})
 -- Beta 60 (`order3`): an ignored stamp pointer is told to the server ("park:stamp") but has no thermometer slot (the
 -- last free pair is the stamp's stall): OnboardGuard counts them this session toward `stampWaived`.
-Teach.GuardParks=table.freeze({stamp=true})
+Teach.GuardParks=table.freeze({stamp=true,tour=true}) -- tour: an ignored deck invite or deck pointer (beta 60 review)
 Teach.ParkSessions=3 -- ignored in this many sessions: latched (a garden-only player would get it forever)
 Teach.MovedOn=12     -- saved stats.rounds at or above this: graduated ("moved on"; a play count, not a clock)
 Teach.Reasons=table.freeze({finished=true,skipped=true,veteran=true,movedOn=true})
@@ -88,7 +91,7 @@ Teach.OnDeck=table.freeze({deckTour=true})
 -- A latch the client may ask for by name: a known id, never `done` (asked with a reason), the reserved bit or the
 -- server's own tuck waiver.
 function Teach.validId(id)
-	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"and id~="stampWaived"
+	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"and id~="stampWaived"and id~="tourWaived"
 end
 -- The teachMark request (a string): "<id>", "done:<finished|skipped>" or "park:<lesson>".
 -- -> {kind = "mark" | "done" | "park", id, reason}, or nil.

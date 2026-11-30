@@ -173,10 +173,64 @@ return function(client)
 		q.state=ready();q.state.stamps=1;q.targets.stamp=nil
 		q.run(.25);assert(q.count("stampBook")==1)
 		-- today's stamp already claimed (no stamp button): the card's ring alone, show-only, saves it
-		local c=rig(ready());c.targets.stamp={node="StampCard",words="stampDaily"}
+		local claimedState=ready();claimedState.stampDay="19700";claimedState.dailyDay="19700"
+		local c=rig(claimedState);c.targets.stamp={node="StampCard",words="stampDaily"}
 		c.run(Lessons.StampSeen+.25);assert(c.count("stampBook")==1 and c.lessons.live~=nil and Teach.has(c.lessons.live,"stampBook"))
 		-- off: no stamp lesson
 		local off=rig(ready());off.order3=false;off.targets.stamp={node="MenuButton",words="stampMenu"};off.run(1);assert(off.at==nil)
+	end)
+
+	-- Beta 60 review 2: the client latches only by the server's own rule (stamp 1, or today's stamp claimed by the
+	-- snapshot's days); a Stamp button hidden for any other reason (a save not Ready, a stale day) is not a stamp.
+	test("beta 60 review: no ring and no latch for a hidden Stamp button the server would not count; Tutorial complete waits",function()
+		for _,why in ipairs({{},{stampDay="19699",dailyDay="19700"}})do
+			local s=ready();for k,v in pairs(why)do s[k]=v end
+			local r=rig(s);r.targets.stamp={node="StampCard",words="stampDaily"}
+			r.run(Lessons.StampSeen+3)
+			assert(r.at==nil and r.count("stampBook")==0,"no ring, no latch")
+			assert(not Teach.has(r.lessons.live,"stampBook")and Lessons.allSet(r.lessons:read())==nil,"Tutorial complete! still waits")
+		end
+		assert(Lessons.stampBehind({stamps=1})and Lessons.stampBehind({stampClaimed=true})and not Lessons.stampBehind({stamps=0}))
+		local f=Lessons.facts(snap({stampDay="19700",dailyDay="19700"}),{teach=true,order3=true})
+		assert(f.stampClaimed and not Lessons.facts(snap({stampDay="19699",dailyDay="19700"}),{teach=true,order3=true}).stampClaimed)
+		-- the stamp button pressed, the save answered the stamp: the ring, then the latch (the normal path)
+		local q=rig(ready());q.targets.stamp={node="StampButton",words="stampTap"};q.run(.5)
+		q.state=ready();q.state.stamps=1;q.targets.stamp={node="StampCard",words="stampDaily"}
+		q.run(Lessons.StampSeen+.5);assert(q.count("stampBook")==1)
+		-- the server's waiver landed while the ring would show: no refused latch is sent, the lesson is done
+		local w=rig(ready());w.targets.stamp={node="StampButton",words="stampTap"};w.run(.5)
+		w.state=ready();w.state.teachMask=latched("deckTour","stampWaived");w.targets.stamp={node="StampCard",words="stampDaily"}
+		w.run(3);assert(w.count("stampBook")==0 and w.at==nil and Lessons.allSet(w.lessons:read())=="card")
+	end)
+
+	-- Beta 60 review 3: the deck tour's own waiver (the tuck and the stamp book wait behind it): the server's `tourWaived`
+	-- counts as the tour seen everywhere; ignored deck invites and pointers are told ("park:tour").
+	test("beta 60 review: the deck tour waived lets the tuck, the stamp book and Tutorial complete go on; ignores are told",function()
+		local waived=snap({coachMask=hi,teachMask=latched("tourWaived"),gifts={owed=true,granted={outfit=true}}})
+		assert(Needs.available("needNest",needFacts(waived)),"the tuck")
+		assert(not deckNext(waived)and chainNext(waived)==nil,"no deck invite any more")
+		waived.nest=tuckedNest
+		assert(Lessons.next(lessonFacts(waived),{})=="stamp","the stamp book")
+		waived.stamps=1
+		assert(Lessons.allSet(lessonFacts(waived))=="card","Tutorial complete!")
+		assert(Gift.due(waived,true,nil,nil,nil,true),"the +5 is due (the waiver stands in for the tour)")
+		assert(not Teach.validId("tourWaived")and Teach.parse("tourWaived")==nil and Teach.Bits.tourWaived==22)
+		local p=Teach.parse("park:tour");assert(p and p.kind=="park"and p.id=="tour")
+		-- an ignored deck pointer tells the server under order3 (and park:deck as before); off: only park:deck
+		local deckState=snap({coachMask=hi,gifts={owed=true,granted={outfit=true}}})
+		local r=rig(deckState);r.targets.deck={node="Deck",words="deck"}
+		r.run(Lessons.Ignore+.5);assert(r.count("park:tour")==1 and r.count("park:deck")==1)
+		local o=rig(deckState);o.order3=false;o.targets.deck={node="Deck",words="deck"}
+		o.run(Lessons.Ignore+.5);assert(o.count("park:tour")==0 and o.count("park:deck")==1)
+		-- an ignored deck invite bubble (GiftChain parks it) tells the server through deps.deckIgnored
+		local told=0
+		local now=0
+		local chain=Chain.new({state=function()return deckState end,clock=function()return now end,gate=function()return nil end,busy=function()return false end,
+			near=function()return false end,bubble={set=function()end,hop=function()end},ribbon=function()end,row=function()end,lead=function()end,
+			crank=function()end,replay=function()end,mask=function()return 0 end,park=function()return true end,teach=function()return true end,
+			deckNext=function()return true end,order3=function()return true end,deckIgnored=function()told+=1 end})
+		for _=1,200 do now+=.25;chain:step(now)end
+		assert(told==1,"the deck invite ignored: told once")
 	end)
 
 	test("an ignored stamp pointer fades, is told to the server each time, and comes back after StampRest s (never a soft lock)",function()

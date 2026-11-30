@@ -6763,6 +6763,8 @@ do
      focused=function()return require(script.WindowFocus).focused()end,
      shopOpen=function()return nurseryView:isOpen()end,
      order3=function()return require(ReplicatedStorage.Shared.Onboard).order3On()end, -- beta 60: the new order
+     -- beta 60 review: an ignored deck invite counts toward the server's tour waiver (order3 only)
+     deckIgnored=function()if require(ReplicatedStorage.Shared.Onboard).order3On()then nurseryRequest:FireServer("teachMark","park:tour")end end,
      guide=require(script.GiftGuide).hook({trail=trail,machine=machine,place=function()return clientUI.eggCornerPlace and clientUI.eggCornerPlace()end,name=function()return Copy.get("r5.station.Eggs.name")end,reduced=reducedNow}), -- beta (50) note 3: the machine glows, prints lead there
      lead=function(target)
       if target=="Deck"then if not things.act("deck")then clientUI.playDeck()end;return end
