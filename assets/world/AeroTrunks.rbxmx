@@ -15,7 +15,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -44,7 +44,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -73,7 +73,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>
@@ -102,7 +102,7 @@
         <bool name="CanQuery">false</bool>
         <bool name="CanTouch">false</bool>
         <bool name="CastShadow">true</bool>
-        <bool name="DoubleSided">false</bool>
+        <bool name="DoubleSided">true</bool>
         <token name="CollisionFidelity">2</token>
         <token name="RenderFidelity">1</token>
         <token name="Material">272</token>

@@ -309,7 +309,11 @@ def trunk_xml_part(index, mesh, mesh_id, raw):
         "        <bool name=\"CanQuery\">false</bool>",
         "        <bool name=\"CanTouch\">false</bool>",
         "        <bool name=\"CastShadow\">true</bool>",  # the island's bark casts shadows
-        "        <bool name=\"DoubleSided\">false</bool>",
+        # Beta 61 row 9 ("the normals on the tree trunk in the main plaza are inverted"): the island's bark winds
+        # inward (all four trunk meshes: radial flux negative, the egg machine's positive), which the merged
+        # W7_Trunks__bark hid by being DoubleSided. Single-sided, the near faces were culled and the trunks drew
+        # inside out (a hollow root flare, a notched fork); DoubleSided draws them solid (Studio check 2026-11-30).
+        "        <bool name=\"DoubleSided\">true</bool>",
         "        <token name=\"CollisionFidelity\">2</token>",
         "        <token name=\"RenderFidelity\">1</token>",
         f"        <token name=\"Material\">{MATERIAL_TOKEN['SmoothPlastic']}</token>",

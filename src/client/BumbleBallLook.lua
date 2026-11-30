@@ -174,39 +174,80 @@ function Look.buildTextured(id,kind,model,parent)
 	model.Parent=parent
 	Look.live[self]=true
 	if Look.failed[Look.MeshId]or Look.failed[kind.texture]then self:plain()end
-	Look.probe()
+	Look.watch(self)
 	return self
 end
 -- Code review (beta 61): an uploaded mesh or texture that fails to load (permission, moderation, a slow fetch) must
--- never leave an invisible ball. One preload of the mesh and the textures; a failed id turns every textured ball that
--- uses it into a plain sphere in its kind's colour (still squashes and spins).
+-- never leave an invisible ball; a failed id turns every textured ball that uses it into a plain sphere in its kind's
+-- colour (still squashes and spins).
+-- Beta 61 row 9 ("the balls ... are no longer there"): the first probe trusted PreloadAsync's callback on the raw id
+-- strings, which answers Failure for the mesh and every map even when they load and draw (Studio Play 2026-11-30:
+-- callback Failure, GetAssetFetchStatus Success), so every ball went plain; and plain() set MeshType Sphere before
+-- clearing TextureId, which flips it straight back to FileMesh on Fable's 240-wide mesh at Scale 1: a ball 240 studs
+-- across round the camera, its faces culled, so nothing showed. Now the verdict is the engine's own fetch status per
+-- id (Look.verdict), polled until Success, Failure or TimedOut (or Look.ProbeWait, then plain); plain() swaps in a
+-- fresh SpecialMesh Sphere, so no FileMesh is left behind.
 Look.live=setmetatable({},{__mode="k"})
 Look.failed={}
-function Look.probe()
-	if Look.probing then return end
-	Look.probing=true
-	task.spawn(function()
-		local ids={Look.MeshId}
-		for _,kind in pairs(Look.Kinds)do if kind.texture then table.insert(ids,kind.texture)end end
-		pcall(function()
-			game:GetService("ContentProvider"):PreloadAsync(ids,function(contentId,status)
-				if status~=Enum.AssetFetchStatus.Success then
-					Look.failed[contentId]=true
-					for look in pairs(Look.live)do
-						if contentId==Look.MeshId or look.kind.texture==contentId then pcall(look.plain,look)end
-					end
-				end
-			end)
-		end)
-	end)
+Look.loaded={}
+Look.pending={}
+Look.ProbeWait=45  -- seconds a mesh or map may sit unloaded before its balls go plain
+Look.ProbePoll=.5
+-- Pure: what a ContentProvider fetch status means for a textured ball: "ok", "fail" or "wait" (None, Loading).
+function Look.verdict(status)
+	if status==Enum.AssetFetchStatus.Success then return "ok"end
+	if status==Enum.AssetFetchStatus.Failure or status==Enum.AssetFetchStatus.TimedOut then return "fail"end
+	return "wait"
 end
+-- An id that failed: every live textured ball using it goes plain, and later builds start plain.
+function Look.fail(contentId)
+	Look.failed[contentId]=true
+	for look in pairs(Look.live)do
+		if contentId==Look.MeshId or look.kind.texture==contentId then pcall(look.plain,look)end
+	end
+end
+-- One poll of the waiting ids (`status(id)` the fetch status, `now` the clock): settles each one ok or failed.
+-- Answers whether any id is still waiting.
+function Look.settle(status,now)
+	for id,deadline in pairs(Look.pending)do
+		local ok,value=pcall(status,id)
+		local verdict=if ok then Look.verdict(value)else "wait"
+		if verdict=="ok"then Look.pending[id]=nil;Look.loaded[id]=true
+		elseif verdict=="fail"or now>=deadline then Look.pending[id]=nil;Look.fail(id)end
+	end
+	return next(Look.pending)~=nil
+end
+function Look.watch(look)
+	local now=os.clock()
+	for _,id in ipairs({Look.MeshId,look.kind.texture})do
+		if not Look.loaded[id]and not Look.failed[id]and not Look.pending[id]then Look.pending[id]=now+Look.ProbeWait end
+	end
+	local ContentProvider=game:GetService("ContentProvider")
+	-- Ask for the mesh's content through the instance (the engine fetches its MeshId and TextureId); the callback's
+	-- statuses are not used.
+	task.spawn(function()pcall(function()ContentProvider:PreloadAsync({look.mesh})end)end)
+	if Look.probing or not next(Look.pending)then return end
+	Look.probing=true
+	local function status(id)return ContentProvider:GetAssetFetchStatus(id)end
+	local function poll()
+		if Look.settle(status,os.clock())then task.delay(Look.ProbePoll,poll)else Look.probing=false end
+	end
+	task.delay(Look.ProbePoll,poll)
+end
+-- A plain sphere in the kind's colour: a fresh SpecialMesh Sphere (no MeshId, no TextureId), sized by the part.
 function Look:plain()
-	if not self.textured or self.isPlain or not self.mesh.Parent then return end
+	if not self.textured or self.isPlain or not self.body.Parent then return end
 	self.isPlain=true
-	self.mesh.MeshType=Enum.MeshType.Sphere;self.mesh.TextureId=""
+	local old=self.mesh
+	local mesh=Instance.new("SpecialMesh")
+	mesh.MeshType=Enum.MeshType.Sphere
+	mesh.Scale=Vector3.one*math.max(.01,self.scale or 1)
+	self.mesh=mesh
+	if old then old:Destroy()end
+	mesh.Parent=self.body
 	self.body.Color=Color3.fromHex(self.kind.color)
+	self.body.Material=material(self.kind.material,material(self.kind.fallback or "Fabric",Enum.Material.Fabric))
 	self.unit=Balls.Radius*2
-	self.mesh.Scale=Vector3.one*(self.scale or 1)
 end
 
 -- Roll the bands (textured: the whole body) with travel: `delta` is the drawn move since the last frame.
