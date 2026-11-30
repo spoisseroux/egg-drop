@@ -76,7 +76,8 @@ Shop.NoneId="none"
 -- with no items for this pet has no cards at all (the empty line shows instead).
 -- `owned` (the pet's owned ids): a gated item it owns stays listed while gates are off.
 -- `tab` (optional): the "This week" tab holds its one pick and no None card.
--- `closet` (the rack switch): the closet's cards (WearableCatalog.closetTab): one per base item, plus unowned gated rows.
+-- `closet` (the rack switch): the closet's cards (WearableCatalog.closetTab): one per base item (beta 57: an unowned
+-- gated row is a locked colour of its base's card, no card of its own).
 function Shop.tileList(petId,slot,owned,tab,closet)
  if not petId then return {}end -- before the first open there is no pet yet (slice E)
  if type(tab)=="table"and tab.thisWeek then
@@ -256,13 +257,18 @@ function Shop.cardName(petId,item,family)
  return type(item)=="table"and item.name or ""
 end
 -- Pure (beta 56): the swatch row's entries for a closet card's face `itemId` ({id, name = the colour part, row}), or nil.
+-- Beta 57: the owned colours, then the level-gated ones for sale now that the pet does not own (locked = true, gate =
+-- its gate): a tap previews one and shows its pane (Shop:tapSwatch), never a wear.
 function Shop.swatchEntries(petId,itemId,owned)
- local list=Catalog.swatchRow(petId,itemId,owned)
+ local list,locked=Catalog.swatchRow(petId,itemId,owned)
  if not list then return nil end
  local item=Catalog.forPet(petId,math.huge).byId[itemId]
  local base=item and Catalog.forPet(petId,math.huge).byId[item.base or item.id]
  local entries={}
- for _,row in ipairs(list)do table.insert(entries,{id=row.id,name=SwatchRow.colourName(row.name,base and base.name),row=row})end
+ for _,row in ipairs(list)do
+  local shut=locked[row.id]==true
+  table.insert(entries,{id=row.id,name=SwatchRow.colourName(row.name,base and base.name),row=row,locked=shut,gate=if shut then row.gate else nil})
+ end
  return entries
 end
 -- Pure: the preview's wearables signature. Variant ids stay as worn (so beanie and
@@ -444,12 +450,13 @@ function Shop:buildPane(pane,pw,ph,compact)
  -- focused card.
  if self.swatchRow then self.swatchRow:destroy();self.swatchRow=nil end
  if rowBlock>0 then
-  self.swatchRow=SwatchRow.new(pane,{name="Swatches",compact=compact,onTap=function(id)self:wearSwatch(id)end})
+  self.swatchRow=SwatchRow.new(pane,{name="Swatches",compact=compact,onTap=function(id)self:tapSwatch(id)end})
   self.swatchRow:place(pad,pad+viewH+SwatchRow.Above,pw-pad*2)
  end
 end
 -- The swatch row for the focused card (beta 56): in the closet from one owned colour, the focused face chosen; hidden on
--- None and on a locked card. A sparkle colour's swatch moves (WearableFinish) unless motion is reduced.
+-- None. Beta 57: the locked gated colours follow the owned ones, so a locked card shows a row when it has one. A
+-- sparkle colour's swatch moves (WearableFinish) unless motion is reduced.
 function Shop:paintSwatches(item)
  local row=self.swatchRow;if not row then if self.root then self.root:SetAttribute("Swatches",0)end;return end
  local entries=if self:closet()and item and self.petId and not self:tabInfo().thisWeek then Shop.swatchEntries(self.petId,item.id,self:owned())else nil
@@ -457,7 +464,7 @@ function Shop:paintSwatches(item)
  local worn=Catalog.equippedIn(self.petId,self.ctx.row.equipped,item.slot)
  for _,entry in ipairs(entries)do
   entry.color=Finish.still(entry.row)
-  entry.fresh=Badges.has(self.ctx.fresh,Fresh.outfit(self.petId,entry.id))
+  entry.fresh=not entry.locked and Badges.has(self.ctx.fresh,Fresh.outfit(self.petId,entry.id))
   entry.worn=entry.id==worn
  end
  row:set(entries,item.id)
@@ -477,6 +484,7 @@ function Shop:stepSwatches(now)
 end
 
 function Shop:buildTiles(parent,x0,y0,tileW,tileH,gap,cols)
+ self.pick=nil -- beta 57: a previewed locked colour belongs to the cards it was tapped on
  self:detachPreviews()
  if self.tileRoot then self.tileRoot:Destroy()end
  local holder=Kit.frame(parent,"Tiles",nil,UDim2.new(),UDim2.fromScale(1,1));holder.ZIndex=parent.ZIndex+1;self.tileRoot=holder
@@ -519,15 +527,18 @@ function Shop:buildTiles(parent,x0,y0,tileW,tileH,gap,cols)
   local tx=10+side+12
   local nameLabel=txt(tile,"Name",cardName,"text",tx,tileH/2-20,tileW-tx-8,20,{TextSize=14,TextTruncate=Enum.TextTruncate.AtEnd})
   local status=txt(tile,"Counter","","soft",tx,tileH/2+2,tileW-tx-8,18,{TextSize=13})
-  -- Beta 56: NEW (the CustomizeCards sticker with its ink stroke) at the top right until the card is tapped.
+  -- Beta 56: NEW (the CustomizeCards sticker with its ink stroke) until the card is tapped. Beta 57: over the picture's
+  -- top-right corner (CustomizeCards.stickerAt), so the name keeps its whole width.
   local sticker=if item.none then nil else Badges.sticker(tile)
-  if sticker then sticker.Position=UDim2.fromOffset(tileW-6-Badges.Sticker.X,6)end
+  if sticker then local at=require(script.Parent.CustomizeCards).stickerAt(10,10,side);sticker.Position=UDim2.fromOffset(at.X,at.Y)end
   self.tiles[index]={id=item.id,button=tile,status=status,name=nameLabel,stroke=stroke,swatch=swatch,role=item.role,slot=item.slot,primary=item.primary,none=item.none,
    variantColor=Shop.variantColor(item),family=family,dot=variantDot,sticker=sticker,nameW=tileW-tx-8}
   if family then tile:SetAttribute("Family",family)end
   -- Levels matter (S2): the requirement chip where the price stands (hidden while locked) and the
   -- small lock, made only for a gated item while gates are on.
-  if Locked.on()and item.gate~=nil then
+  -- Beta 57: a closet card stands for its base, so it never carries the chip (a gated colour is a locked swatch now);
+  -- only a gated row with no base card of its own (WearableCatalog.closetTab's fallback) or the shop's card does.
+  if Locked.on()and item.gate~=nil and not family then
    local entry=self.tiles[index]
    entry.lock=Locked.mark(swatch,if side>=60 then 22 else 16)
    entry.chip=Locked.chip(tile,20)
@@ -535,7 +546,9 @@ function Shop:buildTiles(parent,x0,y0,tileW,tileH,gap,cols)
   end
   tile.Activated:Connect(function()
    self:seenTile(index) -- beta 56: a tap clears the NEW of the face it shows
-   if self.index==index then self:act()else self:focus(index);Kit.boing(tile)end
+   -- Beta 57: with a locked colour previewed, a tap on its card goes back to the card's face (never a buy from the card).
+   if self.index==index and self:pickedId()then self.pick=nil;self.confirmId=nil;self.errorId=nil;self:refresh();Kit.boing(tile)
+   elseif self.index==index then self:act()else self:focus(index);Kit.boing(tile)end
   end)
  end
  if #self.tiles==0 then txt(holder,"Body",UICopy.get("wardrobe.emptySlot"),"soft",x0,y0,300,24)end
@@ -745,10 +758,36 @@ function Shop:queueEquip(itemId,wear,slot)
  require(script.Parent.UIClick).play(if wear then "equip"else "unequip")
  self:refresh();return true
 end
+-- Beta 57: a swatch tap. An owned colour is worn (wearSwatch); a locked gated colour is previewed on the pet and focused
+-- in the pane (Shop.status for that id: the level chip and the way there, or the Stars price and Buy), never a wear.
+function Shop:tapSwatch(itemId)
+ local tile=self.tiles and self.tiles[self.index]
+ if not tile or tile.none or not self.petId then return false end
+ local kind=Catalog.swatchTap(self.petId,tile.id,itemId,self:owned())
+ if kind=="preview"then
+  if self.legend then self.legend.dismiss()end
+  if self:pickedId()==itemId then return false end
+  self.pick={index=self.index,family=tile.family,id=itemId};self.confirmId=nil;self.errorId=nil
+  self:refresh();return true
+ end
+ if kind~="wear"then return false end
+ local had=self.pick~=nil
+ self.pick=nil
+ if self:wearSwatch(itemId)then return true end
+ if had then self:refresh();return true end
+ return false
+end
+-- The locked colour previewed on the focused card, or nil.
+function Shop:pickedId()
+ local pick=self.pick;local tile=self.tiles and self.tiles[self.index]
+ if not pick or not tile or pick.index~=self.index or pick.family~=tile.family then return nil end
+ return pick.id
+end
 -- A swatch tap: wear that owned colour.
 function Shop:wearSwatch(itemId)
  local item=self.petId and Shop.item(self.petId,itemId)
  if not item or not table.find(self.ctx.row.owned or {},itemId)then return false end
+ self.pick=nil
  if self.legend then self.legend.dismiss()end
  -- Beta 56: a swatch tap clears that colour's NEW (even the one worn, which wears nothing new: repaint only).
  local fresh=self.ctx.fresh
@@ -759,13 +798,15 @@ function Shop:wearSwatch(itemId)
  if Catalog.equippedIn(self.petId,self.ctx.row.equipped,item.slot)==itemId then return false end
  return self:queueEquip(itemId,itemId,item.slot)
 end
--- Gamepad X / keyboard C: the next owned colour of the focused card (wraps).
+-- Gamepad X / keyboard C: the next owned colour of the focused card's face (wraps). Locked colours are skipped (they
+-- are tappable by mouse and touch only: nothing to wear).
 function Shop:cycleSwatch(delta)
- local id=self:focusedId();local item=id and id~=Shop.NoneId and Shop.item(self.petId,id)
- local list=item and self:closet()and Catalog.swatchRow(self.petId,item.id,self:owned())
- if not list then return false end
- local at=1;for i,row in ipairs(list)do if row.id==item.id then at=i end end
- return self:wearSwatch(list[(at-1+(delta or 1))%#list+1].id)
+ local tile=self.tiles and self.tiles[self.index]
+ local id=tile and tile.id
+ if not id or id==Shop.NoneId or not self:closet()or not Shop.item(self.petId,id)then return false end
+ local nextId=Catalog.cycleSwatch(self.petId,id,self:owned(),delta)
+ if not nextId then return false end
+ return self:tapSwatch(nextId)
 end
 function Shop:setContext(ctx)
  if ctx.wallet then self.ctx.wallet=ctx.wallet end
@@ -793,7 +834,8 @@ function Shop:setContext(ctx)
  if self.visible then self:refresh()end
 end
 
-function Shop:focusedId()local tile=self.tiles[self.index];return tile and tile.id end
+-- The item the pane shows: the focused card's face, or the locked colour previewed on it (beta 57).
+function Shop:focusedId()local tile=self.tiles[self.index];return tile and(self:pickedId()or tile.id)end
 
 -- Card previews (QA Q2.3).
 -- The card's own colour tile (the pet's palette colour for tinted items).
@@ -957,7 +999,6 @@ function Shop:refresh()
   local isNew=not locked and self:tileFresh(tile)
   if tile.sticker then tile.sticker.Visible=isNew end
   tile.button:SetAttribute("IsNew",isNew)
-  tile.name.Size=UDim2.fromOffset(math.max(1,(tile.nameW or tile.name.Size.X.Offset)-(if isNew then Badges.Sticker.X+4 else 0)),tile.name.Size.Y.Offset)
   if tile.chip then
    local owned=table.find(self.ctx.row.owned or {},tile.id)~=nil
    local item=Shop.item(self.petId,tile.id)
@@ -1121,7 +1162,16 @@ function Shop:showItem(itemId)
  for index,tab in ipairs(self.tabList)do
   if tab.slot==item.slot and(tab.thisWeek==nil or tab.thisWeek==itemId)then
    if index~=self.tab and self:setTab(index)==false then return false end
-   for i,tile in ipairs(self.tiles)do if tile.id==itemId or(tile.family~=nil and tile.family==(item.base or item.id))then self:focus(i,true);return true end end
+   for i,tile in ipairs(self.tiles)do
+    if tile.id==itemId or(tile.family~=nil and tile.family==(item.base or item.id))then
+     self:focus(i,true)
+     -- Beta 57: a colour that is not the card's face (a locked gated one, the reward guide's goal) is previewed on it.
+     if tile.id~=itemId and Catalog.swatchTap(self.petId,tile.id,itemId,self:owned())=="preview"then
+      self.pick={index=i,family=tile.family,id=itemId};self:refresh()
+     end
+     return true
+    end
+   end
   end
  end
  return false
@@ -1138,7 +1188,7 @@ end
 function Shop:focus(index,instant)
  if #self.tiles==0 then self.index=1;self.ring.hide();self:refresh();return end
  index=math.clamp(index,1,#self.tiles)
- if index~=self.index then self.confirmId=nil;self.errorId=nil end
+ if index~=self.index then self.confirmId=nil;self.errorId=nil;self.pick=nil end
  self.index=index;self:refresh();self:scrollTo(index)
  self.ring.attach(self.tiles[index].button,12)
  if instant then self.ring.root.Visible=self.visible and self.ring.root.Visible end
@@ -1155,7 +1205,7 @@ function Shop:setTab(index)
  index=math.clamp(index,1,#self.tabList)
  local select=self.tabSelect or self.tabs.select
  if self.pending and self.pending.action=="wearableBuy"then select(self.tab);return false end
- self.tab=index;select(index);self:revealTab(index);self.confirmId=nil;self.errorId=nil;self.cameraKey=nil
+ self.tab=index;select(index);self:revealTab(index);self.confirmId=nil;self.errorId=nil;self.cameraKey=nil;self.pick=nil
  self:layoutTiles()
  -- Land on the item worn in this slot, else the first card.
  local worn=Catalog.equippedIn(self.petId,self.ctx.row.equipped,self.tabList[index].slot);local landing=1

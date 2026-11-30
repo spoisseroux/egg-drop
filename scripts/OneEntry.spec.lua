@@ -78,6 +78,18 @@ return function(client)
 		assert(Row.chosenIndex({{id="beanie"}},"beanie")==1 and Row.chosenIndex({{id="a"},{id="b"}},"b")==2 and Row.chosenIndex({{id="a"}},"zz")==1)
 	end)
 
+	test("locked swatches (beta 57): read aloud with the level, never the fallback chosen; tapped, they are chosen",function()
+		assert(Row.Lock==14)
+		assert(Row.lockedLabel("Rose Pom",{stat="heart",level=15})=="Rose Pom, needs Heart 15")
+		assert(Row.lockedLabel("Golden",{total=300})=="Golden, needs total level 300")
+		assert(Row.label("Rose Pom",true,true,{stat="heart",level=15})=="Rose Pom, needs Heart 15","locked words win over wearing / new")
+		assert(Row.label("Mint Pom",true,false,nil)=="Mint Pom, wearing","owned swatches unchanged")
+		local owned,locked={id="beanie"},{id="beanie_rose",locked=true}
+		assert(Row.chosenIndex({owned,locked},"zz")==1 and Row.chosenIndex({locked,owned},"zz")==2,"the fallback is the first unlocked")
+		assert(Row.chosenIndex({locked},"zz")==nil,"only locked: nothing chosen until one is tapped")
+		assert(Row.chosenIndex({owned,locked},"beanie_rose")==2,"a previewed locked colour is the chosen one (ring, no check)")
+	end)
+
 	test("the Toys screen: every toy with toy colours on (the unowned ones locked); owned only with them off",function()
 		local on={toyUnlocks={ball=true},rack={toy={owned={},worn={}}}}
 		local cards=Look.toyCards(on)

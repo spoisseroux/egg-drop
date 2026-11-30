@@ -110,7 +110,7 @@ Beta (56), 2026-11-29: one entry per item, colours under the preview, NEW until 
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
-| | (none) | | | |
+| 99 | **Level colours folded in**: Rose Pom Beanie, Golden Flower Crown, Starbloom Hoodie and the other level colours are no longer cards; they sit after your colours in the item's row with a small lock. Tap one: the pet tries it on and the pane shows the level needed (or the Stars price and Buy once you have it); it is never worn until bought. The pad's colour key skips them. Toys: a locked toy's key hint reads "Toy Egg"; NEW no longer cuts long names | (57) | Wardrobe > Hat: tap Beanie, then the locked Rose Pom; a pet at Heart 15 buys it. Toys: a locked toy on PC; a NEW Pocket Deck card | `/levels off` (no level colours) |
 
 ## Scoped, not built
 

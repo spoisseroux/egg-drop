@@ -54,23 +54,32 @@ return function(client,offline)
 		assert(Swatches.label({name="Sky Pom Beanie"},true)=="Sky Pom Beanie, wearing"and Swatches.label({name="X"},false)=="X")
 	end)
 
-	test("what the row draws: owned colours of the focused base only, each one wearable through the equip path",function()
+	test("what the row draws: owned colours of the focused base, each one wearable through the equip path, then locked",function()
+		local Levels=require(Shared.Levels)
+		Levels.inject({flags={LevelsMatter=true},studio=true,shipped={gates=true,track=true,medals=true,juice=true}})
 		local W=offline.new.require(offline.new.server.WearableState)
 		local owned={"beanie","beanie_sky","beanie_rainbow","tee","beanie_rose"}
 		local state={inventoryMask=1,petWearables={pip={owned=owned,equipped={}}}}
 		local Eggs=require(Shared.EggCatalog)
 		if not Eggs.isOwned(state.inventoryMask,"pip")then state.inventoryMask=Eggs.bit("pip")end
-		local row=Wear.swatchRow("pip","beanie",owned)
-		assert(row and #row==4,"base, egg colour, sparkle pick, owned gated colour")
-		for _,item in ipairs(row)do
-			assert(table.find(owned,item.id),"only owned colours")
+		local row,locked=Wear.swatchRow("pip","beanie",owned)
+		local mine=0
+		for _,item in ipairs(row)do if not locked[item.id]then mine+=1 end end
+		assert(row and mine==4,"base, egg colour, sparkle pick, owned gated colour")
+		assert(#row>mine and locked.beanie_lime,"then the gated colour not owned, locked (beta 57)")
+		for index,item in ipairs(row)do
+			if index>mine then assert(locked[item.id]and not table.find(owned,item.id));continue end
+			assert(table.find(owned,item.id),"owned colours first")
 			assert(item.slot=="Hat")
 			local result=W.equipResult(state,"pip","Hat",item.id)
 			assert(result and result.equipped.Hat==item.id,"review 13: equips "..item.id)
 		end
-		local tee=Wear.swatchRow("pip","tee",owned)
-		assert(tee and #tee==1 and tee[1].id=="tee","a single colour: a row of one, the one owned")
-		assert(Wear.swatchRow("pip","sunhat",owned)==nil,"nothing owned: no row")
+		local tee,teeShut=Wear.swatchRow("pip","tee",owned)
+		assert(tee and tee[1].id=="tee"and not teeShut.tee and #Wear.swatches("pip","tee",owned)==1,"a single colour owned: one owned swatch")
+		for i=2,#tee do assert(teeShut[tee[i].id],"the rest are locked gated colours")end
+		local hats=Wear.swatchRow("pip","sunhat",owned)
+		assert(hats and #hats==#Wear.lockedSwatches("pip","sunhat",owned),"nothing owned: its locked gated colours alone")
+		Levels.inject(nil)
 	end)
 
 	-- Code review (beta 45): a Retrying answer is the server's last word on that equip, so the queue lets go of it and
@@ -87,6 +96,26 @@ return function(client,offline)
 			assert(#sent==1 and sent[1]==b and fake.pending==b and q.inflight==b and q.queued==nil,"the waiting tap goes out")
 			Shop.result(fake,{id="b",status="Retrying"})
 			assert(not q:busy(),"nothing left in flight")
+		end)
+		-- Beta 57: a locked gated colour is previewed and focused in the pane; it never sends a wear, and the pad's
+		-- cycle steps over it back to the owned face.
+		test("a locked swatch tap previews it and sends no wear; the cycle never wears it",function()
+			local Shop=require(client.WardrobeShop)
+			local Levels=require(Shared.Levels)
+			Levels.inject({flags={LevelsMatter=true},studio=true,shipped={gates=true,track=true,medals=true,juice=true}})
+			local sent={}
+			local fake=setmetatable({tiles={{id="beanie",family="beanie"}},index=1,petId="pip",
+				ctx={closet=true,row={owned={"beanie"},equipped={Hat="beanie"}}},
+				callbacks={equip=function(o)table.insert(sent,o)end},refresh=function()end},{__index=Shop})
+			local okT,why=pcall(function()
+				assert(fake:tapSwatch("beanie_rose")==true and #sent==0 and fake.swatchQueue==nil,"previewed, no wear order")
+				assert(fake:focusedId()=="beanie_rose","the pane shows the locked colour")
+				assert(fake:tapSwatch("beanie_rose")==false and #sent==0,"again: nothing")
+				assert(fake:cycleSwatch(1)==true and #sent==0 and fake:focusedId()=="beanie","the cycle goes back to the owned face")
+				assert(fake:tapSwatch("beanie_mint")==false and #sent==0,"an unowned egg colour is not in the row")
+			end)
+			Levels.inject(nil)
+			assert(okT,why)
 		end)
 	end
 	return {passed=#cases,cases=cases}

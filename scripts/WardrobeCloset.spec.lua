@@ -1,7 +1,7 @@
 -- The closet (lane C of the daily rack; ROTATION-BRIEF 1 "Wardrobe with the switch on" and 2, ARCH-REVIEW-ROTATION 13;
 -- Spencer: "move clothes to eggs ... add a colour selector"). The pure rules in WearableCatalog (what the closet still
--- sells: level-gated rows and the This week pick; one card per base; a card's face; the owned colours of its swatch
--- row), the equip path's lookup of Outfit Egg rows (review 13: equipResult reads every row ever, so a swatch tap on an
+-- sells: level-gated rows and the This week pick; one card per base, a gated row a locked colour of it (beta 57); a
+-- card's face; its swatch row, the owned colours then the locked gated ones, and a locked tap never a wear), the equip path's lookup of Outfit Egg rows (review 13: equipResult reads every row ever, so a swatch tap on an
 -- egg colour wears it), and the server's refusal: with the rack switch on a direct buy of anything else answers
 -- FromOutfitEgg with no charge and no write, an older pending purchase (no `closet` in its candidate) still completes,
 -- an item already owned stays owned, worn and unchargeable; switch off, the Wardrobe sells exactly as before.
@@ -14,6 +14,8 @@ return function(server)
 	local Wear=require(Shared.WearableCatalog)
 	local Variants=require(Shared.WearableVariants)
 	local ThisWeek=require(Shared.ThisWeek)
+	local Levels=require(Shared.Levels)
+	local function gatesOn()Levels.inject({flags={LevelsMatter=true},studio=true,shipped={gates=true,track=true,medals=true,juice=true}})end
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local function copy(v)if type(v)~="table"then return v end;local r={};for k,x in pairs(v)do r[k]=copy(x)end;return r end
@@ -50,40 +52,106 @@ return function(server)
 		assert(not Wear.closetSells(nil)and not Wear.closetSells("beanie"))
 	end)
 
-	test("one card per base: no recolour cards, unowned gated rows listed now keep theirs, owning one makes it a colour",function()
+	test("one card per base: no recolour, egg, weekly or gated cards; a base keeps its card owning nothing of it (beta 57)",function()
+		gatesOn()
+		local listed=Wear.forPet(PET).byId
 		for _,tab in ipairs(Wear.Tabs)do
-			local cards=Wear.closetTab(PET,tab.slot,{})
-			local listed=Wear.forPet(PET).byId
-			local bases,seen=0,{}
-			for _,item in ipairs(cards)do
-				assert(item.slot==tab.slot and not seen[item.id],"one card each, in its own tab");seen[item.id]=true
-				if item.variant then assert(item.gate~=nil and listed[item.id],"only a gated row listed now: "..item.id)else bases+=1 end
-				assert(not item.egg and not item.weekly,"no egg or weekly card: "..item.id)
+			for _,owned in ipairs({{},{"beanie","beanie_rose"}})do
+				local cards=Wear.closetTab(PET,tab.slot,owned)
+				local bases,seen=0,{}
+				for _,item in ipairs(cards)do
+					assert(item.slot==tab.slot and not seen[item.id],"one card each, in its own tab");seen[item.id]=true
+					assert(not item.variant,"no colour is a card of its own (a gated one is a locked swatch): "..item.id)
+					bases+=1
+				end
+				local want=0;for _,item in ipairs(Wear.forPet(PET,math.huge).order)do if item.slot==tab.slot and not item.variant then want+=1 end end
+				assert(bases==want,"every base has its card in "..tab.slot)
 			end
-			local want=0;for _,item in ipairs(Wear.forPet(PET,math.huge).order)do if item.slot==tab.slot and not item.variant then want+=1 end end
-			assert(bases==want,"every base has its card in "..tab.slot)
 		end
-		-- An owned gated row leaves the card list (it is a swatch of its base now).
-		local hat=ids(Wear.closetTab(PET,"Hat",{}))
-		local rose=table.find(hat,"beanie_rose")
-		if rose then assert(not table.find(ids(Wear.closetTab(PET,"Hat",{"beanie_rose"})),"beanie_rose"))end
-		assert(table.find(hat,"beanie")and not table.find(hat,"beanie_mint")and not table.find(hat,"beanie_sky"))
+		-- the data: every gated row the shop lists has its base's card in its tab, so the fallback card never fires today
+		-- and nothing is lost
+		local gated=0
+		for _,item in ipairs(Wear.forPet(PET).order)do
+			if item.gate~=nil then
+				gated+=1
+				assert(listed[item.id]and table.find(ids(Wear.closetTab(PET,item.slot,{})),item.base),"base card for "..item.id)
+				assert(not table.find(ids(Wear.closetTab(PET,item.slot,{})),item.id),"no card of its own: "..item.id)
+			end
+		end
+		assert(gated>0,"the gated rows are listed with the gates on")
+		-- Spencer's three: Rose Pom Beanie, Golden Flower Crown, Starbloom Hoodie are colours of their base's card
+		local all=Wear.forPet(PET,math.huge).byId
+		for _,id in ipairs({"beanie_rose","flowercrown_golden","hoodie_starbloom"})do
+			local row=all[id]
+			if row then
+				local cards=ids(Wear.closetTab(PET,row.slot,{}))
+				assert(table.find(cards,row.base)and not table.find(cards,id),id.." folds into "..row.base)
+				local list,locked=Wear.swatchRow(PET,row.base,{})
+				assert(list and locked[id],id.." is a locked swatch of "..row.base)
+			end
+		end
+		-- the base card stays when the pet owns none of it and its only colours for sale are gated
+		assert(Wear.closetFace(PET,"beanie",{},{})=="beanie","the face is the base (From the Outfit Egg)")
+		Levels.inject(nil)
 	end)
 
-	test("the swatch row: the owned colours of the base, in family order, from one (a row of one); never an unowned colour",function()
+	test("the swatch row: the owned colours in family order, then the gated colours for sale now the pet lacks, locked",function()
+		gatesOn()
 		local fam=ids(Wear.family(PET,"beanie"))
 		assert(fam[1]=="beanie"and table.find(fam,"beanie_sky")and table.find(fam,"beanie_rainbow")and table.find(fam,"beanie_mint"))
 		for _,id in ipairs(fam)do local item=Wear.forPet(PET,math.huge).byId[id];assert(id=="beanie"or item.base=="beanie")end
-		local one=Wear.swatchRow(PET,"beanie",{"beanie"})
-		assert(one and #one==1 and one[1].id=="beanie","one colour: a row of one (PLAN-ONE-ENTRY A3)")
-		assert(Wear.swatchRow(PET,"beanie",{})==nil)
-		local row=Wear.swatchRow(PET,"beanie_sky",{"tee","beanie_sky","beanie_rainbow","beanie"})
-		assert(row and #row==3,"only the beanie colours owned")
+		local gatedBeanie={};for _,id in ipairs(fam)do if Wear.forPet(PET).byId[id]and Wear.forPet(PET).byId[id].gate then table.insert(gatedBeanie,id)end end
+		assert(table.find(gatedBeanie,"beanie_rose"),"Rose Pom is a gated beanie colour")
+		-- one owned colour: it, then the locked ones in family order
+		local one,locked=Wear.swatchRow(PET,"beanie",{"beanie"})
+		assert(one and one[1].id=="beanie"and not locked.beanie,"the owned one first, unlocked")
+		assert(#one==1+#gatedBeanie,"then every gated beanie colour")
+		for i,id in ipairs(gatedBeanie)do assert(one[1+i].id==id and locked[id],"locked, family order: "..id)end
+		-- owned colours: family order, then the locked gated ones (an owned gated colour is an owned swatch)
+		local owned={"tee","beanie_sky","beanie_rainbow","beanie","beanie_rose"}
+		local row,shut=Wear.swatchRow(PET,"beanie_sky",owned)
 		local got=ids(row)
 		assert(got[1]=="beanie","family order: the base first")
-		assert(table.find(fam,got[2])<table.find(fam,got[3]))
-		assert(not table.find(got,"beanie_mint"),"an unowned colour is never drawn")
-		assert(#Wear.swatches(PET,"nope",{"beanie"})==0)
+		local mine=0;for i,id in ipairs(got)do if not shut[id]then mine+=1;assert(i==mine,"owned before locked")end end
+		assert(mine==4 and not shut.beanie_rose,"the owned gated colour is owned")
+		for i=2,mine do assert(table.find(fam,got[i-1])<table.find(fam,got[i]))end
+		for i=mine+2,#got do assert(table.find(fam,got[i-1])<table.find(fam,got[i]),"locked in family order")end
+		assert(not table.find(got,"beanie_mint")and not table.find(got,"beanie_gold"),"an unowned ungated or egg colour is never drawn")
+		-- nothing owned: the locked gated colours alone (the row shows on the locked card); none at all: no row
+		local only,onlyShut=Wear.swatchRow(PET,"beanie",{})
+		assert(only and #only==#gatedBeanie and onlyShut[only[1].id],"only locked swatches")
+		local plain=nil
+		for _,item in ipairs(Wear.forPet(PET).order)do
+			if not item.variant and #Wear.lockedSwatches(PET,item.id,{})==0 then plain=item.id;break end
+		end
+		if plain then assert(Wear.swatchRow(PET,plain,{})==nil,"no owned and no gated colour: no row ("..plain..")")end
+		assert(#Wear.swatches(PET,"nope",{"beanie"})==0 and Wear.swatchRow(PET,"nope",{})==nil)
+		Levels.inject(nil)
+	end)
+
+	test("a locked swatch tap never builds a wear order: swatchTap previews it, cycling skips it",function()
+		gatesOn()
+		local owned={"beanie","beanie_sky"}
+		assert(Wear.swatchTap(PET,"beanie","beanie_sky",owned)=="wear","an owned colour is worn")
+		assert(Wear.swatchTap(PET,"beanie","beanie_rose",owned)=="preview","a locked one is only previewed")
+		assert(Wear.swatchTap(PET,"beanie_sky","beanie_rose",owned)=="preview","from any face of the card")
+		assert(Wear.swatchTap(PET,"beanie","beanie_mint",owned)==nil,"not in the row: nothing")
+		assert(Wear.swatchTap(PET,"beanie","tee",owned)==nil,"another card's colour: nothing")
+		assert(Wear.swatchTap(PET,"beanie","beanie_rose",{"beanie","beanie_rose"})=="wear","bought: an owned swatch, worn")
+		-- the pad's cycle: owned colours only, wrapping, never a locked one
+		local seen={}
+		local at="beanie"
+		for _=1,6 do at=Wear.cycleSwatch(PET,at,owned,1);seen[at]=true end
+		assert(seen.beanie and seen.beanie_sky and not seen.beanie_rose and not seen.beanie_lime,"only the owned colours")
+		assert(Wear.cycleSwatch(PET,"beanie_sky",owned,-1)=="beanie"and Wear.cycleSwatch(PET,"beanie",{"beanie"},1)=="beanie")
+		assert(Wear.cycleSwatch(PET,"beanie",{},1)==nil,"nothing owned: no cycle (locked swatches are tap only)")
+		Levels.inject(nil)
+		-- gates off: the gated rows are not for sale, so there are no locked swatches
+		Levels.inject({flags={},studio=true})
+		local list,locked=Wear.swatchRow(PET,"beanie",{"beanie"})
+		assert(list and #list==1 and next(locked)==nil,"gates off: the owned colour alone")
+		assert(Wear.swatchTap(PET,"beanie","beanie_rose",{"beanie"})==nil)
+		Levels.inject(nil)
 	end)
 
 	test("a card's face: the colour worn, else the base when owned, else the first owned colour, else the base",function()
@@ -181,7 +249,7 @@ return function(server)
 		Rack.inject(nil)
 	end)
 	end)
-	Rack.inject(nil);ThisWeek.inject(nil)
+	Rack.inject(nil);ThisWeek.inject(nil);Levels.inject(nil)
 	if not ok then error(problem,0)end
 	return {passed=#cases,cases=cases}
 end

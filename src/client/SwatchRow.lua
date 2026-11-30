@@ -4,6 +4,8 @@
 -- Chosen: a 3 px ink ring 2 px out, plus a 16 px check in the centre (ink on a light swatch, white on a dark one).
 -- One colour: a row of one, chosen. Centred while they fit; past that left-aligned, scrolling sideways with no bar.
 -- Opens scrolled to the chosen one. A fresh colour carries the NEW dot (FreshBadges.dot) at its top right, 2 px over.
+-- Beta 57: a locked colour (a level-gated one not owned yet, after the owned ones) keeps its fill and carries the small
+-- lock (LockedItem.mark, 14 px, no veil); it never shows the check (it can be chosen to preview: the ring alone).
 -- The pure parts (layout, scroll, colour name, labels) run offline; the drawing needs the engine.
 local Swatches=require(script.Parent.WardrobeSwatches)
 local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
@@ -19,6 +21,7 @@ Row.Edge=Row.Ring+Row.RingGap -- the chosen ring's reach past a swatch (kept ins
 Row.Above=8 -- under the well
 Row.NameGap=4
 Row.DotOver=2
+Row.Lock=14 -- beta 57: the lock on a locked colour
 
 -- Pure ---------------------------------------------------------------------------------------------------------------
 function Row.nameHeight(compact)return if compact then 16 else 18 end
@@ -61,22 +64,41 @@ function Row.colourName(name,baseName)
 	end
 	return name
 end
--- Read aloud: "Mint Pom, wearing" / "Mint Pom, new" / "Mint Pom".
-function Row.label(name,chosen,fresh)
+-- Read aloud: "Mint Pom, wearing" / "Mint Pom, new" / "Mint Pom"; a locked colour (`gate`, its LevelGate gate):
+-- "Rose Pom, needs Heart 15" / "Golden, needs total level 300".
+function Row.lockedLabel(name,gate)
 	name=name or ""
+	if type(gate)~="table"then return name end
+	if type(gate.stat)=="string"then
+		local stat=if UICopy.has("stats.name."..gate.stat)then UICopy.get("stats.name."..gate.stat)else gate.stat
+		return if UICopy.has("rack.swatch.locked")then UICopy.get("rack.swatch.locked",{name=name,stat=stat,level=gate.level})
+			else name..", needs "..stat.." "..tostring(gate.level)
+	end
+	if gate.total~=nil then
+		return if UICopy.has("rack.swatch.lockedTotal")then UICopy.get("rack.swatch.lockedTotal",{name=name,count=gate.total})
+			else name..", needs total level "..tostring(gate.total)
+	end
+	return name
+end
+function Row.label(name,chosen,fresh,gate)
+	name=name or ""
+	if gate~=nil then return Row.lockedLabel(name,gate)end
 	if chosen then return if UICopy.has("rack.swatch.wearing")then UICopy.get("rack.swatch.wearing",{name=name})else name..", wearing"end
 	if fresh then return if UICopy.has("rack.swatch.new")then UICopy.get("rack.swatch.new",{name=name})else name..", new"end
 	return name
 end
--- Pure: the chosen entry's index (1 when nothing matches, so a row of one is always chosen).
+-- Pure: the chosen entry's index. When nothing matches, the first unlocked one (so a row of one owned colour is always
+-- chosen); nil when every entry is locked (nothing worn: no ring until one is tapped).
 function Row.chosenIndex(entries,chosenId)
 	for i,entry in ipairs(entries or {})do if entry.id==chosenId then return i end end
-	return 1
+	for i,entry in ipairs(entries or {})do if not entry.locked then return i end end
+	return nil
 end
 
 -- Drawn ----------------------------------------------------------------------------------------------------------------
 -- options: {name, compact, onTap(id)}. The caller places it (place(x, y, width)) and fills it (set(entries, chosenId)).
--- entries: {id, color = Color3, name = the colour name, fresh = bool, row = anything the caller keeps}.
+-- entries: {id, color = Color3, name = the colour name, fresh = bool, locked = bool, gate = the locked row's gate,
+-- row = anything the caller keeps}.
 function Row.new(parent,options)
 	local Kit=require(script.Parent.DeckKit)
 	options=options or {}
@@ -134,23 +156,32 @@ function Row:set(entries,chosenId)
 			hit.Activated:Connect(function()if self.options.onTap then self.options.onTap(id)end end)
 			self.buttons[index]={id=id,hit=hit,swatch=swatch,ring=ring,check=check,dot=dot}
 		end
-		self.strip.CanvasPosition=Vector2.new(Row.scrollFor(chosen,#entries,width),0)
+		self.strip.CanvasPosition=Vector2.new(Row.scrollFor(chosen or 1,#entries,width),0)
 	end
+	local lockedCount=0
 	for index,b in ipairs(self.buttons)do
 		local entry=entries[index]
 		local on=index==chosen
+		local locked=entry.locked==true
 		b.entry=entry
 		b.swatch.BackgroundColor3=entry.color or Kit.Color.soft
-		b.ring.Visible=on;b.check.Visible=on
+		b.ring.Visible=on;b.check.Visible=on and not locked
 		local light=Kit.surfaceForColor(entry.color or Kit.Color.soft)=="light"
 		Kit.tintIcon(b.check,if light then Kit.Color.ink else Kit.Color.white)
-		b.dot.Visible=entry.fresh==true
-		b.hit:SetAttribute("Chosen",on);b.hit:SetAttribute("Fresh",entry.fresh==true)
-		b.hit:SetAttribute("AccessibleLabel",Row.label(entry.name,on,entry.fresh==true))
+		-- Beta 57: the small lock on a locked colour (made the first time one is drawn), its fill left whole (no veil).
+		if locked and not b.lock then
+			b.lock=require(script.Parent.LockedItem).mark(b.swatch,Row.Lock,1)
+		end
+		if b.lock then b.lock.set(locked)end
+		if locked then lockedCount+=1 end
+		b.dot.Visible=entry.fresh==true and not locked
+		b.hit:SetAttribute("Chosen",on);b.hit:SetAttribute("Fresh",entry.fresh==true and not locked);b.hit:SetAttribute("Locked",locked)
+		b.hit:SetAttribute("AccessibleLabel",Row.label(entry.name,on,entry.fresh==true,if locked then entry.gate or {}else nil))
 	end
-	local pick=entries[chosen]
+	local pick=chosen and entries[chosen]
 	self.label.Text=pick and pick.name or ""
 	self.root:SetAttribute("Swatches",#entries);self.root:SetAttribute("Chosen",pick and pick.id or nil)
+	self.root:SetAttribute("LockedSwatches",lockedCount)
 end
 -- Moving finishes (the Wardrobe's sparkle colours): `colour(entry, now)` returns the colour to show, or nil.
 function Row:step(now,colour)

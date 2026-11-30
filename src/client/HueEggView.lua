@@ -1897,7 +1897,9 @@ function View:layoutChrome()
  self.chromeAction.Visible=pane.button~=nil
  if pane.button then Kit.setText(self.chromeAction,pane.button);Kit.setEnabled(self.chromeAction,pane.enabled==true)end
  Kit.setGlyphVisible(self.chromeAction,not compact or not Kit.lastInputTouch())
- if self.legend then self.legend.setLabel("confirm",if self.tab=="hue"or self.tab=="finish"then "Use"elseif toysScreen then "Give"else "Wear")end
+ -- Beta 57: on a locked toy card the key hint names the pane's action (the Toy Egg), never "Give".
+ local lockedToy=toysScreen and focus[index]~=nil and focus[index].locked==true
+ if self.legend then self.legend.setLabel("confirm",if self.tab=="hue"or self.tab=="finish"then "Use"elseif lockedToy then UICopy.get("rack.toy.go")elseif toysScreen then "Give"else "Wear")end
  if self.hintPromise then self.hintPromise.Text=if DressUp.on()and UICopy.has("paint.promise."..self.tab)then UICopy.get("paint.promise."..self.tab)else Promise[self.tab]or ""end
  self.chromePanel:SetAttribute("Tab",self.tab);self.chromePanel:SetAttribute("FocusedCard",focus[index]and focus[index].id or nil)
  -- Focus ring on the focused card.
