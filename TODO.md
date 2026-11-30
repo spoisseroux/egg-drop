@@ -60,6 +60,9 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
+- [ ] **Beta (58) notes, 2026-11-29 (Spencer, phone)**
+  - [ ] **Working on:** hatch reveal: "can we fill the space and make the desc font bigger / more fun?" (Fable LOOK-REVEAL, then build).
+  - [ ] **Working on:** live game icon: "it feels a bit empty. at the top, maybe add a bunch of toys around it? look at old tamagotchi marketing material from like magazines" (Fable ICON-DIRECTION, drafts from real renders; Spencer's OK before posting).
 - [ ] **Beta (58), v199, on the beta, waiting on Spencer's test pass — beta (57) notes, 2026-11-29 (Spencer, phone; `artifacts/qa-2026-11-29-beta57/FEEDBACK.md`)**
   - [x] No "You can hatch an egg!" over the pet after onboarding (GiftChain pull step off).
   - [x] Stars chip no longer blips on page switches (a new capsule's first value is only remembered).
