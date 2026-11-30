@@ -234,7 +234,9 @@ end
 -- the plaza area?"): the onboarding gift's bubble hangs GiftLift studs over the Eggs pin (the machine's top + PinLift),
 -- and the Bear waits by the machine at BearSpot (machine-local: in front, beside the prompt; the player stands at the
 -- trail's end, 3 studs straight in front). The plaza: within Plaza studs (flat) of the hub's middle.
-Corner.GiftLift=1.6
+-- Studio check (beta 65, iPhone 16): at +1.6 over the pin the bubble ran into the top edge from the plaza; it sits on the
+-- pin instead (AlwaysOnTop, so it covers the pin while the gift is owed).
+Corner.GiftLift=-.6
 Corner.BearSpot=Vector3.new(2.6,0,3)
 Corner.Plaza=18
 function Corner.giftHeight(top)return Corner.pinHeight(top)+Corner.GiftLift end
