@@ -288,7 +288,7 @@ return function(client)
 	test("the copy: the brief's strings, and every key the lanes and this lane use exists",function()
 		local want={["rack.toy.title"]="Toy Colour Egg",["rack.toy.label"]="Today's toy colours",["rack.toy.line"]="New colours every day",
 			["rack.toy.locked"]="Get this toy from the Toy Egg",["rack.toy.rest"]="You have today's colours! New colours tomorrow.",
-			["rack.toy.more"]="More colours come from the Toy Colour Egg.",["rack.toy.original"]="Original",
+			["rack.toy.more"]="More colours in the Toy Egg",["rack.toy.original"]="Original",
 			["rack.deck.title"]="Deck Egg",["rack.deck.label"]="Today's picks",["rack.deck.line"]="New picks every day",
 			["rack.deck.rest"]="You have today's picks! New picks tomorrow.",["rack.deck.more"]="More at the Deck Egg",
 			["rack.deck.promise"]="Plates you own stay yours.",["rack.deck.use"]="Use it!",["rack.deck.full"]="Your shelf is full.",

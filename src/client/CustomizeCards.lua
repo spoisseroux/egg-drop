@@ -46,7 +46,7 @@ end
 
 -- spec: {name, status, tone, swatch (Color3 or nil), icon (vector icon name or nil),
 -- iconColor (Color3 or nil), focused, compact, isNew (QA v760: a small NEW sticker at the
--- top right until the card is tapped)}
+-- top right until the card is tapped), locked (beta 56: the lock mark and a soft name)}
 function Cards.dress(button,spec)
  local tile=Kit.tileState(button)
  button.Text="";button.AutoButtonColor=false;button.BackgroundTransparency=if tile then 1 else 0
@@ -83,9 +83,19 @@ function Cards.dress(button,spec)
  end
  local icon=swatch:FindFirstChild("Icon_"..tostring(spec.icon))
  if icon and spec.iconColor then Kit.tintIcon(icon,function()return spec.iconColor end)end
+ -- beta 56 (LOOK-ONE-ENTRY 3): a locked card (a toy the save does not own) keeps its full colour under a light veil and
+ -- the small lock at the picture's bottom left; its name reads soft. Made the first time a card is locked.
+ local veil,lock=swatch:FindFirstChild("LockVeil"),swatch:FindFirstChild("LockMark")
+ if spec.locked and not lock then
+  local mark=require(script.Parent.LockedItem).mark(swatch,18);veil,lock=mark.veil,mark.root
+ end
+ if veil then veil.Visible=spec.locked==true end
+ if lock then lock.Visible=spec.locked==true end
+ button:SetAttribute("Locked",spec.locked==true)
  local tx=10+side+12
  local name,status=parts.CardName,parts.CardStatus
  name.Text=spec.name or "";status.Text=spec.status or ""
+ Kit.paint(name,"TextColor3",function()return colorOf(if spec.locked then "soft"else "text",name,"TextColor3")end)
  name.TextSize=if spec.compact then 14 else 16;status.TextSize=if spec.compact then 12 else 14
  local wearing=spec.tone=="accent"
  status.FontFace=if wearing then Kit.Type.Label[3]else Kit.Type.Small[3]
@@ -93,6 +103,8 @@ function Cards.dress(button,spec)
  if spec.isNew and not badge then
   badge=Kit.frame(parts,"NewBadge",nil,UDim2.new(),UDim2.fromOffset(36,16),8)
   badge.BackgroundTransparency=0;badge.BackgroundColor3=Kit.Color.stars;badge.ZIndex=parts.ZIndex+2
+  -- LOOK-ONE-ENTRY 2: a 1 px ink stroke so the sticker holds on light themes (FreshBadges.sticker draws the same).
+  Kit.node("UIStroke",badge,{Name="Ink",Thickness=1,Color=Kit.Color.ink,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
   local text=Instance.new("TextLabel");text.Name="Text";text.BackgroundTransparency=1;text.Size=UDim2.fromScale(1,1)
   text.FontFace=Kit.Type.Label[3];text.TextSize=10;text.TextColor3=Kit.Color.ink;text.Text=UICopy.get("r4.customize.newBadge")
   text.Active=false;text.ZIndex=badge.ZIndex+1;text.Parent=badge

@@ -1,8 +1,9 @@
 -- The Wardrobe's colour selector (lane C of the daily rack; ROTATION-BRIEF 2, ARCH-REVIEW-ROTATION 13). The equip queue
 -- (WardrobeSwatches): one equip in flight, the last tap waiting behind it and replacing any earlier waiting tap, sent
 -- when the one in flight answers (saved or refused), dropped when it would change nothing; any other answer is not its.
--- The row's layout (28 px, 8 px gap, centred, a sideways canvas when it does not fit) and labels; the swatches it draws
--- are the owned colours alone (WearableCatalog.swatchRow) and each one is an id the equip path accepts.
+-- The row's layout (36 px, 10 px gap since LOOK-ONE-ENTRY 1, centred, a sideways canvas when it does not fit) and
+-- labels; the swatches it draws are the owned colours alone (WearableCatalog.swatchRow, from one) and each one is an id
+-- the equip path accepts.
 -- Offline: scripts/run_dash_server_specs.py (client). Studio: require(PlayerScripts.Client.ZZSpecs.WardrobeSwatches)(Client).
 return function(client,offline)
 	local Swatches=require(client.WardrobeSwatches)
@@ -41,14 +42,14 @@ return function(client,offline)
 		assert(q:tap(nil)==nil and not q:busy(),"a bad tap is ignored")
 	end)
 
-	test("layout: 28 px swatches 8 px apart, centred when they fit, a wider canvas when they do not",function()
-		assert(Swatches.Size==28 and Swatches.Gap==8)
+	test("layout: 36 px swatches 10 px apart, centred when they fit, a wider canvas when they do not",function()
+		assert(Swatches.Size==36 and Swatches.Gap==10)
 		local xs,canvas=Swatches.layout(3,200)
 		assert(#xs==3 and canvas==200)
-		assert(xs[2]-xs[1]==36 and xs[3]-xs[2]==36)
-		assert(xs[1]==math.floor((200-(3*36-8))/2),"centred")
+		assert(xs[2]-xs[1]==46 and xs[3]-xs[2]==46)
+		assert(xs[1]==math.floor((200-(3*46-10))/2),"centred")
 		xs,canvas=Swatches.layout(8,176)
-		assert(xs[1]==0 and canvas==8*36-8 and canvas>176,"scrolls sideways on a phone pane")
+		assert(xs[1]==0 and canvas==8*46-10 and canvas>176,"scrolls sideways on a phone pane")
 		local none,width=Swatches.layout(0,120);assert(#none==0 and width==120)
 		assert(Swatches.label({name="Sky Pom Beanie"},true)=="Sky Pom Beanie, wearing"and Swatches.label({name="X"},false)=="X")
 	end)
@@ -67,7 +68,9 @@ return function(client,offline)
 			local result=W.equipResult(state,"pip","Hat",item.id)
 			assert(result and result.equipped.Hat==item.id,"review 13: equips "..item.id)
 		end
-		assert(Wear.swatchRow("pip","tee",owned)==nil,"a single colour: no row")
+		local tee=Wear.swatchRow("pip","tee",owned)
+		assert(tee and #tee==1 and tee[1].id=="tee","a single colour: a row of one, the one owned")
+		assert(Wear.swatchRow("pip","sunhat",owned)==nil,"nothing owned: no row")
 	end)
 
 	-- Code review (beta 45): a Retrying answer is the server's last word on that equip, so the queue lets go of it and
