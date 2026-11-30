@@ -11,7 +11,8 @@ local DressUp=require(script.Parent.DressUp)
 local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 local Button={Gap=8,Size=Vector2.new(112,48),Key=Enum.KeyCode.ButtonR1}
 -- Beta 56 (PLAN-ONE-ENTRY C): the roll-up dot (12 px, top right, no count, no pulse) while anything under Dress up is
--- NEW. init sets `Button.fresh(focus)` (FreshBadges.dressUp for the companion) and calls Button.paintDot on a change.
+-- NEW. init sets `Button.fresh(focus)` (FreshBadges.customize for the companion: Colour, Materials, Charm; beta 60 the
+-- outfits' dot is the Wardrobe tile's) and calls Button.paintDot on a change.
 Button.fresh=nil
 function Button.paintDot(focus)
 	local b=focus and focus.dressUpButton

@@ -18,7 +18,7 @@ Copy.Overrides=table.freeze({
 	["pool3.charm.dot.rule"]="paint.egg.charm",["pool3.charm.ring.rule"]="paint.egg.charm",["pool3.charm.pebble.rule"]="paint.egg.charm",
 	["pool3.charm.egg.rule"]="paint.egg.charm",["pool3.charm.none"]="paint.egg.charmNone",
 	["book.where.charmEgg"]="paint.egg.where",["book.where.finishJar"]="paint.egg.where",
-	-- Shine (the Material tab, FinishPanel).
+	-- Materials (was Shine; the Material tab, FinishPanel).
 	["r4.customize.finish.title"]="paint.tab.shine",["r4.customize.finish.shine"]="paint.shine.title",["r4.customize.finish.sheenAxis"]="paint.shine.title",
 	["r4.customize.finish.jellyAxis"]="paint.shine.clear",["r4.customize.finish.helper"]="paint.shine.helper",
 	["r4.customize.finish.eggLink"]="paint.shine.eggLink",["r4.customize.finish.empty"]="paint.shine.empty",
@@ -39,8 +39,10 @@ Copy.Overrides=table.freeze({
 	["r3.help.garden.c.title"]="paint.help.title",["r3.help.companions.d.line"]="paint.help.line",
 	["notice.customize.title"]="paint.notice.title",["notice.customize.next"]="paint.notice.next",["notice.customize.what"]="paint.notice.what",
 })
+-- Beta 60 rows 7 and 8: "Customization", "Customize" and "Material" left the list. Spencer 2026-11-30 asked for them
+-- ("we should call the colors egg the customization egg", "Call shine materials", the Customize section back).
 Copy.Banned=table.freeze({"Hue","jar","Jar","dose","Dose","Main","Secondary","Rose","Tide","Citrus","Iris","Chalky","Satin","Glassy","Misty",
-	"Customization","Customize","Material","Stat Egg"})
+	"Stat Egg"})
 -- The first banned word in `text` (as a whole word or its plural), or nil.
 function Copy.banned(text)
 	if type(text)~="string"then return nil end

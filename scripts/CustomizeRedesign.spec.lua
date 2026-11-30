@@ -38,6 +38,25 @@ return function(client,parent)
    assert(toys.toys and toys.pane.w==299 and toys.cols==2,"toys phone pane "..toys.pane.w.." cols "..toys.cols)
    assert((toys.pane.w-24)*toys.well>=2.2*(old.pane.w-24)*old.well,"the toys well is not much bigger")
   end)
+  test("beta 60 row 5: the Toys pane reads top-down under the well and the button keeps a clear gap at the foot",function()
+   for _,size in ipairs({{874,340},{874,360},{844,390},{932,430},{740,360}})do
+    for _,sw in ipairs({false,true})do
+     local g=View.chromeGeometry(size[1],size[2],true,true,sw)
+     local shown=View.paneText(g,sw)
+     assert(shown.bottom+View.PaneGap.phone<=shown.actionTop,("phone %dx%d sw=%s: the line ends at %d, the button at %d"):format(size[1],size[2],tostring(sw),shown.bottom,shown.actionTop))
+     assert(shown.name==g.pad+g.well+(if sw then g.swatchRow else 0)+6,"the name right under the well (or the colour row)")
+     if sw then
+      local hidden=View.paneText(g,false)
+      assert(hidden.name==g.pad+g.well+6 and hidden.name<shown.name,"no colour row: its room closes, the name moves up under the well")
+     end
+    end
+   end
+   for _,sw in ipairs({false,true})do
+    local g=View.chromeGeometry(848,608,false,true,sw)
+    local rows=View.paneText(g,sw)
+    assert(rows.bottom+View.PaneGap.regular<=rows.actionTop,"desktop: the status ends "..rows.bottom..", the button at "..rows.actionTop)
+   end
+  end)
   test("pure: Charm cards put None first; WEARING follows the saved state",function()
    local cards=View.charmCards({charmVisible=true,charmShape="ring"},true)
    assert(cards[1].id=="none"and cards[1].status=="No charm"and not cards[1].wearing)

@@ -9,8 +9,9 @@
 --   all set   once the tour is latched and the board is back in the garden, free, AllSetAfter s later: "You're all set!"
 --             (deps.allSet, the card with the +5 welcome gift; its showing graduates: Lessons:finish). A save whose need
 --             bubbles were already over graduates silently. Once a session.
---   show me   the Things rows Customize and Dress up: the pet screen, Dress up ringed, then the Colour or Outfit tab
---             (one TeachPointer of its own, gone on the tap or after ShowFor s; asked for, so graduates get it too)
+--   show me   the Things row Customize: the pet screen, Customize ringed, then the Colour tab (one TeachPointer of its
+--             own, gone on the tap or after ShowFor s; asked for, so graduates get it too). Beta 60 row 8: the Dress up
+--             row opens the Wardrobe itself (init.client's things.act), so it has no ring
 --   stats     beta 46 note 13: the Things row See your pet's stats: the pet screen, its Stats button ringed ("See {pet}
 --             grow!") until the Stats panel opens; the panel open (from anywhere) latches `stats`, which ticks the row
 --   book, style  opened from Things to do: their coach bits, once the first-visit card had its moment (Things ticks)
@@ -29,16 +30,16 @@ Wiring.MarkAfter=1.5  -- s after Things opened the book or Deck style before its
 -- garden (an open card, a docked pet, a reveal that never cleared); then the course finishes silently.
 Wiring.AllSetWait=90
 
--- Pure: the Show me ring's target now. kind "customize" | "dress" | "stats"; view: {hueOpen, tab, wardrobe, statsOpen}.
--- -> "dressUp" | "tab" | "stats" | "done". The Colour tab is the paint screen's first, so for Customize it is ringed a
--- moment, then done. Stats: the pet screen's Stats button until the Stats panel is open.
-Wiring.ShowKinds=table.freeze({customize=true,dress=true,stats=true})
+-- Pure: the Show me ring's target now. kind "customize" | "stats"; view: {hueOpen, tab, statsOpen}.
+-- -> "dressUp" | "tab" | "stats" | "done". The Colour tab is the Customize screen's first, so it is ringed a moment,
+-- then done. Stats: the pet screen's Stats button until the Stats panel is open. Beta 60 row 8: no "dress" kind (its
+-- Things row opens the Wardrobe directly); any other kind is done.
+Wiring.ShowKinds=table.freeze({customize=true,stats=true})
 function Wiring.showTarget(kind,view)
 	view=view or {}
 	if kind=="stats"then return if view.statsOpen==true then "done"else "stats"end
+	if kind~="customize"then return "done"end
 	if not view.hueOpen then return "dressUp"end
-	local want=if kind=="dress"then "outfit"else "hue"
-	if view.tab==want or(kind=="dress"and view.wardrobe==true)then return if kind=="dress"then "done"else "tab"end
 	return "tab"
 end
 
@@ -147,9 +148,7 @@ function Wiring:stepShow(dt)
 	local room=d.roomView
 	local hue=ui.hueView
 	local hueOpen=hue~=nil and hue.shade.Visible and ui.hueReturn=="focus"
-	local okWard,wardOpen=pcall(function()return ui.wardrobe~=nil and ui.wardrobe:isOpen()end)
-	local stage=Wiring.showTarget(s.kind,{hueOpen=hueOpen,tab=hueOpen and hue.tab or nil,wardrobe=okWard and wardOpen==true,
-		statsOpen=self:statsOpen()})
+	local stage=Wiring.showTarget(s.kind,{hueOpen=hueOpen,tab=hueOpen and hue.tab or nil,statsOpen=self:statsOpen()})
 	local node,words=nil,nil
 	if stage=="stats"then
 		local focus=room.focusing==true and room.focusUI or nil
@@ -162,9 +161,9 @@ function Wiring:stepShow(dt)
 		-- the pet screen closed (or never opened) and no paint screen: Show me is over
 		if not focus and room.focusTransitioning~=true and s.stage=="dressUp"and s.shownFor>1 then self:endShow();return end
 	elseif stage=="tab"then
-		local tab=hue.editorTabs and hue.editorTabs[if s.kind=="dress"then "outfit"else "hue"]
-		node,words=tab,if s.kind=="dress"then "teach.outfits"else "teach.colour"
-		if s.kind=="customize"and hue.tab=="hue"then
+		local tab=hue.editorTabs and hue.editorTabs.hue
+		node,words=tab,"teach.colour"
+		if hue.tab=="hue"then
 			s.colourFor+=require(script.Parent.TeachLessons).tick(dt,self:focusedNow())
 			if s.colourFor>=Wiring.ColourSeen then self:endShow();return end
 		end

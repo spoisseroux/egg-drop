@@ -412,16 +412,13 @@ function View:openToyEgg()
  self:close("shop");self.options.toyShop()
  return false -- nothing worn: no equip sound
 end
--- Beta 56: the roll-up dot on each tab (Colour, Shine, Outfit, Charm): the same check as the cards under it.
+-- Beta 56: the roll-up dot on each tab (Colour, Materials, Charm): the same check as the cards under it. Beta 60: no
+-- Outfit tab (the Wardrobe is its own Companions tile with its own dot).
 function View:tabFresh(id)
  local fresh=self.options.fresh
  if not Badges.on()or type(fresh)~="table"then return false end
  if id=="hue"then return Badges.colourTab(fresh,self.state)end
  if id=="finish"then return Badges.shineTab(fresh,self.state)end
- if id=="outfit"then
-  local row=(self.state.petWearables or {})[self.petId]
-  return Badges.outfitPet(fresh,self.petId,row and row.owned or {},require(Shared.DailyRack).on("rack"))
- end
  if id=="charm"then
   local ids={}
   for _,c in ipairs(View.charmCards(self:appearance(),self:shapeSelectionsEnabled(),self:charmFacts()))do if c.id~="none"then table.insert(ids,c.id)end end
@@ -594,11 +591,6 @@ function View:chooseChannel(channel)
  self:refresh();if not self.confirmation then self.body.CanvasPosition=self.scrollPositions[self.tab..":"..self.channel]or Vector2.zero end;return true
 end
 function View:setTab(tab)
- if tab=="outfit"then
-  -- Dress up's Outfit: the Wardrobe, unchanged, over this screen (its back returns here); the tab stays.
-  if not self:openWardrobe()then self.useMessage=UICopy.get("wardrobe.emptySolo");self:layout()end
-  return false
- end
  if self.options.routeChanged then self.options.routeChanged("tab")end
  if not self:canCustomize()and not(self:hasHueAssignment()and(tab=="pet"or tab=="hue"))and not((self:hasMaterialAssignment()or self:hasToyAssignment()or self:hasFeatureAssignment())and tab=="pet")then return false end
  if tab=="features"and not FeatureFlags.Features then return false end
@@ -1492,17 +1484,39 @@ end
 -- the pane is wider with a much bigger well (phone 299 x ~278 x 166, about 2.5x the old area).
 -- `swatches` (beta 56): the Toys screen keeps the colour row's room under the well (well, 8 px, the row), taken from
 -- the well, so the name, line and button stay where they were.
+-- Beta 60 row 5 (Spencer, Toys: "the content under the preview is aligned weirdly, it crowded the button when there's
+-- more vertical space"): the pane reads top-down under the well (the colour row when the toy has one, the name, the
+-- line) and the button sits at the pane's foot with at least PaneGap between them.
+View.PaneGap={phone=12,regular=16}
+-- Pure: the pane's text rows under the well. rowShown: the toy colour row is up (else its room closes, the name moves
+-- up under the well). -> {name, line, status, nameH, lineH, bottom, actionTop}.
+function View.paneText(g,rowShown)
+ local p=g.pad;local phone=g.phone==true
+ local nameH=if phone then 22 else 30
+ local y=p+g.well+(if rowShown then(g.swatchRow or 0)else 0)+(if phone then 6 else 12)
+ local out={name=y,nameH=nameH}
+ y+=nameH+(if phone then 0 else 4)
+ out.line=y;out.lineH=20
+ y+=if phone then 18 else 24
+ out.status=y
+ -- a compact pane shows the status in the line's place (refresh), so its text ends with the line
+ out.bottom=if phone then out.line+out.lineH else out.status+20
+ out.actionTop=g.pane.h-p-g.actionH
+ return out
+end
 function View.chromeGeometry(W,H,phone,toys,swatches)
  if toys then
   local row=if swatches then SwatchRow.Above+SwatchRow.height(phone)else 0
   if phone then
    local pw=math.clamp(W-20-12-20-200,232,299);local gw=W-20-pw-12-20;local ph=H-64-16
-   local well=math.clamp(ph-12*2-44-22-18-12-row,86,166)
+   -- beta 60 row 5 (Toys): View.PaneGap more under the line, so the button never sits on it
+   -- (with the colour row up a short phone's well may shrink to 60, so the row, name and line never reach the button)
+   local well=math.clamp(ph-12*2-44-22-18-12-View.PaneGap.phone-row,if row>0 then 60 else 86,166)
    return{phone=true,toys=true,W=W,H=H,tabs={x=20,y=64,w=gw,h=36},pane={x=W-20-pw,y=64,w=pw,h=ph},grid={x=20,y=64,w=gw,h=H-64-16},
     cols=if gw>=380 then 2 else 1,cardH=64,gap=8,pad=12,well=well,actionH=44,swatchRow=row}
   end
   return{phone=false,toys=true,W=848,H=608,tabs={x=24,y=84,w=800,h=44},pane={x=24,y=84,w=328,h=452},grid={x=368,y=84,w=456,h=452},
-   cols=2,cardH=96,gap=12,pad=16,well=270-row,actionH=56,swatchRow=row}
+   cols=2,cardH=96,gap=12,pad=16,well=270-12-row,actionH=56,swatchRow=row} -- beta 60: 12 more under the status
  end
  if phone then
   local pw=232;local gw=W-20-pw-12-20
@@ -1511,6 +1525,19 @@ function View.chromeGeometry(W,H,phone,toys,swatches)
  end
  return{phone=false,W=848,H=608,tabs={x=24,y=84,w=800,h=44},pane={x=24,y=144,w=328,h=392},grid={x=368,y=144,w=456,h=392},
   cols=2,cardH=96,gap=12,pad=16,well=196,actionH=56}
+end
+-- Beta 60 row 5: moves the pane's name, chip, aside, line and status to View.paneText's rows.
+function View:placePaneText(rowShown)
+ local g=self.chromeGeom
+ if not g or not self.paneName then return end
+ local rows=View.paneText(g,rowShown==true)
+ local p=g.pad;local iw=g.pane.w-p*2
+ self.paneName.Position=UDim2.fromOffset(p,rows.name)
+ self.paneChip.root.Position=UDim2.fromOffset(p+iw,rows.name+rows.nameH/2)
+ self.paneAside.Position=UDim2.fromOffset(p+math.floor(iw*.45),rows.name)
+ self.paneLine.Position=UDim2.fromOffset(p,rows.line)
+ self.paneStatus.Position=UDim2.fromOffset(p,rows.status)
+ self.chromePane:SetAttribute("PaneTextTop",rows.name)
 end
 function View:chromeActive()
  return self.shade.Visible and self.page=="palette"and not self.confirmation and self.tab~="pet"
@@ -1624,8 +1651,9 @@ function View:buildChrome(view)
   self.toySwatchRow=SwatchRow.new(pane,{name="ToySwatches",compact=phone,onTap=function(id)self:tapToySwatch(id)end})
   self.toySwatchRow:place(p,p+g.well+SwatchRow.Above,iw)
  end
- local y=p+g.well+(g.swatchRow or 0)+(if phone then 6 else 12)
- local nameH=if phone then 22 else 30
+ local rows=View.paneText(g,(g.swatchRow or 0)>0)
+ local y=rows.name
+ local nameH=rows.nameH
  self.paneName=Kit.text(pane,"Title","","text",{Name="PaneName",Position=UDim2.fromOffset(p,y),Size=UDim2.fromOffset(iw-80,nameH),TextSize=if phone then 18 else 24,TextTruncate=Enum.TextTruncate.AtEnd})
  self.paneChip=Kit.chip(pane,"Free",nil,if phone then 22 else 26);self.paneChip.root.AnchorPoint=Vector2.new(1,.5);self.paneChip.root.Position=UDim2.fromOffset(p+iw,y+nameH/2)
  -- Toys (v816): the toy's name left, "Playing with Bear" right on the same row.
@@ -1879,6 +1907,8 @@ function View:layoutChrome()
    self.toySwatchRow:set(entries,panel:wornSkin(toyId))
   else self.toySwatchRow:hide()end
  end
+ -- Beta 60 row 5: the name and line sit right under what is shown (the colour row, else the well)
+ self:placePaneText(self.toySwatchRow~=nil and self.toySwatchRow.root.Visible)
  -- QA v2 R4.5: "More from eggs" under the Materials / Toys cards.
  local more=if self.boundedEating then nil elseif self.tab=="finish"then(if self.moreHidden then nil else "r4.customize.moreFinishes")elseif self.tab=="materials"then(if MaterialCatalog.EnablePurchases then "r4.customize.moreMaterials"else nil)elseif self.tab=="toys"then "r4.customize.moreToys"else nil
  self.moreLine.Visible=more~=nil
@@ -1942,7 +1972,8 @@ function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
   b.Visible=true;Cards.place(b,rects[i])
   local resolved=Palette.resolve(self.petId,View.previewAppearance(a,tab,c.id,self.channel))
   Cards.dress(b,{name=c.name,status=if c.status~=""then c.status else(c.pill or ""),tone=if c.current then "accent"elseif c.locked then "dim"else "soft",
-   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact,isNew=not c.locked and Badges.colourCard(self.options.fresh,c.id)})
+   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact,isNew=not c.locked and Badges.colourCard(self.options.fresh,c.id),
+   locked=c.lock==true}) -- beta 60 row 7: a material not found yet wears the lock
   b:SetAttribute("ColourCard",c.id);b:SetAttribute("Current",c.current==true)
   local card=c
   table.insert(focus,{button=b,id=c.id,act=function()return self:colourAct(card)end})

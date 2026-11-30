@@ -252,7 +252,7 @@ local Table={
  -- Things to do (V3-THINGS-TO-DO-PLAN-2026-11-22): the Pocket menu tile, its page and the trail's marker.
  -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): `open` and the learn rows (customize, dress, quests, book, style).
  things={title="Things to do",new="New",play="Play",show="Show me",open="Open",tile={line="Every game in the garden",short="Things"},
-  customize={name="Customize your pet",line="Paint and shine"},dress={name="Dress up your pet",line="Try on outfits"},
+  customize={name="Customize your pet",line="Colours and materials"},dress={name="Dress up your pet",line="Try on outfits"},
   -- beta 46 note 13: the stats learn row (Show me rings the pet screen's Stats)
   stats={name="See your pet's stats",line="Heart, speed and more"},
   quests={name="Finish quests",line="{done}/{total} today"},book={name="Fill your collection book",line="{percent}% found"},
@@ -375,7 +375,7 @@ local Table={
   sticker={common="Common!",uncommon="Uncommon!",rare="Rare!",epic="Epic!",legendary="Sparkle!"},
   answer={done="All picked for today — new picks tomorrow",changed="Today's picks changed. Take a look!",day="New picks are here!",
    full="Your closet is full",busy="Try again in a moment.",reveal="Open your last egg first.",oops="That didn't work. Try again."},
-  reveal={detail="{rarity} · {percent}",description="Yours to keep. Wear it any time in Dress up.",wear="Wear it!",later="Later",
+  reveal={detail="{rarity} · {percent}",description="Yours to keep. Wear it any time in the Wardrobe.",wear="Wear it!",later="Later",
    worn="{item} on!"},
   gift={per="A gift: 100%",note="New picks every day!",cute="So cute!",description="It's on! More picks come from the Outfit Egg.",
    -- beta 54 note 6: the notice on top of the picks while onboarding (the gift's hat is 100%; the rest come later)
@@ -413,7 +413,7 @@ local Table={
   refuse={broken="Your picks need a moment. Try again later.",pet="Bring your pet out first.",skin="That colour is not yours yet."}},
  -- Onboarding part 2 (ONBOARDING-P2-BRIEF 2, Onboard "teach"): the pointer's labels on the real buttons, a few words
  -- each. Keyboard and gamepad add their key or glyph after the words (TeachPointer).
- teach={dress="Dress up!",paint="Tap Paint!",deck="Play!",menu="Open the Menu!",things="All the games!",throw="Throw it!",go="Go!",
+ teach={dress="Customize!",paint="Tap Paint!",deck="Play!",menu="Open the Menu!",things="All the games!",throw="Throw it!",go="Go!",
   -- Teach more (qa-2026-11-27-beta42/TEACH-MORE-BRIEF): the first field round's tour (DeckTour, with "{n}/{of}"), its tips,
   -- the round-two quests pointer, the colour reset, the snack, stats and wardrobe lessons and Settings > Skip the tips.
   tour1="Do these to win!",tour2="Win before they run out!",level="Tap to change level!",levelSub="Harder pays more ★",
@@ -857,50 +857,52 @@ Table.fruit.popStat="+{xp} {stat}"
 -- Paint, Shine, Dress (PAINT-SHINE-DRESS-PLAN, Fable's CUSTOMIZE-AUDIT): the Dress up door, its four tabs, paint pots and
 -- the renames. Shown only while the Alive `paint` switch is on (PaintCopy maps today's keys onto these); the keys these
 -- replace stay, because the switch-off path and live read them. No word from the audit's list (Hue, jar, dose, Main,
--- Secondary, Rose, Tide, Citrus, Iris, Chalky, Satin, Glassy, Misty, Customization) appears here (PaintCopy.spec).
-Table.paint={door="Dress up",title="Dress up",eyebrow="Companions",
- tab={colour="Colour",shine="Shine",outfit="Outfit",charm="Charm"},
+-- Secondary, Rose, Tide, Citrus, Iris, Chalky, Satin, Glassy, Misty) appears here (PaintCopy.spec). Beta 60 rows 7 and 8
+-- (Spencer 2026-11-30): "Customization Egg", "Customize" and "Materials" are his words now; Dress up is the Wardrobe.
+Table.paint={door="Customize",title="Customize",eyebrow="Companions",
+ tab={colour="Colour",shine="Materials",outfit="Outfit",charm="Charm"},
  target={main="Body",secondary="Tummy & ears"},
  pot={rose="Pink",tide="Blue",citrus="Yellow",iris="Purple"},
  potName="{colour} pot",
  mix={rose_tide="Violet",citrus_rose="Orange",iris_rose="Magenta",citrus_tide="Green",iris_tide="Indigo",citrus_iris="Coral"},
  status="{count}/5 · ×{stock}",statusMix="{count}/5",statusLocked="{count}/5 · Locked",
  paint="Paint",painting="Painting…",saving="Saving…",retry="Try again",
- -- Spencer, beta (38): pots come only from the Paint Egg (gacha). A swatch with no pot is locked: previewed, never sold.
- hatch="Hatch a Paint Egg",lockedChip="Locked",
- lockedLine="Win it from a Paint Egg.",lockedMix="Needs a {pot}. Win it from a Paint Egg.",
+ -- Spencer, beta (38): pots come only from the Customization Egg (gacha). A swatch with no pot is locked: previewed, never sold.
+ hatch="Hatch a Customization Egg",lockedChip="Locked",
+ lockedLine="Win it from a Customization Egg.",lockedMix="Needs a {pot}. Win it from a Customization Egg.",
  line="{target} {count} of 5 → {next} of 5",
  lineMix="{colour} mixes {a} and {b}. Next: one {pot}.",
  full="Full",fullLine="{target} is as {colour} as it gets.",
  white="Back to white",whiteLine="Free, any time. {pet} goes back to white here. Pots used stay used.",
  whiteConfirm="Tap again: back to white",whiteConfirmLine="The paint here comes off. Pots used stay used.",
  whiteCurrent="White now",free="Free",current="Current",
- none="No pots yet. Win them from the Paint Egg.",
+ none="No pots yet. Win them from the Customization Egg.",
  reason={NotReady="Paint pots are not ready yet.",NeedStars="You need more Stars.",Throttled="One moment…",Busy="Finishing your last save…",
   RevealPending="Open your new item first.",PriceChanged="The price changed. Check it and tap again.",StackLimit="You have all the pots you can hold.",
   MeetPipFirst="Hatch a pet first.",OperationConflict="That was not saved. Try again.",Retrying="Still saving… your pot will show here.",
   RevisionChanged="Your pots changed. Check them and tap again.",InvalidPot="That was not saved. Try again.",
-  NotSold="Pots come from the Paint Egg."},
+  NotSold="Pots come from the Customization Egg."},
  shop={looks="Looks",snacks="Snacks"},
- egg={look="Paint Egg",lookLine="Paint, shine and the odd charm",lookDescription="Hatches one paint pot or one shine. Now and then, a rare charm.",
+ egg={look="Customization Egg",lookLine="Colours, materials and the odd charm",lookDescription="Hatches one paint pot or one material. Now and then, a rare charm.",
   lookPer="1 item per egg",stat="Snack Egg",statDescription="Hatches one training snack. Feed it to your pet: the next XP it earns in that stat counts extra.",
-  notReady="Paint Eggs are not ready yet.",statNotReady="Snack Eggs are not ready yet.",snacksEmpty="No snacks yet. Hatch a Snack Egg.",
-  statEggs="{count} Snack Eggs",medal="{name} medal! A free Snack Egg is yours.",where="Hatches from the Paint Egg.",charm="Rare in the Paint Egg",
-  charmNone="No charm yet. Charms are rare in the Paint Egg, or earned.",kindPot="PAINT POT",kindShine="SHINE",shineFor="Shine for your pet"},
- shine={title="Shine",clear="See-through",soft="Soft",normal="Normal",shiny="Shiny",clear1="A bit see-through",clear2="See-through",clear3="Clear",
-  helper="Shiny and Soft move one step. See-through has three.",eggLink="Find more in the Paint Egg ›",empty="Find shine in the Paint Egg.",
+  notReady="Customization Eggs are not ready yet.",statNotReady="Snack Eggs are not ready yet.",snacksEmpty="No snacks yet. Hatch a Snack Egg.",
+  statEggs="{count} Snack Eggs",medal="{name} medal! A free Snack Egg is yours.",where="Hatches from the Customization Egg.",charm="Rare in the Customization Egg",
+  charmNone="No charm yet. Charms are rare in the Customization Egg, or earned.",kindPot="PAINT POT",kindShine="MATERIAL",shineFor="A material for your pet"},
+ shine={title="Material",clear="See-through",soft="Soft",normal="Normal",shiny="Shiny",clear1="A bit see-through",clear2="See-through",clear3="Clear",
+  helper="Shiny and Soft move one step. See-through has three.",eggLink="Find more in the Customization Egg ›",empty="Find materials in the Customization Egg.",
   none="None yet",use="Use {item}",reset="Back to normal",already="Already normal",clearLine="Back to normal from {look}. Free.",
-  max="As far as it goes.",more="More shine hatches from Paint Eggs.",openSaved="Open saved shine"},
- hub={line="Colour, shine, outfits and charms",tile="Pets, dress up and toys"},
- coach="Dress up {pet} and swap pets.",
+  max="As far as it goes.",more="More materials hatch from Customization Eggs.",openSaved="Open saved material"},
+ -- Beta 60 row 8: Wardrobe (outfits) and Customize (colours, materials, charms) are two Companions tiles again.
+ hub={line="Colours, materials and charms",tile="Pets, wardrobe, customize and toys"},
+ coach="Customize {pet}, try on outfits and swap pets.",
  charmTip="Charms take {pet}'s tummy-and-ears colour.\nChange it on the Colour tab.",
  legacy="Your carried egg: choose its free pot once.",
  describe={tide="A pot of sea, caught on a calm day.",iris="Dusk in a pot. Smells faintly of plums."},
  charmOwned="Yours to keep. It floats in your pet's tummy-and-ears colour.",
- promise={hue="One pot, one step of colour. Back to white is free.",finish="One step of shine. Normal is free."},
- more={hues="Win more pots from the Paint Egg."},
- help={line="Paint, shine, outfits and charms, all behind Dress up.",title="Dress up"},
- notice={title="Dress up your pet",next="Tap Dress up on your pet. New pieces hatch from eggs.",what="Paint, charms, toys and outfits change how {pet} looks. Looks only."}}
+ promise={hue="One pot, one step of colour. Back to white is free.",finish="One step of material. Normal is free."},
+ more={hues="Win more pots from the Customization Egg."},
+ help={line="Colours, materials and charms in Customize. Outfits in the Wardrobe.",title="Customize"},
+ notice={title="Customize your pet",next="Tap Customize on your pet. New pieces hatch from eggs.",what="Paint, charms, toys and outfits change how {pet} looks. Looks only."}}
 -- Beta 46 note 9: the napping egg's hatch on the machine's reveal stage (NestReveal, GiftStage "nest"), every time, Stars too.
 Table.nestReveal={sticker={stars="Stars!",gift="From the Bonus Egg!"},
  stars={name="+{count} Stars",detail="From the Bonus Egg",description="Your Bonus Egg was full of Stars!",ok="Yay!"},
@@ -921,13 +923,13 @@ Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is 
   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg's card.
   toyDaily={tagline="Today's toys, each in its own colour.",per="1 toy or toy colour per egg"},
   outfit={tagline="Hats, tees and more for your pet.",per="1 outfit from today's picks",see="Tap a pick to see it on"},
-  look={tagline="Paint and shine for your pet.",per="1 paint pot or 1 shine",charm="Now and then, a rare charm",odds="Pick it to see the odds"},
+  look={tagline="Colours and materials for your pet.",per="1 paint pot or 1 material",charm="Now and then, a rare charm",odds="Pick it to see the odds"},
   deck={tagline="A new look for your Pocket Deck.",per="1 plate or ball theme"},
   stat={tagline="A snack that speeds up training.",per="1 snack per egg",xp="Extra XP in one stat",feast="A Feast within {count} eggs"}},
  thing={
   gift={tagline="A free egg is waiting for you.",where="It's at the egg machine"},
   deck={tagline="Drop balls, win Stars.",merge="Matching balls merge",stars="Stars buy eggs",best="Beat your best score"},
-  customize={tagline="Paint it. Make it shine.",pot="Pick a paint pot",shine="Add a shine",from="Pots come from the {egg}"},
+  customize={tagline="Paint it. Pick a material.",pot="Pick a paint pot",shine="Add a material",from="Pots come from the {egg}"},
   dress={tagline="Try on hats, tees and more.",wear="Tap an outfit to wear it",from="Most outfits come from the {egg}",buy="Outfits cost Stars"},
   stats={tagline="See how your pet is growing.",which="Heart, speed and more",snacks="Snacks help a stat grow faster"},
   dash={tagline="Race your pet. It's free!",run="Run, jump and dash",others="Race other players",prizes="Stars races today: {done} of {total}"},
@@ -941,13 +943,13 @@ local function freeze(node)
  for _,value in pairs(node)do if type(value)=="table"then freeze(value)end end
  return table.freeze(node)
 end
--- The colour system (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Paint Egg as a rack egg, the
--- Colour and Shine tabs' single picks and their answers. New keys only, in their own block. Never a clock: "New colours
+-- The colour system (qa-2026-11-29-beta54/COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Customization Egg (id "paint")
+-- as a rack egg, the Colour and Materials tabs' single picks and their answers. New keys only, in their own block. Never a clock: "New colours
 -- every day", "They come back".
-Table.info.egg.paint={tagline="New colours and shines for your pet.",per="1 colour, shine or charm",see="Tap a pick to see it on"}
-Table.hatch.egg.paint={name="Paint Egg",line="New colours every day",
-	description="Hatches one of today's colours or shines for your pet. Now and then, a charm. Tap a pick to see it on.",
-	per="1 colour, shine or charm per egg"}
+Table.info.egg.paint={tagline="New colours and materials for your pet.",per="1 colour, material or charm",see="Tap a pick to see it on"}
+Table.hatch.egg.paint={name="Customization Egg",line="New colours every day",
+	description="Hatches one of today's colours or materials for your pet. Now and then, a charm. Tap a pick to see it on.",
+	per="1 colour, material or charm per egg"}
 -- Beta 57 notes ("dont we need a names egg??"; Spencer: "Yes, add it"): the Names Egg on Hatch eggs (RackShop.namesOdds,
 -- InfoCards "name"). The pieces themselves stay proper names in NameCatalog.
 Table.hatch.egg.name={name="Names Egg",line="A new name piece",
@@ -960,21 +962,23 @@ Table.colours={
 		rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",
 		full="You have so many colours!",fullButton="All full"},
 	reveal={use="Use it!",worn="{item} on!",charm="{item} is in your Charm tab!",
-		description="Yours to keep. Change it any time in Dress up."},
+		description="Yours to keep. Change it any time in Customize."},
 	panel={wear="Paint it",wearing="Wearing",now="Now",find="Find more",saving="Saving…",
 		original="Original",originalLine="The colour your pet was born with.",
 		oldPaint="Your old paint",oldPaintLine="The paint your pet had before. Pick a colour to change it.",
-		line="{family} · {tier}",more="More colours",moreLine="{count} more colours to find in the Paint Egg.",
-		moreCount="{count} to find",standard="Standard",standardLine="The soft shine your pet was born with.",
-		oldShine="Your old shine",oldShineLine="The shine your pet had before.",moreShine="More shine",
-		moreShineLine="{count} more shines to find in the Paint Egg."},
+		line="{family} · {tier}",more="More colours",moreLine="{count} more colours to find in the Customization Egg.",
+		moreCount="{count} to find",standard="Standard",standardLine="The material your pet was born with.",
+		oldShine="Your old material",oldShineLine="The material your pet had before.",moreShine="More materials",
+		moreShineLine="{count} more materials to find in the Customization Egg.",
+		-- Beta 60 row 7 (Spencer: "show all the ones that can be unlocked"): a material not found yet, shown locked
+		locked="Locked",lockedLine="From the Customization Egg",lockedButton="Customization Egg"},
 	family={Reds="Reds",Pinks="Pinks",Oranges="Oranges",Yellows="Yellows",Greens="Greens",Teals="Teals",Blues="Blues",
 		Purples="Purples",Browns="Browns",Neutrals="Neutrals",Pastels="Pastels"},
 	tier={common="Common",rare="Rare",epic="Epic",sparkle="Sparkle"},
 	mat={matte="Soft and flat, like felt.",satin="A soft, wide shine, like a balloon.",gloss="A bright shine, like a candy shell.",
 		jelly="See-through, like a gummy.",glassy="Mirror-bright, like a marble."},
 	reason={Retrying="Still saving… try again.",Busy="Try again in a moment.",Pending="Try again in a moment.",
-		Throttled="Try again in a moment.",Oops="That didn't work. Try again.",NotOwned="Find that one in the Paint Egg first.",
+		Throttled="Try again in a moment.",Oops="That didn't work. Try again.",NotOwned="Find that one in the Customization Egg first.",
 		RevealPending="Open your last egg first.",RackBroken="Your colours need a moment. Try again later.",
 		NotReady="Not ready yet. Try again later.",InvalidPaint="That didn't work. Try again.",Unowned="Bring your pet out first."},
 }

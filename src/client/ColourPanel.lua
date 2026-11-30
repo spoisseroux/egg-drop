@@ -1,14 +1,16 @@
--- The colour system (COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Colour and Shine tabs' cards while the snapshot
+-- The colour system (COLOUR-SYSTEM-PLAN.md, switch rack_colours): the Colour and Materials tabs' cards while the snapshot
 -- carries public.rack.paint. Pure model; HueEggView draws them with its card grid, pane and one action, as it draws
 -- PaintPanel's. Single picks, no mixing, no pots: one tap previews on the pet, the pane's button (or a second tap) wears
 -- it (paintWear, free).
 --   Colour (channel "main" | "secondary"): Original, then "Your old paint" (only while that channel has paint doses:
 --     the old look, kept until the player picks a colour), then every owned colour by family (ColourCatalog.Families
 --     order), light to deep, then "More colours" (how many are still to find: opens the Paint Egg).
---   Shine (channel "mat"): Standard, then "Your old shine" (only while the pet has a finish or shine doses), then every
---     owned finish, then "More shine".
--- Card ids: "c:<value>" (Colour) and "m:<value>" (Shine); value is what paintWear sends ("original", "standard", an id,
--- "none" for the old look) or "more".
+--   Materials (channel "mat"; was Shine): Standard, then "Your old material" (only while the pet has a finish or shine
+--     doses), then every finish the Customization Egg can deal plus any owned one, in the catalogue's order: owned ones
+--     wearable, the rest LOCKED cards (beta 60 row 7, Spencer: "show all the ones that can be unlocked from the colors
+--     egg"). A locked card previews on the pet and its button opens the Customization Egg; it never wears.
+-- Card ids: "c:<value>" (Colour), "m:<value>" (Materials) and "x:<value>" (a locked material); value is what paintWear
+-- sends ("original", "standard", an id, "none" for the old look) or "more". Only "c:" and "m:" cards ever send.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Catalog=require(Shared:WaitForChild("ColourCatalog"))
 local Copy=require(Shared:WaitForChild("UICopy"))
@@ -25,7 +27,10 @@ end
 -- Is the colour system's Dress up on for this snapshot?
 function Panel.on(state)return Panel.paint(state)~=nil end
 function Panel.value(id)return if type(id)=="string"then string.sub(id,3)else nil end
-function Panel.isCard(id)return type(id)=="string"and(string.sub(id,1,2)=="c:"or string.sub(id,1,2)=="m:")end
+function Panel.isCard(id)
+	local p=type(id)=="string"and string.sub(id,1,2)or nil
+	return p=="c:"or p=="m:"or p=="x:"
+end
 -- The pet's worn picks from the snapshot: {main, secondary, mat}.
 function Panel.worn(state,petId)
 	local p=Panel.paint(state)
@@ -101,7 +106,7 @@ function Panel.cards(state,petId,channel,ready)
 	end
 	return out
 end
--- Pure: the Shine tab's cards.
+-- Pure: the Materials tab's cards (beta 60 row 7: every finish the egg can deal, locked until owned; no "More" card).
 function Panel.matCards(state,petId,ready)
 	state=state or {}
 	local worn=Panel.worn(state,petId).mat
@@ -110,17 +115,19 @@ function Panel.matCards(state,petId,ready)
 	table.insert(out,card("m:standard",Copy.get("colours.panel.standard"),worn=="standard"or(worn==nil and not old),ready,
 		{line=Copy.get("colours.panel.standardLine")}))
 	if old then table.insert(out,card("m:none",Copy.get("colours.panel.oldShine"),worn==nil,ready,{line=Copy.get("colours.panel.oldShineLine")}))end
-	for _,id in ipairs(Panel.ownedMats(state))do
-		local row=Catalog.mat(id)
-		table.insert(out,card("m:"..id,row.name,worn==id,ready,{tier=row.tier,line=Copy.get("colours.mat."..id),
-			pill=if row.tier~="common"then Copy.get("colours.tier."..row.tier)else nil}))
-	end
 	local p=Panel.paint(state)
 	local mats=p and type(p.mats)=="table"and p.mats or {}
-	local left=0;for _,row in ipairs(Catalog.Mats)do if Catalog.dealable(row.id)and not mats[row.id]then left+=1 end end
-	if left>0 then
-		table.insert(out,card("m:more",Copy.get("colours.panel.moreShine"),false,ready,{line=Copy.get("colours.panel.moreShineLine",{count=left}),
-			status=Copy.get("colours.panel.moreCount",{count=left}),locked=true}))
+	for _,row in ipairs(Catalog.Mats)do
+		local pill=if row.tier~="common"then Copy.get("colours.tier."..row.tier)else nil
+		if mats[row.id]then
+			table.insert(out,card("m:"..row.id,row.name,worn==row.id,ready,{tier=row.tier,line=Copy.get("colours.mat."..row.id),pill=pill}))
+		elseif Catalog.dealable(row.id)then
+			-- locked: its own id and action, so nothing can ever send a paintWear for it
+			local c=card("x:"..row.id,row.name,false,ready,{tier=row.tier,pill=pill,locked=true,lock=true,
+				line=Copy.get("colours.panel.lockedLine"),status=Copy.get("colours.panel.locked")})
+			c.action="hatch";c.button=Copy.get("colours.panel.lockedButton");c.enabled=ready==true
+			table.insert(out,c)
+		end
 	end
 	return out
 end
@@ -139,14 +146,15 @@ function Panel.act(c,intents,petId,channel)
 	return intents.wear:wear(r.petId,r.channel,r.colourId)
 end
 -- Pure: the look a focused card previews (nothing saved). Colour cards set the channel's worn id ("none": the old
--- look); Shine cards set the finish's look ("none": the pet's old finish, kept on the token as `oldLook`).
+-- look); Materials cards (and a locked one, to try it on) set the finish's look ("none": the pet's old finish, kept on
+-- the token as `oldLook`).
 function Panel.preview(a,id,channel)
 	a=table.clone(a or {})
 	local v=Panel.value(id)
 	if string.sub(id,1,2)=="c:"then
 		local key=if channel=="secondary"then "secondaryColour"else "mainColour"
 		if v=="none"then a[key]=nil elseif v~="more"then a[key]=v end
-	elseif string.sub(id,1,2)=="m:"and v~="more"then
+	elseif(string.sub(id,1,2)=="m:"or string.sub(id,1,2)=="x:")and v~="more"then
 		if v=="none"then
 			local old=a.oldLook
 			a.paintMat=nil

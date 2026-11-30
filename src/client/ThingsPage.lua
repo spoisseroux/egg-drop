@@ -15,7 +15,7 @@ Page.Hit=44
 Page.LearnOrder=table.freeze({"customize","dress","stats","quests","book","style"})
 Page.Learn=table.freeze({
 	customize=table.freeze({icon="drop",tint="companions",button="things.show"}),
-	dress=table.freeze({icon="shirt",tint="companions",button="things.show"}),
+	dress=table.freeze({icon="shirt",tint="companions",button="things.open"}), -- beta 60: opens the Wardrobe
 	stats=table.freeze({icon="bars",tint="companions",button="things.show"}),
 	quests=table.freeze({icon="quests",tint="quests",button="things.open"}),
 	book=table.freeze({icon="book",tint="book",button="things.open"}),

@@ -1455,7 +1455,7 @@ end
 -- (selected) this session. Client-local: nothing is saved.
 function View:paintNewDot(n,id,w,h)
  local dot=n:FindFirstChild("NewDot")
- local show=RackShop.New[id]==true and not View.seenTiles[id]and self.selected~=id
+ local show=RackShop.newDot(id,self.state)and not View.seenTiles[id]and self.selected~=id -- beta 60: Names waits for the chain
  if self.selected==id and RackShop.New[id]then View.seenTiles[id]=true end
  if not show then if dot then dot:Destroy()end;n:SetAttribute("New",nil);return end
  if not dot then
