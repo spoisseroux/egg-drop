@@ -33,8 +33,8 @@ Rack.Timeout=20      -- s with no answer: resend (the same id), then give up kin
 Rack.Rank=table.freeze({common=1,uncommon=2,rare=3,epic=4,legendary=5})
 -- Rarity pills (ROTATION-BRIEF 3): Common grey, Uncommon green, Rare blue, Epic purple, Sparkle gold.
 Rack.Pill=table.freeze({common="#9AA3B2",uncommon="#5CC27A",rare="#4F8DF5",epic="#9B6BE8",legendary="#F0B429"})
-Rack.Columns=table.freeze({phone=2,desktop=4})
-Rack.Live=table.freeze({phone=6,desktop=8}) -- previews on cards at once (ARCH-REVIEW-ROTATION 12)
+Rack.Columns=table.freeze({phone=2,desktop=3}) -- beta 58: RackPicksLayout draws 4 on a sheet 960 wide and up
+Rack.Live=table.freeze({phone=10,desktop=12}) -- previews on cards at once (beta 58: RackPicksLayout.live)
 -- The eggs, in tile order. Words are UICopy keys: name (the tile), title (the sheet), label / line (the pane's odds),
 -- rest / restButton (every pick owned), full / fullButton (the closet or shelf at its cap), done (a RackDone answer),
 -- use (the reveal's key) and worn (its toast). shell: the machine's drop; press: the buy action that cranks it.

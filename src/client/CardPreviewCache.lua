@@ -20,6 +20,53 @@ function Cache.pose(appearance,zoom)
  return Cache.Yaw,zoom
 end
 
+-- Beta (58) look (LOOK-BETA58 section 1, the Today's picks cards): a framing fixed per slot, fitted to the well's width
+-- and height with 10% headroom, the pet at the 3/4 yaw (Angel Wings: their own pose), its box measured from the posed
+-- parts so a worn item is inside it. Pure: a wearable slot's framing.
+--   head   hat / head / face pieces: head and shoulders       neck   head to belly
+--   wings  the back: the whole pet in the wings pose          whole  body, feet, paint, finish: ears to feet
+Cache.Framing=table.freeze({Hat="head",EarPiercing="head",Eyes="head",Mouth="head",Eyewear="head",Cheek="head",
+ Neck="neck",Back="wings"})
+-- The share of the box's height (from its top) each framing keeps in the frame.
+Cache.Band=table.freeze({head=.52,neck=.78,wings=1,whole=1})
+Cache.Headroom=1.1
+function Cache.framing(slot)return if type(slot)=="string"then Cache.Framing[slot]or "whole"else "whole"end
+-- Pure: the camera for a box (minX, minY, minZ, maxX, maxY, maxZ: the posed pet's axis-aligned bounds, the camera on +Z
+-- looking down -Z), a framing, the vertical field of view (degrees) and the frame's aspect (w / h). The kept band (the
+-- box's top `Band` share) and the box's width both fit with `Headroom`. -> {x, y, z (the aim), distance (from the aim),
+-- low, high (the band)}.
+function Cache.shot(box,framing,fov,aspect)
+ local band=Cache.Band[framing]or 1
+ local height=math.max(1e-3,box.maxY-box.minY)
+ local high=box.maxY;local low=high-height*band
+ local width=math.max(1e-3,box.maxX-box.minX);local depth=math.max(0,box.maxZ-box.minZ)
+ local tanV=math.tan(math.rad(fov*.5));aspect=math.max(.1,aspect or 1)
+ local fit=math.max((high-low)*.5*Cache.Headroom/tanV,width*.5*Cache.Headroom/(tanV*aspect))
+ return{x=(box.minX+box.maxX)*.5,y=(low+high)*.5,z=(box.minZ+box.maxZ)*.5,distance=fit+depth*.5,low=low,high=high}
+end
+-- The posed pet's box from its parts (charms and hidden pieces left out), worn items included.
+local function partsBox(visual)
+ local box={minX=math.huge,minY=math.huge,minZ=math.huge,maxX=-math.huge,maxY=-math.huge,maxZ=-math.huge}
+ for _,piece in ipairs(visual.pieces or {})do
+  local part=piece.part
+  if piece.role~="charm"and part and part.Parent and part.Transparency<.99 then
+   local cf,size=part.CFrame,part.Size
+   local r,u,l=cf.RightVector,cf.UpVector,cf.LookVector
+   local x=(math.abs(r.X)*size.X+math.abs(u.X)*size.Y+math.abs(l.X)*size.Z)*.5
+   local y=(math.abs(r.Y)*size.X+math.abs(u.Y)*size.Y+math.abs(l.Y)*size.Z)*.5
+   local z=(math.abs(r.Z)*size.X+math.abs(u.Z)*size.Y+math.abs(l.Z)*size.Z)*.5
+   box.minX,box.minY,box.minZ=math.min(box.minX,cf.X-x),math.min(box.minY,cf.Y-y),math.min(box.minZ,cf.Z-z)
+   box.maxX,box.maxY,box.maxZ=math.max(box.maxX,cf.X+x),math.max(box.maxY,cf.Y+y),math.max(box.maxZ,cf.Z+z)
+  end
+ end
+ if box.minX==math.huge then
+  local frame,size=Bounds.get(visual)
+  local p,h=frame.Position,size*.5
+  box={minX=p.X-h.X,minY=p.Y-h.Y,minZ=p.Z-h.Z,maxX=p.X+h.X,maxY=p.Y+h.Y,maxZ=p.Z+h.Z}
+ end
+ return box
+end
+
 -- Pure: is a card (top y, height) inside the scroll window (top y, height), with a margin.
 function Cache.visible(cardY,cardH,windowY,windowH)
  return cardY+cardH>=windowY-8 and cardY<=windowY+windowH+8
@@ -52,6 +99,15 @@ local function frame(entry)
  if entry.head then require(script.Parent.PetHeadshot).frame(entry.camera,v);entry.rig=v.rigRevision;return end
  v.yaw=entry.yaw or Cache.Yaw;v.reducedEffects=true;v.poseDirty=true;v:update(0)
  entry.rig=v.rigRevision
+ if entry.framing then
+  local holder=entry.viewport.Parent
+  local size=holder and holder.AbsoluteSize
+  local aspect=if size and size.X>0 and size.Y>0 then size.X/size.Y else 1
+  local shot=Cache.shot(partsBox(v),entry.framing,entry.camera.FieldOfView,aspect)
+  local aim=Vector3.new(shot.x,shot.y,shot.z)
+  entry.camera.CFrame=CFrame.lookAt(aim+Vector3.new(0,(shot.high-shot.low)*.04,shot.distance),aim)
+  return
+ end
  local box,size=Bounds.get(v)
  local half=math.tan(math.rad(entry.camera.FieldOfView/2))
  local distance=(math.max(size.Y,size.X)*.5/half+size.Z*.5+.3)*(entry.zoom or .95)
@@ -60,7 +116,8 @@ local function frame(entry)
 end
 -- Builds one pet preview (or false when the rig cannot be built). decorate(world,
 -- visual) may add a prop beside the posed pet (a toy) and return a handle with :destroy().
-function Cache.buildPet(pet,appearance,zoom,decorate)
+-- framing (optional, beta 58): a Cache.framing name; the camera then follows Cache.shot instead of the zoom.
+function Cache.buildPet(pet,appearance,zoom,decorate,framing)
  if not pet then return false end
  local viewport=Instance.new("ViewportFrame");viewport.Name="CardPreview";viewport.BackgroundTransparency=1;viewport.Size=UDim2.fromScale(1,1)
  require(script.Parent.DeckKit).petLight(viewport)
@@ -69,7 +126,7 @@ function Cache.buildPet(pet,appearance,zoom,decorate)
  local ok,visual=pcall(Factory.new,world,Vector3.zero,pet,nil,appearance)
  if not ok or not visual then viewport:Destroy();return false end
  local yaw,posed=Cache.pose(appearance,zoom)
- local entry={viewport=viewport,camera=camera,visual=visual,zoom=posed,yaw=yaw}
+ local entry={viewport=viewport,camera=camera,visual=visual,zoom=posed,yaw=yaw,framing=framing}
  -- A preview can die with its card (the screen is rebuilt under it: a resize, a rotation).
  -- Its Parent is then locked; pump drops it and builds a fresh one instead of raising
  -- "The Parent property of CardPreview is locked" on every frame.

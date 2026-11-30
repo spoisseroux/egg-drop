@@ -63,8 +63,8 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 - [ ] **Beta (57) notes, 2026-11-29 (Spencer, phone; `artifacts/qa-2026-11-29-beta57/FEEDBACK.md`)**
   - [x] No "You can hatch an egg!" over the pet after onboarding (GiftChain pull step off).
   - [x] Stars chip no longer blips on page switches (a new capsule's first value is only remembered).
-  - [ ] **Working on:** Today's picks / colours / toys sheet redone for phone (head cropped, circles cut, crude) — Fable look brief, then build.
-  - [ ] **Working on:** reveal buttons ("So cute!", Later / Wear it) in line with the preview on phone.
+  - [x] Today's picks / colours / toys sheet redone for phone (LOOK-BETA58 1: RackPicksLayout, slot framing, live-while-visible previews, colour chip). Needs a Studio look (V3-TEST-PASS row 100).
+  - [x] Reveal keys level with the preview on free stages, the foot rule on every stage (ItemStageLayout); the Pom Beanie gift's pet faces the camera (the stage spin no longer turns a worn pet). Needs a Studio look.
   - [ ] Ask Spencer: "dont we need a names egg??" — the Names Egg (8 Stars) exists only in Companions > Name; add its tile to Hatch eggs?
 - [ ] **Beta (57), v195 (level colours folded in, Studio-checked) on top of beta (56), v193, 2026-11-29: one entry per item, colours under the preview, NEW until tapped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta55/TEST-PASS-B56.md`, V3-TEST-PASS row 98).
   - [x] Wardrobe: one card per item ("Beanie"), colour picked under the preview, unowned locked.

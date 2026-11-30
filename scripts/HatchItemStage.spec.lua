@@ -185,7 +185,10 @@ return function(client,parent)
   end)
   test("layout: phone 844x390 matches the spec rects; 812x354, 568x320, PC and portrait stay on screen",function()
    local L=Stage.geometry(844,390)
-   assert(L.wellSeat.x==24 and L.wellSeat.y==20 and L.wellSeat.w==380 and L.wellSeat.h==292 and L.tray.x==420 and L.primary.x==626 and L.primary.y+L.primary.h==370)
+   -- beta 58 (LOOK-BETA58 2): the key row keeps a 56 px foot (it was 322-370), the well ends 8 above it
+   assert(L.wellSeat.x==24 and L.wellSeat.y==20 and L.wellSeat.w==380 and L.wellSeat.h==258 and L.tray.x==420 and L.primary.x==626 and L.primary.y+L.primary.h==334)
+   local F=Stage.geometry(844,390,0,{free=true})
+   assert(F.wellSeat.y==24 and F.wellSeat.h==310 and F.primary.y==286 and F.single.w==240 and F.single.x==420,"the free stage's keys level with the well")
    for _,size in ipairs({{812,354},{844,390},{568,320},{1280,720},{1649,734},{1920,1080},{390,844}})do
     local W,H=size[1],size[2];local G=Stage.geometry(W,H)
     for _,key in ipairs({"wellCentre","wellSeat","again","pityTray","sticker","name","tray","secondary","primary"})do

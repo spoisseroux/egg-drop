@@ -227,6 +227,24 @@ Card.reduced=reducedNow
 -- white rim and a 3 px ledge. o = {drawn, hit (44), label, anchor (Vector2: where the disc sits in the pad, its
 -- centre by default; the caller may move the returned pad's Disc), z, name}.
 -- The pad is a transparent TextButton, never Selectable (the screen's own focus walk reaches it, or it stays a tap).
+-- The close x (the card's, and the Today's picks sheet's, beta 58): a light glass disc (white -> #DDEBFA, ink x, 1 px
+-- white rim) of `c.size` on its hit pad c.hit {x, y, w, h} (44 px). -> the pad's TextButton ("Close").
+function Card.closeX(parent,c,z)
+	local hit=node("TextButton",parent,{Name="Close",Text="",AutoButtonColor=false,BackgroundTransparency=1,Selectable=false,
+		Position=UDim2.fromOffset(c.hit.x,c.hit.y),Size=UDim2.fromOffset(c.hit.w,c.hit.h),ZIndex=z})
+	hit:SetAttribute("AccessibleLabel",require(Shared.UICopy).get("info.close"))
+	local face=frame(hit,"Face",{BackgroundTransparency=0,BackgroundColor3=WHITE,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+		Size=UDim2.fromOffset(c.size,c.size)})
+	corner(face,UDim.new(.5,0));vgrad(face,WHITE,Card.KeyBottom)
+	node("UIStroke",face,{Color=WHITE,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	for i,angle in ipairs({45,-45})do
+		local bar=frame(face,"Bar"..i,{BackgroundTransparency=0,BackgroundColor3=Card.Ink,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+			Size=UDim2.fromOffset(math.floor(c.size*.46),math.max(2,math.floor(c.size*.09))),Rotation=angle})
+		corner(bar,UDim.new(.5,0))
+	end
+	return hit
+end
+
 function Card.ask(parent,o)
 	o=o or {}
 	local drawn,hit=o.drawn or 28,o.hit or 44
@@ -504,19 +522,7 @@ function Card.build(root,spec,cb)
 		moreKey.Activated:Connect(function()cb.more()end)
 	end
 	-- the close x: a light glass disc (white -> #DDEBFA, ink x, 1 px white rim) on a 44 px pad
-	local c=L.close
-	local hit=node("TextButton",card,{Name="Close",Text="",AutoButtonColor=false,BackgroundTransparency=1,Selectable=false,
-		Position=UDim2.fromOffset(c.hit.x,c.hit.y),Size=UDim2.fromOffset(c.hit.w,c.hit.h),ZIndex=card.ZIndex+6})
-	hit:SetAttribute("AccessibleLabel",require(Shared.UICopy).get("info.close"))
-	local face=frame(hit,"Face",{BackgroundTransparency=0,BackgroundColor3=WHITE,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
-		Size=UDim2.fromOffset(c.size,c.size)})
-	corner(face,UDim.new(.5,0));vgrad(face,WHITE,Card.KeyBottom)
-	node("UIStroke",face,{Color=WHITE,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
-	for i,angle in ipairs({45,-45})do
-		local bar=frame(face,"Bar"..i,{BackgroundTransparency=0,BackgroundColor3=Card.Ink,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
-			Size=UDim2.fromOffset(math.floor(c.size*.46),math.max(2,math.floor(c.size*.09))),Rotation=angle})
-		corner(bar,UDim.new(.5,0))
-	end
+	local hit=Card.closeX(card,L.close,card.ZIndex+6)
 	hit.Activated:Connect(function()cb.close("close")end)
 	-- motion (brief section 2): none at all under Reduced Motion or a stepped-down budget
 	if not reduced then

@@ -111,6 +111,7 @@ Beta (57), 2026-11-29: level colours folded into the item's colour row (row 99; 
 
 | # | What | Beta | Try | Switch |
 |---|---|---|---|---|
+| 100 | **Today's picks on a phone**: two columns of small cards (the pet's preview left, name, pill and % right), one header row with an x (no bottom bar on a phone), the footer at the end of the list; hats framed head and shoulders, neck pieces head to belly, the rest whole; a preview stays while any part of its card shows (no more vanishing heads); colours show the painted pet with a colour dot, the card filled with the colour until it loads. **Reveal keys**: on gift reveals ("So cute!", Later / Wear it) the keys sit level with the bottom of the preview under the words; every reveal's keys stay 56 px off the screen's foot. The Pom Beanie gift's pet faces you (it turned its back) | (58) | Hatch eggs: tap an odds row on the Outfit, Paint and Toy eggs, scroll; fresh save through the Outfit gift (its picks sheet and the beanie reveal). Phone and PC | none |
 
 ## Scoped, not built
 
