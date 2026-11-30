@@ -9,6 +9,8 @@ no outside assets, no type).
 
 Run: python build_icon_m.py
  ->  icon-M1..M4.png (512), icon-M*-1024.png, ICON-COMPARE.png
+     python build_icon_m.py dressed
+ ->  icon-M2a..M2c.png, their -1024s, ICON-COMPARE-M2-DRESSED.png (needs outfit-layers/, from render_outfit_layers.py)
 """
 import os
 import sys
@@ -170,6 +172,123 @@ def icon_m4():
     return c
 
 
+# ---------------------------------------------------------------- M2 dressed (Spencer: "M2 but add a hat ... and some more accessories")
+# The game's own wardrobe meshes, rendered by render_outfit_layers.py from one camera turned like the Studio
+# cut-out of the Bear's head (captures/S3.png), then laid on that cut-out with a two-point fit.
+LAYERS = os.path.join(HERE, "outfit-layers")
+PAD = 200  # room round the S3 frame, in S3 px, for a hat above the ears
+# Landmarks: (render px on the 1024 layer) -> (S3 px). Hats and ear studs ride the ears, specs ride the eyes.
+EARS = (((250, 330), (780, 320)), ((95, 152), (572, 88)))
+EYES = (((392, 633), (740, 620)), ((162, 402), (550, 345)))
+FIT = {"beanie": EARS, "partyhat": EARS, "sunhat": EARS, "flowercrown": EARS, "starstud": EARS, "specs": EYES}
+MIDNIGHT, CHERRY = rgb("#2F2C7C"), rgb("#E9574C")  # WearableVariants' own hexes
+
+
+def fit_layer(name, tint=None, grow=1.0, nudge=(0, 0), clip=False):
+    """One outfit layer in padded S3 space. `tint` recolours it to a real variant's hex, keeping its shading."""
+    im = Image.open(os.path.join(LAYERS, f"layer-{name}.png")).convert("RGBA")
+    if tint:
+        a = np.asarray(im).astype(np.float32)
+        lum = a[..., :3].mean(-1, keepdims=True) / max(1.0, a[..., :3][a[..., 3] > 128].mean())
+        a[..., :3] = np.clip(np.array(tint, np.float32) * np.clip(lum, 0.55, 1.5), 0, 255)
+        im = Image.fromarray(a.astype(np.uint8))
+    (s0, s1), (d0, d1) = FIT[name]
+    s0, s1, d0, d1 = (complex(*v) for v in (s0, s1, d0, d1))
+    m = (d1 - d0) / (s1 - s0) * grow                      # scale and turn, as one complex number
+    mid_s, mid_d = (s0 + s1) / 2, (d0 + d1) / 2 + complex(*nudge) + complex(PAD, PAD)
+    inv = 1 / m                                           # PIL wants output -> input
+    t = mid_s - inv * mid_d
+    size = (729 + PAD * 2, 722 + PAD)
+    out = im.transform(size, Image.AFFINE, (inv.real, -inv.imag, t.real, inv.imag, inv.real, t.imag), Image.BICUBIC)
+    if clip:  # keep it on the cut-out's head (the render's head is narrower, so the specs' arms overshoot)
+        head = Image.new("L", size, 0)
+        head.paste(bi.load(os.path.join(v3.CAP, "S3.png")).getchannel("A"), (PAD, PAD))
+        head = head.filter(ImageFilter.MaxFilter(9))
+        out.putalpha(Image.fromarray((np.asarray(out.getchannel("A")).astype(np.float32) * np.asarray(head) / 255).astype(np.uint8)))
+    return out
+
+
+def outfit(parts):
+    acc = Image.new("RGBA", (729 + PAD * 2, 722 + PAD), (0, 0, 0, 0))
+    for part in parts:
+        acc.alpha_composite(fit_layer(**part) if isinstance(part, dict) else fit_layer(part))
+    return acc
+
+
+def dressed_hero(c, parts, k, cx=512, dy=0, ink=18, pal=1.0, lift=0, **kw):
+    """hero() with the outfit laid over the Bear's head, inside the same ink outline."""
+    acc = outfit(parts)
+    bsz = 0.76 * k * pal                                   # build_v3.hero's head scale
+    ox, oy = cx - 512 * k, 1024 * (1 - k) + dy
+    hx, hy = ox + (512 + 14 * pal) * k, oy + (642 - lift + 8 * pal) * k
+    bx, by = int(hx - round(729 * bsz) / 2), int(hy - 640 * bsz)
+    small = acc.resize((round(acc.width * bsz), round(acc.height * bsz)), Image.LANCZOS)
+    pos = (bx - round(PAD * bsz), by - round(PAD * bsz))
+    # a thin ink line round each piece, so yellow studs and a red hat keep their edge on the lemon disc
+    edge = small.getchannel("A").point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MaxFilter(9))
+    edge = edge.filter(ImageFilter.GaussianBlur(1.0))
+    line = Image.new("RGBA", small.size, INK + (255,))
+    line.putalpha(edge)
+
+    def lay_on(target):
+        target.alpha_composite(line, pos) if pos[0] >= 0 and pos[1] >= 0 else bi.paste(target, line, pos)
+        bi.paste(target, small, pos)
+
+    lay = Image.new("RGBA", c.size, (0, 0, 0, 0))
+    g, r_ = v3.glow, v3.rays
+    v3.glow = v3.rays = lambda *a, **k_: None
+    try:
+        L.hero_at(lay, k, cx, dy, pal=pal, lift=lift, **kw)
+    finally:
+        v3.glow, v3.rays = g, r_
+    lay_on(lay)
+    solid = lay.getchannel("A").point(lambda v: 255 if v > 150 else 0)
+    solid = solid.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    edge2 = solid.filter(ImageFilter.GaussianBlur(ink * 0.55)).point(lambda v: 255 if v > 18 else 0)
+    o = Image.new("RGBA", c.size, INK + (255,))
+    o.putalpha(edge2.filter(ImageFilter.GaussianBlur(1.2)))
+    c.alpha_composite(o)
+    L.hero_at(c, k, cx, dy, pal=pal, lift=lift, **kw)
+    lay_on(c)
+
+
+def m2_dressed(parts, toys=True, k=0.92, dy=-6, pal=1.14):
+    c = Image.new("RGBA", (M, M))
+    checker(c, ROYAL, rgb("#3C86FF"), cell=128, rot=12)
+    vignette(c, 0.4, (4, 10, 90))
+    L.starburst(c, 512, 400, 520, 430, 14, rot=6, fill=ORANGE, edge=WHITE, edge_w=14, shadow=INK, sh=14)
+    L.disc(c, 512, 400, 372, LEMON)
+    if toys:
+        toy(c, "P-toy-top", 140, 176, tall=280, rot=12)
+        toy(c, "P-toy-bone", 872, 176, wide=290, rot=-24)
+    dressed_hero(c, parts, k, dy=dy, pal=pal, deck_w=1060, deck_y=540)
+    rim(c, 22, INK, LEMON, 12)
+    return c
+
+
+# Hats are drawn a little over their in-game size so they still read at 100 px (the Book thumbnails do the same).
+BEANIE = dict(name="beanie", grow=1.2, nudge=(0, -6))
+
+
+def icon_m2a():
+    """Pom Beanie + Star Studs."""
+    return m2_dressed(["starstud", BEANIE])
+
+
+def icon_m2b():
+    """Pom Beanie + Midnight Round Specs + Star Studs."""
+    return m2_dressed([dict(name="specs", tint=MIDNIGHT, clip=True), "starstud", BEANIE])
+
+
+def icon_m2c():
+    """Party Hat + Cherry Round Specs."""
+    return m2_dressed([dict(name="specs", tint=CHERRY, clip=True), dict(name="partyhat", grow=1.35, nudge=(0, -8))])
+
+
+DRESSED = (("M2a", "M2a  Pom Beanie + Star Studs", icon_m2a),
+           ("M2b", "M2b  Pom Beanie + Midnight Round Specs + Star Studs", icon_m2b),
+           ("M2c", "M2c  Party Hat + Cherry Round Specs", icon_m2c))
+
 VARIANTS = (("M1", "M1  blue sunburst", icon_m1), ("M2", "M2  UI checker + orange", icon_m2),
             ("M3", "M3  candy", icon_m3), ("M4", "M4  face first", icon_m4))
 
@@ -225,16 +344,29 @@ def compare(icons):
     return out
 
 
+def save(key, big):
+    big.save(os.path.join(HERE, f"icon-{key}-1024.png"))
+    big.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, f"icon-{key}.png"))
+    print("wrote", key)
+
+
 if __name__ == "__main__":
-    icons = {"L1  live now": Image.open(os.path.join(L_DIR, "icon-L1-1024.png")).convert("RGB")}
+    live = Image.open(os.path.join(L_DIR, "icon-L1-1024.png")).convert("RGB")
+    if "dressed" in sys.argv[1:]:
+        icons = {"L1  live now": live,
+                 "M2  Spencer's pick, bare": Image.open(os.path.join(HERE, "icon-M2-1024.png")).convert("RGB")}
+        for key, label, fn in DRESSED:
+            icons[label] = fn().convert("RGB")
+            save(key, icons[label])
+        compare(icons).save(os.path.join(HERE, "ICON-COMPARE-M2-DRESSED.png"))
+        print("wrote ICON-COMPARE-M2-DRESSED.png")
+        sys.exit()
+    icons = {"L1  live now": live}
     for key, label, fn in VARIANTS:
         if sys.argv[1:] and key not in sys.argv[1:]:
             continue
-        big = fn().convert("RGB")
-        big.save(os.path.join(HERE, f"icon-{key}-1024.png"))
-        big.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, f"icon-{key}.png"))
-        icons[label] = big
-        print("wrote", key)
+        icons[label] = fn().convert("RGB")
+        save(key, icons[label])
     if len(icons) == len(VARIANTS) + 1:
         compare(icons).save(os.path.join(HERE, "ICON-COMPARE.png"))
         print("wrote ICON-COMPARE.png")
