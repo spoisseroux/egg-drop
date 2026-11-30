@@ -91,7 +91,8 @@ return function(client)
 		for _,egg in ipairs(Warm.Kinds)do
 			local typ=Models.Types[Warm.hatchShell(egg)]
 			assert(typ and typ.colorMap,egg.." has a shell texture")
-			assert(Warm.eggImages(egg,live)[1]==typ.colorMap,egg)
+			local images=Warm.eggImages(egg,live)
+			assert(images[1]==typ.hatchMap and has(images,typ.colorMap),egg.." the hatching shell's map first, then the panel's")
 		end
 		local meshes={}
 		for _,key in ipairs({"TopShell","BottomShell","Core"})do meshes[Models.Egg[key].mesh]=true end
@@ -204,6 +205,30 @@ return function(client)
 		local slow,r=open(false)
 		assert(r.asked=="stat")
 		assert(slow>quick+.55 and slow<=quick+Machine.AssetHold+.02,("held %.2f s"):format(slow-quick))
+	end)
+
+	-- Beta (63) row 3, Spencer: "When the egg is hatching on the hatch egg screen it shouldn't show the zigzag thing in
+	-- on the egg texture, just the crack growing from the new hatch anim".
+	test("beta (63) row 3: the hatching shell wears the no-seam map (first in its list, on the rack), the panel egg its colorMap",function()
+		local types={}
+		for kind,typ in pairs(src.models.Types)do types[kind]=table.clone(typ)end
+		types.toy.hatchMap=id(61)
+		local models=table.clone(src.models);models.Types=types
+		local toy=Warm.eggImages("toy",{models=models})
+		assert(#toy==2 and toy[1]==id(61)and toy[2]==id(11),"the no-seam map first, the panel's colorMap after")
+		local hue=Warm.eggImages("look",{models=models})
+		assert(#hue==1 and hue[1]==id(12),"a type with no no-seam map yet: its colorMap, once")
+		-- the live table: every type has a NoSeam entry, its hatchMap is that id once uploaded, else its colorMap
+		for _,kind in ipairs(Models.Order)do
+			local typ=Models.Types[kind]
+			local n=Models.NoSeam[kind]
+			assert(type(n)=="number",kind.." has a NoSeam entry")
+			local want=if n>0 then "rbxassetid://"..n else typ.colorMap
+			assert(typ.hatchMap==want and Models.hatchMap(kind)==want,kind)
+			if n>0 then assert(want~=typ.colorMap,kind.." the no-seam map is not the zig-zag one")end
+		end
+		assert(Models.NoSeam.companion==130682441511149,"the companion's no-seam map (beta 36, OnboardV2.NoSeamId)")
+		assert(Models.hatchMap("bogus")==nil,"no type, no map")
 	end)
 
 	return{passed=#cases,cases=cases}
