@@ -47,9 +47,10 @@ if StatEggCatalog.Enabled then table.insert(liveOrder,"stat")end
 -- Slice 2: the Toy Colour Egg wears the Toy Egg's shell, the Deck Egg the Customization Egg's (EggCorner's drops).
 -- Beta 57: the Names Egg wears the Material Egg's shell (not sold in v1, so never beside it) until it has its own; the
 -- machine drops the same shell for it (init's onNameEgg).
-local function artOf(id)return if id=="look"or id=="outfit"or id=="deck"or id=="paint"then "hue"elseif id=="toycolour"then "toy"elseif id=="stat"then "feature"elseif id=="name"then "material"else id end
+-- Beta (62) row 19: the table lives in HatchWarmup (which warms each egg's art before its hatch), read from there.
+local function artOf(id)return require(script.Parent.HatchWarmup).artOf(id)end
 -- Round 3: the 3D shell type for an egg (the Stat Egg has its own; the 2D art still borrows Feature's).
-local function shellOf(id)return if id=="stat"then "stat"else artOf(id)end
+local function shellOf(id)return require(script.Parent.HatchWarmup).shellOf(id)end
 -- The daily rack (ROTATION-BRIEF 3, switch daily_rack): the Outfit Egg's tile joins the list (above the Paint Egg)
 -- only while the snapshot carries `rack`; its pane, odds rows and sheet are RackShop's and RackPicks'. Off: no tile.
 local RackShop=require(script.Parent.RackShop)
@@ -1836,6 +1837,8 @@ function View:selectRecipe(id)
 	local focused=GuiService.SelectedObject
 	if focused and focused:IsDescendantOf(self.body)and focused.Name:match("^Recipe_")then self.refocusRecipeId=id end
 	self.selected = id
+	-- Beta (62) row 19: the picked egg's hatch art (egg sprites, shell texture, meshes) loads now, before its hatch.
+	pcall(function()require(script.Parent.HatchWarmup).select(id)end)
 	self:renderBody()
 	self:ensureSelectedRecipe()
 	self:refreshFooter()
@@ -2025,6 +2028,9 @@ function View:open(state)
 	end
 	self:update(state or self.state)
  if not self.state.lastHatch then self:queueSelectedRecipe()end
+ -- Beta (62) row 19 (Spencer: "the textures for egg when they hatch should be already loaded in before getting to the
+ -- hatch screen!!"): the selected egg's hatch art jumps the queue the moment Hatch eggs opens.
+ if fresh and not self.state.lastHatch then pcall(function()require(script.Parent.HatchWarmup).select(self.selected)end)end
  -- Beta 14 B1: a fresh shop open rises on the menus spring (the panel from its fitted spot); never a hatch result or
  -- reveal, never the store page, never a reopen. Springs off (live) or Reduced Motion: nothing, as before.
  if fresh and not self.state.lastHatch and not self:isStoreOpen() and self.shopPanel and self.shopRoot and self.shopRoot.Visible then
