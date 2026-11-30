@@ -116,6 +116,7 @@ Beta (62), 2026-12-01: all 22 beta (61) notes (row 106; test doc `artifacts/qa-2
 | 107 | **Beta (62) notes**: deck tour taps (box, card, A; no Skip), Dash pal win silent, nest chip time only, tucked-egg tap, Peek vs label, Names Egg repeats + refund, no charm pity, Today's customizations + charm pictures, tile names with …, every-piece sheet, Deck Egg pictures, drag to spin, Names/Snack reveal card, Metallic + Frosted, blush by colour, hatch art preloaded | (63) | `artifacts/qa-2026-11-30-beta62/TEST-PASS-B63.md` | `/onboard order3 off` (order) |
 | 108 | **Beta (63) notes**: closer petting view, deck tour one tap per step, no zigzag while hatching, no double-tap hatch, snug nest chip, no stork cloth circle, Names Egg rarities + repeats (no refund), Metallic chrome | (64) | `artifacts/qa-2026-11-30-beta63/TEST-PASS-B64.md` | — |
 | 109 | **Beta (64) notes**: petting view centred and big, gift bubble over the machine and the Bear runs there, no × on the onboarding bubbles, Show me to the Pet park and the Dash cave | (65) | `artifacts/qa-2026-11-30-beta64/TEST-PASS-B65.md` | — |
+| 110 | **Beta (65) notes**: petting pet centred, gift bubble over the Bear until the plaza, nest chip opens the Bonus Egg card, snugger chip | (66) | `artifacts/qa-2026-11-30-beta65/FEEDBACK.md` | — |
 
 ## Built, not on the beta yet
 
