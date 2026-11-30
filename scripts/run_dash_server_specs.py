@@ -297,7 +297,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # trigger; the machine's warm-at-press and bounded reveal hold).
           "HatchWarmup",
           # Beta (64) row 1: the petting view's free rect and framed plan (the pet centred and big between the controls).
-          "PetFocusFrame"]
+          "PetFocusFrame",
+          # Beta (64) rows 4 and 5: Show me's targets (ThingsShowMe): the Pet park outside its nearest walkable
+          # gateway, the Garden Dash at the Den's gate (the live prompt part first), the meadow pad only with it closed.
+          "ThingsShowMe"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
