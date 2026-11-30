@@ -1840,14 +1840,19 @@ function Kit.wallet(parent,height,options)
   up:Play()
   hop()
  end
- function api.set(value)
-  local before=shown;shown=value
+ local function paint(value)
   amount.Text=Kit.formatStars(value)
   local w=game:GetService("TextService"):GetTextSize(amount.Text,spec.text,Enum.Font.FredokaOne,Vector2.new(500,50)).X
   amount.Size=UDim2.fromOffset(math.ceil(w)+2,faceH)
   root.Size=UDim2.fromOffset(Kit.walletWidth(height,w),height)
   root:SetAttribute("AccessibleLabel",require(script.Parent.StarText).amount(value))
-  -- Deck juice P5: the digits roll up to the new amount (Text already holds it).
+ end
+ function api.set(value)
+  local before=shown;shown=value
+  paint(value)
+  -- Deck juice P5: the digits roll up to the new amount (Text already holds it). The first value a new capsule is
+  -- given is only remembered (Spencer, beta 57: "the stars thing is randomly making sounds switching between pages":
+  -- every page built its capsule at 0, so its first real amount rolled up with count blips and the earn juice).
   local aero=Kit.aero();if aero then aero.roll(amount,value,Kit.formatStars)end
   if type(before)=="number"and type(value)=="number"and value>before then earn()end
  end
@@ -1885,7 +1890,7 @@ function Kit.wallet(parent,height,options)
   end)
   api.tap=tap
  end
- api.set(0);return api
+ paint(0);return api -- a placeholder 0, never a value: the first set is not a gain
 end
 
 -- List row 784x42 (history, settings).

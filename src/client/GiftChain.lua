@@ -181,7 +181,8 @@ function Chain.next(f)
 	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch an egg!" waits
 	-- for the course to be over (the tour seen)
 	if f.course and f.deckNext then return "deck"end
-	if not f.paid and f.stars>=Chain.cheapest()and not f.course then return "pull"end
+	-- beta 58 (Spencer: "get rid of the you can hatch an egg! over the pet after onboarding"): no "pull" invite; the
+	-- step's words stay in Steps for older callers, but the chain never offers it.
 	if f.ready=="toy"then return "toy"end
 	if f.ready=="snack"then return "snack"end
 	local toyDone=f.granted.toy==true or f.toysLeft==0
