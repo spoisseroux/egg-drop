@@ -361,6 +361,9 @@ function Director:finishHeat(now)
 	local place=first and heat.lineup[first.seat]
 	if place and place.userId and not place.pal and find(heat.seats,place.userId)then
 		self:announce({kind="won",raceId=heat.id,userId=place.userId,petId=place.petId})
+	elseif place and place.pal and type(place.name)=="string"and #heat.seats>0 then
+		-- Beta (61) note 1 ("who wins the game"): a pal's win is said too when a player raced (its name is authored)
+		self:announce({kind="wonPal",raceId=heat.id,name=place.name})
 	end
 end
 function Director:finishTrial(userId,trial)

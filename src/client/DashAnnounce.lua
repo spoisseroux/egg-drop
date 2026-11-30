@@ -20,6 +20,11 @@ Announce.MaxName=40
 function Announce.words(packet)
 	if type(packet)~="table"then return nil end
 	if packet.kind=="soon"then return "dash.say.soon",nil end
+	if packet.kind=="wonPal"then
+		local pal=packet.name
+		if type(pal)~="string"or pal==""or #pal>Announce.MaxName then return nil end
+		return "dash.say.wonPal",{pet=pal}
+	end
 	if packet.kind~="won"then return nil end
 	local player=packet.name
 	if type(player)~="string"or player==""or #player>Announce.MaxName then return nil end
