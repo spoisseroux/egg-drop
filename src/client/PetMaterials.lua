@@ -116,6 +116,19 @@ function Materials.doseProfile(pack,sheen,jelly,allowUnverified)
  if jelly>0 and validTemplate(Materials.template(pack,"BodyJelly"),"BodyJelly",allowUnverified)then return "BodyJelly"end
  return "Body"
 end
+-- Beta (62) row 2 ("Can we build metallic and frosted?"): the one-colour template key of a worn finish that has its own
+-- surface (Config.MatProfiles), or nil: no worn finish, a finish without one, or a template that is missing or not
+-- yet verified (the finish's old-look surface then stays, never an error).
+-- `twoPack` (a two-tone pet): its two-tone variant must be ready too, so the body and its trims never split looks.
+function Materials.matProfile(pack,appearance,allowUnverified,twoPack)
+ local name=type(appearance)=="table"and type(appearance.paintMat)=="string"and Config.MatProfiles[appearance.paintMat]or nil
+ if not name or not validTemplate(Materials.template(pack,name),name,allowUnverified)then return nil end
+ if twoPack~=nil then
+  local two=Config.TwoToneProfiles[name]
+  if not two or not validTemplate(Materials.template(twoPack,two),two,allowUnverified)then return nil end
+ end
+ return name
+end
 local definitionPieces=setmetatable({},{__mode="k"})
 local function piecesOf(definition)
  local pieces=definitionPieces[definition]
@@ -158,7 +171,17 @@ function Owner:paint(entry,visual,daylight)
  local pack=if self.templates then self.templates else ReplicatedStorage:FindFirstChild("PetMaterials")
  local templateKey=key
  local sheen,jelly=Materials.dose(visual.appearance)
- if key=="Body"and(sheen~=0 or jelly~=0)then
+ -- Beta (62) row 2: a worn finish with its own authored surface (Metallic) wears it once the template is verified.
+ local worn=nil
+ if key=="Body"and type(visual.appearance)=="table"and Config.MatProfiles[visual.appearance.paintMat]then
+  local twoPack=nil
+  if visual.twoTone==true then twoPack=if self.twoToneTemplates then self.twoToneTemplates else ReplicatedStorage:FindFirstChild("PetMaterialsTwoTone")end
+  -- a two-tone pet with no two-tone pack at all: no own surface (false is never a valid pack)
+  worn=Materials.matProfile(pack,visual.appearance,visual.allowUnverifiedFinish,if visual.twoTone==true then(twoPack or false)else nil)
+ end
+ if worn then
+  templateKey=worn
+ elseif key=="Body"and(sheen~=0 or jelly~=0)then
   -- A pet's dose look wins over a legacy permanent finish (plan §4).
   templateKey=Materials.doseProfile(pack,sheen,jelly,visual.allowUnverifiedFinish)
  elseif key=="Body"then

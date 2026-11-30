@@ -992,7 +992,9 @@ Table.colours={
 		jelly="See-through, like a gummy.",glassy="Mirror-bright, like a marble.",
 		-- beta 61 row 10 (LOOK-MATERIALS): the new finishes
 		glitter="Soft and flat, with tiny sparkles.",pearl="A bright shine that shifts its colour.",
-		velvet="Soft and fuzzy, with a bright edge."},
+		velvet="Soft and fuzzy, with a bright edge.",
+		-- Beta (62) row 2 ("Can we build metallic and frosted?")
+		metallic="Shiny metal, with a long bright streak.",frosted="Icy and pale, with a frosty coat."},
 	reason={Retrying="Still saving… try again.",Busy="Try again in a moment.",Pending="Try again in a moment.",
 		Throttled="Try again in a moment.",Oops="That didn't work. Try again.",NotOwned="Find that one in the Customization Egg first.",
 		RevealPending="Open your last egg first.",RackBroken="Your colours need a moment. Try again later.",

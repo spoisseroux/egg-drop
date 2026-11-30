@@ -125,6 +125,8 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # daily deal and its per-tier rates, the save path (the Paint Egg, paintWear, lookBuy NotReady, Guard) and the
          # live and base builds loading a save with rack.paint.
          "ColourCatalog", "PaintRack", "PaintEgg", "PaintCrossVersion",
+         # Beta (62) row 10: the blush follows the body colour (PetPalette.blushFor, the cheek rest, the cut-out tint).
+         "PetBlush",
          # NEW until tapped, the server lane (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh's one hook
          # in transact, rackSeen in memory and its merges, the wear clears, a malformed list, and older builds keeping it.
          "RackFresh", "FreshCrossVersion",

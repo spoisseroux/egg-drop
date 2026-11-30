@@ -128,7 +128,7 @@ return function(client)
 		local byId,order={},{}
 		for _,c in ipairs(cards)do byId[c.id]=c;table.insert(order,c.id)end
 		-- beta 60 row 7: the catalogue's order, every finish the egg can deal; Glassy is held (ColourCatalog.Hold): absent
-		assert(table.concat(order,",")=="m:standard,m:none,x:matte,x:satin,m:gloss,x:jelly,x:glitter,x:pearl,x:velvet","order: "..table.concat(order,","))
+		assert(table.concat(order,",")=="m:standard,m:none,x:matte,x:satin,m:gloss,x:jelly,x:glitter,x:pearl,x:velvet,x:metallic,x:frosted","order: "..table.concat(order,","))
 		assert(not byId["m:more"]and not byId["x:glassy"]and not byId["m:glassy"],"no More card; a held finish is not listed")
 		local req=Panel.request(byId["m:gloss"],"pip","main")
 		assert(req.channel=="mat"and req.colourId=="gloss")
@@ -200,7 +200,9 @@ return function(client)
 		assert(not eq(base.mouth,base.ivory))
 		for _,row in ipairs(C.Rows)do
 			local p=Palette.resolve("pip",{mainColour=row.id})
-			assert(eq(p.face,base.face)and eq(p.blush,base.blush)and eq(p.ivory,base.ivory),"eyes and blush keep their own")
+			-- beta (62) row 10: the blush follows the body (PetBlush.spec); the eyes keep their own
+			assert(eq(p.face,base.face)and eq(p.ivory,base.ivory),"eyes keep their own")
+			assert(eq(p.blush,Palette.blushFor(p.body,base.blush)),"the blush follows the body")
 			if row.ink=="ivory"then assert(eq(p.mouth,base.ivory),row.id.." mouth ivory")else assert(eq(p.mouth,base.mouth),row.id)end
 			local s=Palette.resolve("pip",{secondaryColour=row.id})
 			assert(eq(s.mouth,base.mouth),"the second colour never inks the face")

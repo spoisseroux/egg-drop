@@ -20,6 +20,69 @@ function Palette.tint(base,target,weight)
  local function channel(a,b)return srgb(linear(a)*(1-weight)+linear(b)*weight)end
  return Color3.new(channel(base.R,target.R),channel(base.G,target.G),channel(base.B,target.B))
 end
+-- Beta (62) row 10 (Spencer: "Should / does the cheek blush on the bear change with the color or something! Should
+-- it?"; Fable, artifacts/qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md, board blush_board.py). The blush was one fixed
+-- pink, so it vanished on pink bodies. Now it is derived from the body colour and always reads as a warm rose:
+--   pale or grey body (saturation under Pale[1])   the rig's own soft blush, untouched (an undyed pet looks as before)
+--   coloured body, hue far from rose (blue, green) the candy rose: hue 348, saturation .50, value .97
+--   pink / red / magenta body (within Near[1] deg) deeper and richer: the body's hue pulled half-way to rose,
+--                                                  saturation max(s + .22, .85), value x .62
+--   dark body (luma under Dark[1])                 a light rose instead: saturation .42, value min(1, v + .5)
+-- Each zone blends into the next by a smoothstep, so dosed blends between catalogue colours never jump. Pure (its own
+-- HSV maths: the offline Color3 has none). Display only: nothing here is saved.
+Palette.Blush=table.freeze({Rose=348/360,Pale=table.freeze({.10,.32}),Near=table.freeze({28,62}),Dark=table.freeze({.30,.42}),
+ Candy=table.freeze({sat=.50,value=.97}),Deep=table.freeze({satAdd=.22,satFloor=.85,value=.62,pull=.5}),
+ Lift=table.freeze({sat=.42,valueAdd=.50}),Rest=.82})
+-- The pink of the authored blush cut-outs (the Bear's and the Bunny's BlushL / BlushR: bunny-blush.png, a flat #FFB0BC
+-- with a soft alpha). Their SurfaceAppearance.Color multiplies it, so a blush is reached by dividing it out.
+Palette.CutoutPink=Color3.fromHex("#FFB0BC")
+local function smooth(a,b,x)local t=math.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)end
+local function toHSV(r,g,b)
+ local max,min=math.max(r,g,b),math.min(r,g,b);local d=max-min;local h=0
+ if d>0 then
+  if max==r then h=((g-b)/d)%6 elseif max==g then h=(b-r)/d+2 else h=(r-g)/d+4 end
+  h/=6
+ end
+ return h,(if max>0 then d/max else 0),max
+end
+local function fromHSV(h,s,v)
+ h=h%1;local i=math.floor(h*6)%6;local f=h*6-math.floor(h*6)
+ local p,q,t=v*(1-s),v*(1-f*s),v*(1-(1-f)*s)
+ if i==0 then return v,t,p elseif i==1 then return q,v,p elseif i==2 then return p,v,t
+ elseif i==3 then return p,q,v elseif i==4 then return t,p,v else return v,p,q end
+end
+local function mix(r,g,b,r2,g2,b2,t)return r+(r2-r)*t,g+(g2-g)*t,b+(b2-b)*t end
+-- Pure: blushFor(body Color3, the rig's own blush Color3) -> the blush Color3 that body wears.
+function Palette.blushFor(body,own)
+ if typeof(body)~="Color3"or typeof(own)~="Color3"then return own end
+ local B=Palette.Blush
+ local h,s,v=toHSV(body.R,body.G,body.B)
+ local coloured=smooth(B.Pale[1],B.Pale[2],s)
+ local turn=(B.Rose-h+.5)%1-.5 -- signed turns from the body's hue to rose
+ local near=coloured*(1-smooth(B.Near[1],B.Near[2],math.abs(turn)*360))
+ local dark=1-smooth(B.Dark[1],B.Dark[2],.299*body.R+.587*body.G+.114*body.B)
+ local cr,cg,cb=fromHSV(B.Rose,B.Candy.sat,B.Candy.value)
+ local r,g,b=mix(own.R,own.G,own.B,cr,cg,cb,coloured)
+ local dr,dg,db=fromHSV(h+turn*B.Deep.pull,math.min(1,math.max(s+B.Deep.satAdd,B.Deep.satFloor)),v*B.Deep.value)
+ r,g,b=mix(r,g,b,dr,dg,db,near)
+ local lr,lg,lb=fromHSV(B.Rose,B.Lift.sat,math.min(1,v+B.Lift.valueAdd))
+ r,g,b=mix(r,g,b,lr,lg,lb,dark)
+ return Color3.new(r,g,b)
+end
+-- Pure: the cheek piece's resting colour (the blush at Rest over the body under it; affection lifts it to the full
+-- blush). An undyed pet keeps its authored face body under the blush, so its cheeks are exactly as they were.
+function Palette.cheekRest(petId,body,blush)
+ local def=Definitions[petId]
+ local under=body
+ if body.R==BaseColors.body.R and body.G==BaseColors.body.G and body.B==BaseColors.body.B and def and(def.faceBody or def.palette)then under=Color3.fromHex(def.faceBody or def.palette.body)end
+ return Color3.new(mix(under.R,under.G,under.B,blush.R,blush.G,blush.B,Palette.Blush.Rest))
+end
+-- Pure: the SurfaceAppearance.Color that turns a blush cut-out (CutoutPink) into `color` (a channel the pink cannot
+-- reach stays at the pink's: the tint only multiplies).
+function Palette.cutoutTint(color)
+ local p=Palette.CutoutPink
+ return Color3.new(math.min(1,color.R/p.R),math.min(1,color.G/p.G),math.min(1,color.B/p.B))
+end
 function Palette.resolve(petId,appearance)
  local result=Palette.original(petId);if not result then return nil end
  local token=if type(appearance)=="table"then appearance else {}
@@ -59,6 +122,12 @@ function Palette.resolve(petId,appearance)
  end
  local inked=Colours.colour(token.mainColour)
  if inked and inked.ink=="ivory"and result.ivory then result.mouth=result.ivory end
+ -- Beta (62) row 10: the blush follows the body (Palette.blushFor); `cheek` is the cheek piece's resting colour.
+ if result.blush then
+  local own=result.blush
+  result.blush=Palette.blushFor(result.body,own)
+  result.cheek=Palette.cheekRest(petId,result.body,result.blush)
+ end
  return table.freeze(result)
 end
 return Palette

@@ -43,6 +43,9 @@
         },
         "BodySheenP3": {
           "$path": "assets/pet-materials/BodySheenP3.model.json"
+        },
+        "BodyMetallic": {
+          "$path": "assets/pet-materials/BodyMetallic.model.json"
         }
       },
       "PetMaterialsTwoTone": {

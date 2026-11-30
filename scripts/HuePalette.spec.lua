@@ -16,7 +16,9 @@ return function(shared)
      local palette=Palette.resolve(pet,{body=hue.id,bodyRank=rank,secondary=hue.id})
      local distance=(Vector3.new(palette.body.R,palette.body.G,palette.body.B)-Vector3.new(base.body.R,base.body.G,base.body.B)).Magnitude
      assert(distance>previous);previous=distance;assert(palette.secondary==hue.color)
-     for _,role in ipairs({"face","blush","mouth","ivory"})do assert(palette[role]==base[role])end
+     for _,role in ipairs({"face","mouth","ivory"})do assert(palette[role]==base[role])end
+     -- beta (62) row 10: the blush follows the body (PetBlush.spec)
+     assert(palette.blush==Palette.blushFor(palette.body,base.blush))
     end
    end
    local original=Palette.resolve(pet,{body="original",bodyRank=3,secondary="default"})
@@ -57,7 +59,9 @@ return function(shared)
     local original=Palette.resolve(pet);local main=Palette.resolve(pet,{mainDoses=counts,secondaryDoses=Hue.emptyCounts()})
     local secondary=Palette.resolve(pet,{mainDoses=Hue.emptyCounts(),secondaryDoses=counts})
     assert(main.secondary==original.secondary and secondary.body==original.body)
-    for _,role in ipairs({"face","mouth","ivory","blush"})do assert(main[role]==original[role]and secondary[role]==original[role])end
+    for _,role in ipairs({"face","mouth","ivory"})do assert(main[role]==original[role]and secondary[role]==original[role])end
+    -- beta (62) row 10: the blush follows the body, never the second colour (PetBlush.spec)
+    assert(main.blush==Palette.blushFor(main.body,original.blush)and secondary.blush==original.blush)
    end
   end end end end
   assert(combinations==1296)

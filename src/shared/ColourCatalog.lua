@@ -27,8 +27,13 @@ Catalog.Standard="standard"
 -- sheen stop or a Jelly stage), `profile` the template. Append-only: a shipped id never moves or leaves.
 -- Beta 61 row 10 (Fable, qa-2026-11-30-beta61/LOOK-MATERIALS.md): Glitter (epic: the Matte base plus sparkles), Pearl
 -- (sparkle: the Glossy base, its tint drifting +-12 degrees of hue) and Velvet (rare: the Matte base, no glow, a bright
--- fuzzy rim). Their part cues are the client's (PetMaterialCues, keyed by the worn id). Metallic and Frosted have no row:
--- the body's SurfaceAppearance draws over Enum.Material Metal and Glass, so neither would look like itself.
+-- fuzzy rim). Their part cues are the client's (PetMaterialCues, keyed by the worn id).
+-- Beta (62) row 2 (Spencer: "Can we build metallic and frosted? Is it possible with all the colors etc?"; Fable,
+-- qa-2026-11-30-beta62/LOOK-MATERIALS-BLUSH.md): yes, both epic, on every colour. The body's SurfaceAppearance hides
+-- Enum.Material, so neither is the Metal or Glass enum on the body. Metallic is its own authored surface (profile
+-- BodyMetallic: a metalness map; PetMaterialConfig.MatProfiles picks it by the worn id, and until that template is
+-- verified the pet wears the Glossy surface under the same cues) plus a Metal shell, a long streak catchlight and a
+-- deeper tone. Frosted is the Matte surface, the colour paled toward ice, under an Ice shell and still frost specks.
 Catalog.Mats=table.freeze({
 	table.freeze({id="matte",name="Matte",tier="common",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 	table.freeze({id="satin",name="Satin",tier="rare",profile="BodySheenP1",look=table.freeze({sheen=1})}),
@@ -38,6 +43,8 @@ Catalog.Mats=table.freeze({
 	table.freeze({id="glitter",name="Glitter",tier="epic",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 	table.freeze({id="pearl",name="Pearl",tier="sparkle",profile="BodyGloss",look=table.freeze({finish="gloss"})}),
 	table.freeze({id="velvet",name="Velvet",tier="rare",profile="BodyMatte",look=table.freeze({finish="matte"})}),
+	table.freeze({id="metallic",name="Metallic",tier="epic",profile="BodyMetallic",look=table.freeze({finish="gloss"})}),
+	table.freeze({id="frosted",name="Frosted",tier="epic",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 })
 
 -- [TUNABLE] Held out of the deal (owners, if any, keep wearing them). Render check 2026-11-29 (the authored Bear in

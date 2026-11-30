@@ -2,6 +2,7 @@
 local Clock=require(script.Parent.HollowClock)
 local Night=require(script.Parent.PetNightSurfaces)
 local Hour=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("GardenHour"))
+local Palette=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PetPalette"))
 local Face={}
 function Face.daylight()return Clock.lastDaylight or 1 end
 -- Garden hour slice E (GARDEN-HOUR-BUILD-PLAN-2026-11-23, architect review): pets stay awake through the hour's night.
@@ -25,6 +26,16 @@ function Face.paint(entry,worldContext,color,daylight)
  local tint=base
  local material=if role=="spark"and not entry.materialSurface and worldContext==true and daylight<.35 then Enum.Material.Neon else entry.faceBaseMaterial
  if entry.faceColor~=tint then entry.part.Color=tint;entry.faceColor=tint end
+ -- Beta (62) row 10: a blush cut-out (the Bear's and the Bunny's BlushL / BlushR wear a SurfaceAppearance, so the part
+ -- colour above never shows) takes the cheek colour as its surface tint. Its map is PetPalette.CutoutPink.
+ if role=="cheek"then
+  local skin=entry.cheekSkin
+  if skin==nil or(skin and skin.Parent~=entry.part)then
+   skin=entry.part:FindFirstChildWhichIsA("SurfaceAppearance")or false
+   entry.cheekSkin=skin;entry.cheekSkinColor=nil
+  end
+  if skin and entry.cheekSkinColor~=tint then skin.Color=Palette.cutoutTint(tint);entry.cheekSkinColor=tint end
+ end
  if entry.faceMaterial~=material then entry.part.Material=material;entry.faceMaterial=material end
 end
 function Face.paintSurface(entry,visual,daylight)Night.paint(entry,visual,daylight)end
