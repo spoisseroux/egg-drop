@@ -35,3 +35,6 @@ Every row stays open until built and visible on his save.
 | 15 | "Should the deck egg also include background? Or no?" | Question. Recommendation: not yet. Backgrounds stay level-goal and Book rewards, so the Deck Egg stays plates and balls. | — | answered |
 | 16 | "i couldn't get the pocket deck onboarding part of the tutorial to work, i couldn't click the pocket deck screen or a to continue! I just had to click skip (which i don't even want, remove the skip option)" | Fix the tour so it moves on from the box, the lit card or A (on-screen A too), with real buttons instead of a position hit test. Remove Skip. | Onboarding | open |
 | 17 | (found in shot-05) | The Bonus Egg "Peek" prompt overlaps the nest's "hatches in 8 h" label | Onboarding / nest | open |
+| 18 | "in the notification area for the napping egg notif, it doesnt need to say egg, just the icon and time left is enough" | The nest chip reads "8 h" / "40 min" next to its egg icon (no "Egg") | Onboarding / nest | built |
+| 19 | "the textures for egg when they hatch should be already loaded in before getting to the hatch screen!!" | Every egg's hatch art (2D shells, 3D egg textures, burst images) is warmed before the hatch screen shows, so nothing pops in | Hatch look | open |
+| 20 | (merged) Lane B: rows 6, 12, 13, 14 | — | — | merged 6833b8ec |

@@ -116,7 +116,7 @@ ui.coach.welcome.line,Merge to crack the egg. Stars come with it.,,First-round c
 ui.coach.welcome.title,Hatch your first friend,,First-round coaching; also ui.r1.welcomePill.mid
 ui.colours.egg.full,You have so many colours!,,Menu text
 ui.colours.egg.fullButton,All full,,Menu text
-ui.colours.egg.label,Today's colours,,"Menu text; also ui.colours.egg.title, ui.rack.paintTitle"
+ui.colours.egg.label,Today's customizations,,"Menu text; also ui.colours.egg.title, ui.rack.paintTitle"
 ui.colours.egg.line,New colours every day,,"Menu text; also ui.hatch.egg.paint.line, ui.hatch.egg.toycolour.line, ui.rack.toy.line"
 ui.colours.egg.rest,You have today's colours! New colours tomorrow.,,Menu text; also ui.rack.toy.rest
 ui.colours.egg.restButton,New colours tomorrow,,Menu text; also ui.rack.toy.restButton
@@ -819,8 +819,8 @@ ui.onb3.need.hi,Say hi to {pet}.,,"First-session onboarding: pet bubbles, Sleepy
 ui.onb3.need.nest,Tuck in {pet}'s egg.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tuck in Bear's egg."
 ui.onb3.need.park,{pet} wants to meet friends.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear wants to meet friends."
 ui.onb3.need.toy,{pet} wants a toy.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear wants a toy."
-ui.onb3.nest.chipHours,Egg {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 7 h"
-ui.onb3.nest.chipMinutes,Egg {minutes} min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 40 min"
+ui.onb3.nest.chipHours,{hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7 h; also ui.onb3.strip.short.h"
+ui.onb3.nest.chipMinutes,{minutes} min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 40 min; also ui.onb3.strip.short.m"
 ui.onb3.nest.chipReady,Hatch egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.count,Egg {count} of 7,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 3 of 7"
 ui.onb3.nest.got,{item} from the Bonus Egg!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Squeaky Bone from the Bonus Egg!"
@@ -870,10 +870,8 @@ ui.onb3.strip.questsInM,New quests in {minutes} min,,"First-session onboarding: 
 ui.onb3.strip.questsLeft,{left} quests to go,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. {left} quests to go"
 ui.onb3.strip.questsOne,1 quest to go,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.strip.questsReady,{count} ready to claim,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 3 ready to claim"
-ui.onb3.strip.short.h,{hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7 h"
 ui.onb3.strip.short.hm,{hours} h {minutes} m,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7 h 40 m"
 ui.onb3.strip.short.left,{left} left,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. {left} left"
-ui.onb3.strip.short.m,{minutes} min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 40 min"
 ui.onb3.strip.short.ready,Ready!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.strip.tiny.ready, ui.loading.ready"
 ui.onb3.strip.short.soon,<1 min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.strip.stampIn,Stamp {count} in {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Stamp 3 in 7 h"

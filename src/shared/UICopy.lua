@@ -282,7 +282,7 @@ local Table={
    hours="Hatches in {hours} h",tomorrow="Hatches tomorrow",minutes="Hatches in {minutes} min",ready="Hatch me!",tuck="Tuck in",hatch="Hatch",
    tuckedFirst="Tucked in! Come back in {hours} hours to hatch a gift.",
    tucked="Sleep tight. It naps while you're away.",next="A new egg is napping. Come back in {hours} hours.",count="Egg {count} of 7",
-   chipHours="Egg {hours} h",chipMinutes="Egg {minutes} min",chipReady="Hatch egg!",got="{item} from the Bonus Egg!",
+   chipHours="{hours} h",chipMinutes="{minutes} min",chipReady="Hatch egg!",got="{item} from the Bonus Egg!",
    pinReady="Hatch!", -- beta 14 Q1: the Show me pin over a ready egg
    -- The egg corner (EGG-CORNER-LOOK 3): Peek (the nest prompt while it naps), the "?" disc's label, and the "?" card.
    peek="Peek",helpAsk="What is this?",
