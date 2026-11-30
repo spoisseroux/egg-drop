@@ -14,13 +14,13 @@ return function(client)
 	local petName=Names.display({piece},nil)
 
 	test("the words: soon; '<name>'s <pet> won' with a known name; '<name>'s pet won' with none or an unknown piece",function()
-		assert(UICopy.get("dash.say.soon")=="🏁 A Garden Dash is starting at the gate!")
+		assert(UICopy.get("dash.say.soon")=="🏁 A Garden Dash is gathering at the gate — come race!")
 		assert(Announce.text({kind="soon"})==UICopy.get("dash.say.soon"))
 		assert(piece and petName)
-		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip",pieces={piece}})=="Sky's "..petName.." won the Garden Dash!")
-		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip"})=="Sky's pet won the Garden Dash!")
-		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip",pieces={"nope-not-a-piece"}})=="Sky's pet won the Garden Dash!","never half a name")
-		assert(Announce.text({kind="won",userId=1,name="Sky",pieces={piece,piece,piece}})=="Sky's pet won the Garden Dash!","over two pieces: the default")
+		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip",pieces={piece}})=="🏆 Sky's "..petName.." won the Garden Dash!")
+		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip"})=="🏆 Sky's pet won the Garden Dash!")
+		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip",pieces={"nope-not-a-piece"}})=="🏆 Sky's pet won the Garden Dash!","never half a name")
+		assert(Announce.text({kind="won",userId=1,name="Sky",pieces={piece,piece,piece}})=="🏆 Sky's pet won the Garden Dash!","over two pieces: the default")
 	end)
 	test("malformed packets say nothing",function()
 		for _,bad in ipairs({nil,5,"won",{},{kind="hi"},{kind="won"},{kind="won",name=""},{kind="won",name=7},{kind="won",name=string.rep("a",41)}})do
@@ -39,7 +39,7 @@ return function(client)
 		local posted
 		local function chat(text)posted=text;return true end
 		assert(Announce.post({kind="won",name="<b>Sky&Co</b>"},{chat=chat})=="chat")
-		assert(posted=="<b>Sky&Co</b>'s pet won the Garden Dash!","post hands the plain words to chat()")
+		assert(posted=="🏆 <b>Sky&Co</b>'s pet won the Garden Dash!","post hands the plain words to chat()")
 		assert(Announce.escape("<b>Sky&Co</b>'s \"pet\"")=="&lt;b&gt;Sky&amp;Co&lt;/b&gt;&apos;s &quot;pet&quot;")
 		local queued={}
 		local rail={enqueue=function(owner,key,item)table.insert(queued,{owner=owner,key=key,item=item})end}

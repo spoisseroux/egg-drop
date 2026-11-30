@@ -22,7 +22,7 @@
 --     {kind="cup", cups={ids}, us}                             these pars were beaten for the first time
 --   DashState    S->C  unreliable, the buffer below; a race goes to everyone, a trial only to its runner
 --   DashAnnounce S->C  to everyone (beta 44 note 22), each client posts it as a chat system message:
---     {kind="soon"}                                            a race is gathering (at most once a Host.SoonGap)
+--     {kind="soon"}                                            a race is gathering (once a gathering; Host.SoonGap)
 --     {kind="won", userId, name, petId, pieces?}               a player's pet won a race: name is their DisplayName,
 --                      pieces the pet's NameCatalog ids (nil: unnamed, "<name>'s pet won"); never a trial or a pal
 -- The roster is a JSON attribute (RosterAttribute) beside the garden Snapshot, so late joiners see it.

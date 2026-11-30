@@ -11,6 +11,9 @@ local poses={
  affectionate={eye=.12,mouth="soft",tilt=-.08,hand=.48,head=-.025,blush=.8},
  content={eye=.78,mouth="soft",tilt=.09,hand=.2,head=0,blush=.25},
  joy={eye=.5,mouth="open",tilt=-.04,hand=.45,head=.05,blush=.5},
+ -- Beta (61) note 20: joy's hands and blush with the eyes open and a smile, for the Dash stages (the gate, the line-up
+ -- and the results), where joy's half-closed eyes read as a squint.
+ cheer={eye=1.04,mouth="smile",tilt=-.04,hand=.45,head=.05,blush=.45},
  dozy={eye=.5,mouth="line",tilt=.06,hand=-.05,head=-.03,blush=.05},
 }
 function Expression.get(name)return poses[name]or poses.neutral end

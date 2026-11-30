@@ -40,9 +40,10 @@ Host.SettleSeconds=5
 Host.RetryBase=5 -- a batch the save refused is tried again after 5, 10, 20, 40, 60, 60... s
 Host.RetryMax=60
 Host.MaxErrors=3
--- Beta 44 note 22: "a Garden Dash starts soon" goes to the whole server at most once a SoonGap seconds, however often
--- a race opens and empties again; a winner goes once per race.
-Host.SoonGap=60
+-- Beta 44 note 22: "a Garden Dash is gathering" goes to the whole server once per gathering, and at most once a SoonGap
+-- seconds while gatherings open and empty again without racing; a winner goes once per race. Beta (61) note 1: after a
+-- race that ran, the next gathering says it again however soon (the 60 s gap hid the next queue on a quiet server).
+Host.SoonGap=30
 
 -- d: remotes, shared (the GardenState folder), room (workspace), garden, boards, players, nursery, economy,
 -- canProgress(board), gardenInput(board), publishNursery(board), publishState(board), dayOf(now), and optionally den() ->
@@ -122,14 +123,21 @@ function Host.wonPacket(player,state,petId)
 	local pieces=if ids and NameCatalog.display(ids,nil)then table.clone(ids)else nil
 	return{kind="won",userId=player.UserId,name=name,petId=petId,pieces=pieces}
 end
+-- Whether that gathering ran to its results (the director's recent history), so the next one may say so again.
+function Host:raced(raceId)
+	if raceId==nil then return false end
+	for _,past in ipairs(self.director and self.director.history or {})do if past.id==raceId then return true end end
+	return false
+end
 -- Every message the director asks for goes to everyone here, once.
 function Host:announce(packet)
 	local remote=self.announceRemote
 	if not remote or type(packet)~="table"then return end
 	if packet.kind=="soon"then
 		local now=self.clock()
-		if now-(self.soonAt or-math.huge)<Host.SoonGap then return end
-		self.soonAt=now
+		if packet.raceId~=nil and packet.raceId==self.soonRace then return end
+		if now-(self.soonAt or-math.huge)<Host.SoonGap and not self:raced(self.soonRace)then return end
+		self.soonAt,self.soonRace=now,packet.raceId
 		remote:FireAllClients({kind="soon"})
 	elseif packet.kind=="won"then
 		if packet.raceId==nil or packet.raceId==self.wonRace then return end

@@ -66,7 +66,7 @@ SECTION_NOTES = {
 KEY_NOTES = {
     "r5.station.Eggs.machine": "Garden prompt: the name of the egg machine (a toy capsule machine full of eggs)",
     # Beta 44 note 22: Garden Dash messages posted in chat to the whole server ({player} is a display name).
-    "dash.say.soon": "Chat message to everyone: a pet race in the garden is about to start",
+    "dash.say.soon": "Chat message to everyone: a pet race in the garden is gathering players at the gate (an invitation to join)",
     "dash.say.won": "Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name)",
     "dash.say.wonPet": "Chat message to everyone: who won the pet race ({player} a display name)",
 }
