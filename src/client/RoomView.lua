@@ -1187,7 +1187,15 @@ function Room.cuddleShot(plan,on)
 	if on==nil then on=PetCuddleUI.on()end
 	-- Beta (64) row 1: a framed plan is already sized for the free rect; moving 15% closer scaled it about the screen
 	-- centre and pushed the low Bear's feet off the bottom.
-	if not on or plan.framed then return plan.camera end
+	if not on then return plan.camera end
+	-- Studio check (beta 64): the framed Bear sat centred but small (the motion envelope binds the lens). Move in along
+	-- the ray to the body's own centre: that point keeps its place on screen (centred in the free rect) and the body
+	-- grows about it, so nothing is pushed off the bottom.
+	if plan.framed then
+		local body=plan.bodyWorld
+		if typeof(body)~="Vector3"then return plan.camera end
+		return CFrame.new(body+(plan.camera.Position-body)*(1-PetCuddle.FramedCloser))*plan.camera.Rotation
+	end
 	local target=plan.target
 	return CFrame.new(target+(plan.camera.Position-target)*(1-PetCuddle.CameraCloser))*plan.camera.Rotation
 end

@@ -216,7 +216,7 @@ end
 -- already-low feet off the bottom edge. A plan given `frame` (these insets) aims at the body's own centre, fits the
 -- whole envelope inside the free rect, sizes the body up to FrameFill of the free height, and is final (no closer).
 Shot.FreeGap=8 -- px kept clear between the pet and any control or screen edge
-Shot.FrameFill=.92 -- the rest body's largest share of the free height (the envelope fit usually binds first)
+Shot.FrameFill=.86 -- the rest body's share of the free height (Studio check: the envelope fit no longer binds first)
 -- viewport: Vector2 (camera.ViewportSize). root: {x,y,w,h}, the focus root's rect in viewport px. reserve: the
 -- root-local px the controls take from each side ({top,bottom,left,right}, FocusRow.freeReserve). Returns the free
 -- rect as insets from each viewport edge, in viewport px.
@@ -265,6 +265,10 @@ function Shot.plan(args)
 	local leftInset,rightInset=args.safeLeftInset or 0,args.safeRightInset or 0
 	-- Beta (64) row 1: a free frame (Shot.freeInsets) replaces the insets; its gap replaces the 5% edge margin.
 	local frame=args.frame
+	-- Beta (64) Studio check: fitting the whole greeting envelope inside the free rect left the Bear at ~40% of the
+	-- screen (smaller than beta 63). Framed, the REST body fills FrameFill of the free rect, and the motion envelope
+	-- only has to stay on screen (the screen's own safe insets), so a hop may pass over a pill for a moment.
+	local screenTop,screenBottom,screenLeft,screenRight=topInset,bottomInset,leftInset,rightInset
 	if frame then topInset,bottomInset,leftInset,rightInset=frame.top,frame.bottom,frame.left,frame.right end
 	local edge=if frame then 1 else .90
 	local bodyAim=if frame then Shot.bodyCentre(args.silhouette)else nil
@@ -299,7 +303,9 @@ function Shot.plan(args)
 		end
 		local function fits(distance)
 			local camera=candidate(distance)
-			if focusEnvelope then
+			if focusEnvelope and frame then
+				if not Shot.sweptFits(camera,focusEnvelope,rotation,args.aspect,Shot.Fov,0,height,screenTop,screenBottom,screenLeft,screenRight,.98)then return false end
+			elseif focusEnvelope then
 				if not Shot.sweptFits(camera,focusEnvelope,rotation,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge)then return false end
 			elseif not Shot.fits(camera,envelopeCenter,padded,args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge)then return false end
 			local occupancy=if args.silhouette then Shot.projectedPointsHeight(camera,args.silhouette,rotation)else Shot.projectedHeight(camera,Vector3.zero,args.size)
@@ -335,7 +341,9 @@ function Shot.plan(args)
 			local limitingPart,limitingEdge
 			if focusEnvelope then local _,part,side=Shot.sweptFits(camera,focusEnvelope,CFrame.new(origin)*rotation*CFrame.new(args.centerOffset),args.aspect,Shot.Fov,args.crestPixelReserve,height,topInset,bottomInset,leftInset,rightInset,edge);limitingPart,limitingEdge=part,side end
 			-- framed: this camera is final (RoomView.cuddleShot leaves it where it is).
-			return {origin=origin,camera=camera,target=target,yaw=yaw,framingSize=if focusEnvelope then focusEnvelope.size else padded,fov=Shot.Fov,bearing=bearing,
+			-- Studio check (beta 64): the body's world centre, so pet2 can move in along that ray (RoomView.cuddleShot)
+			local bodyWorld=if frame then(CFrame.new(origin)*rotation*CFrame.new(args.centerOffset)):PointToWorldSpace(bodyAim or Vector3.zero)else nil
+			return {origin=origin,camera=camera,target=target,yaw=yaw,bodyWorld=bodyWorld,framingSize=if focusEnvelope then focusEnvelope.size else padded,fov=Shot.Fov,bearing=bearing,
 				bodyFraction=bodyFraction,fitLimited=bodyFraction~=nil and bodyFraction<.545,limitingPart=limitingPart,limitingEdge=limitingEdge,
 				framed=frame~=nil,free=frame}
 		end

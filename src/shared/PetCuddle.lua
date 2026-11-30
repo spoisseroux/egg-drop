@@ -46,6 +46,9 @@ C.FavouriteHint=4
 C.Exit=table.freeze({ease=.3})
 -- Beta (64) row 1: only for an unframed plan; the petting screen's framed plan (PetGreetingShot.freeInsets) is final.
 C.CameraCloser=.15
+-- Studio check (beta 64, Spencer: "I kinda wanted the opposite"): a framed shot moves in this share along the ray to the
+-- body's centre, so the centred Bear grows in place (about 1.33x).
+C.FramedCloser=.25
 
 -- Pure: a fresh visit (the heart starts empty every time the screen opens). first: the guide's first pet (C.First).
 function C.new(first)

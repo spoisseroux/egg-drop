@@ -55,7 +55,8 @@ return function(client)
 		local plan=assert(Shot.plan(argument),label..": no plan")
 		assert(plan.framed==true and plan.free==free,label..": the plan is final (cuddleShot leaves it)")
 		local bodyBox,envelopeBox=boxes(plan,argument,viewport)
-		within(envelopeBox,free,viewport,label.." envelope")
+		-- Studio check (beta 64): the motion envelope only has to stay on screen; the rest body fills the free rect
+		within(envelopeBox,{left=0,right=0,top=0,bottom=0},viewport,label.." envelope")
 		within(bodyBox,free,viewport,label.." body")
 		local freeH,freeW=viewport.Y-free.top-free.bottom,viewport.X-free.left-free.right
 		local freeY,freeX=free.top+freeH*.5,free.left+freeW*.5
