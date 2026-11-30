@@ -11,9 +11,13 @@
 -- Reduced Motion: no hop.
 -- Beta 46 note 14 ("lets try playing a game isnt centered"): the pill is as wide as its words (measured, Bubble.layout),
 -- a head-only line (the deck invite) sits on the pill's middle, and the words always stop short of the close x.
+-- Beta (64) rows 2 and 3 (Spencer: "Free egg should be like above the egg machine?"; "we shouldn't be able to close the
+-- free egg! ... And the game one too"): set's fourth argument {locked, machine}. locked: no "x" (the course's own
+-- bubbles: GiftChain.Locked); machine: the bubble hangs over the egg machine (options.machine(), the point over the
+-- Eggs pin) instead of the pet, its height exact (no ease).
 -- options: {parent, adornee() -> the pet's part (fallback), origin() -> the pet's ground point (Vector3) or nil,
 --   onTap(), onClose(), reduced() -> bool, text(key) -> words, hidden() -> true under a menu, card or the Deck,
---   ribbon(on)}
+--   ribbon(on), machine() -> the point over the egg machine (Vector3) or nil}
 local RunService=game:GetService("RunService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local GiftArt=require(Shared:WaitForChild("GiftArt"))
@@ -52,6 +56,14 @@ local function measure(text,size,font)
 	return if ok and typeof(v)=="Vector2"then v.X else 0
 end
 Bubble.measure=measure
+-- Pure (beta (64) row 2): the anchor's target height over the point `at` of kind `mode` ("machine": the point itself;
+-- "ground": the pet's ground point + Height; else a part's centre + 1.5).
+function Bubble.targetY(at,mode)
+	if mode=="machine"then return at.Y end
+	return at.Y+(if mode=="ground"then Bubble.Height else 1.5)
+end
+-- Pure (beta (64) row 3): is the "x" drawn? Not on a locked bubble.
+function Bubble.closable(look)return not(type(look)=="table"and look.locked==true)end
 -- Pure: the anchor's next height, easing from `current` toward `target` over dt (exact when there is no current).
 function Bubble.easeY(current,target,dt)
 	if type(current)~="number"then return target end
@@ -85,8 +97,8 @@ function Bubble.new(options)
 	-- Beta 49 note 4: an Active billboard in PlayerGui; never through the Pocket Deck or a full screen (WorldInput).
 	local function free()return not require(script.Parent.WorldInput).blocked() end
 	on(pill.Activated,function()if self.shown and options.onTap and free()then options.onTap()end end)
-	on(close.Activated,function()if self.shown and options.onClose and free()then options.onClose()end end)
-	self.gui,self.pill=gui,pill
+	on(close.Activated,function()if self.shown and close.Visible and options.onClose and free()then options.onClose()end end)
+	self.gui,self.pill,self.close=gui,pill,close
 	-- The un-animated anchor: a client-only part (never replicated, never hit by a ray), moved every rendered frame.
 	local ok,anchor=pcall(function()
 		local part=Instance.new("Part")
@@ -102,10 +114,14 @@ function Bubble.new(options)
 	return self
 end
 function Bubble:reduced()return self.options.reduced~=nil and self.options.reduced()==true end
-function Bubble:set(visible,head,sub)
+function Bubble:set(visible,head,sub,look)
 	self.shown=visible==true
 	if not self.shown then self.gui.Enabled=false end -- beta 44 note 3: gone the moment it is told (Hatch free! pressed)
 	if self.shown then
+		-- beta (64) rows 2 and 3: no "x" on a locked bubble; a machine bubble hangs over the machine (snapped on a change)
+		self.close.Visible=Bubble.closable(look)
+		local where=if type(look)=="table"and look.machine==true then "machine"else nil
+		if where~=self.where then self.where=where;self.y=nil end
 		local text=self.options.text or function(k)return k end
 		self.head.Text=text(head or "");self.sub.Text=if sub then text(sub)else ""
 		self.headW=measure(self.head.Text,Bubble.HeadSize,Bubble.HeadFont)
@@ -141,22 +157,28 @@ function Bubble:ribbon(value)
 end
 -- The chip is gone (part 2); kept as a no-op so an older caller never errors.
 function Bubble:chip()end
--- The pet's ground point now: its origin when the pet gives one, else its part.
+-- The point the bubble hangs from now, and its kind: over the machine (beta (64) row 2, a machine bubble while the
+-- machine is there), else the pet's origin when the pet gives one ("ground"), else its part ("part").
 function Bubble:ground()
+	if self.where=="machine"and self.options.machine then
+		local m=self.options.machine()
+		if typeof(m)=="Vector3"then return m,"machine"end
+	end
 	local o=self.options.origin and self.options.origin()or nil
-	if typeof(o)=="Vector3"then return o,true end
+	if typeof(o)=="Vector3"then return o,"ground"end
 	local part=self.options.adornee and self.options.adornee()or nil
-	if part then return part.Position,false end
+	if part then return part.Position,"part"end
 	return nil
 end
--- Every rendered frame: the anchor goes to the pet (X, Z exact; Y eased), so the bubble never jitters with the walk.
+-- Every rendered frame: the anchor goes to the pet (X, Z exact; Y eased), so the bubble never jitters with the walk;
+-- over the machine it stands still (exact).
 function Bubble:place(dt)
 	local anchor=self.anchor
 	if not anchor then return end
-	local at,ground=self:ground()
+	local at,mode=self:ground()
 	if not at then self.y=nil;return end
-	local target=at.Y+(if ground then Bubble.Height else 1.5)
-	self.y=Bubble.easeY(self.y,target,dt)
+	local target=Bubble.targetY(at,mode)
+	self.y=if mode=="machine"then target else Bubble.easeY(self.y,target,dt)
 	anchor.CFrame=CFrame.new(at.X,self.y,at.Z)
 end
 function Bubble:step(dt)

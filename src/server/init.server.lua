@@ -1754,6 +1754,14 @@ local function onBoardRequest(player, action, value, sticker)
 		if not pet or Lead.flat(pet,root.Position)>Lead.Far then refuse("pet far");return end
 		local Corner=require(ReplicatedStorage.Shared.EggCorner)
 		local nest=Corner.nestSpot()
+		-- Beta (64) row 2 (Spencer: "the bear should run to it when we enter the plaza area?"): `to = "machine"` runs the
+		-- Bear to its spot by the egg machine (EggCorner.bearSpot; GiftBearRun asks while the first gift is owed) and it
+		-- waits there facing the machine. Presentation only, the same checks, caps and route rules as the nest's lead.
+		local face=nil
+		if value.to=="machine"then
+			if not Corner.on()then refuse("no machine");return end
+			nest,face=Corner.bearSpot(),Corner.promptFrame().Position
+		elseif value.to~=nil then refuse("target");return end
 		local skip={}
 		for _,other in ipairs(Players:GetPlayers())do if other.Character then table.insert(skip,other.Character)end end
 		-- water is hit (IgnoreWater false) so the ground below refuses it: no route point, and so no poof, on water
@@ -1795,9 +1803,9 @@ local function onBoardRequest(player, action, value, sticker)
 		if Lead.flat(goal,nest)>Lead.Route.goalNear then refuse("goal trimmed");return end
 		-- beta (40): no second simplify: it cut the corners the client's route takes round the bushes (the checked
 		-- route, trimmed, is what the pet runs)
-		local ok=garden:lead(player.UserId,Lead.trim(points,Lead.Arrive),goal,nest)
+		local ok=garden:lead(player.UserId,Lead.trim(points,Lead.Arrive),goal,face or nest)
 		if not ok then refuse("garden")end
-		if ok and board.firstSession then pcall(function()board.firstSession:record("LeadStarted")end)end
+		if ok and face==nil and board.firstSession then pcall(function()board.firstSession:record("LeadStarted")end)end
 		return
 	elseif action=="firstStand"then
 		-- Beta (37) note 1: the first hatch's Bear stands where its egg opened (FirstHatchStory, Onboard "stork"), then

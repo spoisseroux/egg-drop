@@ -295,7 +295,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "Beta63Names",
           # Beta (62) row 19: every egg's hatch art warmed before its hatch screen (HatchWarmup's lists, dedupe and
           # trigger; the machine's warm-at-press and bounded reveal hold).
-          "HatchWarmup"]
+          "HatchWarmup",
+          # Beta (64) rows 2 and 3 (qa-2026-11-30-beta64): the course's bubbles locked (no x, never parked), the gift's
+          # bubble over the egg machine, and the Bear's run to the machine in the plaza (GiftBearRun).
+          "Beta64Onboard"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -380,7 +383,7 @@ def client_modules():
                     # Onboarding v3 brief: the lead's client half, its trail adapter and the all-set card.
                     "NestLead.lua", "LeadTrail.lua", "AllSetCard.lua",
                     # The gift chain: its controller; GIFT-ART-BRIEF: the wrapped egg's drawing and the machine's ribbon.
-                    "GiftChain.lua", "GiftEggArt.lua", "GiftRibbon.lua", "GiftBubble.lua",
+                    "GiftChain.lua", "GiftEggArt.lua", "GiftRibbon.lua", "GiftBubble.lua", "GiftBearRun.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.
                     "GiftGuide.lua",
                     # Onboarding part 2: the shop's gift mode, the lessons and their pointer.

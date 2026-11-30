@@ -30,6 +30,11 @@
 -- retired (GiftEggs.Retired, the server's rule). A `ready = "paint"` never becomes a step, a shop offer, the ribbon or the
 -- Things row here either; an unseen Paint record (an older save's) still replays once. With no first gift given (rack
 -- off, or an Outfit gift that can never come) the later steps open after the hello (Chain.facts `opened`).
+-- Beta (64) row 3 (Spencer: "we shouldn't be able to close the free egg! Thing above the bear, so we can't skip onboarding
+-- / And the game one too"): the course's own bubbles (Chain.Locked: the first gift and "Let's learn to play!", while
+-- the course holds the later invites, `held`) have no "x" and never park: ignored, they hop again; a lead that strays
+-- or stalls keeps its bubble; a tap on the deck invite or a refused crank rests it LockedRest s, never the session.
+-- Beta (64) row 2: the first gift's bubble hangs over the egg machine (bubble.set's fourth argument, {locked, machine}).
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
@@ -52,6 +57,8 @@ Chain.Stuck=table.freeze({cranking=45,reveal=180}) -- s: a phase that never ende
 Chain.LeadPark=20    -- s of a gift's lead with no step closer to the machine: parked (code review: the guide resumes)
 Chain.Progress=2     -- studs closer that count as heading there
 Chain.Away=15        -- studs further than the closest point so far: walking away, parked
+Chain.Locked=table.freeze({outfit=true,paint=true,deck=true}) -- beta (64) row 3: the course's steps (Chain.locked)
+Chain.LockedRest=20  -- s a locked step rests after its tap (the deck invite) or a refused crank, then it asks again
 -- Pure (code review): ask again after this reply? A giftEgg ask: a busy save, a throttle or a second ask while one
 -- runs, a few times. A giftSeen: also Pending and RevealPending (another write or reveal first), so the card never
 -- replays on the next join for want of a retry.
@@ -234,6 +241,8 @@ end
 Chain.LessonInvites=table.freeze({park=true,dash=true})
 function Chain.may(session,step,now,f,teach)
 	if not step or session.closed[step]then return false end
+	-- beta (64) row 3: a locked step resting after its tap or a refusal
+	if type(session.rest)=="table"and type(session.rest[step])=="number"and now<session.rest[step]then return false end
 	local owedTeach=teach==true and f~=nil and f.on==true
 	-- beta 44 (ARCH-REVIEW-SIMPLIFY 7): graduation now comes at about minute 5, so it ends only the deck invite (a
 	-- lesson); "You can hatch an egg!", the park, the Dash and the nest still invite after it
@@ -243,6 +252,23 @@ function Chain.may(session,step,now,f,teach)
 	if r.exempt[step]then return true end
 	if(session.count or 0)>=r.perSession and not(owedTeach and Chain.LessonInvites[step])then return false end
 	return now-(session.lastReveal or -math.huge)>=r.gap
+end
+-- Pure (beta (64) row 3): is `step` one of the course's own bubbles now (no "x", never parked)? Only while the course
+-- holds the later invites (`held`: Onboard `order3` and `teach` on, the chain owed, not graduated).
+function Chain.locked(step,f)
+	return type(f)=="table"and f.held==true and Chain.Locked[step or ""]==true
+end
+-- Pure (beta (64) rows 2 and 3): bubble.set's fourth argument for the active step: locked (no "x") and machine (the
+-- bubble hangs over the egg machine: a locked gift's).
+function Chain.bubbleOptions(active)
+	local locked=type(active)=="table"and active.locked==true
+	return{locked=locked,machine=locked and active.gift~=nil}
+end
+-- Pure (beta (64) row 2): does the Bear run to the machine for this active step (GiftBearRun)? A locked gift's, from its
+-- invite until it cranks (its card's reveal lets the Bear go).
+Chain.RunPhases=table.freeze({invited=true,nudged=true,leading=true,shop=true,cranking=true})
+function Chain.runWanted(active)
+	return type(active)=="table"and active.locked==true and active.gift~=nil and Chain.RunPhases[active.phase]==true
 end
 -- The gift that parks as the chip, ribbon and row: ready (or unseen) and not the one the bubble is showing.
 function Chain.parked(f,active)
@@ -273,7 +299,7 @@ end
 --   lesson may light), focused() (the window has focus: the bubble clocks), shopOpen() (the Hatch eggs screen is up);
 --   beta (50) (optional): guide({glow, trail}) every step (GiftGuide: the machine's glow and the prints to it)
 function Chain.new(deps)
-	local self=setmetatable({d=deps,session={closed={},count=0,replayed={}},active=nil,lastFree=nil,returned=nil,fetchedBefore=nil},Chain)
+	local self=setmetatable({d=deps,session={closed={},count=0,replayed={},rest={}},active=nil,lastFree=nil,returned=nil,fetchedBefore=nil},Chain)
 	return self
 end
 function Chain:read()
@@ -325,6 +351,7 @@ function Chain:hide()self.d.bubble.set(false)end
 function Chain:park(why)
 	local a=self.active
 	if not a then return end
+	if a.locked then return nil end -- beta (64) row 3: the course's own bubbles never park (no skip)
 	-- beta 60 review (order3): an ignored deck invite counts toward the server's tour waiver (deps.deckIgnored)
 	if a.step=="deck"and why=="ignored"and self.d.deckIgnored then pcall(self.d.deckIgnored)end
 	self.session.closed[a.step]=true
@@ -333,8 +360,13 @@ function Chain:park(why)
 	self:event("GiftParked")
 	return why
 end
--- "x" on the bubble.
-function Chain:close()if self.active then self:park("x")end end
+-- "x" on the bubble. Beta (64) row 3: a locked step has no "x"; a close that still arrives does nothing.
+function Chain:close()if self.active and not self.active.locked then self:park("x")end end
+-- Beta (64) row 3: a locked step rests (Chain.LockedRest) instead of closing for the session.
+function Chain:rest(step)
+	self.session.rest=self.session.rest or {}
+	self.session.rest[step]=self.d.clock()+Chain.LockedRest
+end
 -- At the machine: an unseen gift comes out again (no shop); any other opens the Hatch eggs screen on it.
 function Chain:atMachine()
 	local a=self.active
@@ -355,8 +387,9 @@ function Chain:tap()
 	a.phase="leading";a.tapped=true;a.at=self.d.clock()
 	self.d.lead(Chain.Steps[a.step].target)
 	if not a.gift then
-		-- an invite: the lead is the step; it closes for this session (done from the save when it happens)
-		self.session.closed[a.step]=true
+		-- an invite: the lead is the step; it closes for this session (done from the save when it happens). Beta (64) row
+		-- 3: a locked one (the deck invite) only rests, so it asks again until the lesson is done
+		if a.locked then self:rest(a.step)else self.session.closed[a.step]=true end
 		self.active=nil;self:hide()
 	end
 	return true
@@ -370,7 +403,7 @@ function Chain:resume()
 	if not kind then return false end
 	local step=if f.unseen then "unseen"else kind
 	self.session.closed[step]=nil
-	self.active={step=step,gift=kind,phase="leading",at=self.d.clock(),tapped=true}
+	self.active={step=step,gift=kind,phase="leading",at=self.d.clock(),tapped=true,locked=Chain.locked(step,f)}
 	if self.d.near()then return self:atMachine()end
 	self.d.lead("Eggs")
 	return true
@@ -380,11 +413,12 @@ end
 function Chain:shopCrank(kind)
 	if self.dead then return false end
 	self:hide() -- beta 44 note 3: the bubble goes the moment Hatch free! is pressed, whatever the answer
-	if Chain.shopGift(self:read(),self.active)~=kind then return false end
+	local f=self:read()
+	if Chain.shopGift(f,self.active)~=kind then return false end
 	local a=self.active
 	if not(a and a.gift==kind and a.step==kind)then
 		self.session.closed[kind]=nil
-		self.active={step=kind,gift=kind,phase="leading",at=self.d.clock(),tapped=true}
+		self.active={step=kind,gift=kind,phase="leading",at=self.d.clock(),tapped=true,locked=Chain.locked(kind,f)}
 	end
 	return self:crank()
 end
@@ -419,8 +453,9 @@ function Chain:crank()
 		elseif status=="Saved"then
 			a.phase="reveal";a.at=self.d.clock()
 		else
-			-- refused: back to parked (the chip, ribbon and row stay while the gift is ready; no bubble again this session)
-			self.session.closed[a.step]=true
+			-- refused: back to parked (the chip, ribbon and row stay while the gift is ready; no bubble again this session).
+			-- Beta (64) row 3: a locked gift rests and its bubble comes back.
+			if a.locked then self:rest(a.step)else self.session.closed[a.step]=true end
 			self.active=nil
 			if self.d.refused then pcall(self.d.refused,reason)end
 		end
@@ -470,6 +505,9 @@ function Chain:step(now)
 		local still=Chain.next(f)==a.step or(a.tapped and a.gift~=nil and Chain.parked(f,nil)==a.gift)
 		if not still then self.active=nil;self:hide();a=nil end
 	end
+	-- beta (64) row 3: locked while the course holds (graduation, or the course's end, lets it go as before)
+	if a then a.locked=Chain.locked(a.step,f)end
+	local look=Chain.bubbleOptions(a)
 	-- beta 44 (ARCH-REVIEW-SIMPLIFY 10): the bubble's own clock, focused time only, one step at most MaxDt
 	local dt=math.clamp(now-(self.lastNow or now),0,Chain.MaxDt)
 	self.lastNow=now
@@ -487,22 +525,34 @@ function Chain:step(now)
 		else
 			local s=Chain.Steps[a.step]
 			local near=a.gift~=nil and self.d.near()
-			self.d.bubble.set(true,if near then "onbGift.atMachine"else(Chain.head(a.step,f)or s.head),if near then "onbGift.atMachineSub"else s.sub)
+			self.d.bubble.set(true,if near then "onbGift.atMachine"else(Chain.head(a.step,f)or s.head),if near then "onbGift.atMachineSub"else s.sub,look)
 			showing=true
 		end
 		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock)
 		a.showing=showing
 		if showing then a.held=(a.held or 0)+held end
 		if a.phase=="invited"and a.held>=Chain.NudgeAfter then a.phase="nudged";a.held=0;self.d.bubble.hop()
-		elseif a.phase=="nudged"and a.held>=Chain.ParkAfter then self:park("ignored");a=nil end
+		elseif a.phase=="nudged"and a.held>=Chain.ParkAfter then
+			-- beta (64) row 3: a locked bubble is never parked for being ignored: it hops again
+			if a.locked then a.held=0;self.d.bubble.hop()else self:park("ignored");a=nil end
+		end
 	elseif a and a.phase=="leading"and a.gift then
 		-- at the machine: the bubble says Open the egg machine! (a tap opens the shop on the gift). Code review: a lead never holds the Bear's prompts for
 		-- long. Standing at the machine untapped parks like an ignored bubble; away from it, LeadPark s with no step
 		-- closer (Progress studs), or walking Away studs off from the closest point, parks it (the guide resumes).
 		if self.d.near()then
 			a.nearAt=a.nearAt or now
-			if self.d.gate()==nil then self.d.bubble.set(true,"onbGift.atMachine","onbGift.atMachineSub")else self.d.bubble.set(false)end
-			if now-a.nearAt>=Chain.NudgeAfter+Chain.ParkAfter then self:park("ignored");a=nil end
+			if self.d.gate()==nil then self.d.bubble.set(true,"onbGift.atMachine","onbGift.atMachineSub",look)else self.d.bubble.set(false)end
+			if now-a.nearAt>=Chain.NudgeAfter+Chain.ParkAfter then
+				-- beta (64) row 3: a locked gift stays; a hop asks again
+				if a.locked then a.nearAt=now;self.d.bubble.hop()else self:park("ignored");a=nil end
+			end
+		elseif a.locked then
+			-- beta (64) rows 2 and 3: the locked gift's bubble stays up over the machine on the way there (the prints lead);
+			-- straying or stopping never parks it
+			a.nearAt=nil
+			local s=Chain.Steps[a.step]
+			if self.d.gate()==nil and not self.d.busy()then self.d.bubble.set(true,Chain.head(a.step,f)or s.head,s.sub,look)else self.d.bubble.set(false)end
 		else
 			a.nearAt=nil
 			self.d.bubble.set(false)
@@ -529,7 +579,7 @@ function Chain:step(now)
 		if step and free and Chain.may(self.session,step,now,f,f.teach)and now-(self.waitingSince or now)>=wait and now-(self.lastFree or now)>=math.min(wait,Chain.Free)then
 			if not Chain.rules(f.teach).exempt[step]then self.session.count+=1 end
 			if step=="park"then self.session.parkLed=true end
-			self.active={step=step,gift=Chain.giftOf(step,f),phase="invited",at=now}
+			self.active={step=step,gift=Chain.giftOf(step,f),phase="invited",at=now,locked=Chain.locked(step,f)}
 			self:event("GiftShown")
 		end
 	end
