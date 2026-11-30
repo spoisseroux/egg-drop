@@ -6,7 +6,8 @@
 --     pedestal = {x, y, w, h} (on the stage), place (podium), z, frame = {height, hop, shift, clear} (pt; podium)}
 -- FABLE-REVIEW-R1 4: the spotlight is one wedge image (DashIcons spotWedge; nothing until it is uploaded, never the
 -- old stacked bars) and the glow under the pedestal the soft firefly dot, lemon.
---   stage:step(dt, reduced) once a frame while the sheet is open; stage:dropIn() the podium landing; stage:destroy()
+--   stage:step(dt, reduced) once a frame while the sheet is open (answers the podium's confetti moment, "burst" |
+--     "puff" | nil); stage:pick() the picker's pick hop; stage:dropIn() the podium landing; stage:destroy()
 local Shared=game:GetService("ReplicatedStorage").Shared
 local TweenService=game:GetService("TweenService")
 local Kit=require(script.Parent.DeckKit)
@@ -168,12 +169,17 @@ function Stage:dropIn(reduced)
 		TweenService:Create(self.viewport,TweenInfo.new(.3,Enum.EasingStyle.Bounce,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(self.shift,0)}):Play()
 	end)
 end
+-- Beta 60 row 3: a tile picked on the mode picker, one hop .7 with hands up (Pose.treadmill). Reduced Motion: none.
+function Stage:pick()
+	if self.kind~="podium"then self.state.pickAge=0 end
+end
 function Stage:step(dt,reduced)
 	local visual=self.visual
-	if not visual or visual.destroyed then return end
+	if not visual or visual.destroyed then return nil end
 	local k=(visual.worldScale or Pose.StudScale)/Pose.StudScale
+	local event=nil
 	if self.kind=="podium"then
-		Pose.podium(visual,self.state,dt,self.place,reduced)
+		event=Pose.podium(visual,self.state,dt,self.place,reduced)
 		-- FABLE-REVIEW-R1 7: on the card the hop is `frame.hop` pt, not the race pose's 1.2 studs.
 		if self.hopStuds then visual.origin=Vector3.new(0,visual.origin.Y/(Pose.JumpHeight*k)*self.hopStuds,0)end
 	else Pose.treadmill(visual,self.state,dt,reduced)end
@@ -191,10 +197,21 @@ function Stage:step(dt,reduced)
 				self.hopStuds=frame.hop*size.Y/frame.height
 				lift=self.hopStuds
 			end
-			local eye,look=Stage.camera(size,box.Position.Y-visual.origin.Y,self.w,self.h,self.feetY,lift,frame)
+			local centre=box.Position.Y-visual.origin.Y
+			if self.kind=="podium"then
+				-- Beta 60 row 3: room for the 1st place jump-spin (PodiumTop over the race's JumpHeight, a little more
+				-- headroom), and for 1st the box swept round a full turn (its footprint's diagonal both ways).
+				lift*=Pose.PodiumTop/Pose.JumpHeight
+				if self.place==1 then
+					local r=math.sqrt(size.X*size.X+size.Z*size.Z)
+					size=Vector3.new(r,size.Y,r)
+				end
+			end
+			local eye,look=Stage.camera(size,centre,self.w,self.h,self.feetY,lift,frame)
 			self.lens.CFrame=CFrame.lookAt(eye,look)
 		end
 	end
+	return event
 end
 function Stage:destroy()
 	if self.visual and not self.visual.destroyed then pcall(function()self.visual:destroy()end)end

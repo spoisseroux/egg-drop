@@ -6,6 +6,8 @@
 -- Order of events from the card opening (s): 0 card, 0.15 pet and medal, 0.30 headline (input from here), 0.55 the
 -- time counts up, 1.05 the Stars count up and the pips fill, confetti, 1.25 the field pops, 1.70 the strip, 1.90 Race
 -- again pulses, then every 6 s. Reduced Motion: everything at its final state at once, no confetti, no pulse.
+-- Beta 60 row 3 (LOOK-DASH-ANIM): the pet loops its place's moment until the sheet closes (DashPose.podium); a confetti
+-- burst from the pet on each 1st place spin landing, a 6-piece puff on 4th and lower's first bounce of each loop.
 local GuiService=game:GetService("GuiService")
 local TweenService=game:GetService("TweenService")
 local UserInputService=game:GetService("UserInputService")
@@ -28,6 +30,8 @@ Sheet.StarsCount=.6
 Sheet.ConfettiSeconds=1.2
 Sheet.PulseEvery=6
 Sheet.Pips=5
+Sheet.Burst=table.freeze({burst=12,puff=6}) -- pieces per moment (the pool holds the larger)
+Sheet.BurstSeconds=.75
 
 local function tween(object,seconds,goal,style,delay)
 	pcall(function()TweenService:Create(object,TweenInfo.new(seconds,style or Enum.EasingStyle.Quad,Enum.EasingDirection.Out,0,false,delay or 0),goal):Play()end)
@@ -43,6 +47,13 @@ local function dim(icon,value)
 	else for _,part in ipairs(icon:GetDescendants())do if part:IsA("Frame")then part.BackgroundTransparency=value end end end
 end
 local function hex(value)return if typeof(value)=="Color3"then value else Color3.fromHex(value or"#FFF4DC")end
+-- Pure: burst piece `i` of `n`, `u` s after the moment: its offset from the pet (px, a fan upward then falling) and
+-- its rotation (degrees).
+function Sheet.burstAt(i,n,u)
+	local angle=-math.pi/2+((i-.5)/n-.5)*math.pi*.8
+	local speed=95+(i*37)%45
+	return math.cos(angle)*speed*u,math.sin(angle)*speed*u+260*u*u,(i*47)%360+u*300
+end
 -- Pure: a count-up's value at `t` s after its start (0 before, `to` after `seconds`), eased.
 function Sheet.count(t,to,seconds)
 	if t<=0 then return 0 end
@@ -82,6 +93,16 @@ function Sheet.build(card,W,H)
 			confetti[i]={frame=piece,x=((i*37)%100)/100,speed=110+(i*53)%70,sway=(i%5)-2,spin=(i*29)%360,delay=((i*17)%10)/30}
 		end
 	end
+	-- The pet's confetti moments (one pool, reused): from the middle of the pet, inside the stage.
+	local burst={pieces={},at=nil,n=0}
+	for i=1,Sheet.Burst.burst do
+		local piece=Instance.new("Frame")
+		piece.Name="Burst";piece.BorderSizePixel=0;piece.Size=UDim2.fromOffset(3,7);piece.Visible=false;piece.ZIndex=stage.root.ZIndex+10
+		piece.BackgroundColor3=Sheet.Confetti[(i*3-1)%#Sheet.Confetti+1];piece.Parent=stage.root
+		burst.pieces[i]=piece
+	end
+	local burstX=g.stage.w/2+(g.pet and g.pet.shift or 0)
+	local burstY=g.podium.y+g.podium.h*.45-(g.pet and g.pet.height or 60)*.6
 	-- Headline: the display words with a gold drop.
 	local head=Kit.frame(panel,"Headline",nil,UDim2.fromOffset(g.headline.x+g.headline.w/2,g.headline.y+g.headline.h/2),UDim2.fromOffset(g.headline.w,g.headline.h))
 	head.AnchorPoint=Vector2.new(.5,.5);head.ZIndex=z
@@ -230,8 +251,22 @@ function Sheet.build(card,W,H)
 		local t=os.clock()-card.openedAt
 		-- The pet on its own: a rig that throws stops its pose, never the timeline (medal, headline, chips, strip).
 		if not card.stageFailed then
-			local ok,problem=pcall(stage.step,stage,dt,reduced)
-			if not ok then card.stageFailed=true;warn("[Dash] stage: "..tostring(problem))end
+			local ok,result=pcall(stage.step,stage,dt,reduced)
+			if not ok then card.stageFailed=true;warn("[Dash] stage: "..tostring(result))
+			elseif result and Sheet.Burst[result]and not reduced then burst.at,burst.n=t,Sheet.Burst[result]end
+		end
+		if burst.at then
+			local u=t-burst.at
+			local live=u<Sheet.BurstSeconds
+			for i,piece in ipairs(burst.pieces)do
+				local on=live and i<=burst.n
+				if piece.Visible~=on then piece.Visible=on end
+				if on then
+					local dx,dy,rot=Sheet.burstAt(i,burst.n,u)
+					piece.Position=UDim2.fromOffset(burstX+dx,burstY+dy);piece.Rotation=rot
+				end
+			end
+			if not live then burst.at=nil end
 		end
 		if at("pet")and not fired.pet then
 			fired.pet=true

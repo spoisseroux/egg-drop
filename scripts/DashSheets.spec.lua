@@ -1,5 +1,6 @@
 -- Garden Dash sheets (beta 12 QA U3 and U6): the mode picker and results layouts on every screen, the results model
--- (place, time, best, Stars, the field), the podium hops and the stage camera. Pure parts only.
+-- (place, time, best, Stars, the field), the podium hops and the stage camera. Pure parts only. Beta 60 row 3: the
+-- results, picker and line-up pose loops (DashPose samplers).
 -- Usage (Client): require(ZZSpecs.DashSheets)(StarterPlayerScripts.Client)
 -- Offline: scripts/run_dash_server_specs.py
 return function(client)
@@ -101,20 +102,147 @@ return function(client)
 		assert(m.medal.stopwatch and m.earned.state=="noCup"and m.earned.text==UICopy.get("dash.result.tryAgain")and not m.celebrate)
 		assert(Results.key(Results.model(seats[1],nil,nil,{prizes=true}))~=Results.key(Results.model(seats[1],{paid=1,limit=5,last={op="z",stars=2}},nil,{prizes=true})))
 	end)
-	test("the podium: two hops for 1st to 3rd then one every 3 s, one hop lower down, never under the step; Reduced Motion still",function()
-		local function hops(place,seconds)
-			local count,up=0,false
-			for t=0,seconds,1/120 do
-				local lift=Pose.podiumLift(t,place,1,false)
-				assert(lift>=0)
-				if lift>.05 and not up then count+=1 end
-				up=lift>.05
+	-- Beta 60 row 3 (LOOK-DASH-ANIM): the results, the picker and the line-up never stand still and are never sad.
+	local FIELDS={"lift","lower","hand","roll","pitch","yaw","squash"}
+	local function copy(out)local c={};for _,f in ipairs(FIELDS)do c[f]=out[f]end;return c end
+	-- Every 1 s window over `seconds` has some lever changing (sample(t) answers the sample table).
+	local function alive(sample,seconds,why)
+		local step=1/60
+		local frames={}
+		for i=0,math.floor(seconds/step)do frames[i]=copy(sample(i*step))end
+		local span=math.floor(1/step)
+		for i=0,#frames-span do
+			local a=frames[i];local moved=false
+			for j=i+1,i+span do
+				for _,f in ipairs(FIELDS)do if math.abs(frames[j][f]-a[f])>1e-4 then moved=true;break end end
+				if moved then break end
 			end
-			return count
+			assert(moved,why..": still for a second from "..string.format("%.2f",i*step).." s")
 		end
-		assert(hops(1,.9)==2 and hops(4,.9)==1 and hops(6,6)==1)
-		assert(hops(2,.84+3.1)==3,"another hop at the end of the next 3 s")
-		for t=0,5,.1 do assert(Pose.podiumLift(t,1,1,true)==0)end
+	end
+	test("beta 60 row 3: every place, the picker and the line-up keep moving (no 1 s with nothing changing), Reduced Motion too",function()
+		for _,reduced in ipairs({false,true})do
+			local tag=if reduced then " RM" else ""
+			for place=1,8 do
+				local out,prev={},0
+				alive(function(t)local o=Pose.podiumSample(out,t,prev,place,reduced);prev=t;return o end,10,"place "..place..tag)
+			end
+			alive(function(t)return Pose.treadmillSample({},t,-1,reduced)end,10,"picker"..tag)
+			alive(function(t)return Pose.treadmillSample({},t,t-1,reduced)end,3,"picker, a pick"..tag)
+			for lane=1,4 do
+				alive(function(t)return Pose.lineupSample({},t,lane,nil,reduced)end,10,"line-up lane "..lane..tag)
+				alive(function(t)return Pose.lineupSample({},t,lane,1-t*.5,reduced)end,2,"line-up on 1"..tag)
+			end
+		end
+	end)
+	test("beta 60 row 3: the results loops (1st jump-spin 1.4 with a full turn and hands up, 2nd/3rd hop .9 and wave, 4th on two bounces and a wiggle)",function()
+		local function peak(place,field,seconds)
+			local high,low=-math.huge,math.huge
+			for t=0,seconds,1/240 do
+				local v=Pose.podiumSample({},t,t,place,false)[field]
+				high=math.max(high,v);low=math.min(low,v)
+			end
+			return high,low
+		end
+		assert(math.abs(peak(1,"lift",2.4)-Pose.PodiumTop)<.01,"1st: 1.4 high")
+		assert(peak(1,"yaw",2.4)>math.pi*1.9,"1st: a full turn")
+		assert(math.abs(peak(1,"hand",2.4)-.12)<.005,"1st: hands up")
+		assert(math.abs(peak(2,"lift",2.2)-.9)<.01 and math.abs(peak(3,"hand",2.2)-.1)<.005,"2nd and 3rd: hop .9 and the wave")
+		local high,low=peak(2,"roll",2.2)
+		assert(high>math.rad(8)and low<-math.rad(8),"the wave's head roll")
+		assert(math.abs(peak(5,"lift",2.4)-.5)<.01,"4th on: bounces .5")
+		high,low=peak(4,"yaw",2.4)
+		assert(high>math.rad(11)and low<-math.rad(11)and high<math.rad(12.5),"the good-try wiggle")
+		assert(peak(6,"hand",2.4)>.11,"hands up on the last beat")
+		for _,place in ipairs({1,2,4})do
+			assert(peak(place,"squash",2.4)>.9,"a landing squash for place "..place)
+		end
+		assert(Pose.podiumLift(.375,1,2,false)>Pose.PodiumTop*2*.95,"podiumLift: x k")
+	end)
+	test("beta 60 row 3: 4th and lower never slump, sit or look sad, on the sample and on the visual",function()
+		local maxLower=Pose.BreathDepth+Pose.Crouch+1e-6
+		for place=4,8 do
+			local out,prev={},0
+			for t=0,12,1/60 do
+				Pose.podiumSample(out,t,prev,place,false);prev=t
+				assert(out.pitch<=0,"head never down")
+				assert(out.lift>=0 and out.lower>=0 and out.lower<=maxLower,"no slump: only breath and the hop crouch")
+				assert(out.hand>=0,"hands never droop")
+			end
+			local v,state={worldScale=.72},{}
+			for _=1,600 do
+				Pose.podium(v,state,1/60,place,false)
+				assert(v.expression=="joy"and v.activitySit==false and v.carePitch==0 and v.careHeadPitch<=0,"joy, standing, head up")
+				assert(v.poseDirty==true and v.origin.Y>=0)
+			end
+		end
+	end)
+	test("beta 60 row 3 Reduced Motion: no lift, spin, yaw or squash anywhere; standing, joy, sway within 3 degrees, hands up 1st to 3rd",function()
+		local sway=math.rad(3)+1e-6
+		for place=1,6 do
+			local out,prev={},0
+			local v,state={worldScale=.72},{}
+			for t=0,8,1/60 do
+				Pose.podiumSample(out,t,prev,place,true);prev=t
+				assert(out.lift==0 and out.yaw==0 and out.squash==0 and out.event==nil,"still feet, place "..place)
+				assert(math.abs(out.roll)<=sway and out.lower<=Pose.BreathDepth+1e-6)
+				assert(if place<=3 then out.hand>=.1 else out.hand==0)
+				Pose.podium(v,state,1/60,place,true)
+				assert(v.origin.Y==0 and v.yaw==0 and v.activitySit==false and v.expression=="joy"and v.careSquash==0)
+			end
+		end
+		for t=0,8,1/60 do
+			local a=Pose.treadmillSample({},t,t*.3,true)
+			local b=Pose.lineupSample({},t,2,if t<1 then .5 else nil,true)
+			for _,o in ipairs({a,b})do
+				assert(o.lift==0 and o.yaw==0 and o.squash==0 and math.abs(o.roll)<=sway and o.lower<=Pose.BreathDepth+1e-6)
+			end
+		end
+	end)
+	test("beta 60 row 3: the confetti moments, a burst on each 1st spin landing, a puff on 4th's first bounce, none for 2nd or RM",function()
+		local function count(place,reduced,seconds,kind)
+			local out,prev,n={},0,0
+			for t=1/60,seconds,1/60 do
+				Pose.podiumSample(out,t,prev,place,reduced);prev=t
+				if out.event==kind then n+=1 end
+				assert(out.event==nil or out.event==kind)
+			end
+			return n
+		end
+		assert(count(1,false,2.4*3,"burst")==3 and count(4,false,2.4*3,"puff")==3)
+		assert(count(2,false,8,"burst")==0 and count(1,true,8,"burst")==0 and count(5,true,8,"puff")==0)
+	end)
+	test("beta 60 row 3: the line-up, a join hop-spin, offset hops per lane, a crouch on 1; the picker's look and pick hop",function()
+		local o=Pose.lineupSample({},.375,1,nil,false)
+		assert(o.lift>.7 and o.yaw>math.pi*.5,"the join: hop .8 with a spin")
+		-- Lanes .12 s apart: their hops never land together.
+		local function liftAt(lane,t)return Pose.lineupSample({},t,lane,nil,false).lift end
+		local same=0
+		for t=1,4,1/60 do if math.abs(liftAt(1,t)-liftAt(2,t))<1e-4 and liftAt(1,t)>0 then same+=1 end end
+		assert(same==0,"lanes out of step")
+		local high=0
+		for t=1,2,1/240 do high=math.max(high,liftAt(3,t))end
+		assert(math.abs(high-.18)<.005,"hops .18")
+		local ready=Pose.lineupSample({},5,1,.4,false)
+		assert(ready.lift==0 and ready.yaw==0 and ready.lower>=Pose.ReadyCrouch,"on 1: crouched, ready")
+		local look=Pose.treadmillSample({},3.4,-1,false)
+		assert(look.pitch<-math.rad(5.5),"a look to the camera")
+		local pick=Pose.treadmillSample({},.5,.31,false)
+		assert(pick.lift>.68 and pick.hand>.1,"the pick: hop .7, hands up")
+		-- On a visual through Pose.step: the line-up moves, and a countdown that stopped coming goes stale.
+		local v,s={worldScale=.72,origin=Vector3.zero},Pose.state()
+		Pose.begin(v,s)
+		local ys={}
+		for i=1,120 do Pose.step(v,s,0,false,1,{},false,1/60,false,1);ys[i]=v.origin.Y;assert(v.poseDirty==true and v.expression=="joy")end
+		assert(ys[1]~=ys[30]and ys[60]~=ys[90])
+		Pose.countdown(.5);Pose.step(v,s,0,false,1,{},false,1/60,false,1)
+		assert(v.careBodyLower>=Pose.ReadyCrouch*.99,"crouched on 1")
+		local base=v.origin.Y
+		assert(Pose.untilGo==.5)
+		local hopped=false
+		for _=1,60 do Pose.step(v,s,0,false,1,{},false,1/60,false,1);if v.origin.Y>base+.01 then hopped=true end end
+		assert(hopped,"stale countdown: back to the hops")
+		Pose.clear(v);assert(v.careSquash==0 and v.careHeadRoll==0)
 	end)
 	test("the stage camera: the pet in the middle third, its feet on the pedestal line, looking a little down",function()
 		local size=Vector3.new(2,2.4,2)
@@ -182,6 +310,31 @@ return function(client)
 					assert(y>=pet.clear-.5,"clear over the hop: "..y)
 				end end
 			end
+		end
+	end)
+	test("beta 60 row 3: the results camera fits the 1st place jump-spin (1.4 lift, the box swept round a turn), 8 clear",function()
+		for _,screen in ipairs(SCREENS)do
+			local r=Layout.results(screen[1],screen[2],{earned=true,field=true,strip=true})
+			for _,size in ipairs({Vector3.new(1.1,1.75,.95),Vector3.new(2.6,1,1.6)})do
+				local pet=r.pet
+				local feetY=r.podium.y+r.podium.h*.45
+				local hop=pet.hop*size.Y/pet.height*Pose.PodiumTop/Pose.JumpHeight
+				local d=math.sqrt(size.X*size.X+size.Z*size.Z)
+				local swept=Vector3.new(d,size.Y,d)
+				local eye,look=Stage.camera(swept,size.Y/2,r.stage.w,r.stage.h,feetY,hop,pet)
+				for _,sx in ipairs({-1,1})do for _,sz in ipairs({-1,1})do
+					local x,y=Stage.project(eye,look,Vector3.new(sx*d/2,size.Y+hop,sz*d/2),r.stage.w,r.stage.h)
+					assert(y>=pet.clear-.5 and x+pet.shift>=Stage.Side-.5 and x+pet.shift<=r.stage.w-Stage.Side+.5,"the spin fits")
+				end end
+			end
+		end
+	end)
+	test("beta 60 row 3: the confetti burst fans up from the pet and falls",function()
+		local Sheet=require(client.DashResultsSheet)
+		for i=1,12 do
+			local _,up=Sheet.burstAt(i,12,.1)
+			local _,down=Sheet.burstAt(i,12,.7)
+			assert(up<0 and down>up,"up, then down")
 		end
 	end)
 	return{passed=#cases,cases=cases}
