@@ -39,7 +39,7 @@ end
 Motion.EarPerk,Motion.EarDroop,Motion.EarFlick,Motion.EarFlickTime=math.rad(10),math.rad(15),math.rad(12),.22
 Motion.TailWag,Motion.TailCalm,Motion.TailHappy=math.rad(18),1,3
 Motion.EarMax=Motion.EarDroop+Motion.EarFlick
-local tailRate={pleased=Motion.TailHappy,affectionate=Motion.TailHappy,joy=Motion.TailHappy,content=.6,dozy=.3,sleepy=0}
+local tailRate={pleased=Motion.TailHappy,affectionate=Motion.TailHappy,joy=Motion.TailHappy,cheer=Motion.TailHappy,content=.6,dozy=.3,sleepy=0}
 function Motion.appendages(visual,expression,dt)
  -- Frozen (capture) and reduced frames rest at zero without touching the live
  -- state, so a focus capture restores the exact in-flight pose afterwards.
@@ -52,7 +52,7 @@ function Motion.appendages(visual,expression,dt)
  visual.tailAmp=amp
  visual.tailPhase=((visual.tailPhase or 0)+dt*rate*tau)%tau
  local tail=math.sin(visual.tailPhase)*Motion.TailWag*amp
- local target=if expression=="curious"or expression=="joy"then Motion.EarPerk elseif expression=="sleepy"then -Motion.EarDroop elseif expression=="dozy"then -Motion.EarDroop*.5 else 0
+ local target=if expression=="curious"or expression=="joy"or expression=="cheer"then Motion.EarPerk elseif expression=="sleepy"then -Motion.EarDroop elseif expression=="dozy"then -Motion.EarDroop*.5 else 0
  local pose=visual.earPose or 0
  pose+=(target-pose)*math.min(1,dt*5)
  visual.earPose=pose
@@ -88,7 +88,7 @@ Motion.WingIdle,Motion.WingExcited,Motion.WingSleepy=math.rad(10),math.rad(14),m
 Motion.WingIdleRate,Motion.WingExcitedRate,Motion.WingSleepyRate=1/1.8,2.6,.3
 Motion.WingLag=.45
 Motion.WingMax=Motion.WingExcited
-local wingExcited={pleased=true,affectionate=true,joy=true}
+local wingExcited={pleased=true,affectionate=true,joy=true,cheer=true}
 function Motion.wings(visual,expression,dt)
  if visual.reducedEffects or visual.idleMotionFrozen or visual.wingsStill then return 0,0 end
  dt=math.clamp(dt or 0,0,.25)

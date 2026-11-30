@@ -172,10 +172,20 @@ return function(client)
 			local v,state={worldScale=.72},{}
 			for _=1,600 do
 				Pose.podium(v,state,1/60,place,false)
-				assert(v.expression=="joy"and v.activitySit==false and v.carePitch==0 and v.careHeadPitch<=0,"joy, standing, head up")
+				assert(v.expression=="cheer"and v.activitySit==false and v.carePitch==0 and v.careHeadPitch<=0,"cheer, standing, head up")
 				assert(v.poseDirty==true and v.origin.Y>=0)
 			end
 		end
+	end)
+	test("beta (61) note 20: the Dash stages smile with open eyes (cheer), never joy's squint",function()
+		local Expression=require(client.PetExpression)
+		local cheer,joy=Expression.get("cheer"),Expression.get("joy")
+		assert(Expression.poses.cheer and cheer.eye>=1 and cheer.mouth=="smile","open eyes and a smile")
+		assert(cheer.hand==joy.hand and cheer.blush>0,"joy's happy hands and blush")
+		local v,state={worldScale=.72},{}
+		Pose.treadmill(v,state,1/60,false);assert(v.expression=="cheer","the gate's treadmill")
+		Pose.treadmill(v,state,1/60,true);assert(v.expression=="cheer","the gate, Reduced Motion")
+		Pose.podium(v,{},1/60,1,false);assert(v.expression=="cheer","the results")
 	end)
 	test("beta 60 row 3 Reduced Motion: no lift, spin, yaw or squash anywhere; standing, joy, sway within 3 degrees, hands up 1st to 3rd",function()
 		local sway=math.rad(3)+1e-6
@@ -188,7 +198,7 @@ return function(client)
 				assert(math.abs(out.roll)<=sway and out.lower<=Pose.BreathDepth+1e-6)
 				assert(if place<=3 then out.hand>=.1 else out.hand==0)
 				Pose.podium(v,state,1/60,place,true)
-				assert(v.origin.Y==0 and v.yaw==0 and v.activitySit==false and v.expression=="joy"and v.careSquash==0)
+				assert(v.origin.Y==0 and v.yaw==0 and v.activitySit==false and v.expression=="cheer"and v.careSquash==0)
 			end
 		end
 		for t=0,8,1/60 do
@@ -233,7 +243,7 @@ return function(client)
 		local v,s={worldScale=.72,origin=Vector3.zero},Pose.state()
 		Pose.begin(v,s)
 		local ys={}
-		for i=1,120 do Pose.step(v,s,0,false,1,{},false,1/60,false,1);ys[i]=v.origin.Y;assert(v.poseDirty==true and v.expression=="joy")end
+		for i=1,120 do Pose.step(v,s,0,false,1,{},false,1/60,false,1);ys[i]=v.origin.Y;assert(v.poseDirty==true and v.expression=="cheer")end
 		assert(ys[1]~=ys[30]and ys[60]~=ys[90])
 		Pose.countdown(.5);Pose.step(v,s,0,false,1,{},false,1/60,false,1)
 		assert(v.careBodyLower>=Pose.ReadyCrouch*.99,"crouched on 1")

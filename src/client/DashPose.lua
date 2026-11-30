@@ -257,11 +257,12 @@ function Pose.step(visual,state,cs,onStones,lane,flags,running,dt,reduced,count)
 		visual.expression=if flags.puff or flags.stumble then "startled"elseif flags.zoom or flags.dash then "joy"else "curious"
 		if flags.dash and not reduced then pitch=.1 end
 	else
-		-- Beta 60 row 3: the line-up and the arch are never still. Standing, joy, the base layer always; the line-up
+		-- Beta 60 row 3: the line-up and the arch are never still. Standing, cheer, the base layer always; the line-up
 		-- adds the join hop-spin, the offset hops and the crouch on "1"; the arch keeps its two happy hops first.
+		-- Beta (61) note 20: cheer (open eyes, a smile) on every Dash stage, never joy's squint.
 		visual.parkPose=true;visual.activitySit=false
 		visual.gaitWeight,visual.movementBob,visual.travelSpeed=0,0,0
-		visual.expression="joy"
+		visual.expression="cheer"
 		local out=state.out or {};state.out=out
 		if flags.finished then
 			base(out,state.age,reduced)
@@ -292,7 +293,7 @@ end
 -- Beta 12 U3 and U6: the pet on the sheets' stage (DashStage), at the origin facing the camera's side (yaw 0).
 Pose.TreadSpeed=6.75 -- studs a second: a 100% pace at the Fun level
 -- The run cycle on the spot (the mode picker), the look to the camera and its hops (state.pickAge: DashStage:pick()).
--- Reduced Motion: standing, breath and sway, joy.
+-- Reduced Motion: standing, breath and sway, cheer.
 function Pose.treadmill(visual,state,dt,reduced)
 	state.age=(state.age or 0)+dt
 	if state.pickAge then
@@ -304,7 +305,7 @@ function Pose.treadmill(visual,state,dt,reduced)
 	visual.gardenPivot,visual.gardenFocus=false,false
 	visual.yaw=0;visual.activitySit=false
 	visual.carePitch,visual.careFootForward=0,0
-	visual.expression="joy"
+	visual.expression="cheer"
 	if reduced then
 		visual.parkPose=true
 		visual.gaitWeight,visual.movementBob,visual.travelSpeed=0,0,0
@@ -323,7 +324,7 @@ function Pose.treadmill(visual,state,dt,reduced)
 	visual.origin=Vector3.new(0,out.lift*k,0)
 end
 -- The finish pose on the results stage: the per-place loop until the sheet closes (Pose.podiumSample). Never sad.
--- Reduced Motion: standing (not sitting), breath and a 3 degree sway, joy, hands up for 1st to 3rd; no lift or yaw.
+-- Reduced Motion: standing (not sitting), breath and a 3 degree sway, cheer, hands up for 1st to 3rd; no lift or yaw.
 -- Answers the sample's confetti moment ("burst" | "puff" | nil) for DashResultsSheet.
 function Pose.podium(visual,state,dt,place,reduced)
 	local prev=state.podiumAge or 0
@@ -337,7 +338,7 @@ function Pose.podium(visual,state,dt,place,reduced)
 	visual.yaw=out.yaw;visual.parkPose=true
 	visual.gaitWeight,visual.movementBob,visual.travelSpeed=0,0,0
 	visual.carePitch,visual.careFootForward=0,0
-	visual.expression="joy"
+	visual.expression="cheer"
 	visual.activitySit=false
 	apply(visual,out,k)
 	visual.poseDirty=true

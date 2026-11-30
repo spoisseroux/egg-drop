@@ -381,6 +381,21 @@ return function(server)
 			-- A Time Trial never says soon.
 			c.run(.4);c.ask(1,"leave",6);c.run(Host.SoonGap);c.run(.4);assert(c.ask(1,"trial",7).ok and #said(c,"soon")==2)
 		end)
+		test("beta (61) note 1: a gathering after a race that ran says it again inside the gap; one line a gathering; churn stays quiet",function()
+			local gap=Host.SoonGap
+			Host.SoonGap=1e6
+			local ok,problem=pcall(function()
+				dash();local c=rig(1);c.run(1);race(c,1,1)
+				assert(#said(c,"soon")==1 and #said(c,"won")==1,"the queue line, then the winner")
+				while c.host.director.heat do c.run(.5)end
+				assert(c.ask(1,"join",2).ok and #said(c,"soon")==2,"the next queue after a race: again")
+				c.host:announce({kind="soon",raceId=c.host.director.heat.id});assert(#said(c,"soon")==2,"once a gathering")
+				c.run(.4);c.ask(1,"leave",3);assert(c.host.director.heat==nil)
+				c.run(.4);assert(c.ask(1,"join",4).ok and #said(c,"soon")==2,"open and empty without racing: the gap holds")
+			end)
+			Host.SoonGap=gap
+			assert(ok,problem)
+		end)
 		test("beta 44 note 22: the winner's DisplayName and pet: the saved name pieces when every one is known, else none ('pet'); a pal's win says nothing; no DisplayName, nothing",function()
 			local Names=require(Shared.NameCatalog)
 			dash();local c=rig(1);c.run(1);race(c,1,1)
