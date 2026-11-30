@@ -66,7 +66,8 @@ return function(client)
 						if L.landscape then
 							assert(L.secondary.x>=right(L.wellSeat),"the keys reach under the well at "..at)
 							if free then assert(bottom(L.primary)==bottom(L.wellSeat),"free keys level with the well at "..at)end
-							assert(L.wellSeat.x>=safe.l,"the well under the notch at "..at)
+							assert(L.wellSeat.x>=math.floor(safe.l*.5)-1,"the well at most half under the notch at "..at)
+							assert(right(L.name)<=W-safe.r*.5+1,"the words clear of the right inset at "..at)
 						else
 							if free then
 								-- the text block (the effect or fun line, then the host line) ends 16 x scale over the keys
@@ -81,6 +82,35 @@ return function(client)
 				end
 			end
 		end
+	end)
+
+	test("Studio 733 x 391 (iPhone 16) and phones: keys on screen, a tall well, free keys level with it, a slid stage's bogus inset ignored",function()
+		local sizes={{733,391},{667,375},{800,360},{852,393},{956,440},{874,402}}
+		-- a real iPhone's insets, none, and the slid stage's misreading (its CoverShift read as a ~490 px safe bottom)
+		local safes={{l=0,t=0,r=0,b=0},{l=59,t=0,r=59,b=21},{l=0,t=0,r=0,b=489},{l=400,t=0,r=-3,b=0/0}}
+		for _,size in ipairs(sizes)do
+			local W,H=size[1],size[2]
+			for _,safe in ipairs(safes)do
+				for _,free in ipairs({true,false})do
+					for _,top in ipairs({0,64})do
+						local L=Layout.geometry(W,H,top,{free=free,safe=safe})
+						local at=W.."x"..H.." free "..tostring(free).." safe b "..tostring(safe.b).." top "..top
+						for _,key in ipairs({"secondary","primary","single","again","pityTray"})do
+							local r=L[key]
+							if r then assert(r.x>=0 and r.y>=top and right(r)<=W and bottom(r)<=H and r.h>=44,key.." off screen at "..at..": "..rectText(r))end
+						end
+						-- free: 60% of the screen; with the odds tray (its key row under the well): 60% of the room under the top bar
+						local room=if free then H else H-top
+						assert(L.wellSeat.h>=.6*room,"the well is "..L.wellSeat.h.." tall (under 60% of "..room..") at "..at)
+						assert(L.wellSeat.w>=L.wellSeat.h,"the well is no strip at "..at)
+						if free then assert(bottom(L.primary)==bottom(L.wellSeat)and bottom(L.secondary)==bottom(L.wellSeat),"free keys level with the well at "..at)end
+					end
+				end
+			end
+		end
+		local l,r,b=Layout.insets({l=59,r=59,b=489},733,391)
+		assert(l==59 and r==59 and b==0,"a bottom inset of 489 is a misreading")
+		l,r,b=Layout.insets(nil,733,391);assert(l==0 and r==0 and b==0)
 	end)
 
 	test("the top bar: the layout moves down, the foot stays measured from the screen's foot",function()

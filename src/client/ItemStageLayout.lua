@@ -24,6 +24,19 @@ function Layout.compact(W,H)return W>=H*1.2 and(H<500 or W<1000)end
 local function rect(x,y,w,h)return {x=math.floor(x+.5),y=math.floor(y+.5),w=math.floor(w+.5),h=math.floor(h+.5)}end
 local Keys={"again","pityTray","secondary","primary","single"}
 
+-- Pure: the side and bottom safe insets the layout trusts. A real device's are a few percent of the screen (an iPhone
+-- in landscape: 59 a side, 21 at the foot); one over Layout.InsetMax of its side is a misreading (beta 58 Studio check:
+-- a stage slid down by its CoverShift read the slide, ~490 px, as its safe bottom) and counts as 0. -> l, r, b
+Layout.InsetMax=.2
+function Layout.insets(safe,W,H)
+	safe=type(safe)=="table"and safe or {}
+	local function trust(value,side)
+		value=if type(value)=="number"and value==value then math.max(0,value)else 0
+		return if value>side*Layout.InsetMax then 0 else value
+	end
+	return trust(safe.l,W),trust(safe.r,W),trust(safe.b,H)
+end
+
 -- geometry(W, H, top?, o?) -> L. `top` (optional): rows kept clear at the top for Roblox's top bar and the notification
 -- row (Spencer 2026-11-20); the layout uses the area below and every rect moves down by `top`. o = {free = bool,
 -- safe = {l, t, r, b}}.
@@ -36,15 +49,16 @@ function Layout.geometry(W,H,top,o)
 		L.H=H;L.top=top
 		return L
 	end
-	local safe=o.safe or {}
-	local sl,sr,sb=math.max(0,safe.l or 0),math.max(0,safe.r or 0),math.max(0,safe.b or 0)
+	local sl,sr,sb=Layout.insets(o.safe,W,H)
 	local free=o.free==true
 	local L={W=W,H=H,landscape=W>=H*1.15,phone=Layout.compact(W,H)or W<760,top=0,free=free}
-	-- the design is fitted between the side insets (a notch never sits over the well or the keys)
-	local Wa=math.max(200,W-sl-sr)
+	-- the design scales to the width less half the side insets (the camera island sits mid-edge: the well's rounded
+	-- side may pass it; the keys keep 24 + safe by the side rule below). The whole insets made a phone's well a strip
+	-- (Studio 733 x 391: 58% of the height); half keeps it over 60%.
+	local Wa=math.max(200,W-(sl+sr)*.5)
 	if L.landscape then
 		local s=math.min(Wa/844,H/390,Layout.MaxScale);L.s=s
-		local ox=sl+math.floor((Wa-844*s)*.5);local oy=math.floor((H-390*s)*.5)
+		local ox=math.floor((W-844*s)*.5+(sl-sr)*.25);local oy=math.floor((H-390*s)*.5)
 		local function r(x,y,w,h)return rect(ox+x*s,oy+y*s,w*s,h*s)end
 		L.wellCentre=r(232,20,380,346)
 		L.wellSeat=if free then r(24,24,380,310)else r(24,20,380,292)
@@ -57,9 +71,13 @@ function Layout.geometry(W,H,top,o)
 			L.secondary=r(420,322,196,48);L.primary=r(626,322,194,48)
 		end
 		L.textX=L.name.x;L.textW=L.name.w
+		-- a screen taller than the design's 844 x 390 (the scale set by its width) gives the spare height above to the
+		-- well, never past 16 x scale from the top (Studio 733 x 391: the odds-tray well stays over 60% of the height)
+		local grow=math.max(0,math.min(oy,L.wellSeat.y-math.floor(16*s)))
+		L.wellSeat.y-=grow;L.wellSeat.h+=grow
 	else
 		local s=math.min(Wa/390,H/844,Layout.MaxScale);L.s=s
-		local ox=sl+math.floor((Wa-390*s)*.5);local oy=math.floor((H-844*s)*.5)
+		local ox=math.floor((W-390*s)*.5+(sl-sr)*.25);local oy=math.floor((H-844*s)*.5)
 		local function r(x,y,w,h)return rect(ox+x*s,oy+y*s,w*s,h*s)end
 		L.wellCentre=r(16,120,358,340);L.wellSeat=r(16,60,358,300)
 		L.sticker=r(16,374,300,26);L.name=r(16,404,358,40);L.line1=r(16,446,358,20);L.line2=r(16,466,358,18)
