@@ -358,6 +358,10 @@ ui.hatch.egg.look.name,Customization Egg,,Hatch eggs screen
 ui.hatch.egg.material.description,Smooth and heavy. Hatches one material that changes how your pet's body catches the light.,,Hatch eggs screen
 ui.hatch.egg.material.line,A fresh new coat,,Hatch eggs screen
 ui.hatch.egg.material.per,1 material per egg,,Hatch eggs screen
+ui.hatch.egg.name.description,Hatches a name piece you don't have yet. Every piece is yours for every pet.,,Hatch eggs screen
+ui.hatch.egg.name.line,A new name piece,,Hatch eggs screen
+ui.hatch.egg.name.name,Names Egg,,"Hatch eggs screen; also ui.names.egg.title, ui.names.tab.egg"
+ui.hatch.egg.name.per,1 name piece per egg,,"Hatch eggs screen; also ui.info.egg.name.per, ui.names.egg.per"
 ui.hatch.egg.outfit.description,Hatches one of today's outfit picks for your pet. Tap a pick to see it on.,,Hatch eggs screen
 ui.hatch.egg.outfit.line,"Today's picks: hats, tees and more",,Hatch eggs screen
 ui.hatch.egg.outfit.name,Outfit Egg,,Hatch eggs screen; also ui.rack.closet.tile
@@ -413,7 +417,7 @@ ui.hatch.material.fixed,16 Stars · one guaranteed material. No duplicates.,,Hat
 ui.hatch.material.nextPromise,No duplicates. Your next material is shown above.,,Hatch eggs screen
 ui.hatch.material.oddsPromise,No duplicates. Odds update with your collection.,,Hatch eggs screen
 ui.hatch.material.random,16 Stars · one unowned material. No duplicates.,,Hatch eggs screen
-ui.hatch.next.done,All collected,,"Hatch eggs screen; also ui.hatch.result.allFound, ui.info.egg.toy.all"
+ui.hatch.next.done,All collected,,"Hatch eggs screen; also ui.hatch.result.allFound, ui.info.egg.name.all, ui.info.egg.toy.all"
 ui.hatch.next.label,Next item,,Hatch eggs screen
 ui.hatch.next.line,Next: {item},,Hatch eggs screen; e.g. Next: Squeaky Bone
 ui.hatch.odds.rounded,"Rounded, so the odds may not add up to exactly 100%.",,Hatch eggs screen
@@ -538,6 +542,10 @@ ui.info.egg.look.charm,"Now and then, a rare charm",,Menu text
 ui.info.egg.look.odds,Pick it to see the odds,,Menu text
 ui.info.egg.look.per,1 paint pot or 1 shine,,Menu text
 ui.info.egg.look.tagline,Paint and shine for your pet.,,Menu text
+ui.info.egg.name.every,Yours for every pet,,Menu text; also ui.names.reveal.line
+ui.info.egg.name.left,{count} pieces left to find,,Menu text; e.g. 3 pieces left to find; also ui.names.egg.left
+ui.info.egg.name.never,Never one you have,,Menu text
+ui.info.egg.name.tagline,New names for your pets.,,Menu text
 ui.info.egg.outfit.per,1 outfit from today's picks,,Menu text
 ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text; also ui.info.egg.paint.see
 ui.info.egg.outfit.tagline,"Hats, tees and more for your pet.",,Menu text
@@ -653,15 +661,13 @@ ui.names.egg.buy,Hatch for {price} Stars,,Menu text; e.g. Hatch for {price} Star
 ui.names.egg.each,"Each piece left: 1 in {count}, {each}",,"Menu text; e.g. Each piece left: 1 in 3, {each}"
 ui.names.egg.fixedLine,No surprises. Your next piece is shown above.,,Menu text
 ui.names.egg.key,Names Egg · {price} Stars,,Menu text; e.g. Names Egg · {price} Stars
-ui.names.egg.left,{count} pieces left to find,,Menu text; e.g. 3 pieces left to find
 ui.names.egg.line,One new name piece every time. Never a duplicate.,,Menu text
 ui.names.egg.next,Next: {piece},,Menu text; e.g. Next: {piece}
 ui.names.egg.notReady,The Names Egg is not ready yet.,,Menu text
 ui.names.egg.order,"Pieces come in a fixed order, shown before you buy.",,Menu text
-ui.names.egg.per,1 name piece per egg,,Menu text
 ui.names.egg.randomLine,Every piece still to find is equally likely.,,Menu text
 ui.names.egg.retry,Still saving · tap to check,,Menu text
-ui.names.egg.title,Names Egg,,Menu text; also ui.names.tab.egg
+ui.names.egg.shopPer,1 name piece per egg · never a duplicate,,Menu text
 ui.names.footer.account,A piece you unlock is yours for every pet.,,Menu text
 ui.names.footer.free,"Renaming is free, any time.",,Menu text; also ui.names.reveal.yours
 ui.names.hint.anyLevel,Reach level {level} in any stat to unlock it.,,Menu text; e.g. Reach level 10 in any stat to unlock it.
@@ -683,7 +689,6 @@ ui.names.reason.Retrying,Still saving. Try again in a moment.,,Menu text
 ui.names.reason.SamePiece,Pick two different pieces,,Menu text
 ui.names.reason.Timeout,No answer yet. Try again.,,Menu text
 ui.names.reason.default,Couldn't save. Try again.,,Menu text
-ui.names.reveal.line,Yours for every pet,,Menu text
 ui.names.reveal.sticker,NEW NAME PIECE,,Menu text
 ui.names.reveal.use,Use it,,Menu text
 ui.names.row,Pick name pieces for your pet,,Menu text
