@@ -145,7 +145,7 @@ return function(client)
 		assert(Run.inPlaza(Corner.Spot,Layout.Hub)and Run.inPlaza(spot,Layout.Hub),"the machine and the spot are in the plaza")
 		assert(not Run.inPlaza(Layout.Hub+Vector3.new(Corner.Plaza+1,0,0),Layout.Hub))
 		assert(not Run.inPlaza(nil,Layout.Hub))
-		assert(Corner.giftHeight(5)>Corner.pinHeight(5),"the gift's bubble over the Eggs pin")
+		assert(math.abs(Corner.giftHeight(5)-Corner.pinHeight(5))<1,"Studio check (beta 65): the gift bubble sits on the Eggs pin (not above the top edge)")
 	end)
 
 	-- GiftBearRun with fake deps: the actor's lead is what the server says.
