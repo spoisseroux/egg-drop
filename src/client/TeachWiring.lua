@@ -134,6 +134,43 @@ function Wiring.stampStep(view)
 	if menu.open then return if menu.page then nil else "stampQuests"end
 	return if view.free then "stampMenu"else nil
 end
+-- Pure (beta 61 row 3): is `rect` ({x, y, w, h}, screen px) shown inside `clip` (the same)? Its centre inside, and at
+-- least ShownPart of its area (a tile's lip or shadow past a list's edge still counts; a button below the fold does not).
+Wiring.ShownPart=.75
+function Wiring.inside(rect,clip)
+	if type(rect)~="table"or type(clip)~="table"then return false end
+	if(rect.w or 0)<=0 or(rect.h or 0)<=0 then return false end
+	local cx,cy=rect.x+rect.w/2,rect.y+rect.h/2
+	if cx<clip.x or cy<clip.y or cx>clip.x+clip.w or cy>clip.y+clip.h then return false end
+	local w=math.min(rect.x+rect.w,clip.x+clip.w)-math.max(rect.x,clip.x)
+	local h=math.min(rect.y+rect.h,clip.y+clip.h)-math.max(rect.y,clip.y)
+	return w>0 and h>0 and w*h>=rect.w*rect.h*Wiring.ShownPart
+end
+-- Beta 61 row 3 (the ring "pointing past the bottom of the screen"): is `target` really on screen, not only Visible? It
+-- must show (Wiring.inside) inside every scrolling frame (and clipping frame) above it and inside its ScreenGui.
+-- TeachPointer.live only reads Visible, so a button scrolled below a list's fold passed and the hand pointed off screen.
+function Wiring.inView(target)
+	if typeof(target)~="Instance"or not target:IsA("GuiObject")then return false end
+	local function box(node,scroller)
+		local at=node.AbsolutePosition
+		local size=if scroller then node.AbsoluteWindowSize else node.AbsoluteSize
+		return{x=at.X,y=at.Y,w=size.X,h=size.Y}
+	end
+	local rect=box(target)
+	local node=target.Parent
+	while node do
+		if node:IsA("ScrollingFrame")then
+			if not Wiring.inside(rect,box(node,true))then return false end
+		elseif node:IsA("GuiObject")and node.ClipsDescendants then
+			if not Wiring.inside(rect,box(node))then return false end
+		elseif node:IsA("LayerCollector")then
+			local size=node.AbsoluteSize
+			return Wiring.inside(rect,{x=0,y=0,w=size.X,h=size.Y})
+		end
+		node=node.Parent
+	end
+	return false
+end
 function Wiring:stampTarget()
 	local d=self.d
 	local ui=d.clientUI
@@ -143,17 +180,22 @@ function Wiring:stampTarget()
 	local open=false
 	pcall(function()open=menu~=nil and menu:isOpen()==true end)
 	local stamp=log and log.stampButton
-	local card=log and log.panel
+	-- beta 61 row 3: the ring after the stamp is on the stamp card itself (the 7 slots), not the whole wide block
+	local card=log and log.stampView and log.stampView.root or(log and log.panel)
 	local view={mode=d.board:GetAttribute("Mode"),
 		log={visible=log~=nil and log.visible==true,tab=log and log.tab,stamp=stamp~=nil and stamp.Visible and live(stamp),card=card~=nil and live(card)},
 		menu={open=open,page=open and menu.pageOn==true},
 		free=d.gardenFree==nil or d.gardenFree()==true}
 	local step=Wiring.stampStep(view)
-	if step=="stampTap"then return stamp,step end
-	if step=="stampDaily"then return card,step end
+	-- beta 61 row 3: on a phone the stamp block is below the list's fold: scroll it up, and point only once it is in view
+	if step=="stampTap"or step=="stampDaily"then
+		if log.revealStamp then pcall(log.revealStamp,log)end
+		local node=if step=="stampTap"then stamp else card
+		return if Wiring.inView(node)then node else nil,step
+	end
 	if step=="stampQuests"then
 		local tile=menu.body and menu.body:FindFirstChild("Tile_quests",true)
-		return if live(tile)then tile else nil,step
+		return if live(tile)and Wiring.inView(tile)then tile else nil,step
 	end
 	if step=="stampMenu"then
 		local room=d.roomView
@@ -161,6 +203,18 @@ function Wiring:stampTarget()
 		return if live(button)then button else nil,step
 	end
 	return nil
+end
+-- Beta 61 row 3: the stamp landed and the book is saved (TeachLessons deps.stampDone): the quest log and the menu close by
+-- themselves (never back to the hub), so the course's end card ("Tutorial complete!") can show in the free garden.
+function Wiring:stampDone()
+	local ui=self.d.clientUI
+	if not ui then return false end
+	ui.questFromHub=nil
+	if ui.closeAllMenus then
+		local ok,closed=pcall(ui.closeAllMenus,"tutorial")
+		return ok and closed==true
+	end
+	return false
 end
 -- The reset lesson's target (and beta 60's stamp book): -> GuiObject, words key; or nil.
 function Wiring:target(id,f)

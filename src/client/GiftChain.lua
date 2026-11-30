@@ -26,6 +26,10 @@
 -- gift comes at the hello (the server's GiftEggs.due), the deck invite follows it ("Let's learn to play!", also with no
 -- gift given when none can come), and the toy, snack, park, Dash and nest invites are held, not dropped, until the course
 -- ends (graduated).
+-- Beta (61) row 2 (Spencer: "The free egg bubble ... can we just get rid of this? that free paint egg"): the Paint gift is
+-- retired (GiftEggs.Retired, the server's rule). A `ready = "paint"` never becomes a step, a shop offer, the ribbon or the
+-- Things row here either; an unseen Paint record (an older save's) still replays once. With no first gift given (rack
+-- off, or an Outfit gift that can never come) the later steps open after the hello (Chain.facts `opened`).
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
@@ -78,6 +82,7 @@ end
 -- The daily rack (ROTATION-BRIEF 4, switch daily_rack): the server's order is then Outfit -> Paint -> Toy -> Snack. The
 -- Outfit gift takes the Paint gift's place (the tuck, its words, its 1.5 s); the rest follows from `ready` as before.
 Chain.Gifts=table.freeze({paint=true,toy=true,snack=true,outfit=true})
+Chain.Retired=table.freeze({paint=true}) -- beta 61 row 2: never offered (an unseen record of it still replays)
 Chain.Steps=table.freeze({
 	outfit=table.freeze({head="onbGift.paint",sub="onbGift.paintSub",target="Eggs",gift="outfit"}),
 	paint=table.freeze({head="onbGift.paint",sub="onbGift.paintSub",target="Eggs",gift="paint"}),
@@ -151,15 +156,23 @@ function Chain.facts(state,live)
 	local graduated=live.teach==true and latched(16)
 	local deckDone=latched(1)or latched(5)or latched(22)or(tonumber(stats.rounds)or 0)>=1 -- 22: the server's tour waiver (beta 60 review)
 	local order3=live.order3==true
+	-- beta 61 row 2: a retired gift (Paint) is never the ready one here, whatever the snapshot says
+	local ready=g and g.ready or nil
+	if Chain.Retired[ready or ""]then ready=nil end
+	local granted=g and type(g.granted)=="table"and g.granted or {}
 	return{
 		course=live.teach==true and g~=nil and g.owed==true and not graduated and not deckDone,
 		-- beta 60 (`order3`): the new order, and the course not over yet (the later invites wait for its end)
 		order3=order3,held=order3 and live.teach==true and g~=nil and g.owed==true and not graduated,
 		deckNext=live.deckNext==true,
 		on=g~=nil and g.owed==true,
-		ready=g and g.ready or nil,
+		ready=ready,
 		unseen=g and type(g.unseen)=="table"and g.unseen or nil,
-		granted=g and type(g.granted)=="table"and g.granted or {},
+		granted=granted,
+		-- beta 61 row 2: the chain's later steps are open: a first gift given (Paint, Outfit), the new order, or none can
+		-- come (no Outfit hat offered, none ready) once the Bear said hi
+		opened=granted.paint==true or granted.outfit==true or order3
+			or(g~=nil and g.outfit==nil and ready==nil and(Coach.has(mask,"needHi")or state.lastPetAward~=nil)),
 		stars=tonumber(state.nectar)or 0,
 		paid=(tonumber(stats.starsSpent)or 0)>0,
 		fetched=fetched,
@@ -185,7 +198,8 @@ function Chain.next(f)
 	-- the daily rack: the Outfit gift is the first step, so the deck lesson may follow it before the Paint gift (which
 	-- now waits two rounds or a later day); off (no outfit record) exactly as before
 	-- beta 60 (`order3`): the deck lesson may also follow a gift that can never come (TeachLessons.ready says when)
-	if not(f.granted.paint or f.granted.outfit or f.order3)then return nil end
+	-- beta 61 row 2: or no first gift can come (`opened`)
+	if not(f.granted.paint or f.granted.outfit or f.order3 or f.opened)then return nil end
 	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch an egg!" waits
 	-- for the course to be over (the tour seen)
 	if f.course and f.deckNext then return "deck"end
@@ -233,7 +247,7 @@ end
 -- The gift that parks as the chip, ribbon and row: ready (or unseen) and not the one the bubble is showing.
 function Chain.parked(f,active)
 	if not f.on then return nil end
-	local kind=if f.unseen then f.unseen.kind elseif Chain.Gifts[f.ready or ""]then f.ready else nil
+	local kind=if f.unseen then f.unseen.kind elseif Chain.Gifts[f.ready or ""]and not Chain.Retired[f.ready]then f.ready else nil
 	if not kind then return nil end
 	if active and active.gift==kind then return nil end
 	return kind
@@ -243,7 +257,7 @@ end
 function Chain.shopGift(f,active)
 	if not f.on or f.unseen then return nil end
 	local kind=f.ready
-	if not Chain.Gifts[kind or ""]or f.granted[kind]then return nil end
+	if not Chain.Gifts[kind or ""]or Chain.Retired[kind]or f.granted[kind]then return nil end
 	if active and(active.phase=="cranking"or active.phase=="reveal")then return nil end
 	return kind
 end

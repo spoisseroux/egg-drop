@@ -23,6 +23,8 @@
 -- target once. Pure parts first (spec-checked: TeachLessons.spec), then the drawn pointer.
 --   local p = Pointer.new({reduced = fn, input = fn -> "Touch" | "Keyboard" | "Gamepad"})
 --   p:show(target, words, {key = "M", glyph = "Y", noLabel = bool});  p:hide();  p:step(dt) every frame;  p.target
+-- Beta (61) row 8 (the deck tour's box): opts.labelRoom adds that many px of room at the label's right end (the tour's
+-- Skip button sits inside it), and p:labelNode() is the label while it shows (the tour's tap target), else nil.
 local Pointer={};Pointer.__index=Pointer
 Pointer.Pink=Color3.fromHex("#FF6FA8")
 Pointer.Ink=Color3.fromHex("#1B2A4A")
@@ -353,7 +355,7 @@ local function build(gui)
 		Size=UDim2.fromOffset(0,Pointer.LabelH),Font=Enum.Font.BuilderSansExtraBold,TextSize=16,TextColor3=Pointer.Ink,Text=""})
 	make("UICorner",label,{CornerRadius=UDim.new(.5,0)})
 	local stroke=make("UIStroke",label,{Color=Pointer.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
-	make("UIPadding",label,{PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,12)})
+	v.labelPad=make("UIPadding",label,{PaddingLeft=UDim.new(0,12),PaddingRight=UDim.new(0,12)})
 	fade("label",label,"BackgroundTransparency");fade("label",label,"TextTransparency");fade("label",stroke,"Transparency")
 	v.label=label
 	return v
@@ -414,6 +416,12 @@ function Pointer:show(target,words,opts)
 	self.v.root.Visible=true
 	self:step(0)
 	return true
+end
+-- Beta 61 row 8: the label while it shows (its words drawn), else nil.
+function Pointer:labelNode()
+	local v=self.v
+	if not(self.target and v and v.root.Visible and v.label.Visible)then return nil end
+	return v.label
 end
 function Pointer:hide()
 	self.target=nil
@@ -537,6 +545,7 @@ function Pointer:step(dt)
 	local o=self.opts or {}
 	v.label.Text=Pointer.words(self.words,kind,o.key,o.glyph)
 	v.label.Visible=o.noLabel~=true
+	if v.labelPad then v.labelPad.PaddingRight=UDim.new(0,12+math.max(0,tonumber(o.labelRoom)or 0))end
 	local width=math.max(60,v.label.AbsoluteSize.X)
 	local fromAbove=side=="aboveLeft"or side=="aboveRight"
 	local lx,ly=Pointer.labelSpot(rect,screen,width,nil,if handOn and fromAbove then Pointer.Lift else 0,Pointer.safeTop(v.root))

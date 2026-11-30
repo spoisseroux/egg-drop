@@ -78,13 +78,24 @@ return function(server)
 	local function today(c)return Daily.dayOf(c.now)end
 	local function tucked(c)return {nest={at=c.now,n=0,tucked=true,pet="pip"}}end
 	local function withRounds(db,n)local stats=copy(db.player_1.hatching.stats);stats.rounds=n;return stats end
-	-- A save with the Paint gift given (random: iris at .9).
+	-- Beta (61) row 2: the Paint gift is retired, so a save with it is an older save's: the record (iris) given before this
+	-- build, unseen, and its pot, written as that build wrote them.
 	local function painted(chain)
 		local h,db,c=fresh(chain~=false)
-		h=rejoin(h,db,c,tucked(c))
+		local saved=db.player_1.hatching
+		local gifts=copy(saved.gifts)
+		gifts.paint={op="old-paint",item="iris",day=today(c),rev=saved.revision,seq=saved.operationSeq}
+		local inv=copy(saved.hueInventory);inv.iris=(inv.iris or 0)+1
+		local changes=tucked(c);changes.gifts=gifts;changes.hueInventory=inv
+		h=rejoin(h,db,c,changes)
 		local ok,why,r=H.giftEgg(h,"paint",{nest=true})
-		assert(ok and why=="Saved",tostring(why))
+		assert(ok and why=="AlreadyGranted"and r.item=="iris",tostring(why))
 		return h,db,c,r
+	end
+	-- A save owed the Toy gift now (tucked, two field rounds after the Bear; no Paint record: the Toy counts from the tuck).
+	local function toyDue(h,db,c)
+		local changes=tucked(c);changes.stats=withRounds(db,Gifts.ToyRounds)
+		return rejoin(h,db,c,changes)
 	end
 	local function snackKey(h)return StatEggs.quoteKey(h.state,"pip",StatCatalog.selectionMode(h.restricted))end
 	local function raced(h,db,c,extra)
@@ -120,18 +131,35 @@ return function(server)
 			for k,v in pairs(over or {})do s[k]=v end
 			return s
 		end
-		assert(Gifts.due(save(),"paint","20000",{}))
-		assert(select(2,Gifts.due(save({nest={tucked=false,n=0}}),"paint","20000",{}))=="NotDue")
-		assert(Gifts.due(save({nest={tucked=false,n=2}}),"paint","20000",{}),"one hatched counts")
-		assert(select(2,Gifts.due(save({nest=false}),"paint","20000",{nest=false}))=="NotDue","the nest off: the first hello")
-		assert(Gifts.due(save({nest=false,coachMask=Coach.with(0,"needHi")}),"paint","20000",{nest=false}))
-		local old=save();old.gifts=nil
-		assert(select(2,Gifts.due(old,"paint","20000",{}))=="NotOwed","a save from before this build")
-		assert(select(2,Gifts.due(save({inventoryMask=0}),"paint","20000",{}))=="MeetPipFirst")
-		assert(select(2,Gifts.due(save(),"bow","20000",{}))=="InvalidGift"and select(2,Gifts.due(nil,"paint","20000",{}))=="NotOwed")
-		assert(Gifts.due(save({totalWins=Coach.VeteranWins*10}),"paint","20000",{}),"a few wins never cancel an owed gift")
+		-- beta 61 row 2: the Paint gift is retired: never due, on any save, in any order; a saved record stays AlreadyGranted
 		local p={op="p",item="rose",day="20000"}
-		assert(select(2,Gifts.due(save(),"toy","20000",{}))=="NotDue"and select(2,Gifts.due(save(),"snack","20000",{}))=="NotDue","Paint first")
+		assert(Gifts.Retired.paint)
+		for _,ctx in ipairs({{},{rack=true,petId="pip"},{order3=true},{nest=false}})do
+			assert(select(2,Gifts.due(save({coachMask=Coach.with(0,"needHi")}),"paint","20000",ctx))=="Retired")
+		end
+		assert(select(2,Gifts.due(save({gifts={v=1,paint=p}}),"paint","20000",{}))=="AlreadyGranted","an older save's record: kept")
+		local old=save();old.gifts=nil
+		assert(select(2,Gifts.due(old,"toy","20000",{}))=="NotOwed","a save from before this build")
+		assert(select(2,Gifts.due(save({inventoryMask=0,stats={rounds=9}}),"toy","20000",{}))=="MeetPipFirst")
+		assert(select(2,Gifts.due(save(),"bow","20000",{}))=="InvalidGift"and select(2,Gifts.due(nil,"toy","20000",{}))=="NotOwed")
+		-- no Paint record: the Toy counts from the tuck (two field rounds after the Bear; no later-day rule without a record)
+		assert(select(2,Gifts.due(save(),"toy","20000",{}))=="NotDue","the Welcome round only (not counted)")
+		assert(Gifts.due(save({stats={rounds=Gifts.ToyRounds}}),"toy","20000",{}),"two field rounds after the tuck")
+		assert(select(2,Gifts.due(save({stats={rounds=9},nest={tucked=false,n=0}}),"toy","20000",{}))=="NotDue","never before the tuck")
+		assert(select(2,Gifts.due(save({stats={rounds=9},nest=false}),"toy","20000",{nest=false}))=="NotDue","the nest off: the first hello")
+		assert(Gifts.due(save({stats={rounds=9},nest=false,coachMask=Coach.with(0,"needHi")}),"toy","20000",{nest=false}))
+		assert(Gifts.due(save({stats={rounds=9},totalWins=Coach.VeteranWins*10}),"toy","20000",{}),"a few wins never cancel an owed gift")
+		assert(select(2,Gifts.due(save({dash={ribbons={green=1}},nest={tucked=false,n=0}}),"snack","20000",{}))=="NotDue","the Snack after the tuck")
+		assert(Gifts.due(save({dash={ribbons={green=1}}}),"snack","20000",{}),"no Paint record needed for the Snack")
+		-- the rack on: the Toy counts from the Outfit record; with no Outfit record it waits for it
+		local o={op="o",item="beanie",day="20000",rounds=1}
+		assert(select(2,Gifts.due(save({stats={rounds=9}}),"toy","20000",{rack=true,petId="pip"}))=="NotDue","the Outfit gift first")
+		assert(select(2,Gifts.due(save({gifts={v=1,outfit=o},stats={rounds=2}}),"toy","20000",{rack=true,petId="pip"}))=="NotDue","one round after it")
+		assert(Gifts.due(save({gifts={v=1,outfit=o},stats={rounds=3}}),"toy","20000",{rack=true,petId="pip"}),"two rounds after the Outfit gift")
+		assert(Gifts.due(save({gifts={v=1,outfit=o},stats={rounds=1}}),"toy","20001",{rack=true,petId="pip"}),"or a later day")
+		assert(select(2,Gifts.due(save({dash={ribbons={green=1}}}),"snack","20000",{rack=true,petId="pip"}))=="NotDue","the Snack waits for the Outfit gift too")
+		assert(Gifts.due(save({gifts={v=1,outfit=o},dash={ribbons={green=1}}}),"snack","20000",{rack=true,petId="pip"}))
+		-- an older save's Paint record still anchors the gifts after it (the rules before beta 61)
 		assert(select(2,Gifts.due(save({gifts={v=1,paint=p}}),"toy","20000",{}))=="NotDue","the same day, the Welcome round only (not counted)")
 		assert(select(2,Gifts.due(save({gifts={v=1,paint=p},stats={rounds=Gifts.ToyRounds-1}}),"toy","20000",{}))=="NotDue","the same day, one field round")
 		assert(Gifts.due(save({gifts={v=1,paint=p},stats={rounds=Gifts.ToyRounds}}),"toy","20000",{}),"two field rounds after the Bear (the Welcome round is not counted)")
@@ -164,76 +192,86 @@ return function(server)
 		local again,why=H.grantStarter(h,false,true);assert(again and why=="AlreadyOwned")
 	end)
 
-	test("Paint: once, after the tuck; one pot (pots only) and its found bit in one write; asked again: AlreadyGranted, no write",function()
+	test("Paint (retired, beta 61 row 2): never given to a new save, before or after the tuck, and nothing written",function()
 		local h,db,c=fresh(true)
-		local ok,why=H.giftEgg(h,"paint",{nest=true});assert(not ok and why=="NotDue","before the tuck: "..tostring(why))
+		local ok,why=H.giftEgg(h,"paint",{nest=true});assert(not ok and why=="Retired",tostring(why))
 		h=rejoin(h,db,c,tucked(c))
-		local inv,rev,stars=copy(h.state.hueInventory),h.state.revision,h.state.nectar
-		local ok2,why2,r=H.giftEgg(h,"paint",{nest=true})
-		assert(ok2 and why2=="Saved"and r.kind=="paint"and r.item=="iris"and r.seen==false,tostring(why2))
-		assert(h.state.hueInventory.iris==inv.iris+1 and h.state.revision==rev+1 and h.state.nectar==stars,"a pot, no Stars")
-		assert(bit32.band(h.state.lookFound or 0,require(Shared.LookEggCatalog).bit("iris"))~=0)
-		assert(db.player_1.hatching.gifts.paint.item=="iris"and db.player_1.hatching.hueInventory.iris==inv.iris+1)
-		assert(h.state.lastOperation.digest=="gift:paint:"..r.id and h.state.lastOperation.id==r.id,"an exact digest")
-		local writes=c.writes
-		local again,whyAgain,r2=H.giftEgg(h,"paint",{nest=true})
-		assert(again and whyAgain=="AlreadyGranted"and r2.item=="iris"and c.writes==writes and h.state.hueInventory.iris==inv.iris+1)
-		local other=rejoin(h,db,c)
-		local third,whyThird,r3=H.giftEgg(other,"paint",{nest=true})
-		assert(third and whyThird=="AlreadyGranted"and r3.item=="iris"and other.state.hueInventory.iris==inv.iris+1,"a rejoin or a second server")
-		assert(select(2,H.giftEgg(other,"snack",{}))=="InvalidGift","the Snack is a statEggBuy")
+		local inv,rev,writes=copy(h.state.hueInventory),h.state.revision,c.writes
+		local ok2,why2=H.giftEgg(h,"paint",{nest=true})
+		assert(not ok2 and why2=="Retired"and c.writes==writes and h.state.revision==rev and same(h.state.hueInventory,inv),"refused before any write")
+		assert(db.player_1.hatching.gifts.paint==nil and H.giftReady(h,{nest=true})~="paint"and H.giftsPublic(h,{nest=true}).ready~="paint")
+		assert(select(2,H.giftEgg(h,"snack",{}))=="InvalidGift","the Snack is a statEggBuy")
 	end)
 
-	test("Paint: a restricted account gets the fixed next pot; the nest off reads the first hello",function()
+	test("Paint (retired): an older save's record stays readable and final; asked again it is AlreadyGranted, no write",function()
+		local h,db,c,r=painted()
+		assert(r.kind=="paint"and r.item=="iris"and r.seen==false)
+		local writes=c.writes
+		local again,whyAgain,r2=H.giftEgg(h,"paint",{nest=true})
+		assert(again and whyAgain=="AlreadyGranted"and r2.item=="iris"and c.writes==writes)
+		local other=rejoin(h,db,c)
+		local third,whyThird,r3=H.giftEgg(other,"paint",{nest=true})
+		assert(third and whyThird=="AlreadyGranted"and r3.item=="iris","a rejoin or a second server")
+		assert(H.giftsPublic(other,{nest=true}).granted.paint==true and H.giftsPublic(other,{nest=true}).unseen.kind=="paint")
+	end)
+
+	test("Toy: once; a restricted account gets the fixed next toy; the nest off reads the first hello",function()
 		local h,db,c=fresh(true);h.restricted=true
-		h=rejoin(h,db,c,tucked(c))
-		local ok,_,r=H.giftEgg(h,"paint",{nest=true});assert(ok and r.item=="rose","fixed: the pot held fewest (ties in order)")
+		h=toyDue(h,db,c)
+		local remaining=Toys.remaining(h.state.toyUnlocks)
+		local ok,why,r=H.giftEgg(h,"toy",{nest=true});assert(ok and why=="Saved"and r.item==Toys.fixedNext(remaining),"fixed: "..tostring(why))
+		assert(h.state.lastOperation.digest=="gift:toy:"..r.id and h.state.lastOperation.id==r.id,"an exact digest")
 		local g,dbg,cg=fresh(true)
-		assert(select(2,H.giftEgg(g,"paint",{nest=false}))=="NotDue")
+		g=rejoin(g,dbg,cg,{stats=withRounds(dbg,Gifts.ToyRounds)})
+		assert(select(2,H.giftEgg(g,"toy",{nest=false}))=="NotDue")
 		g=rejoin(g,dbg,cg,{coachMask=Coach.with(0,"needHi")})
-		assert(H.giftEgg(g,"paint",{nest=false}))
+		assert(H.giftEgg(g,"toy",{nest=false}))
 	end)
 
 	test("a stale session whose copy has no record is refused inside UpdateAsync, and answers the record already saved",function()
 		local h,db,c=fresh(true)
-		h=rejoin(h,db,c,tucked(c))
+		h=toyDue(h,db,c)
 		local stale=copy(h.state)
-		local _,_,r=H.giftEgg(h,"paint",{nest=true})
-		local inv=db.player_1.hatching.hueInventory.iris
+		local _,_,r=H.giftEgg(h,"toy",{nest=true})
+		local unlocks=copy(db.player_1.hatching.toyUnlocks)
 		h.state=stale;h.state.revision=db.player_1.hatching.revision;h.state.operationSeq=db.player_1.hatching.operationSeq
-		c.unit=.1 -- another roll would be rose
-		local ok,why,again=H.giftEgg(h,"paint",{nest=true})
+		c.unit=.1 -- another roll would differ
+		local ok,why,again=H.giftEgg(h,"toy",{nest=true})
 		assert(ok and why=="AlreadyGranted"and again.item==r.item and again.id==r.id,tostring(why))
-		assert(db.player_1.hatching.hueInventory.iris==inv and(db.player_1.hatching.hueInventory.rose or 0)==0,"never twice")
+		assert(same(db.player_1.hatching.toyUnlocks,unlocks),"never twice")
 	end)
 
-	test("a store error before the write and a lost reply after it: the frozen candidate resumes and gives one pot once",function()
+	test("a store error before the write and a lost reply after it: the frozen candidate resumes and gives one toy once",function()
 		local h,db,c=fresh(true)
-		h=rejoin(h,db,c,tucked(c))
+		h=toyDue(h,db,c)
+		local left=Toys.remaining(h.state.toyUnlocks)
 		c.failNext="before"
-		local ok,why=H.giftEgg(h,"paint",{nest=true});assert(not ok and why=="Retrying"and h.pending)
-		assert(db.player_1.hatching.gifts.paint==nil,"nothing written")
+		local ok,why=H.giftEgg(h,"toy",{nest=true});assert(not ok and why=="Retrying"and h.pending)
+		assert(db.player_1.hatching.gifts.toy==nil,"nothing written")
+		local first=h.pending.candidate.unit
 		c.unit=.1 -- a fresh roll would differ: the resumed candidate keeps its own
-		local ok2,why2,r=H.giftEgg(h,"paint",{nest=true});assert(ok2 and why2=="Saved"and r.item=="iris")
+		local ok2,why2,r=H.giftEgg(h,"toy",{nest=true});assert(ok2 and why2=="Saved")
+		assert(r.item==Toys.roll(left,first)and db.player_1.hatching.toyUnlocks[r.item]==true,"the frozen roll")
 		local g,dbg,cg=fresh(true)
-		g=rejoin(g,dbg,cg,tucked(cg))
-		local before=copy(g.state.hueInventory)
+		g=toyDue(g,dbg,cg)
+		local before=copy(g.state.toyUnlocks)
 		cg.failNext="after"
-		local okA,whyA=H.giftEgg(g,"paint",{nest=true});assert(not okA and whyA=="Retrying")
-		assert(dbg.player_1.hatching.gifts.paint~=nil,"it did commit")
-		local okB,whyB,rB=H.giftEgg(g,"paint",{nest=true})
-		assert(okB and whyB=="Saved"and rB.item=="iris"and dbg.player_1.hatching.hueInventory.iris==before.iris+1,"proved, not given again")
+		local okA,whyA=H.giftEgg(g,"toy",{nest=true});assert(not okA and whyA=="Retrying")
+		assert(dbg.player_1.hatching.gifts.toy~=nil,"it did commit")
+		local okB,whyB,rB=H.giftEgg(g,"toy",{nest=true})
+		local added=0;for id in pairs(dbg.player_1.hatching.toyUnlocks)do if not before[id]then added+=1 end end
+		assert(okB and whyB=="Saved"and rB.item==dbg.player_1.hatching.gifts.toy.item and added==1,"proved, not given again")
 	end)
 
 	test("guard: no gift write under an open reveal or reservation; operationSeq never moves (RevealPending, the host waits)",function()
 		-- the Bear's own reveal still open
 		local h,db,c=fresh(true,true)
-		h=rejoin(h,db,c,tucked(c))
+		h=toyDue(h,db,c)
 		local seq,writes=h.state.operationSeq,c.writes
-		local ok,why=H.giftEgg(h,"paint",{nest=true})
+		local ok,why=H.giftEgg(h,"toy",{nest=true})
 		assert(not ok and why=="RevealPending"and h.state.operationSeq==seq and c.writes==writes,tostring(why))
 		assert(Gifts.Wait[why],"the host waits on it")
-		-- a Toy Egg bought and its reveal not acked yet: no Paint gift, no giftSeen, no Snack gift
+		-- a Toy Egg bought and its reveal not acked yet: no Toy gift, no giftSeen, no Snack gift
 		local g,dbg,cg=painted()
 		assert(H.giftSeen(g,"paint")) -- seen first, so giftSeen below is the guard's to refuse
 		g=rejoin(g,dbg,cg,{nectar=100,stats=withRounds(dbg,0),dash={ribbons={gold=1}}})
@@ -241,15 +279,15 @@ return function(server)
 		local okBuy,whyBuy=H.toyCommand(g,"toyBuy",{id=rev..":toy-guard",catalogVersion=Toys.CatalogVersion,poolVersion=Toys.PoolVersion,eligible=Toys.remaining(g.state.toyUnlocks)},rev)
 		assert(okBuy,tostring(whyBuy));assert(g.state.pendingToyResult,"the toy's reveal is open")
 		local seqG=g.state.operationSeq
-		g.state.gifts.paint=nil -- this session's copy only: the guard must refuse before any rule
-		local okP,whyP=H.giftEgg(g,"paint",{nest=true})
-		assert(not okP and(whyP=="RevealPending"or whyP=="AlreadyGranted"),tostring(whyP))
+		g.state.stats=withRounds(dbg,Gifts.ToyRounds) -- this session's copy only: the guard must refuse before any rule
+		local okP,whyP=H.giftEgg(g,"toy",{nest=true})
+		assert(not okP and whyP=="RevealPending",tostring(whyP))
 		local okS,whyS=H.statEggBuy(g,"snack-guard","pip",true,snackKey(g),true)
 		assert(not okS and whyS=="RevealPending"and g.state.operationSeq==seqG,tostring(whyS))
 		assert(dbg.player_1.hatching.gifts.snack==nil)
 		-- a saved Toy Egg reservation (the store failed between the reserve and the settle): no gift write, no seq move
 		local t,dbt,ct=fresh(true)
-		t=rejoin(t,dbt,ct,{nectar=100,nest={at=ct.now,n=0,tucked=true,pet="pip"}})
+		t=rejoin(t,dbt,ct,{nectar=100,nest={at=ct.now,n=0,tucked=true,pet="pip"},stats=withRounds(dbt,Gifts.ToyRounds)})
 		t.restricted=false
 		local revT=t.state.revision
 		ct.failAt=ct.writes+2
@@ -257,13 +295,13 @@ return function(server)
 		assert(not okR and whyR=="Retrying"and dbt.player_1.hatching.toyReservation,"a reservation saved: "..tostring(whyR))
 		assert(t.state.toyReservation,"this session holds it")
 		local seqT,revNow,writesT=t.state.operationSeq,t.state.revision,ct.writes
-		local okP2,whyP2=H.giftEgg(t,"paint",{nest=true})
+		local okP2,whyP2=H.giftEgg(t,"toy",{nest=true})
 		assert(not okP2 and whyP2=="Pending"and ct.writes==writesT,"the toy settles first: "..tostring(whyP2))
 		-- even with the pending operation dropped, the guard refuses inside the write (the reservation is in the save)
 		t.pending=nil;t.status="Ready"
-		local okT,whyT=H.giftEgg(t,"paint",{nest=true})
+		local okT,whyT=H.giftEgg(t,"toy",{nest=true})
 		assert(not okT and whyT=="RevealPending"and t.state.operationSeq==seqT and t.state.revision==revNow,tostring(whyT))
-		assert(dbt.player_1.hatching.gifts.paint==nil and dbt.player_1.hatching.operationSeq==seqT and dbt.player_1.hatching.toyReservation)
+		assert(dbt.player_1.hatching.gifts.toy==nil and dbt.player_1.hatching.operationSeq==seqT and dbt.player_1.hatching.toyReservation)
 	end)
 
 	test("giftSeen: once, OR-only; never without a record; the unseen reveal is published until then",function()

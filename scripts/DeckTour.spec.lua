@@ -5,7 +5,9 @@
 -- Skip by the pill, B or L1, never the aim, menu or leave keys; untouched it stays; past step 6 it latches deckTour,
 -- level and quests and closes the deck by itself, asking again while the garden switch is busy; Skip leaves the deck
 -- open and the hold lets go; leaving early saves nothing. Beta 46 note 1: drops are held from the moment the opener is
--- due the tour (the quick re-open race), let go when it stops being due. Fake deps and a fake clock only.
+-- due the tour (the quick re-open race), let go when it stops being due. Beta 61 row 8: only the box (or A / Enter with
+-- no finger on the screen) goes on, only its Skip button skips, nothing for a second after the deck opens and each
+-- step shows (the lines above about taps anywhere and B / L1 are the old rule). Fake deps and a fake clock only.
 -- Offline: scripts/run_dash_server_specs.py. Studio: require(PlayerScripts.Client.ZZSpecs.DeckTour)(PlayerScripts.Client).
 return function(client)
 	local Tour=require(client.DeckTour)
@@ -61,10 +63,13 @@ return function(client)
 		assert(table.find(Tour.Saves,"deckTour")and table.find(Tour.Saves,"level")and table.find(Tour.Saves,"quests"))
 	end)
 
-	test("keys (ARCH-REVIEW-SIMPLIFY 2): Enter, Space, A, R1 go on; B and L1 skip; never the aim, the menu or leaving",function()
+	test("keys (beta 61 row 8): only Enter and A go on; Space, R1, B and L1 are sunk and do nothing; never the aim, the menu or leaving",function()
 		assert(Tour.keysSafe())
-		for _,name in ipairs({"Return","KeypadEnter","Space","ButtonA","ButtonR1"})do assert(Tour.keyAction(name)=="next",name)end
-		for _,name in ipairs({"ButtonB","ButtonL1"})do assert(Tour.keyAction(name)=="skip",name)end
+		for _,name in ipairs({"Return","KeypadEnter","ButtonA"})do assert(Tour.keyAction(name)=="next",name)end
+		for _,name in ipairs({"Space","ButtonR1","ButtonB","ButtonL1"})do
+			assert(Tour.keyAction(name)==nil and table.find(Tour.KeyNames.sink,name),name.." sunk, nothing")
+		end
+		assert(Tour.KeyNames.skip==nil,"no key skips: Skip is the button in the box")
 		for _,name in ipairs({"Left","Right","A","D","M","Escape","Backspace","ButtonY","ButtonX"})do
 			assert(Tour.keyAction(name)==nil and table.find(Tour.Forbidden,name),name)
 		end
@@ -202,6 +207,34 @@ return function(client)
 		r.cards.EggsLeft.Visible=false
 		r.tour:act("next");r.run(.5);assert(r.at==nil and r.tour.active.at==2 and r.tour.keysOn==false,"the HUD rebuilding: it waits")
 		r.run(Tour.MissingGrace+.25);assert(r.at==r.cards.WinPays,"gone for good: on to step 3")
+	end)
+
+	-- Beta (61) row 8 (Spencer: "i accidentally skipped the pocket deck tutorial bc i kept clicking the controls").
+	test("beta 61 row 8: only the box goes on (its Skip button skips); A / Enter with no finger down; a second's settle",function()
+		assert(Tour.tapAction("box")=="next"and Tour.tapAction("skip")=="skip"and Tour.tapAction(nil)==nil,"anywhere else: nothing")
+		assert(Tour.keyOk(0,nil,5)and not Tour.keyOk(1,nil,5),"a finger on the screen: A never acts")
+		assert(not Tour.keyOk(0,4.9,5)and Tour.keyOk(0,5-Tour.TouchGap-.01,5),"nor just after it lifted")
+		assert(Tour.Settle==1 and not Tour.settled(1.5,1,1)and not Tour.settled(2.9,2,2.5)and Tour.settled(3.5,2,2.5))
+		assert(not Tour.settled(10,nil,nil),"a step not shown yet: nothing")
+		-- the controller: presses in the first second after the step shows do nothing; then the box walks it
+		local r=rig(facts())
+		r.boot();r.run(.75);assert(r.at==r.cards.Goals)
+		assert(not r.tour:press("next")and r.tour.active.at==1,"under a second after it showed: nothing")
+		assert(not r.tour:press("skip")and r.tour.active~=nil,"nor Skip")
+		r.run(1);assert(r.tour:press("next")and r.tour.active.at==2,"settled: the box goes on")
+		r.run(.25);assert(r.at==r.cards.EggsLeft and not r.tour:press("next")and r.tour.active.at==2,"each step settles again")
+		r.run(1);assert(r.tour:press("next")and r.tour.active.at==3)
+		-- the deck's controls: a board tap, the d-pad, Space, B never move it (no action to press)
+		for _,name in ipairs({"Space","ButtonB","ButtonL1","ButtonR1","DPadLeft","Left"})do
+			r.run(1.25);local at=r.tour.active.at
+			local action=Tour.keyAction(name);if action then r.tour:press(action)end
+			assert(r.tour.active~=nil and r.tour.active.at==at,name.." never moves it")
+		end
+		r.run(1.25);local action=Tour.tapAction(nil);if action then r.tour:press(action)end
+		assert(r.tour.active.at==3,"a tap off the box: nothing")
+		assert(r.tour:press(Tour.tapAction("skip"))and r.tour.active==nil and table.find(r.saved,"deckTour"),"its Skip button: skipped")
+		-- the box keeps room for the Skip button inside it
+		assert(Tour.SkipRoom>=48)
 	end)
 
 	test("the Skip pill (code review, beta 43): an Active button, so its tap is consumed; the Harder pays more line lets taps through",function()

@@ -35,8 +35,11 @@ return function(_,offline)
 			H.release(h);later(db,c)
 			local s=db.player_1.hatching
 			s.nest={at=c.now,n=0,tucked=true,pet="pip"};s.stats.rounds=3;s.dash={ribbons={gold=0,silver=1,bronze=0,green=0}}
+			-- beta 61 row 2: the Paint gift is retired, so its record is an older save's (given before this build)
+			s.gifts=copy(s.gifts);s.gifts.paint={op="gx-paint",item="rose",day="19675",rev=s.revision,seq=s.operationSeq}
+			s.hueInventory=copy(s.hueInventory);s.hueInventory.rose=(s.hueInventory.rose or 0)+1
 			h,H=open(new,db,c)
-			assert(H.giftEgg(h,"paint",{nest=true}))
+			local okP,whyP=H.giftEgg(h,"paint",{nest=true});assert(okP and whyP=="AlreadyGranted",tostring(whyP))
 			assert(H.giftEgg(h,"toy",{nest=true}))
 			local Stat=new.require(new.server.StatEggState)
 			local K=new.require(new.shared.StatEggCatalog)

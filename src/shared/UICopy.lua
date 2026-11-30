@@ -429,7 +429,9 @@ local Table={
   colour="Pick a colour!",
   -- Beta 60 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the pet's deck invite in the new order, and the
   -- stamp book lesson's pointer (after "Open the Menu!": the hub's Quests tile, the Stamp button, the stamp card).
-  deckLearn="Let's learn to play!",stampQuests="Your daily stamp!",stampTap="Tap to stamp!",stampDaily="A new stamp every day!"},
+  deckLearn="Let's learn to play!",stampQuests="Stamps! Get one every day you visit.",stampTap="Tap to stamp!",
+  -- beta 61 row 3: why (every stamp pays Stars, the 7th on a card pays 12: StampCard.Rewards)
+  stampDaily="Fill the card for a big ★ prize!"},
  -- Section 3 (Onboard "allset2"): the celebration card.
  -- gift: the one-time welcome gift's pill under the stamps, its Stars landing one by one up to 5 (shown only once the
  -- server paid it); giftSub replaces `sub` with it. hatch: the button when the Stars cover the cheapest egg (the fun pass).

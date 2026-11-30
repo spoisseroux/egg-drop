@@ -38,6 +38,13 @@ Needs.Return=2.5  -- after anything hides the bubble, free this long before it c
 Needs.Rounds=1    -- saved `stats.rounds` at or above this: a round after the Bear (the Welcome round is not counted)
 Needs.Retry=1     -- the first trail could not start (not free yet): try again after this long
 Needs.TuckWait=6  -- s the parked chip stays away after its "Tuck it in" was sent (the save answers meanwhile)
+-- Beta (61) row 5 (Spencer: "the pet me! thing above the bear appears, then disappears, then appears again before staying
+-- until pet"): right after the first hatch the garden is still settling round the new Bear (its rig swapped in, the
+-- story Bear's spot handed over, the gate's flags settling), and each of those single moments hid the guide's bubble,
+-- which then waited Needs.Return free before it came back: a show, a gap, a second show. Once "Pet me!" has shown it now
+-- rides out a break shorter than Steady s (any reason: the gate, the pet not drawn for a moment, a prompt passed) and
+-- stays up, once, until the Bear is petted; a longer break (a menu, the deck, a card) still hides it as before.
+Needs.Steady=1.5
 
 -- ── Pure rules ───────────────────────────────────────────────────────────────────────────────────────────────────────
 -- What the save (and this session) says. state = the owner snapshot; live = {mask (the coach's, with bits sent this
@@ -283,7 +290,7 @@ end
 function Needs:markTap()self.tapFrame,self.tapClock=self.stepAt,(self.d.clock and self.d.clock()or nil)end
 function Needs:tap()
 	local id=self.open
-	if not id or not self.shown then return false end
+	if not id or not self.shown or self.steadyHeld then return false end
 	if self:recentTap()then return true end
 	self:markTap()
 	self.taps=(self.taps or 0)+1
@@ -327,7 +334,7 @@ function Needs:petTap(source)
 end
 -- The bubble's own key: true when it was used (sink the input), false to pass it on.
 function Needs:key()
-	if not self.shown or self.dead then return false end
+	if not self.shown or self.dead or self.steadyHeld then return false end
 	self:tap()
 	return true
 end
@@ -464,10 +471,22 @@ function Needs:step(now,dt)
 	local leadNest=self.lead and id=="needNest"and nestLead~=nil
 	-- beta (50) note 2: the lead's nest prompt is back Lead.Quick after anything hid it (the others: Needs.Return)
 	local back=self.quickReturn or(if leadNest and not(nestLead and nestLead.parked)then Lead.Quick else Needs.Return)
-	local show=id~=nil and now>=self.restUntil and blocked==nil and freeFor>=back and not promptNear
+	-- may show now, but for the wait after a hide (freeFor)
+	local clear=id~=nil and now>=self.restUntil and blocked==nil and not promptNear
 		-- the guide's bubble hangs over the pet: with none drawn (stowed, loading) it waits, its clock stopped (the v3
 		-- brief's nest prompt sits on the nest instead)
 		and not(self.guide and not leadNest and d.petShown~=nil and d.petShown()~=true)
+	local show=clear and freeFor>=back
+	-- beta 61 row 5: "Pet me!" already up rides out a short break (Needs.Steady): it never hid, so no wait to come back,
+	-- no second pop; a break that lasts Steady s hides it as before
+	self.steadyHeld=false
+	if self.guide and id=="needHi"and self.open=="needHi"and self.shown and not show then
+		if clear then show=true;self.steadyFrom=nil
+		else
+			self.steadyFrom=self.steadyFrom or now
+			if now-self.steadyFrom<Needs.Steady then show=true;self.steadyHeld=true end
+		end
+	else self.steadyFrom=nil end
 	if show then self.quickReturn=nil end
 	-- The v3 brief: the lead runs (or pauses) while the nest prompt is open; a prompt in reach only hides the bubble.
 	local view=nil
@@ -488,7 +507,7 @@ function Needs:step(now,dt)
 		self.shownFor[id]=(self.shownFor[id]or 0)+dt
 		-- the lead's 2a has its own nudges (NestLead)
 		local ownNudges=view~=nil and view.stage=="follow"
-		if not ownNudges and V2.nudgeDue(self.shownFor[id],self.nudgedAt[id],now)then
+		if not ownNudges and not self.steadyHeld and V2.nudgeDue(self.shownFor[id],self.nudgedAt[id],now)then
 			self.nudgedAt[id]=now
 			self.nudges=(self.nudges or 0)+1
 			d.bubble:hop();d.chirp()

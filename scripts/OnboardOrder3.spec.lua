@@ -141,6 +141,7 @@ return function(client)
 		r.lessons=Lessons.new({state=function()return r.state end,mask=function()return 0 end,teach=function()return r.teach~=false end,
 			park=function()return true end,pointer=r.pointer,text=function(k)return k end,order3=function()return r.order3~=false end,nestOn=function()return true end,
 			event=function(n,id)table.insert(r.events,n..":"..tostring(id))end,send=function(v)table.insert(r.sent,v)end,
+			stampDone=function()r.closed=(r.closed or 0)+1 end, -- beta 61 row 3: the quest log and the menu close
 			target=function(id)local t=r.targets[id];if t then return t.node,t.words end;return nil end})
 		function r.run(seconds)
 			local t=0
@@ -312,6 +313,80 @@ return function(client)
 		-- the four fit the card: outer labels inside its width
 		local half=(#course.stamps-1)/2*course.gap+36
 		assert(half<=Card.Size.w/2,"the outer labels stay on the glass")
+	end)
+
+	-- Beta (61) row 3 (Spencer: "after i did the stamp (which it didnt even say why i was doing it and what it was) it
+	-- was pointing past the bottom of the screen with a big rect highlight that eventually disappeared, after the stamp is
+	-- gotten and the animation finishes it should automatically close and the complete thing should show until the
+	-- player clicks things to do").
+	test("beta 61 row 3: the words say what a stamp is and why, and only true things (every stamp pays, the 7th the most)",function()
+		local Stamp=require(Shared.StampCard)
+		assert(UICopy.get("teach.stampQuests")=="Stamps! Get one every day you visit.","what: at the Quests step")
+		assert(UICopy.get("teach.stampDaily")=="Fill the card for a big ★ prize!","why: on the card after the stamp")
+		local biggest=0;for i=1,Stamp.Length-1 do assert(Stamp.Rewards[i]>0);biggest=math.max(biggest,Stamp.Rewards[i])end
+		assert(Stamp.Rewards[Stamp.Length]>biggest,"the card's last stamp is the big prize")
+		-- StampCardView.PopSeconds (1.2) plus its .2 fade (the view is not bundled offline)
+		assert(Lessons.StampSeen>=1.2+.5,"the ring outlasts the stamp's boing and its +N pop")
+	end)
+
+	test("beta 61 row 3: a pointer only on a target really on screen (a phone list's fold, the screen's edge)",function()
+		local list={x=20,y=64,w=300,h=200}
+		assert(Wiring.inside({x=40,y=100,w=120,h=44},list),"in the window")
+		assert(not Wiring.inside({x=40,y=290,w=120,h=44},list),"the Stamp button below the fold: not shown")
+		assert(not Wiring.inside({x=40,y=250,w=120,h=44},list),"mostly clipped (its centre past the edge): not shown")
+		assert(Wiring.inside({x=18,y=62,w=120,h=44},list),"a lip or shadow a few px past the edge still counts")
+		assert(not Wiring.inside({x=40,y=100,w=0,h=44},list)and not Wiring.inside(nil,list),"nothing to point at")
+	end)
+
+	test("beta 61 row 3: the stamp lands, its ring waits out the animation, the book is saved, the log and menu close once",function()
+		local r=rig(ready())
+		r.targets.stamp={node="StampButton",words="stampTap"};r.run(.5)
+		r.state=ready();r.state.stamps=1
+		r.targets.stamp={node="StampCard",words="stampDaily"}
+		r.run(Lessons.StampSeen-.5);assert(r.closed==nil and r.at=="StampCard","the stamp's animation: nothing closes yet")
+		r.run(1);assert(r.count("stampBook")==1 and r.closed==1,"saved, then the quest log and the menu close by themselves")
+		r.run(5);assert(r.closed==1,"once")
+		assert(Lessons.allSet(r.lessons:read())=="card","Tutorial complete! next, in the garden")
+		-- the quest log closed by the player first: saved at once, nothing closed for them
+		local q=rig(ready());q.targets.stamp={node="StampButton",words="stampTap"};q.run(.5)
+		q.state=ready();q.state.stamps=1;q.targets.stamp=nil;q.run(.5)
+		assert(q.count("stampBook")==1 and q.closed==nil)
+		-- the wiring's close: every menu, never back to the hub
+		local calls={}
+		local ui={questFromHub=true,closeAllMenus=function(reason)table.insert(calls,reason);return true end}
+		local w=setmetatable({d={clientUI=ui}},Wiring)
+		assert(w:stampDone()and ui.questFromHub==nil and calls[1]=="tutorial")
+	end)
+
+	test("beta 61 row 3: Tutorial complete! stays until its button (no life, no tap-away, no B/Esc); the button after its settle",function()
+		assert(Card.stays(true)and not Card.stays(false)and not Card.stays(nil))
+		local settled=Card.settled(nil)+Card.SettleGap
+		-- the course's card: taps and B/Esc never close it; its button (A / Enter on a pad or keyboard) after the settle
+		for _,t in ipairs({0,1,settled+.01,60,600})do
+			assert(Card.input("tap",t,true)==nil and Card.input("back",t,true)==nil,"stays at "..t)
+		end
+		assert(Card.input("button",settled-.05,true)==nil,"the 1 s gate stays")
+		assert(Card.input("button",settled+.01,true)=="press","Things to do")
+		-- a late gift pushes the button back, as before
+		assert(Card.input("button",4.5,true,4,5,false)==nil and Card.input("button",4+.92+1.01,true,4,5,false)=="press")
+		-- the old card: a tap or B/Esc closes it once settled; its 5 s life as before
+		assert(Card.input("tap",settled+.01,false)=="close"and Card.input("back",settled+.01,false)=="close")
+		assert(Card.input("tap",settled-.05,false)==nil)
+	end)
+
+	-- Beta (61) row 2: the Paint gift is retired, so in the old order with no first gift coming (rack off, or an Outfit
+	-- gift that can never be given) the deck lesson follows the tuck instead of waiting for a gift forever.
+	test("beta 61 row 2: the old order's deck lesson, with no first gift coming, follows the tuck",function()
+		local none=snap({coachMask=hi,nest=tuckedNest,gifts={owed=true,granted={}}})
+		local f=lessonFacts(none,false)
+		assert(f.firstNone and Lessons.ready("deck",f,{}),"no gift coming, tucked: the deck")
+		assert(not Lessons.ready("deck",lessonFacts(snap({coachMask=hi,nest=untucked,gifts={owed=true,granted={}}}),false),{}),"before the tuck: wait")
+		local offered=snap({coachMask=hi,nest=tuckedNest,gifts={owed=true,granted={},outfit="beanie"}})
+		assert(not lessonFacts(offered,false).firstNone and not Lessons.ready("deck",lessonFacts(offered,false),{}),"an Outfit gift to come: it waits")
+		local stale=snap({coachMask=hi,nest=tuckedNest,gifts={owed=true,granted={},ready="paint"}})
+		assert(lessonFacts(stale,false).firstNone,"a stale ready Paint is no gift (retired)")
+		local given=snap({coachMask=hi,nest=tuckedNest,gifts={owed=true,granted={outfit=true}}})
+		assert(Lessons.ready("deck",lessonFacts(given,false),{}),"the Outfit gift seen: as before")
 	end)
 
 	return {passed=#cases,cases=cases}

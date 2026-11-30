@@ -33,10 +33,13 @@ end
 local lastOrder=nil
 Shop.Tile=setmetatable({},{__index=function(_,kind)return Shop.tileFor(kind,lastOrder)end,
 	__newindex=function()error("GiftShop.Tile is read-only",2)end})
+-- Beta (61) row 2: the retired gifts (GiftEggs.Retired): the screen never offers one, whatever the snapshot says.
+Shop.Retired=table.freeze({paint=true})
 Shop.Latch=45 -- s: a latch whose done never came lets go (the chain's own ask times out at 30)
 function Shop.mode(kind,state,order)
 	if type(order)=="table"then lastOrder=table.clone(order)end
 	if type(kind)~="string"or not Tiles[kind]then return nil end
+	if Shop.Retired[kind]then return nil end -- beta 61 row 2: the Paint gift is never offered again
 	local g=type(state)=="table"and state.gifts or nil
 	if type(g)~="table"or g.ready~=kind or type(g.unseen)=="table"then return nil end
 	if type(g.granted)=="table"and g.granted[kind]==true then return nil end

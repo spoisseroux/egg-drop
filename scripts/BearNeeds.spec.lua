@@ -538,6 +538,40 @@ return function(client)
 		r.run(Needs.Return+V2.Guide.ignore-5);assert(r.bubble.words=="W:needHi"and r.bubble.hops==hops,"back, the clock where it was")
 		assert(r.allSets==nil and not table.find(r.marked,"needHi"))
 	end)
+	-- Beta (61) row 5 (Spencer: "the pet me! thing above the bear appears, then disappears, then appears again before
+	-- staying until pet"): once shown it rides out a short break (Needs.Steady) and stays, once, until petted.
+	test("beta 61 row 5: Pet me! shows once and stays through short breaks (the pet redrawn, a gate blip, a prompt passed)",function()
+		local r=rig({guide=true,nest=true,state={nest={n=0,at=1}}})
+		r.run(Needs.Return+.5);assert(r.bubble.words=="W:needHi")
+		local sets=#r.bubble.sets
+		local function noHide(label)
+			for i=sets+1,#r.bubble.sets do assert(r.bubble.sets[i].visible,label..": never hidden")end
+			assert(r.bubble.icon=="hand"and r.bubble.words=="W:needHi",label..": still up")
+		end
+		-- the Bear's rig swapped in (no pet drawn for a moment)
+		r.petShown=false;r.run(.5);r.petShown=true;r.run(.5);noHide("the pet redrawn")
+		-- a blip in the gate (any reason), then a prompt passed on the way
+		for _,change in ipairs({{card=true},{greeting=true},{gift=true},{modal=true},{mode="Board"}})do
+			local free=r.gate;r.gate=with(free,change);r.run(.75);r.gate=free;r.run(.25)
+		end
+		noHide("gate blips")
+		r.prompt=true;r.run(.5);r.prompt=false;r.run(.25);noHide("a prompt passed")
+		assert(#r.bubble.sets==sets,"no second pop: the bubble was never set again")
+		-- while it rides out a break it takes no tap or key (it may be under something)
+		r.gate=with(r.gate,{modal=true});r.run(.25)
+		assert(r.needs.steadyHeld and r.needs:tap()==false and r.needs:key()==false,"held: no tap, no key")
+		-- a long break still hides it, as before, and it comes back after the usual wait
+		r.run(Needs.Steady+.25);assert(r.bubble.icon==nil,"a menu that stays: hidden")
+		r.gate=with(r.gate,{modal=false});r.run(Needs.Return+.5);assert(r.bubble.icon=="hand","back after the wait")
+		-- petted: it goes for good
+		assert(r.needs:tap()and r.acts[#r.acts]=="hi")
+		r.greeting=true;r.gate.greeting=true;r.run(.5);r.greeting=false;r.gate.greeting=nil
+		assert(table.find(r.marked,"needHi"))
+		-- without the guide (the old bubbles) every break still hides it at once
+		local o=rig();o.run(4);assert(o.bubble.icon=="hand")
+		o.petShown=false;o.gate=with(o.gate,{card=true});o.run(.25);assert(o.bubble.icon==nil,"the old bubbles: hidden at once")
+	end)
+
 	test("guide: a nest prompt that could never be done is not asked (no egg in it, or the egg already ready)",function()
 		for _,case in ipairs({{why="no egg in the nest",nest=nil},{why="the egg is ready (Hatch, not Tuck in)",nest={n=0,at=1,ready=true}}})do
 			local r=rig({guide=true,nest=true,state={nest=case.nest}})

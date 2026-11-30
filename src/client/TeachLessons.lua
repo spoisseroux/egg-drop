@@ -40,6 +40,12 @@
 --          done: the stamp book latch (`stampBook`), the server's waiver (`stampWaived`) or a stamp on the card
 --          ignored: the pointer fades for StampRest s and the server counts it (two: `stampWaived`); never session-parked
 --   allSet waits for the tuck and the stamp book too ("Tutorial complete!")
+-- Beta (61) row 3 (Spencer: "it didnt even say why i was doing it and what it was ... after the stamp is gotten and the
+-- animation finishes it should automatically close and the complete thing should show"): the Quests tile's words say what
+-- a stamp is ("Stamps! Get one every day you visit."), the stamp card's ring says why ("Fill the card for a big ★ prize!":
+-- every stamp pays Stars, the 7th pays 12), for StampSeen s, long enough for the stamp's boing and "+N ★" pop
+-- (StampCardView.PopSeconds) to finish; then the book is saved and deps.stampDone() closes the quest log and the menu
+-- (TeachWiring), so "Tutorial complete!" shows in the garden.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Teach=require(Shared:WaitForChild("TeachMarks"))
@@ -49,7 +55,7 @@ Lessons.Order=table.freeze({"dress","reset","deck","stamp"}) -- stamp: `order3` 
 Lessons.MaxDt=.25 -- s: one frame never adds more than this to the ignore clock (a hitch, a throttled background window)
 Lessons.Ignore=12 -- s a pointer shows untouched before it fades (back once next session)
 Lessons.ResetSeen=1.5 -- s the Back to white card is on screen, ringed, before the reset lesson is saved
-Lessons.StampSeen=1.5 -- s "A new stamp every day!" rings the stamp card before the stamp book is saved
+Lessons.StampSeen=2.2 -- s the stamp card's ring shows (the stamp's land animation, 1.2 s pop + fade, then a read) before the book is saved
 Lessons.StampRest=30  -- s an ignored stamp pointer stays away before it comes back (the server counts each ignore)
 Lessons.Words=table.freeze({dress="teach.dress",paint="teach.paint",deck="teach.deck",menu="teach.menu",things="teach.things",
 	throw="teach.throw",go="teach.go",more="teach.more",reset="teach.reset",quests="teach.quests",snack="teach.snack",feed="teach.feed",
@@ -110,6 +116,10 @@ function Lessons.facts(state,live)
 		stamps=tonumber(state.stamps)or 0,
 		-- beta 60 review: today's stamp already claimed, by the snapshot's own days (the server's rule for the latch)
 		stampClaimed=tonumber(state.stampDay)~=nil and tonumber(state.dailyDay)~=nil and tonumber(state.stampDay)>=tonumber(state.dailyDay),
+		-- beta 61 row 2 (the Paint gift retired): no first gift will ever come (none given, no Outfit hat offered, nothing
+		-- ready or unseen), so the old order's deck lesson must not wait for one
+		firstNone=g~=nil and g.outfit==nil and granted.outfit~=true and granted.paint~=true and unseen==nil
+			and(g.ready==nil or g.ready=="paint"),
 	}
 end
 -- Each lesson's latch or its fact (ARCH-REVIEW-P2 1, ARCH-REVIEW-TEACH 1 and 9). deckTour and level are DeckTour's.
@@ -144,7 +154,9 @@ function Lessons.ready(id,f,session)
 	if id=="deck"then
 		if Lessons.done("dress",f)or skipped.dress==true or asked.deck==true or f.outfitSeen==true then return true end
 		-- beta 60 (`order3`): after the hello with no gift coming (a blocked Outfit never stalls the deck)
-		return f.order3==true and f.hello==true and f.gift~=true
+		if f.order3==true then return f.hello==true and f.gift~=true end
+		-- beta 61 row 2: the old order, the tuck done and no first gift coming (the Paint gift is retired)
+		return f.firstNone==true and f.hello==true and f.tucked==true
 	end
 	-- beta 60 (`order3`): the stamp book after the tour and the tuck (the Bonus Egg's card between them)
 	if id=="stamp"then return f.order3==true and Lessons.done("deckTour",f)and f.tucked==true end
@@ -217,7 +229,8 @@ function Lessons.new(deps)
 	return setmetatable({d=deps,session={skipped={},asked={},parked={}},shown=nil,doneSent={},seenSent={},live=0,sent={}},Lessons)
 end
 function Lessons:teaching()return self.d.teach~=nil and self.d.teach()==true end
--- deps (beta 60, optional): order3() (Onboard `order3`), nestOn() (Onboard `nest`)
+-- deps (beta 60, optional): order3() (Onboard `order3`), nestOn() (Onboard `nest`); beta 61 row 3 (optional):
+--   stampDone() once the stamp card's ring saved the book (the quest log is open: close it and the menu)
 function Lessons:read()
 	local d=self.d
 	return Lessons.facts(d.state(),{teach=self:teaching(),mask=d.mask and d.mask(),park=d.park and d.park(),
@@ -348,6 +361,11 @@ function Lessons:step(now,dt)
 			if s.shownFor>=Lessons.StampSeen and Lessons.stampBehind(f)then
 				self.session.stampRung=true;self:latch("stampBook")
 				self:hide()
+				-- beta 61 row 3: the stamp landed and its animation is over: the quest log and the menu close by themselves
+				if not self.session.stampClosed then
+					self.session.stampClosed=true
+					if self.d.stampDone then pcall(self.d.stampDone)end
+				end
 				return nil
 			end
 		end
