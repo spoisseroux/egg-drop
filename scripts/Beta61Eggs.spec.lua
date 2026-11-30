@@ -81,7 +81,8 @@ return function(client)
 			"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore"})do
 			assert(Names.ById[id]and Names.ById[id].lane=="egg"and table.find(Names.EggOrder,id),id)
 		end
-		assert(Names.PoolVersion==2 and #Names.EggOrder==40)
+		-- PoolVersion 3 since beta 62 row 8 (the random egg rolls over every piece, duplicates give Stars back)
+		assert(Names.PoolVersion>=2 and #Names.EggOrder==40)
 		local pair=Names.display({"marshmallow","snickerdoodle"},nil)
 		assert(pair=="Marshmallow Snickerdoodle")
 		-- the tag's rule (NameScreen.fitSize): a phone well 200 wide leaves 160 for the text

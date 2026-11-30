@@ -46,22 +46,25 @@ return function(client)
 		assert(Screen.same({"a","b"},{"a","b"})and not Screen.same({"a","b"},{"b","a"})and Screen.same(nil,{}))
 	end)
 
-	test("Names Egg card: real odds per piece (random), the fixed next piece (restricted), all collected",function()
+	-- Beta (62) row 8: the random pool is every piece in the egg (owned or not); a duplicate gives Stars back.
+	test("Names Egg card: real odds per piece over the whole pool (random), the fixed next piece (restricted), all collected",function()
 		local n=names()
 		local odds=Screen.eggOdds(n)
-		local cells=0;for _,row in ipairs(odds.rows)do if not row.info then cells+=1;assert(row.value=="5%")end end
-		assert(cells==20 and not odds.restricted)
+		local cells=0;for _,row in ipairs(odds.rows)do if not row.info then cells+=1;assert(row.value=="2.5%")end end
+		assert(cells==#Names.pool()and cells==40 and not odds.restricted)
 		n.mode="fixed";n.next="velvet"
 		odds=Screen.eggOdds(n)
 		assert(odds.restricted and odds.rows[1].id=="velvet"and odds.rows[1].name=="Next: Velvet")
 		local all=table.clone(starters);for _,id in ipairs(Names.EggOrder)do table.insert(all,id)end
 		local full=names();full.owned=all;full.remaining={}
+		assert(Screen.eggAction(full,100).enabled,"random, every piece owned: still sells")
+		full.mode="fixed"
 		assert(Screen.eggOdds(full).empty==UICopy.get("names.egg.all")and not Screen.eggAction(full,100).enabled)
 		assert(Screen.eggAction(names(),7).need==1 and Screen.eggAction(names(),8).enabled)
-		-- Odds with 17 left: 1 in 17, 5.882% each, with the rounding note.
+		-- Odds with 37 left: still 1 in 40 each (2.5%), every piece listed.
 		local some=names({"velvet","sidequest","bureau"})
 		odds=Screen.eggOdds(some)
-		assert(odds.rows[1].value=="5.882%"and odds.rounded)
+		assert(odds.rows[1].value=="2.5%"and not odds.rounded)
 	end)
 
 	test("PetNameText: own name or species; another player's board ids; unknown ids show the species",function()

@@ -61,6 +61,16 @@ function Economy.command(player, action, before, after, state)
 	end
 end
 
+-- The Names Egg (beta 62 row 8): the price is a Shop sink and a duplicate's refund a Gameplay source, like the
+-- companion egg's duplicate above. receipt: NameState's (cost, dup, refund).
+function Economy.nameEgg(player, before, after, receipt)
+	if not enabled or type(before) ~= "number" or type(after) ~= "number" then return end
+	local refund = if type(receipt) == "table" and receipt.dup == true then tonumber(receipt.refund) or 0 else 0
+	if refund <= 0 then return Economy.command(player, "NameEgg", before, after) end
+	Economy.sink(player, before - after + refund, after - refund, "Shop", "NameEgg")
+	Economy.source(player, refund, after, "Gameplay", "NameDuplicateRefund")
+end
+
 -- Custom-field slots Roblox accepts: up to three string values, keyed by enum.
 local fieldKeys = {"CustomField01", "CustomField02", "CustomField03"}
 local function customFields(fields)

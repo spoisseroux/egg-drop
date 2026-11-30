@@ -107,28 +107,33 @@ function Screen.same(a,b)
 end
 -- The Names Egg card's odds block (the figures the server rolls with): random = one equal share
 -- of the pool for each piece; restricted (or unknown policy) = the fixed next piece.
+-- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): the random pool is every
+-- piece in the egg (NameCatalog.pool), owned or not; one you have gives Stars back, so it still sells when all owned.
 -- {rows={{id,name,value,label?,info?}}, per, restricted, note, empty, each}
 function Screen.eggOdds(names)
 	local per=UICopy.get("names.egg.per")
 	if type(names)~="table"then return {rows={},per=per,empty=UICopy.get("names.egg.notReady")}end
 	local remaining=names.remaining or {}
-	if #remaining==0 then return {rows={},per=per,empty=UICopy.get("names.egg.all")}end
+	if #remaining==0 and names.mode~="random"then return {rows={},per=per,empty=UICopy.get("names.egg.all")}end
 	if names.mode~="random"then
 		local nextId=names.next or remaining[1]
 		return {rows={{id=nextId,name=UICopy.get("names.egg.next",{piece=Names.text(nextId)or "?"}),value=UICopy.get("names.egg.nextValue")},
 			{id="order",name=UICopy.get("names.egg.order"),value="",info=true}},per=per,restricted=true,note=UICopy.get("names.egg.fixedLine")}
 	end
-	local each,rounded=OddsText.equalShare(#remaining)
+	local pool=Names.pool()
+	local size=Names.poolSize(names)
+	local each,rounded=OddsText.equalShare(size)
 	local rows={}
-	for _,id in ipairs(remaining)do table.insert(rows,{id=id,name=Names.text(id)or id,value=each})end
-	table.insert(rows,{id="each",name=UICopy.get("names.egg.each",{count=#remaining,each=each}),value="",info=true})
+	for _,id in ipairs(pool)do table.insert(rows,{id=id,name=Names.text(id)or id,value=each})end
+	table.insert(rows,{id="each",name=UICopy.get("names.egg.each",{count=size,each=each}),value="",info=true})
+	table.insert(rows,{id="dup",name=UICopy.get(if #remaining==0 then "names.egg.allHave"else "names.egg.dup",{refund=Names.refundOf(names)}),value="",info=true})
 	if rounded then table.insert(rows,{id="rounded",name=UICopy.get("hatch.odds.rounded"),value="",info=true})end
 	return {rows=rows,per=per,note=UICopy.get("names.egg.randomLine"),each=each,rounded=rounded==true}
 end
 -- The egg card's button: {text, enabled, need}.
 function Screen.eggAction(names,wallet)
 	if type(names)~="table"then return {text=UICopy.get("names.egg.notReady"),enabled=false}end
-	if #(names.remaining or {})==0 then return {text=UICopy.get("names.egg.all"),enabled=false}end
+	if #(names.remaining or {})==0 and names.mode~="random"then return {text=UICopy.get("names.egg.all"),enabled=false}end
 	local price=names.price or Names.Price
 	if(wallet or 0)<price then return {text=UICopy.get("qa.shortfall",{count=price-(wallet or 0)}),enabled=false,need=price-(wallet or 0)}end
 	return {text=UICopy.get("names.egg.buy",{price=price}),enabled=true}
@@ -527,7 +532,7 @@ function Screen:paint()
 	local names=self:names()
 	local remaining=names and names.remaining or {}
 	Kit.setEnabled(self.eggKey,names~=nil)
-	Kit.setText(self.eggKey,if names and #remaining==0 then UICopy.get("names.egg.allShort")else UICopy.get("names.egg.key",{price=Names.Price}))
+	Kit.setText(self.eggKey,if names and #remaining==0 and names.mode~="random"then UICopy.get("names.egg.allShort")else UICopy.get("names.egg.key",{price=Names.Price}))
 	self.root:SetAttribute("NameText",display or "");self.root:SetAttribute("PetId",self.petId)
 	self.root:SetAttribute("Slots",table.concat(self.slots,"+"))
 	self:paintGrid(false)
@@ -814,6 +819,8 @@ function Screen.mount(deps)
 			pity=function()
 				local names=context().state.names
 				local left=type(names)=="table"and #(names.remaining or {})or 0
+				-- beta 62 row 8: every piece owned, the random egg still sells (a duplicate gives Stars back)
+				if left==0 then return {line=UICopy.get("names.egg.allHave",{refund=Names.refundOf(names)}),sub=UICopy.get("names.reveal.yours")}end
 				return {line=UICopy.get("names.egg.left",{count=left}),sub=UICopy.get("names.reveal.yours")}
 			end,
 			again=function()

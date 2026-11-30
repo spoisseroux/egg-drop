@@ -11,14 +11,19 @@
 -- append-only too. Bump PoolVersion whenever the egg pool's membership, a retirement or Price
 -- changes (scripts/NameCatalog.spec.lua checks the ids against a committed golden list).
 --
--- Lanes: starter (free with the first pet), egg (Names Egg, 8 Stars, never a duplicate), stat
+-- Lanes: starter (free with the first pet), egg (Names Egg, 8 Stars; beta 62: any piece, a duplicate gives Stars back), stat
 -- (any owned pet reaches the level), keeper (the best owned pet's total level; Champion: any
 -- stat of any owned pet at 99), book (claimed collection book milestones).
 local Catalog={}
 
 Catalog.Version=1
-Catalog.PoolVersion=2 -- beta 61: 20 more egg pieces (40 in the pool)
+-- beta 61: 20 more egg pieces (40 in the pool). 3, Beta (62) row 8 (Spencer: "we should not be guaranteed to get a
+-- new piece every time"): the random egg rolls over every piece in the pool, owned or not, so its odds changed; the bump
+-- makes any quote shown under the old odds PoolChanged (no charge).
+Catalog.PoolVersion=3
 Catalog.Price=8
+-- Beta (62) row 8: a duplicate gives back half the price, in the same save write as the debit (NameState.buy).
+Catalog.Refund=4 -- [PLACEHOLDER] tunable; never more than Price
 Catalog.MaxPieces=2 -- a name is one or two different pieces
 Catalog.Attribute="PetNames" -- the public board attribute: {v=1, pets={[petId]={ids}}}
 Catalog.LaneOrder=table.freeze({"starter","egg","stat","keeper","book"})
@@ -167,7 +172,24 @@ function Catalog.starterIds()
 	return result
 end
 
--- The Names Egg pool: egg pieces not owned and not retired, in EggOrder.
+-- Beta (62) row 8: the random Names Egg's pool, every egg piece not retired (owned or not), in EggOrder. Each is
+-- 1 / #pool; one already owned is a duplicate (Refund Stars back).
+function Catalog.pool()
+	local result={}
+	for _,id in ipairs(eggOrder)do if not byId[id].retired then table.insert(result,id)end end
+	return result
+end
+-- The random odds' pool size for a snapshot's `names` (NameState.public poolSize), else this catalogue's pool.
+function Catalog.poolSize(names)
+	local n=type(names)=="table"and names.poolSize or nil
+	return if type(n)=="number"and n>=1 and n%1==0 then n else #Catalog.pool()
+end
+-- The Stars a duplicate gives back, from the snapshot (NameState.public refund), else this catalogue's.
+function Catalog.refundOf(names)
+	local n=type(names)=="table"and names.refund or nil
+	return if type(n)=="number"and n>=0 and n%1==0 then n else Catalog.Refund
+end
+-- The egg pieces still to find: not owned and not retired, in EggOrder (the restricted fixed order's pool).
 function Catalog.remaining(owned)
 	local set=Catalog.ownedSet(owned)
 	local result={}
@@ -175,7 +197,8 @@ function Catalog.remaining(owned)
 	return result
 end
 function Catalog.selectionMode(restricted)return if restricted==false then "random"else "fixed"end
--- Fixed mode: the first piece of the pool. Random: one equally likely piece from `unit` in [0, 1).
+-- Fixed mode: the first piece of the list (the server passes `remaining`: never a duplicate). Random: one equally
+-- likely piece of the list from `unit` in [0, 1) (the server passes Catalog.pool(): a duplicate can come).
 function Catalog.pick(remaining,mode,unit)
 	local n=#remaining
 	if n==0 then return nil end
