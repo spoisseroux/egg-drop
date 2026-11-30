@@ -18,6 +18,10 @@ local Table={
   reveal={tier={Common="COMMON",Uncommon="UNCOMMON",Rare="RARE"},
    kind={toy="TOY",hue="COLOUR JAR",material="MATERIAL",feature="FEATURE",item="ITEM",finish="MATERIAL JAR",charm="CHARM",stat="STAT SNACK",name="NAME PIECE"},
    banner="{tier} {kind}",fresh="NEW {kind}",close="Close",
+   -- Beta (62) row 11 ("we can rotate it ourselves?"): the hint under a reveal pet that turns by drag (HatchItemStage).
+   dragSpin="Drag to spin",
+   -- Beta (62) row 8: the odds chip on the Names and Snack reveal cards ({value}: the won row's chance).
+   chip={Common="Common · {value}",Uncommon="Uncommon · {value}",Rare="Rare · {value}",Neutral="Chance · {value}"},
    -- QA R1 (2026-11-15): one fun line for every hatch result, shown under the name on the
    -- item reveal. 60 characters at most, in the garden's warm and quirky voice (the pets'
    -- lines are in PetCatalog). `other` covers an item that has no line of its own yet.
@@ -63,7 +67,9 @@ local Table={
   result={inThisEgg="IN THIS EGG",youGot="YELLOW = YOU GOT",again="Hatch another",againPrice="Hatch another  ★ {count}",
    hatching="Hatching…",more="+{count} more",tapToSkip="Tap to skip",stamp={rare="RARE!",new="NEW!"},
    need="{count} more Stars needed",soldOut="Back tomorrow",pouchFull="Pouch is full. Feed a snack first.",allToys="Every toy found",
-   allFound="All collected",stockToys="{count} toys left to find",stockNest="{count} left in today's nest"},
+   allFound="All collected",stockToys="{count} toys left to find",stockNest="{count} left in today's nest",
+   -- Beta (62) row 8: the stock line and its note as one line on the Names and Snack reveal cards
+   lineJoin="{line} · {sub}"},
   -- Restricted players (paid random items): the fixed next item instead of the odds.
   next={label="Next item",line="Next: {item}",done="All collected"},
   egg={
@@ -695,7 +701,9 @@ local Table={
    randomLine="Every piece still to find is equally likely.",buy="Hatch for {price} Stars",hatching="Hatching…",retry="Still saving · tap to check",
    all="All name pieces collected",notReady="The Names Egg is not ready yet.",close="Close",left="{count} pieces left to find",
    again="Hatch another · {price}"},
-  reveal={sticker="NEW NAME PIECE",line="Yours for every pet",use="Use it",done="Done",yours="Renaming is free, any time."},
+  reveal={sticker="NEW NAME PIECE",line="Yours for every pet",use="Use it",done="Done",yours="Renaming is free, any time.",
+   -- Beta (62) row 8 ("we should not be guaranteed to get a new piece every time"): a roll of a piece you already have
+   stickerDup="NAME PIECE",dup="Already yours! +{count} ★ back",dupNone="Already yours!"},
   unlocked="New name piece: {piece}",
   -- Beta 61 row 15 ("to be able to see all the names somehow"): the sheet of every piece in the Names Egg.
   sheet={title="Every name piece",count="{found} of {total} found",see="See every piece",yours="Yours",close="Close"},

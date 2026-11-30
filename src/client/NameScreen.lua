@@ -623,7 +623,11 @@ function Screen:onResult(message)
 		if self.callbacks.answered then pcall(self.callbacks.answered,message)end
 		if message.status=="Saved"and type(message.receipt)=="table"then
 			self:closeEgg()
-			if self.callbacks.reveal then self.callbacks.reveal(message.receipt,self.lastOdds,message.id)end
+			-- Beta (62) row 8: a roll of a piece already owned carries dup and refund (on the receipt, or on the packet: the
+			-- reveal reads them from the receipt either way; without them it is a new piece, as before)
+			local receipt=message.receipt
+			if receipt.dup==nil and message.dup~=nil then receipt=table.clone(receipt);receipt.dup=message.dup;receipt.refund=message.refund end
+			if self.callbacks.reveal then self.callbacks.reveal(receipt,self.lastOdds,message.id)end
 		else
 			self:say(Screen.reasonText(message.reason))
 			if self.eggCard and self.eggCard.Visible then self:paintEgg()end

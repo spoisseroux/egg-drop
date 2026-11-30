@@ -284,7 +284,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "HatchClockCapture",
           # Beta (62) rows 6, 12, 13, 14 (qa-2026-11-30-beta62): Today's customizations and the odds heading row, charm
           # framing, one tile name size with "…", the names sheet in the safe area, the Deck Egg's landscape previews.
-          "Beta62Eggs"]
+          "Beta62Eggs",
+          # Beta (62) rows 8 and 11: the Names and Snack reveals on the item reveal card (its key row, words and a
+          # duplicate's line); the reveal pet turned by hand (ItemSpin).
+          "Beta62Reveal"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -426,7 +429,9 @@ def client_modules():
                     # Beta 61 rows 14 and 15: the Hatch eggs tile names' sizes, the sheet of every name piece.
                     "EggTileText.lua", "NamePiecesSheet.lua",
                     # Beta (62) rows 6 and 14: the picks sheet's charm framing; the landscape deck and the ball pile.
-                    "RackPicks.lua", "RackArt.lua"):
+                    "RackPicks.lua", "RackArt.lua",
+                    # Beta (62) rows 8 and 11: the reveal card's words and the reveal pet's turn by hand (pure).
+                    "RevealCardWords.lua", "ItemSpin.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

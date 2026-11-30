@@ -141,7 +141,10 @@ function Reveal:show(receipt,info,callbacks)
 	self.cue=Rarity.new("stat",receipt,T.ready,reduced,Asmr.layer("stat",receipt,reduced))
 	self.owner={}
 	local stat=Stats.ById[receipt.stat]
+	-- Beta (62) row 8: the Snack reveal takes the item reveals' card too (cardLayout, as the Names reveal): its odds and
+	-- the Snack Egg on the chips, the Feast promise and the stock as its line, Hatch another, Keep and Feed now under it.
 	local stage=Stage.show(self.host,{scene=self.scene,kind="stat",tier=tier,result=receipt,cover=false,fullScreen=true,zIndex=20,lid=not handover,
+		cardLayout=true,egg=function()return UICopy.get("hatch.egg.stat.name")end,
 		instant=not fresh,reduced=function()return self.reducedStart end,owns=function()return self.open end,
 		name=function()return words.name end,effect=function()return words.boost end,
 		description=function()return info.pill or ""end,

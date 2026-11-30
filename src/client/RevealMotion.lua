@@ -54,8 +54,15 @@ function Motion.yaw(u,back,reduced)
  else
   x=(u-first)%Motion.Loop
  end
- if x<Motion.Hold then return Motion.Sway*math.sin(TAU*x/Motion.SwayPeriod)end
+ if x<Motion.Hold then return Motion.Sway*math.sin(TAU*x/Motion.SwayPeriod)*Motion.swayEnvelope(x)end
  return turnAt(x-Motion.Hold)%TAU
+end
+-- Beta (62) row 11 (found by its spec): the 3 s sway was at +8.7 degrees as the 4 s hold ended and the turn began at 0,
+-- a snap every loop. The sway now eases out (smoothstep) over the hold's last SwayOut s, so the turn starts from the front.
+Motion.SwayOut=.75
+function Motion.swayEnvelope(x)
+ local u=math.clamp((Motion.Hold-x)/Motion.SwayOut,0,1)
+ return u*u*(3-2*u)
 end
 -- Pure: where `u` falls in its loop -> s into the loop, the loop's number (0 the first), facing us (the front hold).
 function Motion.loopAt(u,back)

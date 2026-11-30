@@ -79,7 +79,8 @@ end
 -- geometry(W, H, top?, o?) -> L. `top` (optional): rows kept clear at the top for Roblox's top bar and the notification
 -- row (Spencer 2026-11-20); the layout uses the area below and every rect moves down by `top`. o = {free = bool,
 -- safe = {l, t, r, b}, card = false (a free stage with no reveal card: the medals' quietText), close = false (no close:
--- the card's NEW! sticker takes its corner)}.
+-- the card's NEW! sticker takes its corner), again = true (beta (62) row 8: a carded stage with Hatch another in its key
+-- row, L.againRow)}.
 function Layout.geometry(W,H,top,o)
 	o=o or {}
 	top=math.max(0,math.floor(top or 0))
@@ -92,7 +93,11 @@ function Layout.geometry(W,H,top,o)
 	local sl,sr,sb=Layout.insets(o.safe,W,H)
 	local free=o.free==true
 	local card=free and o.card~=false
-	local L={W=W,H=H,landscape=W>=H*1.15,phone=Layout.compact(W,H)or W<760,top=0,free=free,carded=card,closeInCard=o.close~=false}
+	-- Beta (62) row 8 (Spencer: "make the name piece hatch screen consistent with the other ones, the formatting is a bit
+	-- different"): the Names and Snack reveals use the card too, and their Hatch another joins the key row under it
+	-- (L.againRow; landscape: Hatch another 170, the secondary 105, the primary 105; portrait: its own row over the keys).
+	local againRow=card and o.again==true
+	local L={W=W,H=H,landscape=W>=H*1.15,phone=Layout.compact(W,H)or W<760,top=0,free=free,carded=card,closeInCard=o.close~=false,againRow=againRow}
 	-- the design scales to the width less half the side insets (the camera island sits mid-edge: the well's rounded
 	-- side may pass it; the keys keep 24 + safe by the side rule below). The whole insets made a phone's well a strip
 	-- (Studio 733 x 391: 58% of the height); half keeps it over 60%.
@@ -107,7 +112,9 @@ function Layout.geometry(W,H,top,o)
 		L.sticker=r(420,40,300,26);L.name=r(420,72,380,40);L.line1=r(420,114,380,20);L.line2=r(420,134,380,18)
 		L.tray=r(420,156,400,156)
 		if card then L.card=r(412,24,408,250)end
-		if free then
+		if againRow then
+			L.again=r(420,286,170,48);L.secondary=r(600,286,105,48);L.primary=r(715,286,105,48)
+		elseif free then
 			L.secondary=r(420,286,196,48);L.primary=r(626,286,194,48);L.single=r(420,286,240,48)
 		else
 			L.secondary=r(420,322,196,48);L.primary=r(626,322,194,48)
@@ -130,6 +137,7 @@ function Layout.geometry(W,H,top,o)
 			-- the text block: the effect or fun line, then the host line (line1 + 2 + line2 + 2 + line2 = 506)
 			local y=506+Layout.KeyGap
 			L.secondary=r(16,y,174,48);L.primary=r(200,y,174,48);L.single=r(16,y,240,48)
+			if againRow then L.again=r(16,y,358,48);L.single=nil end
 		else
 			L.secondary=r(16,760,174,48);L.primary=r(200,760,174,48)
 		end
@@ -144,7 +152,9 @@ function Layout.geometry(W,H,top,o)
 		-- line) on a stage with no card, never into it
 		local y=if L.card then L.card.y+L.card.h+math.floor(Layout.KeyGap*L.s+.5)
 			else L.line1.y+L.line1.h+2+L.line2.h*2+2+math.floor(Layout.KeyGap*L.s+.5)
-		for _,key in ipairs({"secondary","primary","single"})do L[key].y=y end
+		-- beta (62) row 8: Hatch another's own row first, the keys 8 x scale under it
+		if againRow then L.again.y=y;y+=L.again.h+math.floor(8*L.s+.5)end
+		for _,key in ipairs({"secondary","primary","single"})do if L[key]then L[key].y=y end end
 	end
 	-- the foot rule: the key row ends at least `foot` above the screen's foot (moved up, never down)
 	local F=Layout.Foot
@@ -162,13 +172,22 @@ function Layout.geometry(W,H,top,o)
 	-- the side rule (landscape): the key row ends 24 + safe from the right edge (the keys narrow, the gap stays);
 	-- portrait keeps its design margins inside the safe width
 	local right=if L.landscape then W-F.side-sr else W-sr
-	local gap=L.primary.x-(L.secondary.x+L.secondary.w)
-	if L.primary.x+L.primary.w>right then
-		local room=math.max(2*Layout.MinKey,right-L.secondary.x-gap)
-		local k=room/(L.secondary.w+L.primary.w)
-		L.secondary.w=math.floor(L.secondary.w*k);L.primary.x=L.secondary.x+L.secondary.w+gap;L.primary.w=math.max(Layout.MinKey,right-L.primary.x)
+	-- the row: Later and the primary, with Hatch another first when it shares the row (beta (62) row 8)
+	local row=if againRow and L.landscape then {L.again,L.secondary,L.primary}else {L.secondary,L.primary}
+	local last=row[#row]
+	if last.x+last.w>right then
+		local gaps,widths={},0
+		for i=1,#row-1 do gaps[i]=row[i+1].x-(row[i].x+row[i].w)end
+		for _,key in ipairs(row)do widths+=key.w end
+		local spare=0
+		for _,g in ipairs(gaps)do spare+=g end
+		local room=math.max(#row*Layout.MinKey,right-row[1].x-spare)
+		local k=room/widths
+		for i=1,#row-1 do row[i].w=math.floor(row[i].w*k);row[i+1].x=row[i].x+row[i].w+gaps[i]end
+		last.w=math.max(Layout.MinKey,right-last.x)
 	end
 	if L.single and L.single.x+L.single.w>right then L.single.w=math.max(Layout.MinKey,right-L.single.x)end
+	if againRow and not L.landscape and L.again.x+L.again.w>right then L.again.w=math.max(Layout.MinKey,right-L.again.x)end
 	L.tray.h=math.max(40,math.min(L.tray.h,(if L.landscape then L.primary.y else L.again.y)-6-L.tray.y))
 	if free and L.landscape then
 		-- the keys' bottoms are level with the well's
@@ -207,8 +226,9 @@ Layout.Badge=48 -- the NEW! sticker (design px)
 function Layout.placeCard(L)
 	local c,s=L.card,L.s
 	local function k(v)return math.floor(v*s+.5)end
-	local keyTop=math.min(L.secondary.y,L.primary.y,if L.single then L.single.y else math.huge)
-	c.x=L.secondary.x;c.w=L.primary.x+L.primary.w-c.x
+	local keyTop=math.min(L.secondary.y,L.primary.y,if L.single then L.single.y else math.huge,if L.againRow then L.again.y else math.huge)
+	-- beta (62) row 8: with Hatch another in the row, the card's left is its left
+	c.x=if L.againRow and L.landscape then L.again.x else L.secondary.x;c.w=L.primary.x+L.primary.w-c.x
 	if L.landscape then
 		c.y=math.max(L.wellSeat.y,L.top+k(24))
 		c.h=keyTop-k(Layout.TextGap)-c.y
