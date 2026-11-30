@@ -60,11 +60,13 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (56) notes, 2026-11-29 (Spencer, before testing v191): one entry per item, colours under the preview, NEW until tapped.**
-  - [ ] Wardrobe: one card per item ("Beanie"), not per colour. Owned in several colours: pick the colour under the preview. One colour: that one. None owned: locked.
-  - [ ] Toys: the same (one card per toy, colour picked under the preview, unowned locked).
-  - [ ] "if we had a new color, or new item make sure it has the badge until we click it": a NEW badge on new items and new colours until tapped.
-
+- [ ] **Beta (56), v193, 2026-11-29: one entry per item, colours under the preview, NEW until tapped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta55/TEST-PASS-B56.md`, V3-TEST-PASS row 98).
+  - [x] Wardrobe: one card per item ("Beanie"), colour picked under the preview, unowned locked.
+  - [x] Toys: the same (unowned locked, "From the Toy Egg").
+  - [x] NEW until tapped (saved, kept after a rejoin), dots on Dress up, its tabs, slot tabs, Companions Toys and Dress up.
+  - [ ] Ask Spencer: level colours (e.g. "Rose Pom Beanie, Needs Heart 15") are still their own cards; fold them into the item's colour row as locked swatches?
+  - [ ] Not seen in Studio: phone layout of the colour row, Paint/Shine/Charm NEW, a rejoin keeping an untapped badge.
+  - [ ] Small: the locked toy card's key hint still reads "ENTER Give"; a NEW sticker truncates long toy names ("Pocket...").
 - [ ] **Beta (55), v191, 2026-11-29: all seven beta (54) notes shipped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta54/TEST-PASS-B54.md`, V3-TEST-PASS rows 94-97). [x] 1 deck lag (Welcome on the client sim) [x] 2 Bonus Egg 3D card [x] 3 Wardrobe tab drag [x] 4 round "?" [x] 5 daily Toy Egg [x] 6 onboarding notice [x] 7 colour system. Follow-ups:
   - [ ] Live call (Spencer): the daily eggs and colours need the DailyRack ceiling and Alive `paint` opened live; WelcomeClientSim needs `welcome_client_sim` set live.
   - [ ] Held colours: Liquorice (weak eyes), Treasure Gold (needs Metallic), Glassy (phone side-by-side); sparkle glows, Metallic/Pearl/Glitter not built.
