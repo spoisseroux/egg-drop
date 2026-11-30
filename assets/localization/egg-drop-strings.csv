@@ -132,13 +132,16 @@ ui.colours.family.Reds,Reds,,Menu text
 ui.colours.family.Teals,Teals,,Menu text
 ui.colours.family.Yellows,Yellows,,Menu text
 ui.colours.mat.glassy,"Mirror-bright, like a marble.",,Menu text
+ui.colours.mat.glitter,"Soft and flat, with tiny sparkles.",,Menu text
 ui.colours.mat.gloss,"A bright shine, like a candy shell.",,Menu text
 ui.colours.mat.jelly,"See-through, like a gummy.",,Menu text
 ui.colours.mat.matte,"Soft and flat, like felt.",,Menu text
+ui.colours.mat.pearl,A bright shine that shifts its colour.,,Menu text
 ui.colours.mat.satin,"A soft, wide shine, like a balloon.",,Menu text
+ui.colours.mat.velvet,"Soft and fuzzy, with a bright edge.",,Menu text
 ui.colours.panel.find,Find more,,Menu text
 ui.colours.panel.line,{family} · {tier},,Menu text; e.g. {family} · {tier}
-ui.colours.panel.locked,Locked,,"Menu text; also ui.paint.lockedChip, ui.pool3.charm.locked"
+ui.colours.panel.locked,Locked,,"Menu text; also ui.paint.lockedChip, ui.pool3.charm.locked, ui.rack.swatch.lockedTap"
 ui.colours.panel.lockedButton,Customization Egg,,"Menu text; also ui.hatch.egg.look.name, ui.hatch.egg.paint.name, ui.paint.egg.look"
 ui.colours.panel.lockedLine,From the Customization Egg,,Menu text
 ui.colours.panel.more,More colours,,Menu text
@@ -203,7 +206,7 @@ ui.dash.bestShort,Best {best} s,,Menu text; e.g. Best {best} s; also ui.dash.res
 ui.dash.clear,Nice!,,Menu text; also ui.onb2.deck.nice
 ui.dash.clover,Lucky clover!,,Menu text
 ui.dash.dash,Dash,,Menu text; also ui.r3.help.dash.c.title
-ui.dash.done,Done,,"Menu text; also ui.names.reveal.done, ui.onb3.strip.tiny.done"
+ui.dash.done,Done,,"Menu text; also ui.names.reveal.done, ui.onb3.strip.tiny.done, ui.rack.swatch.done"
 ui.dash.equal,All pets equal in this race,,Menu text
 ui.dash.fun,Just for Fun,,Menu text
 ui.dash.gate.line,Your pet runs. Jump the hoops. Hold Dash to zoom!,,Menu text
@@ -272,6 +275,7 @@ ui.dash.result.trial,{time} s!,,Menu text; e.g. {time} s!
 ui.dash.result.tryAgain,Try again for a cup!,,Menu text
 ui.dash.say.soon,🏁 A Garden Dash is gathering at the gate — come race!,,Chat message to everyone: a pet race in the garden is gathering players at the gate (an invitation to join)
 ui.dash.say.won,🏆 {player}'s {pet} won the Garden Dash!,,"Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name); e.g. 🏆 Sam's Bear won the Garden Dash!"
+ui.dash.say.wonPal,🏆 {pet} the pal won the Garden Dash!,,Menu text; e.g. 🏆 Bear the pal won the Garden Dash!
 ui.dash.say.wonPet,🏆 {player}'s pet won the Garden Dash!,,Chat message to everyone: who won the pet race ({player} a display name); e.g. 🏆 Sam's pet won the Garden Dash!
 ui.dash.stats,Stats On,,Menu text
 ui.dash.stones,Take the stones,,Menu text
@@ -439,7 +443,7 @@ ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 t
 ui.hatch.result.tapToSkip,Tap to skip,,Hatch eggs screen
 ui.hatch.result.youGot,YELLOW = YOU GOT,,Hatch eggs screen
 ui.hatch.reveal.banner,{tier} {kind},,Hatch eggs screen; e.g. {tier} {kind}
-ui.hatch.reveal.close,Close,,"Hatch eggs screen; also ui.info.close, ui.inspect.close, ui.names.egg.close, ui.r3.help.close"
+ui.hatch.reveal.close,Close,,"Hatch eggs screen; also ui.info.close, ui.inspect.close, ui.names.egg.close, ui.names.sheet.close"
 ui.hatch.reveal.describe.charm.dot,A tiny snowflake that never melts.,,Hatch eggs screen
 ui.hatch.reveal.describe.charm.pebble,"A lucky pebble, smoothed by a very old river.",,Hatch eggs screen
 ui.hatch.reveal.describe.charm.ring,A little ring that floats in its own orbit.,,Hatch eggs screen
@@ -697,6 +701,10 @@ ui.names.row,Pick name pieces for your pet,,Menu text
 ui.names.rowUnnamed,Not named yet,,Menu text
 ui.names.save,Save name,,Menu text
 ui.names.saved,Name saved,,Menu text
+ui.names.sheet.count,{found} of {total} found,,Menu text; e.g. {found} of 12 found
+ui.names.sheet.see,See every piece,,Menu text
+ui.names.sheet.title,Every name piece,,Menu text
+ui.names.sheet.yours,Yours,,Menu text; also ui.rack.yours
 ui.names.shows.own,Each pet has its own name.,,Menu text
 ui.names.shows.title,Shows,,Menu text
 ui.names.shows.where,"When you pet it
@@ -1252,9 +1260,12 @@ ui.rack.sticker.epic,Epic!,,Menu text
 ui.rack.sticker.legendary,Sparkle!,,Menu text
 ui.rack.sticker.rare,Rare!,,Menu text
 ui.rack.sticker.uncommon,Uncommon!,,Menu text
+ui.rack.swatch.chip,+{count},,Menu text; e.g. +3
 ui.rack.swatch.locked,"{name}, needs {stat} {level}",,"Menu text; e.g. Pet Park, needs {stat} 10"
 ui.rack.swatch.lockedTotal,"{name}, needs total level {count}",,"Menu text; e.g. Pet Park, needs total level 3"
+ui.rack.swatch.more,{count} more colours,,Menu text; e.g. 3 more colours
 ui.rack.swatch.new,"{name}, new",,"Menu text; e.g. Pet Park, new"
+ui.rack.swatch.sheetCount,{count} colours,,Menu text; e.g. 3 colours
 ui.rack.swatch.wearing,"{name}, wearing",,"Menu text; e.g. Pet Park, wearing"
 ui.rack.teach.odds,Tap to see today's picks!,,Menu text
 ui.rack.toy.description,Yours to keep. Change toy colours any time in Customize.,,Menu text
@@ -1271,7 +1282,6 @@ ui.rack.toyEgg.worn,{item} is out to play!,,Menu text; e.g. Squeaky Bone is out 
 ui.rack.wings.name,Angel Wings,,Menu text; also catalog.WearableCatalog.EggBaseById.angelwings.name
 ui.rack.wings.note,Your own wings rest while these are on,,Menu text
 ui.rack.yourGift,Your gift,,Menu text
-ui.rack.yours,Yours,,Menu text
 ui.report.about,What's it about?,,Bug report sheet
 ui.report.category.menus,Menus,,Bug report sheet
 ui.report.category.other,Other,,Bug report sheet
@@ -1495,8 +1505,8 @@ ui.teach.skipDone,Tips are off,,Menu text
 ui.teach.skipLine,You can still find everything in the Menu.,,Menu text
 ui.teach.skipTitle,No more tips?,,Menu text
 ui.teach.snack,Snack time!,,Menu text
-ui.teach.stampDaily,A new stamp every day!,,Menu text
-ui.teach.stampQuests,Your daily stamp!,,Menu text
+ui.teach.stampDaily,Fill the card for a big ★ prize!,,Menu text
+ui.teach.stampQuests,Stamps! Get one every day you visit.,,Menu text
 ui.teach.stampTap,Tap to stamp!,,Menu text
 ui.teach.stats,See {pet} grow!,,Menu text; e.g. See Bear grow!
 ui.teach.things,All the games!,,Menu text
@@ -1635,7 +1645,7 @@ catalog.BallThemes.ById.pocket_grey.names.1,Pebble,,"Catalogue BallThemes (names
 catalog.BallThemes.ById.pocket_grey.names.2,Slate,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.pocket_grey.names.3,Stone,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.pocket_grey.names.4,Cloud,,Catalogue BallThemes (names)
-catalog.BallThemes.ById.pocket_grey.names.5,Pearl,,Catalogue BallThemes (names)
+catalog.BallThemes.ById.pocket_grey.names.5,Pearl,,Catalogue BallThemes (names); also catalog.ColourCatalog.MatById.pearl.name
 catalog.BallThemes.ById.pocket_grey.pitch,Grey pebbles. Size is the tell.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.smileys.name,Smileys,,Catalogue BallThemes (name)
 catalog.BallThemes.ById.smileys.pitch,Crude little faces. The default.,,Catalogue BallThemes (pitch)
@@ -1943,6 +1953,8 @@ catalog.ColourCatalog.ById.strawberry.name,Strawberry,,Catalogue ColourCatalog (
 catalog.ColourCatalog.ById.tangerine.name,Tangerine,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.ById.treasure_gold.name,Treasure Gold,,Catalogue ColourCatalog (name)
 catalog.ColourCatalog.ById.watermelon.name,Watermelon,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.MatById.glitter.name,Glitter,,Catalogue ColourCatalog (name)
+catalog.ColourCatalog.MatById.velvet.name,Velvet,,Catalogue ColourCatalog (name)
 catalog.WearableCatalog.pip.beanie.name,Pom Beanie,,Catalogue WearableCatalog (name)
 catalog.WearableCatalog.pip.sunhat.name,Tiny Sun Hat,,Catalogue WearableCatalog (name)
 catalog.WearableCatalog.pip.flowercrown.name,Flower Crown,,Catalogue WearableCatalog (name)
