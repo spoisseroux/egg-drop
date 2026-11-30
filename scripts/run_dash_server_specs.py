@@ -295,7 +295,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "Beta63Names",
           # Beta (62) row 19: every egg's hatch art warmed before its hatch screen (HatchWarmup's lists, dedupe and
           # trigger; the machine's warm-at-press and bounded reveal hold).
-          "HatchWarmup"]
+          "HatchWarmup",
+          # Beta (64) row 1: the petting view's free rect and framed plan (the pet centred and big between the controls).
+          "PetFocusFrame"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -441,7 +443,9 @@ def client_modules():
                     # Beta (62) rows 8 and 11: the reveal card's words and the reveal pet's turn by hand (pure).
                     "RevealCardWords.lua", "ItemSpin.lua",
                     # Beta (62) row 19: the hatch art warmup and the asset tables its spec reads.
-                    "HatchWarmup.lua", "EggArtAssets.lua", "HatchDisplayAssets.lua", "SnackModel.lua"):
+                    "HatchWarmup.lua", "EggArtAssets.lua", "HatchDisplayAssets.lua", "SnackModel.lua",
+                    # Beta (64) row 1: the petting view's framing (pure; PetIdleMotion is bundled above).
+                    "PetGreetingShot.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

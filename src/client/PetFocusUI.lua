@@ -370,6 +370,15 @@ function Focus:layoutFocusRow()
  end
 end
 
+-- Beta (64) row 1: what the controls take from each side of the root (FocusRow.freeReserve), the root's GUI position
+-- and size, for the petting camera's free rect. cuddleOn: pet2 will draw its screen (read before the visit begins).
+function Focus:framingReserve(cuddleOn)
+ local size=self.root.AbsoluteSize
+ local sizes=if cuddleOn then require(game:GetService("ReplicatedStorage").Shared.PetCuddle).layout(size.X,size.Y)else nil
+ local reserve=require(script.Parent.FocusRow).freeReserve({cuddle=cuddleOn==true,sizes=sizes,leftColumn=self.leftColumn,
+  column=self.statsButton~=nil or self.snacksButton~=nil,rowHeight=self.controlHeight})
+ return reserve,self.root.AbsolutePosition,size
+end
 function Focus:now()return if self.clock then self.clock()else os.clock()end
 function Focus:retireFocusHint()
 	self.focusLessonRetired=true

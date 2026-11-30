@@ -48,4 +48,25 @@ function Row.layout(width,bondWidth,pickup,stats,snacks,height,range)
   bond={x=cardX,y=edge,w=cardW,h=h},stats=statsRect,snacks=snacksRect,gap=gap,
   leftColumn=if statsRect or snacksRect then edge+math.max(statsRect and statsRect.w or 0,snacksRect and snacksRect.w or 0)else 0}
 end
+-- Beta (64) row 1 (Spencer: "The petting screen moved the camera up? So the bear is lower? I kinda wanted the
+-- opposite"): the px each side of the focus root that the petting screen's controls take, so the pet is framed in the
+-- free rect between them (PetGreetingShot.freeInsets adds the gap and the root's place on screen). o:
+--   cuddle      pet2's screen is on (PetCuddleUI.on()); sizes = PetCuddle.layout(root w, root h) then.
+--   leftColumn  the Customize / Stats / Snacks column's right edge (Row.layout's leftColumn); nil: none laid out yet.
+--   column      true when that column exists (Stats or Snacks), used while leftColumn is still nil.
+--   rowHeight   the top row's height (Row.layout's height, 48).
+-- pet2: the name pill on top (edge + pill), the "Rub {pet}!" pill at the bottom (PetCuddleUI:setHint: edge + 2 +
+-- pill - 4), the Happy heart on the right (edge + 4 + heart). Without pet2: the top row, the "Hold and rub to pet"
+-- line (14 + 26). The Back key (edge + 48 wide) always holds the top-left corner.
+function Row.freeReserve(o)
+ local edge,h=12,o.rowHeight or 48
+ local left=o.leftColumn
+ if left==nil then left=if o.column then edge+math.max(Row.StatsWidth,Row.SnacksWidth)else 0 end
+ left=math.max(left,edge+48)
+ if o.cuddle and o.sizes then
+  local L=o.sizes
+  return{top=L.edge+L.pill,bottom=L.edge+2+(L.pill-4),left=left,right=L.edge+4+L.heart}
+ end
+ return{top=edge+h,bottom=14+26,left=left,right=0}
+end
 return Row
