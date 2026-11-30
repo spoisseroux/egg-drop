@@ -230,6 +230,15 @@ end
 function Corner.pinHeight(top)
 	return(if type(top)=="number"and top>0 then top else Corner.Height)+Corner.PinLift
 end
+-- Beta (64) row 2 (Spencer: "Free egg should be like above the egg machine? And the bear should run to it when we enter
+-- the plaza area?"): the onboarding gift's bubble hangs GiftLift studs over the Eggs pin (the machine's top + PinLift),
+-- and the Bear waits by the machine at BearSpot (machine-local: in front, beside the prompt; the player stands at the
+-- trail's end, 3 studs straight in front). The plaza: within Plaza studs (flat) of the hub's middle.
+Corner.GiftLift=1.6
+Corner.BearSpot=Vector3.new(2.6,0,3)
+Corner.Plaza=18
+function Corner.giftHeight(top)return Corner.pinHeight(top)+Corner.GiftLift end
+function Corner.bearSpot(y)return(Corner.frame(y)*CFrame.new(Corner.BearSpot)).Position end
 -- Where the nest stands: the old station's spot once the station is split out and the corner is on; else Nest.Spot.
 function Corner.nestSpot(on,split)
 	if on==nil then on=Corner.on()end

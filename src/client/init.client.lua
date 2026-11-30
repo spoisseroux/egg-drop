@@ -5713,6 +5713,32 @@ function clientUI.eggCornerMount(Onboard)
   local y=if found then found:GetPivot().Y else nil
   return Corner.trailEnd(y)
  end
+ -- Beta (64) row 2 (Spencer: "Free egg should be like above the egg machine? And the bear should run to it when we enter
+ -- the plaza area?"): the point the first gift's bubble hangs from (over the Eggs pin, EggCorner.giftHeight; the model's
+ -- top looked up once a second), and the Bear's spot by the machine (EggCorner.bearSpot). nil while the corner is off.
+ local giftPoint={}
+ function clientUI.eggCornerGiftPoint()
+  if not on()then return nil end
+  local found=model()
+  if not found then return nil end
+  local now=os.clock()
+  if giftPoint.model~=found or now>=(giftPoint.at or 0)then
+   local ok,pivot,top=pcall(function()
+    local pivot=found:GetPivot()
+    local box,size=found:GetBoundingBox()
+    return pivot,(box.Position.Y+size.Y/2)-pivot.Y
+   end)
+   if not ok then return nil end
+   giftPoint.model,giftPoint.at=found,now+1
+   giftPoint.point=pivot.Position+Vector3.new(0,Corner.giftHeight(top),0)
+  end
+  return giftPoint.point
+ end
+ function clientUI.eggCornerBearSpot()
+  if not on()then return nil end
+  local found=model()
+  return Corner.bearSpot(if found then found:GetPivot().Y else nil)
+ end
  -- The "?" card: the nest's words, asked again once a second while open.
  function clientUI.openNestHelp(nest)
   if not on()or How.isOpen()then return false end
@@ -6582,6 +6608,8 @@ do
      origin=function()local pet=roomView.pet;local o=pet and not pet.destroyed and pet.model and pet.model.Parent and pet.origin;return if typeof(o)=="Vector3"then o else nil end,
      text=function(key)return Copy.get(key,{pet=petName()})end,
      onTap=function()if chain then chain:tap()end end,onClose=function()if chain then chain:close()end end,
+     -- beta (64) row 2: the first gift's bubble hangs over the egg machine
+     machine=function()return clientUI.eggCornerGiftPoint and clientUI.eggCornerGiftPoint()end,
      -- the bubble hides under any menu, card or the Deck
      hidden=function()
       return board:GetAttribute("Mode")~="Room"or clientUI.anyModalOpen()==true or Reveal.isOpen()
@@ -6753,7 +6781,8 @@ do
      busy=function()
       return needs.shown==true or playerGui:FindFirstChild("EggDropAllSet2")~=nil or playerGui:FindFirstChild("EggDropAllSet")~=nil
      end,
-     bubble={set=function(visible,head,sub)giftBubble:set(visible,head,sub)end,hop=function()giftBubble:hop()end,chip=function(value)giftBubble:chip(value)end},
+     -- look: beta (64) rows 2 and 3 ({locked, machine}: no "x", over the machine)
+     bubble={set=function(visible,head,sub,look)giftBubble:set(visible,head,sub,look)end,hop=function()giftBubble:hop()end,chip=function(value)giftBubble:chip(value)end},
      ribbon=function(value)giftBubble:ribbon(value)end,
      row=function(kind)clientUI.giftRow=kind end,
      near=function()
@@ -6840,6 +6869,20 @@ do
      event=function(name)request:FireServer("onboardEvent",name)end,
      mask=function()return clientUI.coach.mask end})
     clientUI.gifts=chain
+    -- Beta (64) row 2 (Spencer: "the bear should run to it when we enter the plaza area?"): while the course's first gift
+    -- is owed, the player in the plaza sends the Bear to its spot by the machine (GiftBearRun, the nest lead's run)
+    local bearRun=(function()
+     local L=needs and needs.d and needs.d.leadDeps
+     if type(L)~="table"then return nil end
+     local Run=require(script.GiftBearRun)
+     return Run.new({on=function()return require(ReplicatedStorage.Shared.Onboard).leadOn()end,
+      want=function()return not chain.dead and Chain.runWanted(chain.active)end,
+      root=rootPosition,pet=function()return(L.pet())end,
+      hub=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Hub end,
+      spot=function()return clientUI.eggCornerBearSpot and clientUI.eggCornerBearSpot()end,
+      actor=L.actor,send=function(body)request:FireServer("petLead",body)end,plan=L.plan,shape=Run.shapeWith(L),
+      busy=function()local lead=needs.nestLead;return lead~=nil and(lead.leading==true or lead.planning==true)end})
+    end)()
     -- The Hatch eggs screen in gift mode (ONBOARDING-P2-BRIEF 1, ARCH-REVIEW-P2 2): the chain's offer, its pet, its press.
     nurseryView.giftSource=function()return chain:offer()end
     nurseryView.giftPet=function()return petName()end
@@ -6899,9 +6942,10 @@ do
       if os.clock()<nextLook then return end
       nextLook=os.clock()+.5
      end
-     if chain.dead then pcall(function()giftBubble:step(dt)end);return end
+     if chain.dead then pcall(function()giftBubble:step(dt)end);if bearRun then pcall(bearRun.step,bearRun,os.clock())end;return end
      local good,why=pcall(function()
       chain:step(os.clock());giftBubble:step(dt)
+      if bearRun then bearRun:step(os.clock())end
       syncPrompt(Chain.parked(chain:read(),nil)~=nil)
       stepShopPointer(dt)
      end)

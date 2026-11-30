@@ -295,18 +295,18 @@ return function(server)
 
 		test("beta 60 review: the deck tour's waiver (TourAfter s of play or TourParks ignored deck invites), order3 only",function()
 			Onboard.inject({flags={OnboardingV3=true},studio=true})
-			assert(Guard.TourAfter==180 and Guard.TourParks==2)
+			assert(Guard.TourAfter==600 and Guard.TourParks==math.huge) -- beta 64 row 3: no skip by ignoring; a 10 minute stuck guard
 			local ctx,old={nest=true,order3=true},{nest=true}
 			local hello=save({coachMask=hi,nest=untucked})
 			local g=Guard.new()
-			assert(not run(g,hello,ctx,179).waiveTour,"not before 3 minutes")
+			assert(not run(g,hello,ctx,599).waiveTour,"not before 10 minutes")
 			assert(not run(g,hello,ctx,600,false).waiveTour,"alt-tabbed away: the clock stops")
-			assert(run(g,hello,ctx,1).waiveTour,"3 minutes of play on the tour step")
+			assert(run(g,hello,ctx,1).waiveTour,"10 minutes of play on the tour step")
 			assert(not run(g,hello,ctx,5).waiveTour,"once a session")
 			local p=Guard.new()
 			p:tourParked(save({nest=untucked}),ctx);assert(p.tourParks==0,"before the hello: not the tour step")
 			p:tourParked(hello,ctx);assert(not run(p,hello,ctx,1).waiveTour,"one ignored invite: not yet")
-			p:tourParked(hello,ctx);assert(run(p,hello,ctx,1).waiveTour,"two ignored deck invites")
+			p:tourParked(hello,ctx);assert(not run(p,hello,ctx,1).waiveTour,"beta 64 row 3: ignored invites never skip the lesson")
 			-- today's order: never
 			local o=Guard.new();o:tourParked(save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old);o:tourParked(save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old)
 			assert(o.tourParks==0 and not run(o,save({coachMask=hi,nest={at=1,n=0,tucked=true,pet="pip"}}),old,400).waiveTour,"off: no tour waiver")

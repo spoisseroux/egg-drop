@@ -223,7 +223,9 @@ return function(client)
 		r.run(Lessons.Ignore+.5);assert(r.count("park:tour")==1 and r.count("park:deck")==1)
 		local o=rig(deckState);o.order3=false;o.targets.deck={node="Deck",words="deck"}
 		o.run(Lessons.Ignore+.5);assert(o.count("park:tour")==0 and o.count("park:deck")==1)
-		-- an ignored deck invite bubble (GiftChain parks it) tells the server through deps.deckIgnored
+		-- an ignored deck invite bubble tells the server through deps.deckIgnored when GiftChain parks it. Beta (64) row 3
+		-- (Spencer: "we shouldn't be able to close the free egg! ... And the game one too"): in the course the deck invite
+		-- is locked, so it is never parked (it hops again) and nothing is told; the server's own TourAfter clock stays.
 		local told=0
 		local now=0
 		local chain=Chain.new({state=function()return deckState end,clock=function()return now end,gate=function()return nil end,busy=function()return false end,
@@ -231,7 +233,7 @@ return function(client)
 			crank=function()end,replay=function()end,mask=function()return 0 end,park=function()return true end,teach=function()return true end,
 			deckNext=function()return true end,order3=function()return true end,deckIgnored=function()told+=1 end})
 		for _=1,200 do now+=.25;chain:step(now)end
-		assert(told==1,"the deck invite ignored: told once")
+		assert(told==0 and chain.active and chain.active.step=="deck"and chain.active.locked,"beta (64) row 3: locked, never parked")
 	end)
 
 	test("an ignored stamp pointer fades, is told to the server each time, and comes back after StampRest s (never a soft lock)",function()

@@ -36,8 +36,11 @@ Guard.Ladder=table.freeze({"hi","tuck","tour","allset"})
 Guard.Ladder3=table.freeze({"hi","tour","tuck","stamp","allset"}) -- Onboard `order3`
 Guard.StampParks=2    -- ignored stamp pointers this session (the client's "park:stamp")
 Guard.StampAfter=180  -- s of play on the stamp step (3 minutes)
-Guard.TourParks=2     -- ignored deck invites or deck pointers this session (the client's "park:tour"), order3 only
-Guard.TourAfter=180   -- s of play on the tour step (3 minutes), order3 only
+Guard.TourParks=math.huge -- beta 64 row 3: ignored deck invites never waive the lesson; was 2     -- ignored deck invites or deck pointers this session (the client's "park:tour"), order3 only
+-- Beta (64) row 3 (Spencer: "we shouldn't be able to close the free egg! ... so we can't skip onboarding / And the game
+-- one too"): ignoring the deck invite no longer waives the lesson (TourParks off), and the time waiver is a stuck guard
+-- only: 10 minutes on the step (the gift now waits at the machine, so 3 minutes could pass before the deck shows).
+Guard.TourAfter=600   -- s of play on the tour step (10 minutes), order3 only
 
 -- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
 --        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order)}
