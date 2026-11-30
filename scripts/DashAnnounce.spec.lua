@@ -1,6 +1,6 @@
 -- Garden Dash server messages on the client (beta 44 note 22, DashAnnounce): the words and both name forms, the
 -- translator and its fallback, the escaping for the chat window's rich text, chat first and the rail where there is
--- no chat, malformed packets dropped. (DashClient skipping "starts soon" for a player already in: DashClient.spec.)
+-- no chat, malformed packets dropped. (DashClient keeping "starting" off the rail for a player already in: DashClient.spec.)
 -- Usage (Client): require(ZZSpecs.DashAnnounce)(StarterPlayerScripts.Client)
 -- Offline: scripts/run_dash_server_specs.py
 return function(client)
@@ -14,7 +14,7 @@ return function(client)
 	local petName=Names.display({piece},nil)
 
 	test("the words: soon; '<name>'s <pet> won' with a known name; '<name>'s pet won' with none or an unknown piece",function()
-		assert(UICopy.get("dash.say.soon")=="A Garden Dash starts soon! Join at the starting line.")
+		assert(UICopy.get("dash.say.soon")=="🏁 A Garden Dash is starting at the gate!")
 		assert(Announce.text({kind="soon"})==UICopy.get("dash.say.soon"))
 		assert(piece and petName)
 		assert(Announce.text({kind="won",userId=1,name="Sky",petId="pip",pieces={piece}})=="Sky's "..petName.." won the Garden Dash!")

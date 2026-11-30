@@ -92,7 +92,7 @@ return function(client,parent)
     -- The level is met: Buy, no lock, no bar.
     shop:setContext({levels=Locked.levels(state({jump=30})),row={owned={},equipped={}}});shop:focus(shop.index,true)
     assert(shop:statusOf(limeJump).kind=="buy"and not shop.lockBar.root.Visible and not shop.tiles[shop.index].lock.root.Visible and not shop.tiles[shop.index].chip.root.Visible)
-    assert(shop.note.Visible and shop.note.Position.Y.Offset==shop.lines.note and shop.note.Size.Y.Offset==18 and shop.status.Position.Y.Offset==shop.lines.status and shop.status.Size.Y.Offset==20,"the lines are back in their places")
+    assert(shop.note.Visible and shop.note.Position.Y.Offset==shop.lines.note and shop.note.Size.Y.Offset==shop.lines.noteH and shop.status.Position.Y.Offset==shop.lines.status and shop.status.Size.Y.Offset==shop.lines.statusH,"the lines are back in their places")
     -- Without a train route the button does nothing.
     shop.callbacks.train=nil;shop:setContext({levels=jump});assert(shop:act()==false)
     shop:destroy();host:Destroy()

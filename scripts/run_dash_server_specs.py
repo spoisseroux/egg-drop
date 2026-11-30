@@ -85,6 +85,8 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # The onboarding fun pass section 2 (Onboard "gifts"): the gift chain's free eggs (the rules, the save path, the
          # Snack's gift buy, the guard, a malformed field, the request order) and the live and base builds loading them.
          "GiftEggs", "GiftEggCrossVersion",
+         # Beta (60) note 11: the free-egg bubble on a rejoin (the Paint gift had no tile with the colour system on).
+         "GiftRejoin",
          # GIFT-ART-BRIEF (beta 40): the chip, ribbon, card, paint wipe and nest Peek's pure rules.
          "GiftArt",
          # Onboarding part 2 (qa-2026-11-27-beta40, ARCH-REVIEW-P2 1): the coach mask with lesson C's menuSeen bit.
@@ -259,7 +261,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "FreshSeen", "OneEntry",
           # Beta (58) notes 4 and 5 (qa-2026-11-29-beta57/LOOK-BETA58.md): the Today's picks sheet's layout, live previews
           # and framing; the reveal keys' geometry and the worn pet's yaw.
-          "PicksLayout", "StageKeys"]
+          "PicksLayout", "StageKeys",
+          # Beta (60) note 5: the Wardrobe pane top-down, the button at the foot (WardrobePaneLayout).
+          "WardrobePane"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -364,7 +368,7 @@ def client_modules():
                     # Beta (44) note 18: the pet's click target (its pure gates) and the rig bounds it reads.
                     "PetClickTarget.lua", "PetRigBounds.lua",
                     # The daily rack, lane C: the swatch row's equip queue and the finishes' pure rules.
-                    "WardrobeSwatches.lua", "WearableFinish.lua",
+                    "WardrobeSwatches.lua", "WearableFinish.lua", "WardrobePaneLayout.lua",
                     # Rotation slice 2, lane C: the toy colours' client reader and wear queue.
                     "ToySkinLook.lua",
                     # Rotation slice 2, lane D: the Deck style closet's pure rules.

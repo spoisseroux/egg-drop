@@ -366,13 +366,16 @@ function Client:notify(key)
 	if text==key then text=UICopy.get("dash.reason.other")end
 	if self.owner then require(script.Parent.NotificationRail).enqueue(self.owner,key,{text=text,icon="•",duration=4})end
 end
--- A server message (DashAnnounce): in chat for everyone; "starts soon" is for players not already in or in line.
+-- A server message (DashAnnounce): in chat for everyone, the player who started the race too (beta (60) note 1: the
+-- line was skipped for anyone in or in line, so the one who gathered it never saw it). A player already in or in
+-- line gets "starting" in chat only, never on the notification rail (it would sit over their own race).
 -- Answers where it went ("chat", "rail") or nil.
 function Client:announced(packet)
-	if type(packet)~="table"or(packet.kind=="soon"and self:engaged())then return nil end
+	if type(packet)~="table"then return nil end
 	local Announce=require(script.Parent.DashAnnounce)
-	return Announce.post(packet,{owner=self.owner,rail=require(script.Parent.NotificationRail),translator=Announce.translator(),
-		chat=self.d.chat})
+	local quiet=packet.kind=="soon"and self:engaged()
+	return Announce.post(packet,{owner=self.owner,rail=if quiet then nil else require(script.Parent.NotificationRail),
+		translator=Announce.translator(),chat=self.d.chat})
 end
 local function first(dash)
 	if type(dash)~="table"then return true end

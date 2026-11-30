@@ -45,8 +45,23 @@ return function(server)
 				local dealt={}
 				for k=0,2 do for _,row in ipairs(Rack.picks(pet,c*3+k))do dealt[row.base]=(dealt[row.base]or 0)+1 end end
 				local count=0;for _ in pairs(dealt)do count+=1 end
-				assert(count==23,"every base in every cycle")
+				assert(count==22,"every base in every cycle (23 rig items, Blush Stickers retired)")
+				assert(dealt.blush==nil,"a retired base is never dealt")
 			end
+		end
+		-- Beta (60) note 6: Blush Stickers (every pet is born blushing) and its colours are out of the pool for good; the
+		-- ids stay (a saved one renders, equips and counts as owned).
+		for _,pet in ipairs({"pip","blip"})do
+			assert(Wear.Retired.blush and Rack.colours(pet,"blush")==nil)
+			for _,id in ipairs(Rack.pool(pet))do
+				assert(id~="blush"and string.sub(id,1,6)~="blush_","retired: "..id)
+			end
+			for day=DAY0,DAY0+60 do
+				for _,row in ipairs(Rack.picks(pet,day))do assert(row.base~="blush")end
+				local view=Rack.view(pet,day,{},"roll",true)
+				for _,item in ipairs(view.items)do assert(item.base~="blush")end
+			end
+			assert(Wear.forPet(pet,math.huge).byId.blush and Wear.forPet(pet,math.huge).byId.blush_cherry,"the ids stay")
 		end
 		assert(ids(Rack.picks("pip",DAY0))~=ids(Rack.picks("pip",DAY0+1)),"a new rack tomorrow")
 		assert(#Rack.picks("puddle",DAY0)==0 and Rack.sparkle("puddle",DAY0)==nil,"a pet with no wearables has no egg")

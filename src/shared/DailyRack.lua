@@ -113,7 +113,8 @@ local function data(petId)
 		if item.id==Wear.WingsId then wings=table.freeze({id=item.id,base=item.id,rarity="legendary",finish=item.finish,name=item.name,wings=true})end
 	end
 	for _,item in ipairs(items.order)do
-		if not item.variant and item.egg~=true then
+		-- A retired base (WearableCatalog.Retired: Blush Stickers, beta (60) note 6) and its colours are never dealt.
+		if not item.variant and item.egg~=true and not Wear.Retired[item.id]then
 			table.insert(bases,item.id)
 			colours[item.id]={{id=item.id,base=item.id,rarity=Rack.TierRarity[item.tier]or "common",name=item.name}}
 		end

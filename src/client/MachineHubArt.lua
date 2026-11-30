@@ -7,7 +7,8 @@
 --   companions  the player's pet in its own colours (PetPortrait), plus this week's
 --               shelf wearable from the book atlas when it has a cell
 --   quests      the stamp card as seven slots and the reward Star (WalletStar)
---   book        up to three owned items from the book atlas, fanned like stickers
+--   book        a closed book drawn from Kit frames: the Book's green cover, its spine, cream pages and a star
+--               (beta (60) note 10: the owned atlas cells it fanned were mostly old pet portraits, so it read as a bear)
 --   settings    three sliders drawn from Kit frames
 -- A locked tile (before the first pet) shows its icon, dimmed.
 --
@@ -17,7 +18,7 @@
 --               the A button dips (or this week's shelf balls hop)
 --   companions  the player's own pet in a small 3D portrait, waving every few seconds
 --               (the visitor hello's wave, PetHelloPose)
---   book        the fanned stickers (or the book icon) float and tip gently
+--   book        the book floats and tips gently
 -- Cheap by rule: at most one ViewportFrame per tile; nothing is created per frame; the
 -- owner (MachineHub) steps the art only while the hub is open and on top, through
 -- `Art.step`, and calls `Art.still` instead under Reduced Effects (one posed frame).
@@ -98,18 +99,6 @@ function Art.stampCard(state)
  if stamps~=stamps or stamps<0 then stamps=0 end
  return Stamp.onCard(math.floor(stamps)),Stamp.Length,state.dailyAvailable==true
 end
--- Pure: up to `count` book items to picture, owned ones first: {{id, owned}}.
-function Art.bookCells(book,count,rectOf)
- local out,seen={},{}
- local pages=type(book)=="table"and type(book.pages)=="table"and book.pages or {}
- for _,page in ipairs(pages)do
-  for _,id in ipairs(type(page)=="table"and type(page.ownedIds)=="table"and page.ownedIds or {})do
-   if #out>=count then return out end
-   if not seen[id]and rectOf(id,true)then seen[id]=true;table.insert(out,{id=id,owned=true})end
-  end
- end
- return out
-end
 -- The pet a tile pictures: the player's current companion, else the first active pet.
 function Art.pet()
  local ok,petId,appearance=pcall(function()return require(script.Parent.PetPeek).current()end)
@@ -149,9 +138,7 @@ function Art.key(id,ctx,locked)
   local on,_,today=Art.stampCard(state)
   return "stamps:"..on..":"..tostring(today)
  elseif id=="book"then
-  local ids={}
-  for _,cell in ipairs(Art.bookCells(state.book,3,require(script.Parent.BookView).atlasRect))do table.insert(ids,cell.id)end
-  return "book:"..table.concat(ids,",")
+  return "book"
  end
  return id
 end
@@ -395,45 +382,42 @@ function builders.quests(root,w,h,ctx)
  end
  root:SetAttribute("Shows","stamps:"..on)
 end
-function builders.book(root,w,h,ctx)
- local View=require(script.Parent.BookView)
- local cells=Art.bookCells(stateOf(ctx).book,3,View.atlasRect)
- if #cells==0 then
-  local icon=Kit.icon(root,"book",math.floor(math.min(w,h)*.6),"soft");icon.AnchorPoint=Vector2.new(.5,.5);icon.Position=UDim2.fromScale(.5,.5)
-  -- An empty book still breathes: the icon floats and tips a little.
-  animate(root,function(now)
-   icon.Position=UDim2.new(.5,0,.5,math.floor(math.sin(now*1.5)*2+.5));icon.Rotation=math.sin(now*.9)*3
-  end,function()icon.Position=UDim2.fromScale(.5,.5);icon.Rotation=0 end)
-  return
+-- Beta (60) note 10 ("the collection book icon in the pocket menu is old bear and not a book?"): always a book, drawn
+-- from Kit frames in the Book's tint (no atlas cells, no new art): the pages behind, the cover, its spine, a cream
+-- title plate, a star and a ribbon. Pure: the parts' rects for a well w x h (the specs check they stay inside).
+function Art.bookParts(w,h)
+ local bh=math.max(16,math.floor(math.min(h*.8,(w-8)/.9)))
+ local bw=math.floor(bh*.78)
+ local x,y=math.floor((w-bw)/2),math.floor((h-bh)/2)-1
+ local spine=math.max(3,math.floor(bw*.17))
+ return{size=Vector2.new(bw,bh),at=Vector2.new(x,y),
+  pages={x=3,y=2,w=bw-2,h=bh-1},cover={x=0,y=0,w=bw-2,h=bh-1},spine={x=0,y=0,w=spine,h=bh-1},
+  plate={x=spine+math.floor((bw-2-spine)*.18),y=math.floor(bh*.2),w=math.floor((bw-2-spine)*.64),h=math.max(4,math.floor(bh*.16))},
+  star=math.max(8,math.floor(bh*.32)),ribbon={x=math.floor(bw*.68),y=bh-3,w=math.max(3,math.floor(bw*.1)),h=math.max(5,math.floor(bh*.16))}}
+end
+function builders.book(root,w,h)
+ local p=Art.bookParts(w,h)
+ local book=Kit.frame(root,"Book",nil,UDim2.fromOffset(p.at.X,p.at.Y),UDim2.fromOffset(p.size.X,p.size.Y))
+ book.ZIndex=root.ZIndex+1
+ local function part(name,r,color,radius,z)
+  local f=Kit.frame(book,name,nil,UDim2.fromOffset(r.x,r.y),UDim2.fromOffset(r.w,r.h),radius)
+  f.BackgroundTransparency=0;f.BackgroundColor3=color;f.ZIndex=book.ZIndex+z
+  return f
  end
- local n=#cells
- local size=math.floor(math.min(h-8,(w-8)/(.55+.45*n)))
- local step=math.floor(size*.45)
- local total=size+step*(n-1)
- local x0=math.floor((w-total)/2)
- -- Fanned like stickers on a page: each overlaps the last and tips a little.
- local tilts={-7,0,7}
- local stickers={}
- for index,cell in ipairs(cells)do
-  local rect=View.atlasRect(cell.id,true)
-  local image=Kit.node("ImageLabel",root,{Name="Cell"..index,BackgroundTransparency=1,Image=rect.image,ImageRectOffset=rect.offset,ImageRectSize=rect.size,
-   Position=UDim2.fromOffset(x0+(index-1)*step,math.floor((h-size)/2)),Size=UDim2.fromOffset(size,size),ZIndex=root.ZIndex+index,Active=false,
-   Rotation=if n>1 then tilts[index+(3-n)]or 0 else 0})
-  image:SetAttribute("ItemId",cell.id)
-  table.insert(stickers,{node=image,x=x0+(index-1)*step,y=math.floor((h-size)/2),tilt=image.Rotation})
- end
- root:SetAttribute("Shows","book:"..n)
- -- The stickers float and tip gently, each a beat behind the last (the top one most).
- local room=math.max(0,math.min(3,(h-size)/2-1))
+ local tint=Kit.Tint.book
+ local ribbon=part("Ribbon",p.ribbon,Kit.Color.tomato,1,0);Kit.stroke(ribbon,"ink",1.5,0)
+ local pages=part("Pages",p.pages,Kit.Color.cream,4,1);Kit.stroke(pages,"ink",2,0)
+ local cover=part("Cover",p.cover,tint,4,2);Kit.stroke(cover,"ink",2,0)
+ part("Spine",p.spine,tint:Lerp(Kit.Color.ink,.3),4,3)
+ part("Plate",p.plate,Kit.Color.cream,2,4)
+ local star=Kit.icon(book,"star",p.star,"stars");star.AnchorPoint=Vector2.new(.5,.5)
+ star.Position=UDim2.fromOffset(p.spine.w+math.floor((p.cover.w-p.spine.w)/2),math.floor(p.size.Y*.64));star.ZIndex=book.ZIndex+5
+ root:SetAttribute("Shows","book")
+ -- It floats and tips a little, like the other tiles' art.
+ local rest=UDim2.fromOffset(p.at.X,p.at.Y)
  animate(root,function(now)
-  for index,sticker in ipairs(stickers)do
-   local phase=now*1.4-index*.9
-   sticker.node.Position=UDim2.fromOffset(sticker.x,math.floor(sticker.y-math.sin(phase)*room+.5))
-   sticker.node.Rotation=sticker.tilt+math.sin(phase*.7+.6)*(2+index)
-  end
- end,function()
-  for _,sticker in ipairs(stickers)do sticker.node.Position=UDim2.fromOffset(sticker.x,sticker.y);sticker.node.Rotation=sticker.tilt end
- end)
+  book.Position=UDim2.fromOffset(p.at.X,p.at.Y+math.floor(math.sin(now*1.5)*2+.5));book.Rotation=math.sin(now*.9)*4
+ end,function()book.Position=rest;book.Rotation=0 end)
 end
 -- Things to do: the games' discs in a row.
 Art.Things=table.freeze({table.freeze({"faceplate","style"}),table.freeze({"paw","companions"}),table.freeze({"trophy","quests"})})

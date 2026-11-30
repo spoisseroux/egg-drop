@@ -39,6 +39,7 @@ local Wings=require(script.Parent.AngelWings)
 -- sit in the SwatchRow under the preview well (from one), an unowned base is a locked card, and NEW (ctx.fresh, the
 -- client's FreshSeen) stays on a card or a swatch until it is tapped; the slot tabs carry the roll-up dot.
 local SwatchRow=require(script.Parent.SwatchRow)
+local PaneLayout=require(script.Parent.WardrobePaneLayout)
 local Badges=require(script.Parent.FreshBadges)
 local Fresh=require(Shared.FreshItems)
 local Shop={}
@@ -409,17 +410,11 @@ end
 
 -- Shared pane pieces: a ViewportFrame with the pet, name, tier, note, status, action.
 function Shop:buildPane(pane,pw,ph,compact)
- local pad=if compact then 12 else 16
- local nameH=if compact then 22 else 30
- local actionH=if compact then 48 else 56
- local lower=(if compact then 22+18+20+12 else 30+22+24+16)+actionH+pad
- -- Levels matter (art review): room for the level bar, 8 px tall and 10 px clear of the button.
- if Locked.on()then lower+=if compact then 8 else 16 end
- -- Beta 56 (LOOK-ONE-ENTRY 1): the colour row under the well (closet only), its room kept for every card so the pane
- -- never jumps: well, 8 px, swatches, 4 px, the colour's name.
- local rowBlock=if self:closet()then SwatchRow.Above+SwatchRow.height(compact)else 0
- lower+=rowBlock
- local viewH=math.max(80,ph-lower-pad)
+ -- Beta (60) note 5: top-down from the well, the button pinned to the foot (WardrobePaneLayout). Beta 56 (LOOK-ONE-ENTRY
+ -- 1): the colour row's room is kept for every card in the closet so the pane never jumps.
+ local plan=PaneLayout.plan(pw,ph,compact,{row=self:closet()})
+ self.plan=plan
+ local pad,viewH=plan.pad,plan.well.h
  local _,well=Kit.previewWell(pane,"PreviewWell",UDim2.fromOffset(pad,pad),UDim2.fromOffset(pw-pad*2,viewH),12)
  local viewport=Kit.node("ViewportFrame",well,{Name="PetPreview",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=well.ZIndex+1});Kit.petLight(viewport)
  local world=Kit.node("WorldModel",viewport,{});local camera=Kit.node("Camera",viewport,{FieldOfView=30})
@@ -434,24 +429,27 @@ function Shop:buildPane(pane,pw,ph,compact)
  pick.root.Name="ThisWeekChip";pick.root.Visible=false;pick.root.Active=false;pick.root.ZIndex=well.ZIndex+3;pick.root.Position=UDim2.fromOffset(8,8)
  self.weekChip=pick
  self.dealWidth=pw-pad*2-16
- local y=pad+viewH+rowBlock+(if compact then 8 else 12)
- self.name=txt(pane,"Title","","text",pad,y,pw-pad*2-96,nameH,{TextSize=if compact then 18 else 24,TextTruncate=Enum.TextTruncate.AtEnd})
+ local y=plan.name.y
+ local nameH=plan.name.h
+ self.name=txt(pane,"Title","","text",pad,y,plan.width,nameH,{TextSize=plan.name.size,TextTruncate=Enum.TextTruncate.AtEnd})
  self.tier=Kit.chip(pane,"RARE","sticker",if compact then 22 else 26);if compact then self.tier.label.TextSize=12 end
  self.tier.root.AnchorPoint=Vector2.new(1,.5);self.tier.root.Position=UDim2.fromOffset(pw-pad,y+nameH/2)
- y+=nameH+(if compact then 0 else 4)
- self.note=txt(pane,"Small","","soft",pad,y,pw-pad*2,18,{TextSize=12,TextTruncate=Enum.TextTruncate.AtEnd})
- self.lines={note=y,noteH=18,status=y+(if compact then 18 else 22),statusH=20}
- y=self.lines.status
- self.status=txt(pane,"Body","","soft",pad,y,pw-pad*2,20,{TextSize=14,TextTruncate=Enum.TextTruncate.AtEnd})
- local action,state=Kit.button(pane,"Action",{variant="primary",text="Wear",glyph="A",size=Vector2.new(pw-pad*2,actionH),textSize=if compact then 16 else nil,selectable=false})
- action.Position=UDim2.fromOffset(pad,ph-pad-actionH);self.action,self.actionState=action,state
+ self.lines=plan.lines
+ self.note=txt(pane,"Small","","soft",pad,plan.lines.note,plan.width,plan.lines.noteH,{TextSize=12,TextTruncate=Enum.TextTruncate.AtEnd})
+ self.note.Visible=plan.note
+ self.status=txt(pane,"Body","","soft",pad,plan.lines.status,plan.width,plan.lines.statusH,{TextSize=if plan.tight then 13 else 14,TextTruncate=Enum.TextTruncate.AtEnd})
+ local actionH=plan.action.h
+ local action,state=Kit.button(pane,"Action",{variant="primary",text="Wear",glyph="A",size=Vector2.new(plan.width,actionH),textSize=if compact then 16 else nil,selectable=false})
+ action.Position=UDim2.fromOffset(pad,plan.action.y);self.action,self.actionState=action,state
  action.Activated:Connect(function()self:act()end)
  -- The colour selector (closet only; beta 56): the SwatchRow under the well, built empty; paintSwatches fills it for the
  -- focused card.
  if self.swatchRow then self.swatchRow:destroy();self.swatchRow=nil end
- if rowBlock>0 then
+ if plan.row then
   self.swatchRow=SwatchRow.new(pane,{name="Swatches",compact=compact,onTap=function(id)self:tapSwatch(id)end})
-  self.swatchRow:place(pad,pad+viewH+SwatchRow.Above,pw-pad*2)
+  self.swatchRow:place(pad,plan.row.y,plan.width)
+  -- A short pane drops the colour's name under the swatches (the item's name already says the colour).
+  self.swatchRow.label.Visible=plan.row.name
  end
 end
 -- The swatch row for the focused card (beta 56): in the closet from one owned colour, the focused face chosen; hidden on
@@ -1096,6 +1094,7 @@ function Shop:paintPane()
   self.tier.set(tier[1],"sticker",tier[2]) -- T6: tier sticker, ink on the tier colour
   self.note.Text=Shop.note(self.petId,id,self.ctx.stages)
  end
+ self:fitName()
  self:paintSwatches(if id~=Shop.NoneId then item else nil)
  local status=self:statusOf(id)
  if self.deal then self.deal.set(status.full~=nil,self.dealWidth)end
@@ -1127,31 +1126,32 @@ function Shop:paintPane()
  if self.visible then self:paintPreview()end
 end
 
--- The bar between the requirement line and the button; made the first time a locked item is shown.
--- A short pane tightens the two lines over it, for a locked item only, and drops the note when even
--- that is not enough: the bar is always LockGap clear of the button.
-Shop.LockBar,Shop.LockGap,Shop.LockLine=8,10,16
--- Pure: where the note and the requirement line stand. lines: their resting places; barTop: the bar's.
-function Shop.lockLines(lines,barTop)
- if lines.status+lines.statusH<=barTop then return lines,true end
- local status=math.max(lines.note,math.min(lines.status,barTop-Shop.LockLine))
- local noteH=math.min(lines.noteH,status-lines.note)
- if noteH<Shop.LockLine then return{note=lines.note,noteH=lines.noteH,status=status,statusH=Shop.LockLine},false end
- return{note=lines.note,noteH=noteH,status=status,statusH=Shop.LockLine},true
+-- Beta (60) note 5: the name takes the room beside its rarity chip (it was cut at a fixed width with room to spare),
+-- a size or so smaller before it truncates.
+function Shop:fitName()
+ local chipW=if self.tier.root.Visible then self.tier.root.Size.X.Offset else 0
+ local label=self.name
+ local width,size=PaneLayout.nameFit(self.plan,chipW,label.Text,function(text,try)return Kit.measure(text,"Title",try).X end)
+ label.Size=UDim2.fromOffset(width,label.Size.Y.Offset)
+ if label.TextSize~=size then label.TextSize=size end
 end
+-- The level bar under the requirement line (beta (60) note 5: WardrobePaneLayout places both, under the note when the
+-- pane has room, else in the note's place; the bar is always LockGap or more clear of the button). Made the first time
+-- a locked item is shown.
+Shop.LockBar,Shop.LockGap=PaneLayout.Bar,PaneLayout.Clear
 function Shop:paintLock(gate)
- local lines,note=self.lines,true
- if gate then lines,note=Shop.lockLines(lines,self.action.Position.Y.Offset-Shop.LockGap-Shop.LockBar)end
+ local plan=self.plan
+ local lines,note=PaneLayout.lines(plan,gate)
  for label,at in pairs({[self.note]={lines.note,lines.noteH},[self.status]={lines.status,lines.statusH}})do
   label.Position=UDim2.fromOffset(label.Position.X.Offset,at[1]);label.Size=UDim2.fromOffset(label.Size.X.Offset,at[2])
  end
  self.note.Visible=note
- local size=if gate then 13 else 14
+ local size=if gate or plan.tight then 13 else 14
  if self.status.TextSize~=size then self.status.TextSize=size end
  if not gate and not self.lockBar then return end
  if not self.lockBar or not self.lockBar.root.Parent then
   if not gate then self.lockBar=nil;return end
-  self.lockBar=Locked.bar(self.status.Parent,self.status.Position.X.Offset,self.action.Position.Y.Offset-Shop.LockGap-Shop.LockBar,self.status.Size.X.Offset,Shop.LockBar)
+  self.lockBar=Locked.bar(self.status.Parent,self.status.Position.X.Offset,plan.locked.bar,self.status.Size.X.Offset,Shop.LockBar)
  end
  self.lockBar.set(gate)
 end
