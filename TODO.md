@@ -62,7 +62,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 - [ ] **Beta (58) notes, 2026-11-29 (Spencer, phone)**
   - [ ] **Built, needs a Studio look:** hatch reveal: "can we fill the space and make the desc font bigger / more fun?" (Fable LOOK-REVEAL): the cream reveal card on free stages (chip, NEW! starburst for a first-owned result, ink name 44, the Fun role 22 up to 3 lines, odds and egg pills), Fun 18 and name 40 on odds-tray stages; StageKeys covers the card's rects. Check in Studio: the NEW! star's rotation and outline, the pills' fit, the card on PC (taller: the words centre), portrait.
-  - [ ] **Working on:** live game icon: "it feels a bit empty. at the top, maybe add a bunch of toys around it? look at old tamagotchi marketing material from like magazines" (Fable ICON-DIRECTION, drafts from real renders; Spencer's OK before posting).
+  - [x] Live game icon: L1 "Toy crown" uploaded (Spencer: "l1"), moderation pending. Was: "it feels a bit empty. at the top, maybe add a bunch of toys around it? look at old tamagotchi marketing material from like magazines" (Fable ICON-DIRECTION, drafts from real renders; Spencer's OK before posting).
 - [ ] **Beta (58), v199, on the beta, waiting on Spencer's test pass — beta (57) notes, 2026-11-29 (Spencer, phone; `artifacts/qa-2026-11-29-beta57/FEEDBACK.md`)**
   - [x] No "You can hatch an egg!" over the pet after onboarding (GiftChain pull step off).
   - [x] Stars chip no longer blips on page switches (a new capsule's first value is only remembered).
