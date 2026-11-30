@@ -15,7 +15,7 @@ return function(client,offline)
 		local y=p.well.y+p.well.h
 		if row then
 			assert(p.row and p.row.y==y+Row.Above,say("the row under the well"))
-			y=p.row.y+Row.Size+(if p.row.name then Row.NameGap+Row.nameHeight(compact)else 0)
+			y=p.row.y+Row.rowsHeight(p.row.rows)+(if p.row.name then Row.NameGap+Row.nameHeight(compact)else 0)
 		else assert(p.row==nil,say("no row"))end
 		assert(p.name.y>=y,say("the name under the row"))
 		assert(p.lines.note>=p.name.y+p.name.h,say("the note under the name"))
@@ -64,6 +64,32 @@ return function(client,offline)
 		assert(not r.tight and r.row.name and r.note and r.well.h>=120 and r.action.h==56)
 	end)
 
+	test("beta 61 row 11: a second colour row costs the well 46 px at most, only while the well keeps its floor",function()
+		for _,pw in ipairs({200,232,299})do
+			for ph=230,560,3 do
+				local one=Layout.plan(pw,ph,true,{row=true})
+				local two=Layout.plan(pw,ph,true,{row=true,rows=2})
+				check(two,pw,ph,true,true,pw.."x"..ph.." two rows")
+				assert(one.row.rows==1,"rows default to one")
+				assert(two.row.rows==1 or two.row.rows==2)
+				if two.row.rows==2 then
+					assert(one.well.h-two.well.h<=Row.RowStep,"the well gives up 46 at most: "..one.well.h.." to "..two.well.h)
+					assert(two.well.h>=Layout.Row2Well.compact,"the well keeps 72")
+					assert(two.name.y==one.name.y+Row.RowStep-(one.well.h-two.well.h),"the words move down by what the leftover did not cover")
+				else
+					assert(two.well.h==one.well.h and two.name.y==one.name.y,"no room: one row, nothing moves")
+				end
+			end
+		end
+		-- the beta (60) phone keeps one row (its well is at the floor); the regular closet takes two
+		assert(Layout.plan(232,259,true,{row=true,rows=2}).row.rows==1)
+		local r1,r2=Layout.plan(328,404,false,{row=true}),Layout.plan(328,404,false,{row=true,rows=2})
+		check(r2,328,404,false,true,"regular closet, two rows")
+		assert(r2.row.rows==2 and r1.well.h-r2.well.h==Row.RowStep and r2.well.h>=Layout.Row2Well.regular,"regular: 46 from the well")
+		-- a roomy phone pane takes row 2 out of its leftover, the well untouched
+		local big1,big2=Layout.plan(232,560,true,{row=true}),Layout.plan(232,560,true,{row=true,rows=2})
+		assert(big2.row.rows==2 and big2.well.h==big1.well.h,"roomy: the leftover pays")
+	end)
 	test("the name takes the room beside its chip and shrinks a little before it truncates",function()
 		local p=Layout.plan(232,300,true,{row=true})
 		local function measure(text,size)return #text*size*.5 end

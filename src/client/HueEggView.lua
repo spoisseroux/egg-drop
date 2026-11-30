@@ -1506,7 +1506,8 @@ function View.paneText(g,rowShown)
 end
 function View.chromeGeometry(W,H,phone,toys,swatches)
  if toys then
-  local row=if swatches then SwatchRow.Above+SwatchRow.height(phone)else 0
+  -- beta 61 row 11: the desktop pane keeps two colour rows (46 px from the well); a phone keeps one, its "+N" chip opens the sheet
+  local row=if swatches then SwatchRow.Above+SwatchRow.height(phone,if phone then 1 else 2)else 0
   if phone then
    local pw=math.clamp(W-20-12-20-200,232,299);local gw=W-20-pw-12-20;local ph=H-64-16
    -- beta 60 row 5 (Toys): View.PaneGap more under the line, so the button never sits on it
@@ -1648,7 +1649,7 @@ function View:buildChrome(view)
  -- Beta 56 (LOOK-ONE-ENTRY 1): the toy colour row under the preview (the Toys screen, toy colours on).
  self.toySwatchRow=nil
  if (g.swatchRow or 0)>0 then
-  self.toySwatchRow=SwatchRow.new(pane,{name="ToySwatches",compact=phone,onTap=function(id)self:tapToySwatch(id)end})
+  self.toySwatchRow=SwatchRow.new(pane,{name="ToySwatches",compact=phone,rows=if phone then 1 else 2,onTap=function(id)self:tapToySwatch(id)end})
   self.toySwatchRow:place(p,p+g.well+SwatchRow.Above,iw)
  end
  local rows=View.paneText(g,(g.swatchRow or 0)>0)

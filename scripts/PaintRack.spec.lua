@@ -59,7 +59,14 @@ return function()
 			local ids={}
 			for _,id in ipairs(d.colours)do assert(not ids[id],"repeat "..id);ids[id]=true end
 			for _,id in ipairs(d.mats)do assert(not ids[id],"repeat "..id);ids[id]=true end
-			if d.sparkle then assert(not ids[d.sparkle]);sparkleDays+=1;assert(#P.dealt("colour","sparkle",day)==1)end
+			-- beta 61: one sparkle slot, shared by the sparkle colours and the sparkle finishes (Pearl)
+			if d.sparkle then
+				assert(not ids[d.sparkle]);sparkleDays+=1
+				assert(#P.dealt("colour","sparkle",day)+#P.dealt("mat","sparkle",day)==1,"one sparkle a day")
+				assert(d.sparkleKind==(if C.mat(d.sparkle)then "mat"else "colour"))
+			else
+				assert(#P.dealt("colour","sparkle",day)+#P.dealt("mat","sparkle",day)==0)
+			end
 			local epics=0;for _,id in ipairs(d.mats)do if C.mat(id).tier=="epic"then epics+=1 end end
 			assert(epics<=1)
 			for _,tier in ipairs({"common","rare","epic"})do
@@ -70,7 +77,9 @@ return function()
 			for _,id in ipairs(d.colours)do if C.colour(id).tier=="epic"then epicDays+=1;break end end
 			assert(#d.colours>=5,"at least five colours every day")
 		end
-		assert(sparkleDays>0 and sparkleDays<SPAN/6,"a sparkle is a rare day")
+		-- each sparkle id is on 1 day in 30, so the slot fills #slotPool days in 30 (beta 61: 4 colours and Pearl, 1 in 6)
+		assert(sparkleDays==#P.slotPool()*SPAN/P.Every.sparkle,"the slot: one id a day at most, each 1 in 30")
+		assert(sparkleDays>0 and sparkleDays<=SPAN/6,"a sparkle is a rare day")
 		assert(epicDays>0 and epicDays<SPAN/4,"an epic colour is a rare day")
 	end)
 	test("held ids (the 13 face colours, Treasure Gold, Glassy) are never dealt; the deal is the same every call",function()
@@ -113,7 +122,8 @@ return function()
 		for _,row in ipairs(C.Rows)do all.colours[row.id]=true end
 		local v=P.view(day,{colours=table.clone(all.colours),mats={}},"random",{})
 		for _,row in ipairs(v.items)do if row.kind=="colour"then assert(row.units==0)end end
-		local everything=P.view(day,{colours=all.colours,mats={matte=true,satin=true,gloss=true,jelly=true,glassy=true}},"random",{})
+		local allMats={};for _,row in ipairs(C.Mats)do allMats[row.id]=true end
+		local everything=P.view(day,{colours=all.colours,mats=allMats},"random",{})
 		assert(everything.rest and everything.total==0 and everything.sparkle.units==0)
 		local f=P.view(day,{colours={},mats={}},"fixed",{})
 		assert(f.total==1 and f.next==f.items[1].id and f.items[1].tier=="common"and f.sparkle.units==0)
@@ -183,6 +193,31 @@ return function()
 		assert(P.wearResult(state,{petId="pip",channel="main",id="original"})=="original")
 		_,why=P.wearResult(state,{petId="pip",channel="tail",id="rose"});assert(why=="InvalidPaint")
 		_,why=P.wearResult({rack={paint=7}},{petId="pip",channel="main",id="rose"});assert(why=="RackBroken")
+	end)
+	test("beta 61 row 10: the new finishes on the deal (Glitter epic, Velvet rare, Pearl in the sparkle slot), owned in mats, worn on mat",function()
+		local pearlDays,epicMats=0,{}
+		local pearlDay
+		for day=DAY0,DAY0+SPAN-1 do
+			local d=P.deal(day)
+			if d.sparkle=="pearl"then pearlDays+=1;pearlDay=pearlDay or day;assert(d.sparkleKind=="mat")end
+			for _,id in ipairs(d.mats)do if id=="glitter"or id=="velvet"then epicMats[id]=(epicMats[id]or 0)+1 end end
+		end
+		assert(pearlDays==SPAN/P.Every.sparkle,"Pearl is on 1 day in 30: "..pearlDays)
+		assert(epicMats.glitter==SPAN/P.Every.epic and epicMats.velvet==SPAN/P.Every.rare)
+		assert(table.find(P.slotPool(),"pearl")and #P.slotPool()<=P.Every.sparkle)
+		-- Pearl's day: the sparkle row is a finish, a flat 1%, owned by rack.paint.mats; the sparkle colours keep 1 in 30
+		local v=P.view(pearlDay,{colours={},mats={}},"random",{})
+		assert(v.sparkle.id=="pearl"and v.sparkle.kind=="mat"and v.sparkle.rarity=="legendary"and v.sparkle.hex==nil)
+		assert(math.abs(v.sparkle.percent-1)<1e-9 and P.tierOf(pearlDay,"pearl",{})=="sparkle")
+		local owned=P.view(pearlDay,{colours={},mats={pearl=true}},"random",{})
+		assert(owned.sparkle.owned and owned.sparkle.units==0 and owned.poolKey~=v.poolKey)
+		-- worn on the mat channel once owned; never as a colour
+		local state={inventoryMask=1,rack={paint={mats={pearl=true,glitter=true}}}}
+		assert(P.wearResult(state,{petId="pip",channel="mat",id="pearl"})=="pearl")
+		assert(P.wearResult(state,{petId="pip",channel="mat",id="glitter"})=="glitter")
+		local _,why=P.wearResult(state,{petId="pip",channel="mat",id="velvet"});assert(why=="NotOwned")
+		_,why=P.wearResult(state,{petId="pip",channel="main",id="pearl"});assert(why=="InvalidPaint")
+		assert(P.worn({rack={paint={mats={pearl=true},worn={pip={mat="pearl"}}}}},"pip").mat=="pearl")
 	end)
 	return {passed=#cases,cases=cases}
 end

@@ -399,7 +399,9 @@ local Table={
    fromEgg="From the Toy Egg",go="Toy Egg",tile="Toy Egg"},
   -- beta 56 (LOOK-ONE-ENTRY 1): a colour swatch read aloud
   -- beta 57: a locked level-gated colour in the row (still sold with Stars at the level)
-  swatch={wearing="{name}, wearing",new="{name}, new",locked="{name}, needs {stat} {level}",lockedTotal="{name}, needs total level {count}"},
+  swatch={wearing="{name}, wearing",new="{name}, new",locked="{name}, needs {stat} {level}",lockedTotal="{name}, needs total level {count}",
+   -- beta 61 row 11 (LOOK-SWATCHES): the "+N" chip past two rows and the colour sheet it opens
+   more="{count} more colours",chip="+{count}",sheetCount="{count} colours",done="Done",lockedTap="Locked"},
   -- Beta 54 note 5 (switch toy_daily): the daily Toy Egg, today's toys in colours (the Toy Colour Egg folds in). Never a
   -- clock: "New picks every day".
   toyEgg={name="Toy Egg",title="Today's toys",label="Today's toys",line="New picks every day",
@@ -987,7 +989,10 @@ Table.colours={
 		Purples="Purples",Browns="Browns",Neutrals="Neutrals",Pastels="Pastels"},
 	tier={common="Common",rare="Rare",epic="Epic",sparkle="Sparkle"},
 	mat={matte="Soft and flat, like felt.",satin="A soft, wide shine, like a balloon.",gloss="A bright shine, like a candy shell.",
-		jelly="See-through, like a gummy.",glassy="Mirror-bright, like a marble."},
+		jelly="See-through, like a gummy.",glassy="Mirror-bright, like a marble.",
+		-- beta 61 row 10 (LOOK-MATERIALS): the new finishes
+		glitter="Soft and flat, with tiny sparkles.",pearl="A bright shine that shifts its colour.",
+		velvet="Soft and fuzzy, with a bright edge."},
 	reason={Retrying="Still saving… try again.",Busy="Try again in a moment.",Pending="Try again in a moment.",
 		Throttled="Try again in a moment.",Oops="That didn't work. Try again.",NotOwned="Find that one in the Customization Egg first.",
 		RevealPending="Open your last egg first.",RackBroken="Your colours need a moment. Try again later.",

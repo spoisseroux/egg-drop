@@ -4,6 +4,8 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Config=require(script.Parent.PetMaterialConfig)
 -- Customization Egg finish doses (slice 3): sheen stops and Jelly stages per pet.
 local Look=require(ReplicatedStorage.Shared.LookEggCatalog)
+-- Beta 61 row 10: each finish's part cues (colour, glow, Reflectance here; shells and catchlights in GardenPetVisual).
+local Cues=require(script.Parent.PetMaterialCues)
 local Materials={};local Owner={};Owner.__index=Owner
 local white=Color3.new(1,1,1)
 local function release(entry)
@@ -198,10 +200,19 @@ function Owner:paint(entry,visual,daylight)
  local values=Config.Profiles[if twoTone then "BodyTwoTone" else key]
  local ramp=if twoTone then Materials.nightGlow(daylight,Materials.hourOn())else Materials.dusk(daylight)
  local strength=values.day+(values.night-values.day)*ramp
+ -- Beta 61 row 10: the body's finish cue (Matte darker and chalkier at half glow, Velvet no glow, Pearl's drifting
+ -- hue); never a charm, an eye or a catchlight (key "Body" only). The wipe's sweep colour stays as it is.
+ local secondary=visual.secondaryColor
+ if key=="Body"and not entry.wipeColor then
+  base=Cues.paintPart(entry,visual,base)
+  local cue=Cues.of(visual.appearance)
+  if twoTone and secondary and cue then secondary=Cues.tone(secondary,cue,os.clock(),Cues.reduced(visual))end
+  strength*=Cues.glow(cue)
+ end
  if visual.emissionEnabled==false or entry.renderHidden==true or(key=="Charm"and(visual.charmVisible==false or(entry.charmShape or "dot")~=(visual.renderCharmShape or "dot")))then strength=0 end
  -- Emission multiplies albedo; a neutral tint avoids applying the pigment twice.
  -- Two-tone: the part keeps the primary; the surface tint carries the secondary.
- local tint=if twoTone then(visual.secondaryColor or base)else base
+ local tint=if twoTone then(secondary or base)else base
  if entry.materialTint~=tint then surface.Color=tint;entry.materialTint=tint end
  if surface.EmissiveTint~=white then surface.EmissiveTint=white end
  if entry.materialStrength~=strength then surface.EmissiveStrength=strength;entry.materialStrength=strength end

@@ -40,8 +40,13 @@ local function rowBlock(s,row,rowName)
 	return Swatch.Above+Swatch.Size+(if rowName then Swatch.NameGap+s.rowName else 0)
 end
 
--- pw, ph: the pane's size; compact: the phone pane; opts.row: the colour row is shown (the closet).
--- Answers {pad, well={y,h}, row={y,name}|nil, name={y,h,size}, lines={note,noteH,status,statusH} (an unlocked
+-- Beta 61 row 11 (LOOK-SWATCHES): a second colour row costs the well Swatch.RowStep (46 px) at most, never more. It is
+-- taken only after everything above is placed, from the leftover first, and only while the well keeps Row2Well.
+Layout.Row2Well=table.freeze({compact=72,regular=96})
+
+-- pw, ph: the pane's size; compact: the phone pane; opts.row: the colour row is shown (the closet); opts.rows: the rows
+-- it would like (1 or 2, default 1).
+-- Answers {pad, well={y,h}, row={y,name,rows}|nil, name={y,h,size}, lines={note,noteH,status,statusH} (an unlocked
 -- item), locked={status,statusH,bar,note} (a locked item; note: whether its note line stays), action={y,h},
 -- note (the note line is kept), tight, width (the inner width)}.
 function Layout.plan(pw,ph,compact,opts)
@@ -58,13 +63,23 @@ function Layout.plan(pw,ph,compact,opts)
 	if ph-need()<s.wellMin then note=false end
 	local inner=pw-s.pad*2
 	local avail=ph-need()
-	local well=math.max(Layout.WellFloor,math.min(avail,math.max(s.wellMin,math.floor(inner*Layout.WellShare))))
+	local cap=math.max(s.wellMin,math.floor(inner*Layout.WellShare))
+	local well=math.max(Layout.WellFloor,math.min(avail,cap))
+	-- the second row: out of the leftover first, then the well, while the well keeps Row2Well
+	local rows=1
+	if row and(opts.rows or 1)>=2 then
+		local avail2=avail-Swatch.RowStep
+		if avail2>=(if compact then Layout.Row2Well.compact else Layout.Row2Well.regular)then
+			rows=2;avail=avail2
+			well=math.max(Layout.WellFloor,math.min(avail,cap))
+		end
+	end
 	local out={pad=s.pad,width=inner,tight=tight,note=note,gap=s.gap}
 	local y=s.pad
 	out.well={y=y,h=well};y+=well
 	if row then
-		out.row={y=y+Swatch.Above,name=rowName}
-		y+=rowBlock(s,true,rowName)
+		out.row={y=y+Swatch.Above,name=rowName,rows=rows}
+		y+=rowBlock(s,true,rowName)+(rows-1)*Swatch.RowStep
 	end
 	y+=s.gap
 	out.name={y=y,h=s.nameH,size=s.nameSize}

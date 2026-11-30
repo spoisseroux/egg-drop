@@ -1,5 +1,6 @@
 -- PBR owns bound MeshParts; unsupported/native surfaces use bounded role fills.
 local Materials=require(script.Parent.PetMaterials)
+local Cues=require(script.Parent.PetMaterialCues)
 local Night={DefaultTreatment="luminousVinyl"}
 local function groupFor(visual,role)
  local groups=visual.nightGroups
@@ -14,6 +15,8 @@ function Night.paint(entry,visual,daylight)
  if Materials.paint(entry,visual,daylight)then return true end
  if entry.colorRole~="body"and entry.colorRole~="secondary"then return false end
  local base=entry.wipeColor or entry.color or entry.originalColor or entry.part.Color -- wipeColor: the gift paint wipe
+ -- Beta 61 row 10: no surface here, so the finish cue's Reflectance shows in full (and its colour, as on the surface)
+ if not entry.wipeColor and Materials.profile(entry)=="Body"then base=Cues.paintPart(entry,visual,base)end
  local dusk=Materials.dusk(daylight)
  local selected=entry.renderHidden~=true and(entry.role~="charm"or(visual.charmVisible~=false and(entry.charmShape or "dot")==visual.renderCharmShape))
  local neon=visual.worldContext and entry.role=="charm"and selected and dusk>.001
