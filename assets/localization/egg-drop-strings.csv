@@ -431,6 +431,7 @@ ui.hatch.result.more,+{count} more,,Hatch eggs screen; e.g. +3 more
 ui.hatch.result.need,{count} more Stars needed,,Hatch eggs screen; e.g. 3 more Stars needed; also ui.qa.shortfall
 ui.hatch.result.pouchFull,Pouch is full. Feed a snack first.,,Hatch eggs screen
 ui.hatch.result.soldOut,Back tomorrow,,Hatch eggs screen; also ui.hatch.stat.soldOut
+ui.hatch.result.stamp.new,NEW!,,Hatch eggs screen
 ui.hatch.result.stamp.rare,RARE!,,Hatch eggs screen
 ui.hatch.result.stockNest,{count} left in today's nest,,Hatch eggs screen; e.g. 3 left in today's nest
 ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 toys left to find; also ui.info.egg.toy.left
