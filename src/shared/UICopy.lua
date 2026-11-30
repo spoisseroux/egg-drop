@@ -577,7 +577,7 @@ local Table={
     a={title="Run",line="Your pet runs. You help."},
     b={title="Jump",line="Tap Jump at each hoop."},
     c={title="Dash",line="Hold Dash to zoom. Let go to rest."},
-    d={title="Stars",line="Two Stars a race, five races a day."}},
+    d={title="Stars",line="Finish for 2 Stars, win for up to 5. Five races a day."}}, -- Beta (66): 2 + 3/2/1 for 1st/2nd/3rd
   },
   quests={
    eyebrow="Quests",

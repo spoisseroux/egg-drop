@@ -5,8 +5,8 @@
 --   Dash.on()       racing (ConfigService key `garden_dash`)
 --   Dash.prizes()   Stars, ribbons and cups too (`garden_dash_prizes`); off alone, races still run and only the
 --                   best Time Trial is saved
--- Both keys are off until the config has loaded once (server DashConfig). Then a missing `garden_dash` is on, but
--- prizes are only ever on by an explicit true: missing or malformed stays off. The server is on
+-- Both keys are off until the config has loaded once (server DashConfig). Then a missing or malformed key is on
+-- (Beta (66): prizes too, see Dash.Default); only an explicit false turns a part off. The server is on
 -- only while its own resolved value and the attribute it published both say so. Clients read the workspace
 -- attributes the server writes; a missing one (no such server code, or not started) is off.
 local RunService=game:GetService("RunService")

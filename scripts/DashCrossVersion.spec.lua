@@ -133,7 +133,8 @@ return function(_,offline)
 		assert(L.valid(old.state)and L.parkPlay(old,"p",1,"pip")and L.public(old).dash==nil and encode(db.player_1.hatching.dash)==field)
 		assert(L.award(old,old.nextRunSeq,6,nil)and L.renew(old)and L.release(old)and encode(db.player_1.hatching.dash)==field);c.now+=1
 		h,H=open(new,db,c);assert(h.status=="Ready"and H.public(h).dash.paid==3 and select(2,H.dashResults(h,"f3",{RACE}))=="AlreadySaved")
-		wallet=h.state.nectar;for i=4,9 do assert(H.dashResults(h,"f"..i,{RACE}))end;assert(h.state.nectar==wallet+4 and h.state.dash.ribbons.silver==9)
+		-- Beta (66): RACE is 2nd, 2 + 2 Stars; two more paid races fill the day
+		wallet=h.state.nectar;for i=4,9 do assert(H.dashResults(h,"f"..i,{RACE}))end;assert(h.state.nectar==wallet+8 and h.state.dash.paid==5 and h.state.dash.ribbons.silver==9)
 		dashOn(false)
 	end)
 	test("1, 2, 3 and 8 worst-case results: the live build's own validity check passes and it loads, plays and keeps them",function()
@@ -149,6 +150,18 @@ return function(_,offline)
 			assert(old.status=="Ready"and L.parkPlay(old,"p",1,"pip")and L.release(old)and encode(db.player_1.hatching.dash)==field);c.now+=1
 			h=open(new,db,c);assert(h.status=="Ready"and h.state.dash.ribbons.green==n)
 		end
+		dashOn(false)
+	end)
+	test("Beta (66): five wins in one flight (a 25 Stars receipt, the most there is): the live build loads, plays and keeps it",function()
+		dashOn(true);local db,c={},{now=1700000000,serial=0}
+		local h,H=open(new,db,c);local wallet=h.state.nectar;local list={}
+		for i=1,6 do list[i]={kind="race",mode="fun",place=1,us=35000000,inputs=9,seed=i,prize=true}end
+		assert(H.dashResults(h,"five",list)and h.state.nectar==wallet+25 and H.dashReceipt(h,"five").stars==25)
+		local L=live.require(live.server.HatchProgress);assert(L.valid(db.player_1.hatching))
+		H.release(h);c.now+=1
+		local field=encode(db.player_1.hatching.dash);local old=open(live,db,c)
+		assert(old.status=="Ready"and old.state.nectar==wallet+25 and L.parkPlay(old,"p",1,"pip")and L.release(old)and encode(db.player_1.hatching.dash)==field);c.now+=1
+		h,H=open(new,db,c);assert(h.status=="Ready"and H.public(h).dash.last.stars==25 and H.public(h).dash.paid==5 and h.state.dash.ribbons.gold==6)
 		dashOn(false)
 	end)
 	test("a malformed field loads in both builds and never costs anything else in the save",function()

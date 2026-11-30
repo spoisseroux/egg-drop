@@ -14,28 +14,46 @@ return function(server)
 	local function trial(us,prize)return{kind="trial",mode="trial",place=1,us=us,inputs=9,seed=3,prize=prize~=false}end
 	local function write(state,id,results,day)return S.apply(state,{id=id,results=results},day or DAY)end
 	test("a first race: 2 Stars plus the place bonus (beta 66: 1st +3, 2nd +2, 3rd +1), one ribbon, a receipt and the proof",function()
+		local pays={5,4,3,2,2,2,2,2}
 		for place,id in ipairs({"gold","silver","bronze","green","green","green","green","green"})do
 			local state={nectar=10}
+			assert(S.payFor({place=place})==pays[place],"Beta (66): 1st 5, 2nd 4, 3rd 3, the rest 2")
 			assert(write(state,"op"..place,{race(place)})and state.nectar==10+S.payFor({place=place})and state.dash.paid==1 and state.dash.day==DAY)
 			assert(state.dash.ribbons[id]==1 and state.dash.weekRibbons==1,id)
 			assert(S.committed(state,"op"..place)and not S.committed(state,"other"))
 			local receipt=S.receipt(state,"op"..place)
-			assert(receipt.stars==2 and receipt.balance==12 and receipt.place==place and receipt.seed==7 and S.receipt(state,"other")==nil)
+			assert(receipt.stars==S.payFor({place=place})and receipt.balance==10+receipt.stars and receipt.place==place and receipt.seed==7 and S.receipt(state,"other")==nil)
 		end
 	end)
 	test("five races a day are paid, the sixth is a ribbon and 0 Stars; the next day pays again",function()
+		-- Beta (66): 2nd place pays 2 + 2
 		local state={nectar=0}
 		for i=1,7 do assert(write(state,"a"..i,{race(2)}))end
-		assert(state.nectar==10 and state.dash.paid==5 and state.dash.ribbons.silver==7 and S.receipt(state,"a7").stars==0)
-		assert(write(state,"b",{race(2)},"19681")and state.nectar==12 and state.dash.paid==1)
+		assert(state.nectar==20 and state.dash.paid==5 and state.dash.ribbons.silver==7 and S.receipt(state,"a7").stars==0)
+		assert(write(state,"b",{race(2)},"19681")and state.nectar==24 and state.dash.paid==1)
+		-- one flight of places 1..8: the first five are paid (5+4+3+2+2), the receipt says so
 		local batch={nectar=0}
 		local eight={};for i=1,8 do eight[i]=race(i)end
-		assert(write(batch,"c",eight)and batch.nectar==10 and S.receipt(batch,"c").stars==10)
+		assert(write(batch,"c",eight)and batch.nectar==16 and S.receipt(batch,"c").stars==16)
+	end)
+	test("Beta (66) place bonus with the daily limit: five wins pay 25, a sixth pays 0 but still gets its ribbon",function()
+		local state={nectar=0}
+		for i=1,5 do assert(write(state,"w"..i,{race(1)})and S.receipt(state,"w"..i).stars==5)end
+		assert(state.nectar==25 and state.dash.paid==5 and state.dash.ribbons.gold==5)
+		assert(write(state,"w6",{race(1)})and state.nectar==25 and state.dash.paid==5 and S.receipt(state,"w6").stars==0)
+		assert(state.dash.ribbons.gold==6 and state.dash.weekRibbons==6,"the sixth win still gets its ribbon")
+		-- five wins in one flight: the receipt holds 25, the most it may (it survives a read)
+		local batch={nectar=0}
+		local six={};for i=1,6 do six[i]=race(1)end
+		assert(write(batch,"b",six)and batch.nectar==25 and S.receipt(batch,"b").stars==25 and S.read(batch).receipt.stars==25)
+		assert(batch.dash.ribbons.gold==6 and batch.dash.paid==5)
+		local over={nectar=0,dash={day=DAY,paid=0,ribbons={},receipt={op="x",stars=26,balance=0}}}
+		assert(S.read(over).receipt==nil,"no flight can pay more than 25")
 	end)
 	test("clock rollback: a later saved day is kept and still counts; it never starts again",function()
 		local state={nectar=0,dash={day="19690",paid=4,ribbons={}}}
 		for i=1,4 do assert(write(state,"r"..i,{race(1)}))end
-		assert(state.nectar==2 and state.dash.day=="19690"and state.dash.paid==5)
+		assert(state.nectar==5 and state.dash.day=="19690"and state.dash.paid==5)
 	end)
 	test("what does not pay: too few inputs, unfinished, too slow, prizes off, a Time Trial",function()
 		for _,odd in ipairs({{inputs=2},{us="none"},{us=49000001},{prize=false}})do
@@ -46,8 +64,8 @@ return function(server)
 			elseif odd.us then assert(ribbon=="gold")
 			else assert(ribbon==nil,"no ribbon for idle racers, none with prizes off")end
 		end
-		local slow=race(1,{us=49000000});local state={nectar=0};assert(write(state,"x",{slow})and state.nectar==2,"exactly 2x Gold still pays")
-		local banded=race(1,{mode="stats",band=1,us=55000000});state={nectar=0};assert(write(state,"x",{banded})and state.nectar==2)
+		local slow=race(1,{us=49000000});local state={nectar=0};assert(write(state,"x",{slow})and state.nectar==5,"exactly 2x Gold still pays (1st: 2 + 3)")
+		local banded=race(1,{mode="stats",band=1,us=55000000});state={nectar=0};assert(write(state,"x",{banded})and state.nectar==5)
 		state={nectar=0};assert(write(state,"x",{trial(24000000)})and state.nectar==0 and state.dash.paid==0 and state.dash.cups==7)
 	end)
 	test("a full wallet pays 0 and stays valid",function()
@@ -87,7 +105,7 @@ return function(server)
 			local state={nectar=0,dash=value}
 			assert(write(state,"m",{race(1)}),"never refuses a save")
 			assert(state.nectar==0 and state.dash.paid==5 and state.dash.ribbons.gold==1)
-			assert(write(state,"n",{race(1)},"19681")and state.nectar==2,"it recovers the next day")
+			assert(write(state,"n",{race(1)},"19681")and state.nectar==5,"it recovers the next day")
 		end
 		local state={nectar=0,dash={day=DAY,paid=2,week="x",weekRibbons=3,ribbons={gold=-1,silver=4,bronze="x",green=0/0},cups=9,best=0/0,op={},receipt={op="x",stars=99},extra=1}}
 		local read=S.read(state)
@@ -119,7 +137,7 @@ return function(server)
 	end)
 	test("the owner's snapshot never carries the seed",function()
 		local state={nectar=0};write(state,"x",{race(1)})
-		local public=S.public(state,DAY);assert(public.last.stars==2 and public.last.seed==nil and public.seed==nil and public.paid==1 and public.limit==5)
+		local public=S.public(state,DAY);assert(public.last.stars==5 and public.last.seed==nil and public.seed==nil and public.paid==1 and public.limit==5)
 	end)
 	return{passed=#cases,cases=cases}
 end
