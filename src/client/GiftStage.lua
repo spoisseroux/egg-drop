@@ -120,7 +120,7 @@ Stage.Picks=table.freeze({rack={description="rack.reveal.description",primary="r
 -- sticker), egg? (options.eggName: the card's egg pill)}
 function Stage.words(record,options)
 	local text=options.text
-	local w={sticker=text("onbGift.card.from",{pet=options.pet}),secondary=text("onbGift.card.later"),fresh=Stage.isNew(record),
+	local w={sticker=text("onbGift.card.from",{pet=options.pet}),secondary=text("onbGift.card.later"),fresh=Stage.isNew(record)and options.deeper~=true, -- review: a "Deeper" pot is owned
 		egg=if type(options.eggName)=="string"and options.eggName~=""then options.eggName else nil}
 	if record.kind=="nest"then
 		local gift=Stage.NestGifts[record.gift]or "stars"
