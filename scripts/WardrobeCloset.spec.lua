@@ -138,13 +138,15 @@ return function(server)
 		assert(Wear.swatchTap(PET,"beanie","beanie_mint",owned)==nil,"not in the row: nothing")
 		assert(Wear.swatchTap(PET,"beanie","tee",owned)==nil,"another card's colour: nothing")
 		assert(Wear.swatchTap(PET,"beanie","beanie_rose",{"beanie","beanie_rose"})=="wear","bought: an owned swatch, worn")
-		-- the pad's cycle: owned colours only, wrapping, never a locked one
+		-- the pad's cycle (code review, beta 57): every swatch, owned then locked, wrapping (a locked one is previewed)
 		local seen={}
 		local at="beanie"
-		for _=1,6 do at=Wear.cycleSwatch(PET,at,owned,1);seen[at]=true end
-		assert(seen.beanie and seen.beanie_sky and not seen.beanie_rose and not seen.beanie_lime,"only the owned colours")
-		assert(Wear.cycleSwatch(PET,"beanie_sky",owned,-1)=="beanie"and Wear.cycleSwatch(PET,"beanie",{"beanie"},1)=="beanie")
-		assert(Wear.cycleSwatch(PET,"beanie",{},1)==nil,"nothing owned: no cycle (locked swatches are tap only)")
+		for _=1,8 do at=Wear.cycleSwatch(PET,at,owned,1);seen[at]=true end
+		assert(seen.beanie and seen.beanie_sky and seen.beanie_rose and seen.beanie_lime,"the pad reaches every colour")
+		assert(Wear.cycleSwatch(PET,"beanie_sky",owned,-1)=="beanie","back one")
+		assert(Wear.cycleSwatch(PET,"beanie",{"beanie"},1)=="beanie_rose","from the one owned colour onto a locked one")
+		assert(Wear.cycleSwatch(PET,"beanie",owned,1,"beanie_rose")=="beanie_lime","from a previewed locked colour")
+		assert(Wear.cycleSwatch(PET,"beanie",{},1)=="beanie_rose","nothing owned: the locked colours, first first")
 		Levels.inject(nil)
 		-- gates off: the gated rows are not for sale, so there are no locked swatches
 		Levels.inject({flags={},studio=true})

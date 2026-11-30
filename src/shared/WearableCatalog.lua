@@ -253,12 +253,14 @@ function Catalog.swatchTap(petId,faceId,id,owned)
  end
  return nil
 end
--- Gamepad X / keyboard C: the owned colour `delta` steps on from `faceId` in its row (wraps). Locked swatches are never
--- stepped onto (nothing to wear). nil when the pet owns none.
-function Catalog.cycleSwatch(petId,faceId,owned,delta)
- local list=Catalog.swatches(petId,faceId,owned)
- if #list==0 then return nil end
- local at=1;for i,row in ipairs(list)do if row.id==faceId then at=i end end
+-- Gamepad X / keyboard C: the swatch `delta` steps on from `fromId` (default `faceId`) in `faceId`'s row (wraps): owned
+-- colours and, after them, the locked gated ones (the code review: a pad must reach them; Shop:tapSwatch previews a
+-- locked one, never a wear). nil when the row is empty.
+function Catalog.cycleSwatch(petId,faceId,owned,delta,fromId)
+ local list=Catalog.swatchRow(petId,faceId,owned)
+ if not list or #list==0 then return nil end
+ local from=fromId or faceId
+ local at=0;for i,row in ipairs(list)do if row.id==from then at=i end end -- not in the row: start before the first
  return list[(at-1+(delta or 1))%#list+1].id
 end
 -- Beta 56 (PLAN-ONE-ENTRY A1): a closet card reads its base's name ("Beanie") whichever colour its face shows.

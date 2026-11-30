@@ -798,13 +798,13 @@ function Shop:wearSwatch(itemId)
  if Catalog.equippedIn(self.petId,self.ctx.row.equipped,item.slot)==itemId then return false end
  return self:queueEquip(itemId,itemId,item.slot)
 end
--- Gamepad X / keyboard C: the next owned colour of the focused card's face (wraps). Locked colours are skipped (they
--- are tappable by mouse and touch only: nothing to wear).
+-- Gamepad X / keyboard C: the next swatch of the focused card's row (wraps), from the colour shown now (a previewed
+-- locked one included). An owned colour is worn, a locked gated one previewed (tapSwatch): the pad reaches every colour.
 function Shop:cycleSwatch(delta)
  local tile=self.tiles and self.tiles[self.index]
  local id=tile and tile.id
  if not id or id==Shop.NoneId or not self:closet()or not Shop.item(self.petId,id)then return false end
- local nextId=Catalog.cycleSwatch(self.petId,id,self:owned(),delta)
+ local nextId=Catalog.cycleSwatch(self.petId,id,self:owned(),delta,self:pickedId()or id)
  if not nextId then return false end
  return self:tapSwatch(nextId)
 end
