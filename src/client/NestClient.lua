@@ -1166,6 +1166,9 @@ function Client.ticketAction(canHelp,canShow)
 end
 -- The ticket's tap: -> the action taken ("help", "show") or nil.
 function Client:ticketTap()
+	-- Code review (beta 66): the rail draws over cards, so a tap while a card is up does nothing (no trail behind it)
+	local okHow,How=pcall(require,script.Parent.HowItWorks)
+	if okHow and type(How)=="table"and How.isOpen and How.isOpen()then return nil end
 	local canHelp=self.d.help~=nil and self.isOpen==true and self.view~=nil and not World.blocked()
 	local action=Client.ticketAction(canHelp,self.d.show~=nil)
 	if action=="help"then
