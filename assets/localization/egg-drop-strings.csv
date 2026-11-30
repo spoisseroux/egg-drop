@@ -1253,14 +1253,17 @@ ui.rack.sticker.epic,Epic!,,Menu text
 ui.rack.sticker.legendary,Sparkle!,,Menu text
 ui.rack.sticker.rare,Rare!,,Menu text
 ui.rack.sticker.uncommon,Uncommon!,,Menu text
+ui.rack.swatch.new,"{name}, new",,"Menu text; e.g. Pet Park, new"
+ui.rack.swatch.wearing,"{name}, wearing",,"Menu text; e.g. Pet Park, wearing"
 ui.rack.teach.odds,Tap to see today's picks!,,Menu text
 ui.rack.toy.description,Yours to keep. Change toy colours any time in Customize.,,Menu text
+ui.rack.toy.fromEgg,From the Toy Egg,,Menu text
+ui.rack.toy.go,Toy Egg,,"Menu text; also ui.rack.toy.tile, ui.rack.toyEgg.name"
 ui.rack.toy.label,Today's toy colours,,Menu text
 ui.rack.toy.locked,Get this toy from the Toy Egg,,Menu text
 ui.rack.toy.lockedTag,Get toy,,Menu text
-ui.rack.toy.more,More colours come from the Toy Colour Egg.,,Menu text
+ui.rack.toy.more,More colours in the Toy Egg,,Menu text
 ui.rack.toyEgg.label,Today's toys,,Menu text; also ui.rack.toyEgg.title
-ui.rack.toyEgg.name,Toy Egg,,Menu text
 ui.rack.toyEgg.original,{toy},,Menu text; e.g. {toy}
 ui.rack.toyEgg.rest,You have today's toys! New picks tomorrow.,,Menu text
 ui.rack.toyEgg.worn,{item} is out to play!,,Menu text; e.g. Squeaky Bone is out to play!
