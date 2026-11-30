@@ -6008,11 +6008,9 @@ do
   local DenLayout=require(ReplicatedStorage.Shared.DenLayout)
   local function denNow()return if PlayDen.isOpen()then DenLayout.current()else nil end
   local function findsNow()return if Finds.on()and clientUI.finds then clientUI.finds:summary()else nil end
-  -- The waiting pad, where the race's prompt is: the same numbers the gate is built from.
-  local function dashGate()
-   local pad=Course.Pad
-   return Vector3.new(pad.x/100,pad.y/100,pad.z/100)
-  end
+  -- Show me's park and race targets (ThingsShowMe; beta (64) rows 4 and 5).
+  local ShowMe=require(script.ThingsShowMe)
+  -- The Bear's park need (BearNeeds place "Park") still walks to the nearest gateway itself.
   local function parkGate(from)
    if not Attract.parkAnchor()then return nil end
    local best,far=nil,math.huge
@@ -6091,7 +6089,14 @@ do
   function things.show(id)
    local from=Things.on()and rootPosition()
    if not from then return false end
-   if id=="park"or id=="parkInvite"then return trail:start({position=parkGate(from),name=Copy.get("park.name")})end
+   -- Beta (64) row 4, Spencer: "Clicking show me! For the pet park in things to do doesn't lead us anywhere". The prints
+   -- end on the lawn just outside the nearest gateway the player can walk to, the pin over the park's middle, with a dry
+   -- straight-leg fallback (ThingsShowMe.park).
+   if id=="park"or id=="parkInvite"then
+    if not Attract.parkAnchor()then return false end
+    local target=ShowMe.park(Park.Sites,from,{name=Copy.get("park.name")})
+    return target~=nil and trail:start(target)
+   end
    if id=="nest"then
     local at=clientUI.nestPlace and clientUI.nestPlace()
     -- Beta 14 Q1: the pin says Hatch! once the egg is ready (asked each step).
@@ -6110,15 +6115,14 @@ do
     return trail:start({position=finds.nearest,name=Copy.get("finds.name")})
    end
    if dashNow()==nil then return false end
-   -- Beta 44 note 23 (DIAGNOSIS 23): never into the Play Den's cave (no row for it now); the prints end at the waiting
-   -- pad's edge on the player's side (its centre sits on the start's props, so no path was found and only the pin
-   -- showed), and with no path at all a straight dry line is laid.
-   local pad=dashGate()
-   local edge=pad
-   local away=Vector3.new(from.X-pad.X,0,from.Z-pad.Z)
-   local r=Course.Pad.r/100
-   if away.Magnitude>r+1 then edge=pad+away.Unit*r end
-   return trail:start({position=edge,name=Copy.get("dash.title"),fallback={from,edge}})
+   -- Beta (64) row 5, Spencer: "clicking show me! For the garden dash leads us to the old entrance, not the cave". With
+   -- the Play Den open the race is picked at the Den's gate: the prints end in front of it (the live Den_gate prompt
+   -- part first, DenLayout second). Closed: the meadow pad's edge as before (beta 44 note 23). ThingsShowMe.dash.
+   local open=PlayDen.isOpen()
+   local gatePart=if open then ShowMe.denGatePart(workspace)else nil
+   local target=ShowMe.dash({from=from,denOpen=open,gateAt=gatePart and gatePart.Position,layout=denNow(),pad=Course.Pad,
+    name=Copy.get("dash.title")})
+   return target~=nil and trail:start(target)
   end
   function things.act(id)
    if not Things.on()or not closeMenu then return false end
