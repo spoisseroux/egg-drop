@@ -10,9 +10,10 @@
 -- cache, RackArt.toyEntry; a locked one dimmed with "Get this toy from the Toy Egg"); the Deck Egg's are a plate's
 -- texture on the handheld (RackArt.plate) or a ball theme's five balls (RackArt.balls), flat, no viewport, each card
 -- trimmed in its accent.
--- Beta (58) look (LOOK-BETA58 section 1): every rect is RackPicksLayout's (pure, spec-checked): the phone's two columns
--- of 76 px horizontal cards, the desktop's 3-4 columns of vertical cards, one header row with InfoCard's close x, the
--- notice, the footer line inside the scroll, the green B key on desktop only. A preview is framed by its slot
+-- Beta (58) look (LOOK-BETA58 sections 1 and 3): every rect is RackPicksLayout's (pure, spec-checked): the phone's two
+-- columns of 76 px horizontal tiles, the desktop's 3-4 columns of vertical tiles, Hatch eggs' own shell and header (the
+-- title plate, the back key), the notice, the footer line inside the scroll, the green B key on desktop only. Cards are
+-- Kit.tile cream tiles (shown only: never pressed or focused) with Kit.well wells. A preview is framed by its slot
 -- (CardPreviewCache.framing / shot: head and shoulders for a hat, head to belly for a neck piece, the whole pet
 -- otherwise, the wings pose for the back), stays while any part of its card is in the window plus a row either side
 -- (RackPicksLayout.live: 10 on a phone, 12 on desktop), and is never swapped for the fallback while it shows. A colour's
@@ -71,25 +72,38 @@ function Picks.open(host,model,options)
 	local L=Layout.sheet(W,H,#model.cards,{phone=phone,notice=hasNotice})
 	local S=L.S
 	self.L=L
-	local root=Kit.frame(host,"TodaysPicks","panel",UDim2.new(),UDim2.fromScale(1,1),if phone then nil else 16)
-	root.Active=true;root.ZIndex=host.ZIndex+60
+	-- the shell (LOOK-BETA58 3): Hatch eggs' own. A phone: Kit.sheet (rim, lip, ink outline, the moving checker) under a
+	-- clear root; desktop: the panel with its stroke, halftone and gradient.
+	local root,body
+	if phone then
+		root=Kit.frame(host,"TodaysPicks",nil,UDim2.new(),UDim2.fromScale(1,1))
+		root.Active=true;root.ZIndex=host.ZIndex+60
+		local sheet=Kit.sheet(root,W,H)
+		Kit.halftone(root,"hatch",true)
+		body=Kit.frame(root,"Body",nil,UDim2.new(),UDim2.fromScale(1,1));body.ZIndex=sheet.ZIndex+3
+	else
+		root=Kit.frame(host,"TodaysPicks","panel",UDim2.new(),UDim2.fromScale(1,1),30)
+		root.Active=true;root.ZIndex=host.ZIndex+60;root.ClipsDescendants=true
+		Kit.stroke(root)
+		Kit.halftone(root,"hatch")
+		local gradient=Kit.frame(root,"Gradient",nil,UDim2.new(),UDim2.fromScale(1,1),30);gradient.BackgroundTransparency=0;gradient.BackgroundColor3=Color3.new(1,1,1)
+		Kit.node("UIGradient",gradient,{Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(0,0,0)),Transparency=NumberSequence.new(.97,.88)})
+		body=root
+	end
 	self.root=root
-	-- one header row: the title, the line beside it on the same baseline, the close x at its right
-	local hd=L.header
-	local titleW=math.min(math.ceil(Kit.measure(model.title,"Title",S.title).X)+4,math.floor(hd.w*.62))
-	Kit.text(root,"Title",model.title,"text",{Name="Title",Position=UDim2.fromOffset(hd.x,hd.y),Size=UDim2.fromOffset(titleW,hd.h),
-		TextSize=S.title,TextYAlignment=Enum.TextYAlignment.Bottom,TextTruncate=Enum.TextTruncate.AtEnd})
-	Kit.text(root,"Body",model.line,"soft",{Name="Line",Position=UDim2.fromOffset(hd.x+titleW+10,hd.y),Size=UDim2.fromOffset(math.max(0,hd.w-titleW-10),hd.h-2),
-		TextSize=S.line,TextYAlignment=Enum.TextYAlignment.Bottom,TextTruncate=Enum.TextTruncate.AtEnd})
-	local closeKey=require(script.Parent.InfoCard).closeX(root,L.close,root.ZIndex+6)
-	closeKey.Activated:Connect(function()self:close()end)
-	self.closeKey=closeKey
+	-- Hatch eggs' header: the orange title plate with its sparkle and the round cream back key (no Stars: nothing is
+	-- bought here; no "?")
+	local header=Kit.header(body,{title=model.title,eyebrow=model.line,tint="hatch",compact=phone,width=W,left=24,wallet=false,help=false,
+		onBack=function()self:close()end})
+	header.root.ZIndex=body.ZIndex+1
+	local back=header.back.root;back.Selectable=true
+	self.header=header;self.back=back
 	-- Beta 54 note 6: in onboarding the picks below are what comes later (RackShop.laterNotice): a lemon banner on top
 	-- of the cards, so the gift's 100% and today's odds never read as the same thing.
 	if L.notice then
 		local n=L.notice
-		local notice=Kit.frame(root,"Notice","selected",UDim2.fromOffset(n.x,n.y),UDim2.fromOffset(n.w,n.h),999)
-		notice.ZIndex=root.ZIndex+2;Kit.stroke(notice);Kit.setSurface(notice,"light")
+		local notice=Kit.frame(body,"Notice","selected",UDim2.fromOffset(n.x,n.y),UDim2.fromOffset(n.w,n.h),999)
+		notice.ZIndex=body.ZIndex+2;Kit.stroke(notice);Kit.setSurface(notice,"light")
 		local size=if phone then 13 else 15
 		local words=Kit.text(notice,"Strong",model.notice,"text",{Name="Words",Position=UDim2.fromOffset(12,0),Size=UDim2.new(1,-24,1,0),
 			TextSize=size,TextXAlignment=Enum.TextXAlignment.Center,TextScaled=true})
@@ -98,11 +112,11 @@ function Picks.open(host,model,options)
 		root:SetAttribute("Notice",model.notice)
 	end
 	local list=Instance.new("ScrollingFrame")
-	list.Name="Cards";list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ZIndex=root.ZIndex+1
+	list.Name="Cards";list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ZIndex=body.ZIndex+1
 	list.Position=UDim2.fromOffset(L.list.x,L.list.y);list.Size=UDim2.fromOffset(L.list.w,L.list.h)
 	list.ScrollingDirection=Enum.ScrollingDirection.Y;list.ElasticBehavior=Enum.ElasticBehavior.Never;list.ScrollBarThickness=4
 	Kit.paint(list,"ScrollBarImageColor3","accent")
-	list.Parent=root
+	list.Parent=body
 	self.list=list
 	local petId=options.petId or model.petId or "pip"
 	local cw,ch=L.card.w,L.card.h
@@ -110,11 +124,15 @@ function Picks.open(host,model,options)
 	local wd=L.words
 	for i,card in ipairs(model.cards)do
 		local x,y=Layout.cardAt(L,i)
-		local frame=Kit.frame(list,"Card_"..card.id,"raised",UDim2.fromOffset(x,y),UDim2.fromOffset(cw,ch),12)
+		-- a cream tile with its ink outline and lip (Hatch eggs' rows), shown only: it never presses, hovers or takes focus
+		local frame,tileState=Kit.tile(list,"Card_"..card.id,{radius=12,compact=phone,selectable=false,
+			position=UDim2.fromOffset(x,y),size=UDim2.fromOffset(cw,ch)})
+		Kit.setTileLip(frame,Kit.tileLip(phone))
+		frame.Interactable=false;frame.Active=false
 		frame:SetAttribute("Owned",card.owned==true);frame:SetAttribute("Rarity",card.rarity);frame:SetAttribute("Gift",card.gift==true)
 		frame:SetAttribute("AccessibleLabel",card.name.." "..(card.pill or "").." "..(card.value or ""))
 		frame:SetAttribute("Kind",card.kind)
-		local well=Kit.frame(frame,"Well","well",UDim2.fromOffset(L.well.x,L.well.y),UDim2.fromOffset(L.well.w,L.well.h),10)
+		local well=Kit.well(frame,"Well",UDim2.fromOffset(L.well.x,L.well.y),UDim2.fromOffset(L.well.w,L.well.h),10)
 		well.ClipsDescendants=true
 		-- the fallback: a colour fills the well itself (a rounded square, never a disc) until its preview is built
 		local colour=Picks.colourOf(card)
@@ -123,9 +141,9 @@ function Picks.open(host,model,options)
 		local fill=nil
 		if fillColour then
 			fill=Kit.frame(well,"Fill",nil,UDim2.new(),UDim2.fromScale(1,1),10)
-			fill.BackgroundTransparency=0;fill.BackgroundColor3=hex(fillColour)
+			fill.BackgroundTransparency=0;fill.BackgroundColor3=hex(fillColour);fill.ZIndex=well.ZIndex+1
 		end
-		-- the Deck Egg's cards: flat art over the well, the card trimmed in the plate's (or balls') accent
+		-- the Deck Egg's cards: flat art over the well, the tile's outline in the plate's (or balls') accent
 		if deck then
 			local Art=require(script.Parent.RackArt)
 			local ok=pcall(function()
@@ -133,8 +151,8 @@ function Picks.open(host,model,options)
 				else Art.balls(well,card.ball,UDim2.fromScale(.04,.1),UDim2.fromScale(.92,.8),well.ZIndex+2)end
 			end)
 			if ok and fill then fill.Visible=false end
-			local trim=Instance.new("UIStroke");trim.Name="Trim";trim.Thickness=2;trim.Color=hex(card.accent or card.color,Color3.new(1,1,1))
-			trim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;trim.Parent=frame
+			local accent=hex(card.accent or card.color,Color3.new(1,1,1))
+			if tileState and tileState.stroke then Kit.paint(tileState.stroke,"Color",function()return accent end)end
 		end
 		-- a colour's true-colour chip: a disc with a 2 px white ring at the well's bottom right, over the preview
 		if colour then
@@ -144,30 +162,38 @@ function Picks.open(host,model,options)
 			ring.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;ring.Parent=chip
 		end
 		if card.locked then frame:SetAttribute("Locked",true);well.BackgroundTransparency=math.max(well.BackgroundTransparency,.35)end
-		Kit.text(frame,"Body",card.name,"text",{Name="Name",Position=UDim2.fromOffset(wd.name.x,wd.name.y),Size=UDim2.fromOffset(wd.name.w,wd.name.h),
+		Kit.text(frame,"Name",card.name,"text",{Name="Name",Position=UDim2.fromOffset(wd.name.x,wd.name.y),Size=UDim2.fromOffset(wd.name.w,wd.name.h),
 			TextSize=S.name,TextTruncate=Enum.TextTruncate.AtEnd})
 		if card.locked then
 			-- a toy the player does not own yet: no pill, no odds, one soft line where they sit
 			Kit.text(frame,"Small",card.value or "","soft",{Name="Value",Position=UDim2.fromOffset(wd.locked.x,wd.locked.y),
 				Size=UDim2.fromOffset(wd.locked.w,wd.locked.h),TextSize=S.pill,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top})
 		else
-			if card.pill then
-				local pill=Kit.chip(frame,card.pill,"plain",S.pillH)
-				pill.label.TextSize=S.pill;pill.set(card.pill,"plain")
-				pill.root.Name="Pill";pill.root.Position=UDim2.fromOffset(wd.pill.x,wd.pill.y)
-				local tint=hex(card.pillColor,hex(RackShop.Pill.common))
-				Kit.paint(pill.root,"BackgroundColor3",function()return tint end)
-				Kit.paint(pill.label,"TextColor3",function()return Color3.new(1,1,1)end)
-			end
+			-- the words row: the rarity capsule (as the odds rows'), the % in ink; a narrow row drops the word, then the %
 			local value=card.value or ""
-			local v=Kit.text(frame,"Counter",value,if card.owned then "soft"else "text",{Name="Value",Position=UDim2.fromOffset(wd.value.x,wd.value.y),
-				Size=UDim2.fromOffset(wd.value.w,wd.value.h),TextSize=S.counter,TextXAlignment=Enum.TextXAlignment.Right})
-			v.AutoLocalize=card.owned==true
-			if card.owned then
-				local check=Kit.check(frame,S.check);check.set(true)
-				local textW=math.ceil(Kit.measure(value,"Counter",S.counter).X)
-				check.root.Position=UDim2.fromOffset(wd.value.x+wd.value.w-textW-4-S.check,wd.value.y+math.floor((wd.value.h-S.check)/2))
-				check.root.ZIndex=frame.ZIndex+2
+			local valueW=math.ceil(Kit.measure(value,"Counter",S.counter).X)
+			local pillW=if card.pill then math.ceil(Kit.measure(card.pill,"Small",S.pill).X)+14 else nil
+			local fit=Layout.fitRow(wd.value.w,pillW,valueW+(if card.owned then S.check+4 else 0))
+			local tint=hex(card.pillColor,hex(RackShop.Pill.common))
+			if fit.pill=="word"then
+				local pill=Kit.frame(frame,"Pill",nil,UDim2.fromOffset(wd.pill.x,wd.pill.y),UDim2.fromOffset(pillW,wd.pill.h),999)
+				pill.BackgroundTransparency=0;pill.BackgroundColor3=tint
+				local word=Kit.text(pill,"Small",card.pill,"text",{Name="Word",Size=UDim2.fromScale(1,1),TextSize=S.pill,TextXAlignment=Enum.TextXAlignment.Center})
+				Kit.paint(word,"TextColor3",function()return Color3.new(1,1,1)end)
+			elseif fit.pill=="dot"then
+				local d=Layout.Dot
+				local dot=Kit.frame(frame,"Pill",nil,UDim2.fromOffset(wd.pill.x,wd.pill.y+math.floor((wd.pill.h-d)/2)),UDim2.fromOffset(d,d),999)
+				dot.BackgroundTransparency=0;dot.BackgroundColor3=tint
+			end
+			if fit.value then
+				local v=Kit.text(frame,"Counter",value,if card.owned then "soft"else "text",{Name="Value",Position=UDim2.fromOffset(wd.value.x,wd.value.y),
+					Size=UDim2.fromOffset(wd.value.w,wd.value.h),TextSize=S.counter,TextXAlignment=Enum.TextXAlignment.Right})
+				v.AutoLocalize=card.owned==true
+				if card.owned then
+					local check=Kit.check(frame,S.check);check.set(true)
+					check.root.Position=UDim2.fromOffset(wd.value.x+wd.value.w-valueW-4-S.check,wd.value.y+math.floor((wd.value.h-S.check)/2))
+					check.root.ZIndex=frame.ZIndex+2
+				end
 			end
 		end
 		local sparks=nil
@@ -175,20 +201,19 @@ function Picks.open(host,model,options)
 		table.insert(self.cards,{card=card,frame=frame,well=well,fill=fill,sparks=sparks,y=y,framing=Picks.framing(card,petId)})
 	end
 	list.CanvasSize=UDim2.fromOffset(0,L.canvas)
-	-- the footer line is the scroll's last item
-	Kit.text(list,"Small",model.footer,"soft",{Name="Footer",Position=UDim2.fromOffset(L.footer.x+2,L.footer.y),Size=UDim2.fromOffset(L.footer.w-4,L.footer.h),
+	-- the footer line is the scroll's last item, on the sheet
+	Kit.text(list,"Small",model.footer,"soft",{Name="Footer",Position=UDim2.fromOffset(L.footer.x+2,L.footer.y),Size=UDim2.fromOffset(math.max(0,L.footer.w-4),L.footer.h),
 		TextSize=S.footer,TextWrapped=true})
 	-- the tapped row's card first in view, its row's top at the window's top
 	list.CanvasPosition=Vector2.new(0,Layout.landing(L,model.focus or 1,L.list.h))
 	if L.key then
-		local button=Kit.button(root,"PicksButton",{variant="primary",text=model.button,glyph="B",size=Vector2.new(L.key.w,L.key.h),selectable=true})
+		local button=Kit.button(body,"PicksButton",{variant="primary",text=model.button,glyph="B",size=Vector2.new(L.key.w,L.key.h),selectable=true})
 		button.Position=UDim2.fromOffset(L.key.x,L.key.y)
 		button.Activated:Connect(function()self:close()end)
 		self.button=button
 	else
-		-- a phone has no bottom bar: the close x is the sheet's one key (the onboarding pointer's and the gamepad's)
-		closeKey.Selectable=true
-		self.button=closeKey
+		-- a phone has no bottom bar: the header's back key is the sheet's one key (the onboarding pointer's and the gamepad's)
+		self.button=back
 	end
 	-- previews: lazy, one built a frame, at most L.live on cards
 	self.cache=Cache.new({live=L.live,size=L.live+8})
@@ -201,8 +226,8 @@ function Picks.open(host,model,options)
 	local function reduced()return GuiService.ReducedMotionEnabled or(options.reduced~=nil and options.reduced()==true)end
 	self.beat=RunService.Heartbeat:Connect(function(dt)
 		if self.closed or not root.Parent then return end
-		local window,at=list.AbsoluteWindowSize.Y,list.CanvasPosition.Y
-		if window<=0 then window=list.Size.Y.Offset end
+		-- the scroll's own px (CanvasPosition's space), never AbsoluteWindowSize: the Hatch eggs panel's UIScale scales that
+		local window,at=L.list.h,list.CanvasPosition.Y
 		-- beta 58: a card keeps its preview while any part of it shows, plus a row either side (RackPicksLayout.live)
 		local _,live=Layout.live(L,at,window)
 		local wanted={}
