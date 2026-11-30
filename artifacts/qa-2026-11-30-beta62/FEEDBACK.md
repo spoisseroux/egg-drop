@@ -1,7 +1,37 @@
 # Beta (62) notes, 2026-11-30 (Spencer)
 
+Screenshots `shot-01.png` … `shot-14.png` in this folder:
+- 01 and 03: the Pom Beanie gift reveal.
+- 02: Hatch eggs on an older client (headers, small Customization Egg name).
+- 04: the deck tour with Skip.
+- 05: the Bonus Egg Peek prompt over the "hatches in" label.
+- 06 and 13: Hatch eggs.
+- 07: Deck Egg info.
+- 08: Deck Egg picks.
+- 09: the Names every-piece sheet under the Roblox bar.
+- 10: Today's colours, with charms cut off.
+- 11: the Dragonfruit reveal.
+- 12: the Names reveal.
+- 14: tapping the tucked egg.
+
 Every row stays open until built and visible on his save.
 
 | # | Spencer's words | What we do | Lane | Status |
 |---|---|---|---|---|
-| 1 | "If a computer pal wins print nothing for garden dash" | Drop the beta 61 "{pet} the pal won the Garden Dash!" line; a player's pet winning still says its line, the queue line stays | Dash | built (not on the beta yet) |
+| 1 | "If a computer pal wins print nothing for garden dash" | Drop the beta 61 "{pet} the pal won" line. A player's pet winning still posts its line, and so does the queue line. | Dash | built (403adb5c) |
+| 2 | "Can we build metallic and frosted? Is it possible with all the colors etc?" | Metallic and Frosted on the pet body, working with every colour (the body's SurfaceAppearance hides Material, so build the look in the SA or its overlays). Both join the Customization Egg's materials. | Customize (Fable look + code) | open |
+| 3 | "Should we build the pet slot things, so people can have multiple pets" | **Next version** (Spencer: "save that for the next version todo") | Next version | parked |
+| 4 | "And a way to delete pets safely? (Player must always have one)" | **Next version** | Next version | parked |
+| 5 | "i think we should make the bunny for the next version too, is it already on live" | The Bunny IS on live (since 2026-11-20: 7 stamps or 400 Stars, `SecondPet` on). **Next version:** the Bunny (to settle: a remake / refresh in the current style?) | Next version | parked |
+| 6 | "Customization previews of percentages and today's items should be headed today's colors but today's customizations, and the charms are cut off in their previews in it" | "Today's colours" → "Today's customizations" (the egg panel's list heading and the picks sheet title). Charm previews frame the charm (it floats above the head and is cut off). | Eggs UI | open |
+| 7 | "Why when i tap the napping egg after already tucking it in it does something? Should it just be like already tucked in?" | A tucked egg: tapping it says it is already tucked in ("Tucked in! Hatches in 8 h"), no tuck action or odd icon | Onboarding / nest | open |
+| 8 | "make the name piece hatch screen consistent with the other ones, the formatting is a bit different, and we should not be guaranteed to get a new piece every time" | The Names reveal uses the same card layout as the other item reveals. The Names Egg can roll a piece you already have (no new-only guarantee; a duplicate gives something back). | Hatch look + Names economy | open |
+| 9 | "We shouldn't also be guaranteed to get charms after so many hatches etc" | No charm pity on the Customization Egg (turn `looknopity` on by default) | Eggs | open |
+| 10 | "Should / does the cheek blush on the bear change with the color or something! Should it?" | Today it does not (always the same pink, which vanishes on pink bodies like Dragonfruit). Make the blush follow the body so it always shows: a deeper rose on pink/red bodies, soft pink elsewhere. | Pet look (Fable) | open |
+| 11 | "the customization egg and outfit egg hatch preview can we make the pet preview with it wearing the item more like the smash like first hatch, it's like animating and we can rotate it ourselves?" | Item reveal pet: the first-hatch style 3D stage, animating, and drag to rotate | Hatch look | open |
+| 12 | "Customization egg is too long to fit nicely on the hatch egg screen, should we just make it the same size as the other but with an ..." | Egg tile names all the same size, truncated with "…" | Eggs UI | open |
+| 13 | "The names preview of what's available in the egg is weird and doesn't match the other ui / goes into the Roblox ui area" | The every-piece sheet uses the Kit sheet style, sits below the Roblox bar, and gets a real close button (it shows a broken icon) | Eggs UI | open |
+| 14 | "Deck egg previews need better/bigger previews for balls, and the icons for the pocket deck skins are old, they're the vertical style gameboy" | Bigger ball-theme previews; plate previews show the current landscape Pocket Deck | Eggs UI (Fable look) | open |
+| 15 | "Should the deck egg also include background? Or no?" | Question. Recommendation: not yet. Backgrounds stay level-goal and Book rewards, so the Deck Egg stays plates and balls. | — | answered |
+| 16 | "i couldn't get the pocket deck onboarding part of the tutorial to work, i couldn't click the pocket deck screen or a to continue! I just had to click skip (which i don't even want, remove the skip option)" | Fix the tour so it moves on from the box, the lit card or A (on-screen A too), with real buttons instead of a position hit test. Remove Skip. | Onboarding | open |
+| 17 | (found in shot-05) | The Bonus Egg "Peek" prompt overlaps the nest's "hatches in 8 h" label | Onboarding / nest | open |

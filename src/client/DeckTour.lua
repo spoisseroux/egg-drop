@@ -31,6 +31,10 @@
 --   Skip      only the Skip button inside the box (the box keeps SkipRoom px for it at its right end).
 --   Settle    nothing moves it for Settle s after the deck opened and after each step shows (Tour.settled).
 -- Tour:press(action) is the input's way in (the box, the keys); Tour:act stays the step itself.
+-- Beta (62) row 16 (Spencer: "i couldn't click the pocket deck screen or a to continue! I just had to click skip (which i
+-- don't even want, remove the skip option)"): the box hit test by position never landed on a phone. Now real buttons in the
+-- tour's overlay, over the sink: the box, the lit card and the deck's on-screen A (Tour.Targets); their Activated is
+-- Next. A / Enter keys as before. No Skip anywhere (the Back arrow still leaves the deck; the tour waits for the next opener).
 local Tour={};Tour.__index=Tour
 Tour.Steps=table.freeze({
 	table.freeze({id="goals",cards=table.freeze({"Goals"}),words="teach.tour1"}),
@@ -57,7 +61,8 @@ Tour.SkipGrace=.35   -- s the hold stays after Skip (the tap's own release never
 Tour.MissingGrace=1  -- s a step's card may be missing (the HUD rebuilding) before the tour moves past it
 Tour.Settle=1        -- beta 61 row 8: s after the deck opened, and after each step shows, before anything moves the tour
 Tour.TouchGap=.3     -- beta 61 row 8: s after the last finger left the screen before A / Enter count
-Tour.SkipRoom=66     -- beta 61 row 8: px the box keeps at its right end for the Skip button inside it
+Tour.Targets=table.freeze({"box","card","a"}) -- beta 62 row 16: the tap targets that mean Next
+Tour.TargetZ=998     -- over the sink (1) and the pointer's own drawing
 -- Beta 49 note 4: while a step shows, one clear Active frame over the whole screen (the tour's overlay, DisplayOrder 11)
 -- sinks every tap, so a tap on a lit card is Next and nothing under it (the deck's cards are plain Frames that never sink
 -- a click: the Goals card's tap reached the Bonus Egg's pill in the garden behind the deck). The tour still reads the tap
@@ -123,11 +128,10 @@ function Tour.keyAction(name)
 	if table.find(Tour.KeyNames.next,name)then return "next"end
 	return nil
 end
--- Beta 61 row 8: what a tap does: hit "skip" (the Skip button in the box) skips, "box" (the box) goes on; anywhere
--- else (the board, the deck's controls): nothing.
+-- What a tap does: a tap target (the box, the lit card, the on-screen A) goes on; anything else (the board, the d-pad,
+-- B, the old Skip): nothing. Beta 62 row 16: there is no Skip.
 function Tour.tapAction(hit)
-	if hit=="skip"then return "skip"end
-	if hit=="box"then return "next"end
+	if hit~=nil and table.find(Tour.Targets,hit)then return "next"end
 	return nil
 end
 -- Beta 61 row 8: may A / Enter act? Not while a finger is on the screen (a touch phone's deck controls), nor TouchGap s
@@ -208,25 +212,35 @@ function Tour:listen()
 		end
 	end)
 	self.listening=UIS.InputBegan:Connect(function(input)
-		local kind=input.UserInputType
-		if kind==Enum.UserInputType.Touch then self.touching=(self.touching or 0)+1 end
-		if not self.active or not self.keysOn then return end
-		if kind~=Enum.UserInputType.MouseButton1 and kind~=Enum.UserInputType.Touch then return end
-		local gui=self.d.playerGui and self.d.playerGui()
-		local box=self.d.pointer and self.d.pointer.labelNode and self.d.pointer:labelNode()
-		local hit=nil
-		if gui then
-			local ok,hits=pcall(gui.GetGuiObjectsAtPosition,gui,input.Position.X,input.Position.Y)
-			if ok then
-				for _,node in ipairs(hits)do
-					if self.skipPill and(node==self.skipPill or node:IsDescendantOf(self.skipPill))then hit="skip";break end
-					if box and(node==box or node:IsDescendantOf(box))then hit="box"end
-				end
-			end
-		end
-		local action=Tour.tapAction(hit)
-		if action then self:press(action)end
+		if input.UserInputType==Enum.UserInputType.Touch then self.touching=(self.touching or 0)+1 end
 	end)
+end
+-- Beta 62 row 16: one clear button in the overlay over `node` (same rule as placeUnder: node and overlay share the card's
+-- insets); its Activated is Next. node nil or not shown: the target goes.
+function Tour:target(overlay,key,node)
+	self.targets=self.targets or {}
+	local b=self.targets[key]
+	if node==nil or overlay==nil or not node:IsDescendantOf(game)then
+		if b then b:Destroy();self.targets[key]=nil end
+		return nil
+	end
+	if not(b and b.Parent==overlay)then
+		if b then b:Destroy()end
+		b=Instance.new("TextButton")
+		b.Name="EggDropTourHit_"..key;b.Text="";b.AutoButtonColor=false;b.Selectable=false;b.Active=true
+		b.BackgroundTransparency=1;b.BorderSizePixel=0;b.ZIndex=Tour.TargetZ
+		b.Activated:Connect(function()self:press(Tour.tapAction(key))end)
+		b.Parent=overlay
+		self.targets[key]=b
+	end
+	local origin=overlay.AbsolutePosition
+	local at,size=node.AbsolutePosition-origin,node.AbsoluteSize
+	b.Position=UDim2.fromOffset(math.floor(at.X),math.floor(at.Y))
+	b.Size=UDim2.fromOffset(math.ceil(size.X),math.ceil(size.Y))
+	return b
+end
+function Tour:clearTargets()
+	for key,b in pairs(self.targets or {})do b:Destroy();self.targets[key]=nil end
 end
 function Tour:pill(parent,name,text,z)
 	local p=self[name]
@@ -270,6 +284,7 @@ function Tour:clearPills()
 	for _,name in ipairs({"skipPill","subPill"})do
 		if self[name]then self[name]:Destroy();self[name]=nil end
 	end
+	self:clearTargets()
 end
 -- Place a pill under a card in its ScreenGui's coordinates.
 local function placeUnder(p,card,gui,above)
@@ -443,7 +458,6 @@ function Tour:step(now,dt)
 	local overlay=nil
 	if d.pointer then
 		local opts=table.clone(Tour.Glyphs);opts.gui=self:overlayFor(card);opts.rect=true
-		opts.labelRoom=Tour.SkipRoom -- beta 61 row 8: room for the Skip button inside the box
 		d.pointer:show(card,line,opts);d.pointer:step(dt or 0)
 		self:sink(opts.gui)
 		overlay=opts.gui
@@ -453,16 +467,12 @@ function Tour:step(now,dt)
 	self:dim(lit)
 	local gui=card
 	while gui and not gui:IsA("LayerCollector")do gui=gui.Parent end
-	-- beta 61 row 8: the Skip button sits inside the box (the pointer's words), in the tour's overlay over it; with no box
-	-- drawn (none yet, a pointer without one) it waits under the card as before
+	-- beta 62 row 16: the tap targets (no Skip): the box, the lit card, the deck's on-screen A
 	local box=d.pointer and d.pointer.labelNode and d.pointer:labelNode()
-	if box and overlay then
-		local skip=self:pill(overlay,"skipPill",d.text("coach.skip"),997)
-		Tour.placeInBox(skip,box,overlay)
-	elseif gui then
-		local skip=self:pill(gui,"skipPill",d.text("coach.skip"),997)
-		placeUnder(skip,card,gui)
-	end
+	local aHit=deck and deck.buttons and deck.buttons.A and deck.buttons.A.hit
+	self:target(overlay,"box",box)
+	self:target(overlay,"card",card)
+	self:target(overlay,"a",if aHit and aHit.Visible and aHit.AbsoluteSize.X>0 then aHit else nil)
 	if gui then
 		local subCard=Tour.subOn(s,a.guided)and cardOf(deck,s.sub)or nil
 		if subCard then

@@ -211,7 +211,9 @@ return function(client)
 
 	-- Beta (61) row 8 (Spencer: "i accidentally skipped the pocket deck tutorial bc i kept clicking the controls").
 	test("beta 61 row 8: only the box goes on (its Skip button skips); A / Enter with no finger down; a second's settle",function()
-		assert(Tour.tapAction("box")=="next"and Tour.tapAction("skip")=="skip"and Tour.tapAction(nil)==nil,"anywhere else: nothing")
+		-- beta 62 row 16: the box, the lit card and the on-screen A are Next; there is no Skip
+		assert(Tour.tapAction("box")=="next"and Tour.tapAction("card")=="next"and Tour.tapAction("a")=="next","the tap targets")
+		assert(Tour.tapAction("skip")==nil and Tour.tapAction(nil)==nil,"anywhere else, and the old Skip: nothing")
 		assert(Tour.keyOk(0,nil,5)and not Tour.keyOk(1,nil,5),"a finger on the screen: A never acts")
 		assert(not Tour.keyOk(0,4.9,5)and Tour.keyOk(0,5-Tour.TouchGap-.01,5),"nor just after it lifted")
 		assert(Tour.Settle==1 and not Tour.settled(1.5,1,1)and not Tour.settled(2.9,2,2.5)and Tour.settled(3.5,2,2.5))
@@ -232,9 +234,8 @@ return function(client)
 		end
 		r.run(1.25);local action=Tour.tapAction(nil);if action then r.tour:press(action)end
 		assert(r.tour.active.at==3,"a tap off the box: nothing")
-		assert(r.tour:press(Tour.tapAction("skip"))and r.tour.active==nil and table.find(r.saved,"deckTour"),"its Skip button: skipped")
-		-- the box keeps room for the Skip button inside it
-		assert(Tour.SkipRoom>=48)
+		assert(not r.tour:press(Tour.tapAction("skip"))and r.tour.active.at==3,"beta 62 row 16: no Skip")
+		assert(r.tour:press(Tour.tapAction("a"))and r.tour.active.at==4,"the on-screen A goes on")
 	end)
 
 	test("the Skip pill (code review, beta 43): an Active button, so its tap is consumed; the Harder pays more line lets taps through",function()
