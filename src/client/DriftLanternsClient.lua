@@ -123,7 +123,8 @@ local function part(name,size,cframe,colour,mat,parent)
 end
 -- A mascot's rig is never touched, queried or collided with (the Body is queryable for a garden pet's prompts).
 local function quiet(item)
-	if item:IsA("BasePart")or item:IsA("Part")then item.CanQuery=false;item.CanTouch=false;item.CanCollide=false;item.Anchored=true end
+	-- code review (beta 61): a finish cue part (FinishCue) rides its piece on a weld; anchoring it would leave it behind
+	if(item:IsA("BasePart")or item:IsA("Part"))and item:GetAttribute("FinishCue")~=true then item.CanQuery=false;item.CanTouch=false;item.CanCollide=false;item.Anchored=true end
 end
 
 function Client:build()

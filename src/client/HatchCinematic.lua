@@ -373,7 +373,7 @@ function Cinematic:publishDiagnostics(phase)
 end
 function Cinematic:paint()
  if self.nativeScene then
-  local sample=DisplayPose.sample(self.age,self.kind,self:reduced(),self.tier);self.presentationSample=sample
+  local sample=DisplayPose.sample(self.age,self.kind,self:reduced(),self.tier,self.timing and self.timing.streak);self.presentationSample=sample
   self.nativeScene:render(sample)
   if self.borrowedStage then self.borrowedStage:updateExternal(self.age,sample)end
   if self.skipButton then self.skipButton.Visible=sample.inputLocked and not self.borrowedStage;self.skipButton.Active=sample.inputLocked end
@@ -735,7 +735,7 @@ function Cinematic:releaseSkipInput(input)
 end
 function Cinematic:getPresentationState()
  if self.nativeScene then
-  local sample=self.presentationSample or DisplayPose.sample(self.age,self.kind,self:reduced(),self.tier)
+  local sample=self.presentationSample or DisplayPose.sample(self.age,self.kind,self:reduced(),self.tier,self.timing and self.timing.streak)
   return {inputLocked=sample.inputLocked,receiptReady=sample.receiptReady,decorativeActive=sample.decorativeActive and self.active==true,age=self.age,resultId=self.result and self.result.id}
  end
  return {inputLocked=self.active==true,receiptReady=self.result~=nil and not self.active,decorativeActive=self.active==true,age=self.age,resultId=self.result and self.result.id}

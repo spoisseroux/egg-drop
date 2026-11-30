@@ -135,16 +135,35 @@ function Cues.shellTransparency(source,own)
 	return 1-(1-source)*(1-own)
 end
 
--- Drawn ----------------------------------------------------------------------------------------------------------------
-local function reducedNow(visual)
-	if visual.reducedEffects==true then return true end
-	local ok,on=pcall(function()return game:GetService("GuiService").ReducedMotionEnabled end)
-	return ok and on==true
+-- Pure: does a cue put up parts (a rim, catchlights, sparkles)? Matte and the plain finishes do not: no per-frame sync.
+function Cues.hasParts(cue)
+	local spec=Cues.spec(cue)
+	return spec~=nil and(spec.rim~=nil or spec.shine~=nil or spec.sparkle~=nil)
 end
+-- Pure: Pearl's drift is sampled at Cues.DriftHz (code review: never a colour write every frame).
+Cues.DriftHz=10
+function Cues.driftTime(t)return math.floor((t or 0)*Cues.DriftHz)/Cues.DriftHz end
+
+-- Drawn ----------------------------------------------------------------------------------------------------------------
+-- Reduced Motion, read once and kept by its change signal (code review: no GetService or pcall per frame).
+local reducedFlag=false
+do
+	local ok,gui=pcall(function()return game:GetService("GuiService")end)
+	if ok and gui then
+		pcall(function()
+			reducedFlag=gui.ReducedMotionEnabled==true
+			gui:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()reducedFlag=gui.ReducedMotionEnabled==true end)
+		end)
+	end
+end
+local function reducedNow(visual)return visual.reducedEffects==true or reducedFlag end
 Cues.reduced=reducedNow
+-- The attribute every cue part carries: whatever walks a pet's parts (bounds, fades, framing) skips them.
+Cues.Attribute="FinishCue"
+function Cues.isCue(part)return part~=nil and part:GetAttribute(Cues.Attribute)==true end
 local function quiet(part)
 	part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Massless=true
-	part:SetAttribute("FinishCue",true)
+	part:SetAttribute(Cues.Attribute,true)
 end
 local function find(entryList,name)
 	for _,entry in ipairs(entryList)do if entry.name==name and entry.part and entry.part.Parent then return entry end end
@@ -171,9 +190,33 @@ local function child(part,name,class)
 	if found then found:Destroy()end
 	return nil
 end
-local function clear(part)
+local function clear(entry)
+	local part=entry.part
 	for _,name in pairs(Cues.Names)do
 		for _,c in ipairs(part:GetChildren())do if c.Name==name then c:Destroy()end end
+	end
+	entry.cueShineKey,entry.cueDotKey,entry.cueRimColor=nil,nil,nil
+end
+-- Code review: in the world (and a WorldModel) a cue part is welded to its piece, so posing the piece moves it and
+-- nothing writes its CFrame each frame; a plain ViewportFrame has no joints, so there it is placed by hand.
+local function welds(visual)
+	if visual.cueWeld then return true end
+	local model=visual.model
+	local on=model~=nil and(model:IsDescendantOf(workspace)or model:FindFirstAncestorWhichIsA("WorldModel")~=nil)
+	if on then visual.cueWeld=true end
+	return on
+end
+local function follow(useWeld,part,src,offset)
+	local weld=part:FindFirstChild("FinishWeld")
+	if useWeld then
+		if not weld then
+			part.Anchored=false
+			weld=Instance.new("Weld");weld.Name="FinishWeld";weld.Part0=src;weld.Part1=part;weld.C0=offset;weld.Parent=part
+		elseif weld.C0~=offset then weld.C0=offset end
+	else
+		if weld then weld:Destroy();part.Anchored=true end
+		local cf=src.CFrame*offset
+		if part.CFrame~=cf then part.CFrame=cf end
 	end
 end
 -- A shell: a copy of the source piece with nothing inside but its mesh (no SA, prompts or cue parts).
@@ -192,118 +235,153 @@ local function ellipsoid(name)
 	local mesh=Instance.new("SpecialMesh");mesh.MeshType=Enum.MeshType.Sphere;mesh.Parent=p
 	return p
 end
-local function syncRim(entry,spec,hidden)
+local function setTransparency(part,src,own,hidden)
+	local t=if hidden then 1 else Cues.shellTransparency(src.Transparency,own)
+	if part.Transparency~=t then part.Transparency=t end
+end
+local function syncRim(entry,spec,hidden,useWeld)
 	local src=entry.part
-	local rim=child(src,Cues.Names.rim,"BasePart")
-	if not spec.rim then if rim then rim:Destroy()end;return end
-	rim=rim or shell(entry)
+	local rim=entry.cueRim
+	if not rim or rim.Parent~=src then rim=child(src,Cues.Names.rim,"BasePart")or shell(entry);entry.cueRim=rim;entry.cueRimColor=nil end
 	if not rim then return end
 	local r=spec.rim
 	local size=src.Size*r.scale
 	if rim.Size~=size then rim.Size=size end
-	if rim.CFrame~=src.CFrame then rim.CFrame=src.CFrame end
-	local color=Cues.lighten(src.Color,r.lighten)
-	if rim.Color~=color then rim.Color=color end
-	local material=Enum.Material[r.material]
-	if rim.Material~=material then rim.Material=material end
-	if rim.Reflectance~=0 then rim.Reflectance=0 end
-	local transparency=if hidden then 1 else Cues.shellTransparency(src.Transparency,r.transparency)
-	if rim.Transparency~=transparency then rim.Transparency=transparency end
+	follow(useWeld,rim,src,CFrame.identity)
+	local color=src.Color
+	if entry.cueRimColor~=color then
+		entry.cueRimColor=color;rim.Color=Cues.lighten(color,r.lighten)
+		local material=Enum.Material[r.material]
+		if rim.Material~=material then rim.Material=material end
+		if rim.Reflectance~=0 then rim.Reflectance=0 end
+	end
+	setTransparency(rim,src,r.transparency,hidden)
 end
-local function syncShine(entry,spec,headSize,front,up,right,hidden)
-	local src=entry.part
-	local shine=child(src,Cues.Names.shine,"BasePart")
-	if not spec.shine then if shine then shine:Destroy()end;return end
-	if not shine then shine=ellipsoid(Cues.Names.shine);shine.Color=Color3.new(1,1,1);shine.Parent=src end
-	local s=spec.shine
+-- The local frame of a catchlight or dot on `src`: a point on its ellipsoid along a direction given in the pet's
+-- axes, its thin side along the surface normal.
+local function surfaceFrame(src,dir,inset,up)
 	local cf=src.CFrame
-	-- head: high on the forehead to one side (clear of the eyes); tummy: front, a little above its middle
-	local world=if entry.name=="Head"then front*.45+up*.8-right*.4 else front*.9+up*.35-right*.3
-	local p,n=Cues.surfacePoint(src.Size/2,cf:VectorToObjectSpace(world),.97)
-	local at=cf:PointToWorldSpace(p)
-	local normal=cf:VectorToWorldSpace(n)
-	local w=headSize.X*s.width
-	local frame=CFrame.lookAt(at,at+normal,up)
-	if shine.CFrame~=frame then shine.CFrame=frame end
-	local size=Vector3.new(w,w*s.height,w*s.depth)
-	if shine.Size~=size then shine.Size=size end
-	local transparency=if hidden then 1 else Cues.shellTransparency(src.Transparency,0)
-	if shine.Transparency~=transparency then shine.Transparency=transparency end
+	local p,n=Cues.surfacePoint(src.Size/2,cf:VectorToObjectSpace(dir),inset)
+	local upLocal=cf:VectorToObjectSpace(up)
+	return CFrame.lookAt(p,p+n,upLocal)
 end
-local function syncSparkle(visual,entry,spec,front,up,right,hidden,reduced,now)
+local function syncShine(entry,spec,headSize,axesOf,hidden,useWeld)
 	local src=entry.part
-	local emitter=child(src,Cues.Names.sparkle,"ParticleEmitter")
+	local shine=entry.cueShine
+	if not shine or shine.Parent~=src then
+		shine=child(src,Cues.Names.shine,"BasePart")
+		if not shine then shine=ellipsoid(Cues.Names.shine);shine.Color=Color3.new(1,1,1);shine.Parent=src end
+		entry.cueShine=shine;entry.cueShineKey=nil
+	end
+	-- placed again only when the piece (or the head) changes size; between, the weld carries it
+	local key=src.Size
+	if entry.cueShineKey~=key then
+		local front,up,right=axesOf()
+		-- head: high on the forehead to one side (clear of the eyes); tummy: front, a little above its middle
+		local dir=if entry.name=="Head"then front*.45+up*.8-right*.4 else front*.9+up*.35-right*.3
+		entry.cueShineOffset=surfaceFrame(src,dir,.97,up)
+		local s=spec.shine
+		local w=headSize.X*s.width
+		local size=Vector3.new(w,w*s.height,w*s.depth)
+		if shine.Size~=size then shine.Size=size end
+		entry.cueShineKey=key
+	end
+	follow(useWeld,shine,src,entry.cueShineOffset)
+	setTransparency(shine,src,0,hidden)
+end
+local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
+	local src=entry.part
 	local sp=spec.sparkle
+	local emitter=child(src,Cues.Names.sparkle,"ParticleEmitter")
 	-- the world twinkles with particles; a viewport (no particles) and Reduced Motion draw the dots
-	local useEmitter=sp~=nil and visual.worldContext==true and not reduced and not hidden
-	if not sp then if emitter then emitter:Destroy()end
-	else
-		if not emitter then
-			emitter=Instance.new("ParticleEmitter");emitter.Name=Cues.Names.sparkle
-			emitter.Shape=Enum.ParticleEmitterShape.Sphere;emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
-			emitter.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward;emitter.Speed=NumberRange.new(0)
-			emitter.Rate=sp.rate;emitter.Lifetime=NumberRange.new(sp.lifetime);emitter.LightEmission=1;emitter.LockedToPart=true
-			emitter.Color=ColorSequence.new(Color3.new(1,1,1));emitter.ZOffset=.15;emitter.Rotation=NumberRange.new(0,360)
-			emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,0),NumberSequenceKeypoint.new(1,1)})
-			emitter.Parent=src
+	local useEmitter=visual.worldContext==true and not reduced and not hidden
+	if not emitter then
+		emitter=Instance.new("ParticleEmitter");emitter.Name=Cues.Names.sparkle
+		emitter.Shape=Enum.ParticleEmitterShape.Sphere;emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
+		emitter.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward;emitter.Speed=NumberRange.new(0)
+		emitter.Rate=sp.rate;emitter.Lifetime=NumberRange.new(sp.lifetime);emitter.LightEmission=1;emitter.LockedToPart=true
+		emitter.Color=ColorSequence.new(Color3.new(1,1,1));emitter.ZOffset=.15;emitter.Rotation=NumberRange.new(0,360)
+		emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,0),NumberSequenceKeypoint.new(1,1)})
+		emitter.Enabled=false;emitter.Parent=src
+	end
+	if emitter.Enabled~=useEmitter then emitter.Enabled=useEmitter end
+	local dots=entry.cueDots
+	if useEmitter then
+		if dots then for _,d in ipairs(dots)do d:Destroy()end;entry.cueDots=nil;entry.cueDotKey=nil end
+		return
+	end
+	if not dots or not dots[1]or dots[1].Parent~=src then
+		for _,c in ipairs(src:GetChildren())do if c.Name==Cues.Names.dot then c:Destroy()end end
+		dots={}
+		for i=1,sp.dots do
+			local dot=ellipsoid(Cues.Names.dot);dot.Material=Enum.Material.Neon;dot.Color=Color3.fromRGB(255,250,235);dot.Parent=src;dots[i]=dot
 		end
-		local size=math.max(src.Size.X,src.Size.Y,src.Size.Z)*sp.size
-		if emitter:GetAttribute("CueSize")~=size then emitter.Size=NumberSequence.new(size);emitter:SetAttribute("CueSize",size)end
-		if emitter.Enabled~=useEmitter then emitter.Enabled=useEmitter end
+		entry.cueDots=dots;entry.cueDotKey=nil
 	end
-	local wantDots=sp~=nil and not useEmitter
-	local dots={}
-	for _,c in ipairs(src:GetChildren())do if c.Name==Cues.Names.dot and c:IsA("BasePart")then table.insert(dots,c)end end
-	if not wantDots then for _,d in ipairs(dots)do d:Destroy()end;return end
-	local cf=src.CFrame
-	local lf,lu,lr=cf:VectorToObjectSpace(front),cf:VectorToObjectSpace(up),cf:VectorToObjectSpace(right)
-	local w=math.max(src.Size.X,src.Size.Y,src.Size.Z)*sp.dotSize
-	for i=1,sp.dots do
-		local dot=dots[i]
-		if not dot then dot=ellipsoid(Cues.Names.dot);dot.Material=Enum.Material.Neon;dot.Color=Color3.fromRGB(255,250,235);dot.Parent=src;dots[i]=dot end
-		local p,n=Cues.surfacePoint(src.Size/2,Cues.dotDirection(i,lf,lu,lr),.99)
-		local at=cf:PointToWorldSpace(p)
-		local frame=CFrame.lookAt(at,at+cf:VectorToWorldSpace(n),up)
-		if dot.CFrame~=frame then dot.CFrame=frame end
+	local key=src.Size
+	if entry.cueDotKey~=key then
+		local front,up,right=axesOf()
+		local w=math.max(key.X,key.Y,key.Z)*sp.dotSize
 		local size=Vector3.new(w,w,w*.5)
-		if dot.Size~=size then dot.Size=size end
-		local transparency=if hidden then 1 else Cues.shellTransparency(src.Transparency,Cues.dotTransparency(i,now,reduced))
-		if dot.Transparency~=transparency then dot.Transparency=transparency end
+		entry.cueDotOffsets=entry.cueDotOffsets or {}
+		for i,dot in ipairs(dots)do
+			entry.cueDotOffsets[i]=surfaceFrame(src,Cues.dotDirection(i,front,up,right),.99,up)
+			if dot.Size~=size then dot.Size=size end
+		end
+		local emitterSize=math.max(key.X,key.Y,key.Z)*sp.size
+		emitter.Size=NumberSequence.new(emitterSize)
+		entry.cueDotKey=key
 	end
-	for i=sp.dots+1,#dots do dots[i]:Destroy()end
+	for i,dot in ipairs(dots)do
+		follow(useWeld,dot,src,entry.cueDotOffsets[i])
+		setTransparency(dot,src,Cues.dotTransparency(i,now,reduced),hidden)
+	end
 end
--- Each frame, after the pieces are posed (GardenPetVisual:update): the shells, catchlights and sparkles follow the
--- pieces they sit on. Cue parts live under their piece, so a rig swap carries or retires them with it.
+-- Does this visual need Cues.sync this frame: its cue puts up parts, or the last one's must come down.
+function Cues.wants(visual)
+	local cue=Cues.of(visual.appearance)
+	if Cues.hasParts(cue)then return true end
+	return visual.cueKey~=nil and visual.cueKey~=(cue or "")
+end
+-- Each frame, after the pieces are posed (GardenPetVisual:update, only while Cues.wants): the shells, catchlights and
+-- sparkles follow the pieces they sit on. Cue parts live under their piece, so a rig swap carries or retires them.
 function Cues.sync(visual,now)
 	if type(visual)~="table"or type(visual.pieces)~="table"then return end
 	local cue=Cues.of(visual.appearance)
-	local spec=Cues.spec(cue)
 	local key=cue or ""
 	if visual.cueKey~=key then
 		-- a changed finish: what the last one put up comes down
-		for _,entry in ipairs(visual.pieces)do if entry.part then clear(entry.part)end end
+		for _,entry in ipairs(visual.pieces)do if entry.part then clear(entry)end end
 		visual.cueKey=key
 	end
-	if not spec then return end
+	if not Cues.hasParts(cue)then return end
+	local spec=Cues.Specs[cue]
 	local head=find(visual.pieces,"Head")
 	if not head then return end
-	local front,up,right=axes(visual,head)
+	local useWeld=welds(visual)
+	-- the pet's axes, worked out only when a part is placed again
+	local front,up,right
+	local function axesOf()
+		if not front then front,up,right=axes(visual,head)end
+		return front,up,right
+	end
 	local reduced=reducedNow(visual)
-	now=now or os.clock()
-	for _,name in ipairs(Cues.RimPieces)do
-		local entry=find(visual.pieces,name)
-		if entry then syncRim(entry,spec,entry.renderHidden==true)end
+	if spec.rim then
+		for _,name in ipairs(Cues.RimPieces)do
+			local entry=find(visual.pieces,name)
+			if entry then syncRim(entry,spec,entry.renderHidden==true,useWeld)end
+		end
 	end
 	if spec.shine then
-		syncShine(head,spec,head.part.Size,front,up,right,head.renderHidden==true)
+		syncShine(head,spec,head.part.Size,axesOf,head.renderHidden==true,useWeld)
 		for _,name in ipairs(Cues.TummyPieces)do
 			local entry=find(visual.pieces,name)
-			if entry then syncShine(entry,spec,head.part.Size,front,up,right,entry.renderHidden==true);break end
+			if entry then syncShine(entry,spec,head.part.Size,axesOf,entry.renderHidden==true,useWeld);break end
 		end
 	end
 	if spec.sparkle then
 		local body=find(visual.pieces,"Body")
-		if body then syncSparkle(visual,body,spec,front,up,right,body.renderHidden==true,reduced,now)end
+		if body then syncSparkle(visual,body,spec,axesOf,body.renderHidden==true,reduced,now or os.clock(),useWeld)end
 	end
 end
 -- PetMaterials / PetNightSurfaces: a body piece's colour, glow and Reflectance under the cue. -> the toned colour.
@@ -315,6 +393,7 @@ function Cues.paintPart(entry,visual,base)
 	if part.Reflectance~=reflectance then part.Reflectance=reflectance end
 	if not cue then return base end
 	local spec=Cues.Specs[cue]
-	return Cues.tone(base,cue,os.clock(),spec.hue~=nil and reducedNow(visual))
+	if spec.hue then return Cues.tone(base,cue,Cues.driftTime(os.clock()),reducedNow(visual))end
+	return Cues.tone(base,cue,0,false)
 end
 return Cues

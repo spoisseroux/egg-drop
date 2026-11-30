@@ -244,9 +244,10 @@ function Stage.show(playerGui,record,options)
 		flow.lose(why)
 	end
 	local words=Stage.words(record,options)
-	local function wearClock(tier,r)
+	local function wearClock(tier,r,c)
 		local Rarity=require(script.Parent:WaitForChild("HatchRarityCue"))
-		return Stage.wearDelay(Rarity.timing(tier,"item",r==true),Rarity.Base.burst,r==true)
+		-- c: the stage's own clock (HatchItemStage.clockOf, captured as it opened)
+		return Stage.wearDelay(Rarity.timing(tier,"item",r==true,c and c.streak),Rarity.Base.burst,r==true)
 	end
 	local ok,problem=pcall(function()
 		local ItemReveal=require(script.Parent:WaitForChild("HueItemReveal"))

@@ -1364,6 +1364,7 @@ function Shop:close()
  if self.previewFeedback then self.previewFeedback:cancel()end
  self.visible=false;self.root.Visible=false;Kit.shadeClose(self);if self.ring then self.ring.hide()end;self.confirmId=nil;require(script.Parent.ConfirmDialog).cancelFor(self)
  if self.clock then self.clock:Disconnect();self.clock=nil end
+ if self.swatchRow then self.swatchRow:closeSheet()end -- code review: the colour sheet closes with the Wardrobe
  if self.visual then self.visual:destroy();self.visual=nil end
  self:clearPreviews()
 end

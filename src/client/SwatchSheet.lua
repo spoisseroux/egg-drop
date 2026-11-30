@@ -218,7 +218,23 @@ function Sheet.open(anchor,options)
 		end,false,3000,Enum.KeyCode.ButtonB,Enum.KeyCode.Escape)
 	end)
 	self.anchor=anchor;self.Row=Row;self.Kit=Kit;self.Tween=TweenService
+	-- Code review: whatever closes the screen under it (a rebuild, the screen's own close, a hidden pane), the sheet
+	-- never outlives its row: gone or not shown, it closes (and lets go of B / Escape).
+	self.watch=game:GetService("RunService").Heartbeat:Connect(function()
+		if not Sheet.anchorShown(anchor)then self:close()end
+	end)
 	return self
+end
+-- Is the row still on screen: in the game, every GuiObject up to its LayerCollector visible, that collector enabled.
+function Sheet.anchorShown(anchor)
+	if not anchor or not anchor.Parent or not anchor:IsDescendantOf(game)then return false end
+	local node=anchor
+	while node do
+		if node:IsA("LayerCollector")then return node.Enabled end
+		if node:IsA("GuiObject")and not node.Visible then return false end
+		node=node.Parent
+	end
+	return false
 end
 function Sheet:place(height)
 	local sw,sh=self.overlay.AbsoluteSize.X,self.overlay.AbsoluteSize.Y
@@ -311,6 +327,7 @@ end
 function Sheet:close()
 	if self.closed then return end
 	self.closed=true
+	if self.watch then self.watch:Disconnect();self.watch=nil end
 	pcall(function()game:GetService("ContextActionService"):UnbindAction(self.action)end)
 	local overlay=self.overlay
 	local tween=self.Tween:Create(self.panel,TweenInfo.new(Sheet.Fade),{GroupTransparency=1})

@@ -131,7 +131,7 @@ function posedPet(world,pet,appearance,height,pose,popItem,still)
   local shift=0
   if not reduced then pcall(function()
    local Rarity=require(script.Parent.HatchRarityCue)
-   shift=Rarity.timing(sample.tier or "Neutral","hue",false).burst-Rarity.Base.burst
+   shift=Rarity.timing(sample.tier or "Neutral","hue",false,sample.streak).burst-Rarity.Base.burst
   end)end
   local p=WearReveal.phase(sample.age,shift,reduced)
   -- the landing counts once on the live clock (HatchDisplayScene:measureEnvelope's test poses set self.measuring)
