@@ -697,18 +697,24 @@ local Table={
   hint={stat="Reach {stat} {level} on any pet to unlock it.",total="Reach a total level of {count} on one pet to unlock it.",
    anyLevel="Reach level {level} in any stat to unlock it.",book="Claim {count} collection book rewards to unlock it.",
    egg="This one hatches from the Names Egg."},
-  -- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): any piece can hatch, one
-  -- you have gives Stars back (dup, allHave). The restricted fixed order still never repeats (fixedLine, all).
+  -- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): any piece can hatch. The
+  -- restricted fixed order still never repeats (fixedLine, all). Beta (63) row 8 (Spencer: "repeats with no refunds" /
+  -- "and rarities for names too"): a repeat gives nothing back (dup), and every piece has a rarity: the odds show one
+  -- row per tier (tier: "×18" next to its rarity pill and each piece's chance; tierLabel reads it out in full).
   egg={key="Names Egg · {price} Stars",allShort="All pieces collected",title="Names Egg",line="One name piece every egg. Any piece can hatch.",
-   per="1 name piece per egg",each="Each piece: 1 in {count}, {each}",next="Next: {piece}",nextValue="Next",
+   per="1 name piece per egg",next="Next: {piece}",nextValue="Next",
+   tier="×{count}",tierLabel="{rarity}: {count} pieces, {each} each",
    order="Pieces come in a fixed order, shown before you buy.",fixedLine="No surprises. Your next piece is shown above.",
-   randomLine="Every piece is equally likely, even ones you have.",buy="Hatch for {price} Stars",hatching="Hatching…",retry="Still saving · tap to check",
-   dup="A piece you have gives back {refund} Stars",allHave="You have every piece. Each egg gives back {refund} Stars.",
+   randomLine="Rarer pieces are less likely. Odds are for each piece.",buy="Hatch for {price} Stars",hatching="Hatching…",retry="Still saving · tap to check",
+   dup="You can get a piece you already have.",
    all="All name pieces collected",notReady="The Names Egg is not ready yet.",close="Close",left="{count} pieces left to find",
    again="Hatch another · {price}"},
   reveal={sticker="NEW NAME PIECE",line="Yours for every pet",use="Use it",done="Done",yours="Renaming is free, any time.",
-   -- Beta (62) row 8 ("we should not be guaranteed to get a new piece every time"): a roll of a piece you already have
-   stickerDup="NAME PIECE",dup="Already yours! +{count} ★ back",dupNone="Already yours!"},
+   -- Beta (62) row 8 ("we should not be guaranteed to get a new piece every time"): a roll of a piece you already have;
+   -- beta (63) row 8 ("repeats with no refunds"): no Stars back, so the line is just "Already yours!"
+   stickerDup="NAME PIECE",dup="Already yours!",
+   -- beta (63) row 8 ("and rarities for names too"): the tag names the piece's rarity, like the other eggs' tags
+   stickerTier={common="COMMON NAME PIECE",uncommon="UNCOMMON NAME PIECE",rare="RARE NAME PIECE",epic="EPIC NAME PIECE"}},
   unlocked="New name piece: {piece}",
   -- Beta 61 row 15 ("to be able to see all the names somehow"): the sheet of every piece in the Names Egg.
   sheet={title="Every name piece",count="{found} of {total} found",see="See every piece",yours="Yours",close="Close"},
@@ -980,11 +986,14 @@ Table.hatch.egg.paint={name="Customization Egg",line="New colours every day",
 -- Beta 57 notes ("dont we need a names egg??"; Spencer: "Yes, add it"): the Names Egg on Hatch eggs (RackShop.namesOdds,
 -- InfoCards "name"). The pieces themselves stay proper names in NameCatalog.
 Table.hatch.egg.name={name="Names Egg",line="A name piece",
-	description="Hatches one name piece. One you already have gives Stars back. Every piece is yours for every pet.",per="1 name piece per egg"}
+	description="Hatches one name piece. Rarer pieces are less likely, and you can get one you have. Every piece is yours for every pet.",
+	per="1 name piece per egg"}
 -- Beta (62) row 8: no "never a duplicate" (any piece can hatch); `dup` is the random egg's fact, `never` the fixed order's.
+-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): a repeat gives nothing back;
+-- `rarity` says the pieces have rarities.
 Table.names.egg.shopPer="1 name piece per egg"
-Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",dup="One you have gives back {refund} Stars",
-	left="{count} pieces left to find",every="Yours for every pet",all="All collected"}
+Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",dup="You can get one you have",
+	rarity="Common, uncommon, rare and epic pieces",left="{count} pieces left to find",every="Yours for every pet",all="All collected"}
 Table.colours={
 	-- Beta (62) row 6 (Spencer: "should be headed today's colors but today's customizations"): the list holds colours,
 	-- materials and charms, so its heading and the picks sheet's title say customizations. "colour" stays British elsewhere.

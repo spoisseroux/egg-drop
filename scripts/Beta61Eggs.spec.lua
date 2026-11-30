@@ -28,11 +28,16 @@ return function(client)
 	test("row 15: the sheet's rows: every egg piece in the egg's order, owned marked, found and total",function()
 		local rows,found,total=Sheet.rows({owned={"biscuit","velvet","pickle"},remaining={}})
 		assert(total==#Names.EggOrder and total==40 and found==2,found.." of "..total)
-		for i,row in ipairs(rows)do assert(row.id==Names.EggOrder[i]and row.text==Names.text(row.id))end
-		assert(rows[1].owned and rows[21].id=="pickle"and rows[21].owned and not rows[2].owned)
+		-- beta (63) row 8: by rarity (common first), each tier in the egg's order
+		local order={}
+		for _,rarity in ipairs(Names.Rarities)do for _,id in ipairs(Names.EggOrder)do if Names.rarity(id)==rarity then table.insert(order,id)end end end
+		for i,row in ipairs(rows)do assert(row.id==order[i]and row.text==Names.text(row.id))end
+		local byId={};for _,row in ipairs(rows)do byId[row.id]=row end
+		assert(byId.velvet.owned and byId.pickle.owned and not byId.teacup.owned)
 		-- an older snapshot without `owned`: the pieces not left in the pool are owned
 		local old,oldFound=Sheet.rows({remaining={"sidequest"}})
-		assert(oldFound==#Names.EggOrder-1 and not old[2].owned)
+		local oldById={};for _,row in ipairs(old)do oldById[row.id]=row end
+		assert(oldFound==#Names.EggOrder-1 and not oldById.sidequest.owned and oldById.velvet.owned)
 		local none,zero=Sheet.rows(nil)
 		assert(#none==40 and zero==0,"no snapshot: every piece, none owned")
 		local words=Sheet.copy(2,40)
@@ -55,7 +60,7 @@ return function(client)
 			"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore"})do
 			assert(Names.ById[id]and Names.ById[id].lane=="egg"and table.find(Names.EggOrder,id),id)
 		end
-		-- PoolVersion 3 since beta 62 row 8 (the random egg rolls over every piece, duplicates give Stars back)
+		-- PoolVersion 3 since beta 62 row 8 (the random egg rolls over every piece), 4 since beta 63 row 8 (by rarity)
 		assert(Names.PoolVersion>=2 and #Names.EggOrder==40)
 		local pair=Names.display({"marshmallow","snickerdoodle"},nil)
 		assert(pair=="Marshmallow Snickerdoodle")

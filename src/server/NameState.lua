@@ -1,7 +1,8 @@
 -- Pet names (v2, V2-CUTE-ICONS-AND-NAMES-2026-11-20 2.7). Optional, additive fields on the
 -- hatching save (v11, no version bump), the StatEggState / StatState pattern:
 --   names    = { owned = {"biscuit", ...}, starter = 1, serial = n,
---                receipts = { {op=..., kind="egg", digest=..., piece=..., cost=8, mode="f", dup=true?, refund=4?}, ... } }
+--                receipts = { {op=..., kind="egg", digest=..., piece=..., cost=8, mode="f", rarity="rare"?, dup=true?,
+--                              refund=4? (beta 62 saves only)}, ... } }
 --   petNames = { [petId] = {"biscuit", "sprout"} }      one or two piece ids; missing = species name
 -- Missing is valid (every save before this build). Unknown keys, unknown well-formed piece ids
 -- and unknown receipt fields are kept (a later build may append pieces or fields).
@@ -24,6 +25,12 @@
 --    (AlreadySaved) or a lost reply (Retrying, then the same op) reads the receipt and never refunds twice. With
 --    every piece owned the random egg still sells (always a duplicate). The restricted fixed path is unchanged: the
 --    next unowned piece, never a duplicate, and AllOwned once there is none.
+--  * Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): a repeat costs the price and
+--    gives nothing back (its receipt still says dup=true, no refund); the random roll is weighted by each piece's
+--    rarity (NameCatalog.pick, the daily eggs' weights) and the receipt keeps the rarity it rolled at. A repeat can
+--    only come while some piece is still to find: with every piece owned the random egg rests (AllOwned, no charge),
+--    as the fixed order does, so nobody pays 8 Stars for a guaranteed nothing. Old receipts keep their refund field
+--    (valid, shown, never paid again).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Catalog=require(Shared.NameCatalog)
 local StatCatalog=require(Shared.StatCatalog)
@@ -41,7 +48,8 @@ State.ReceiptStored=64
 State.ReceiptKeep=32
 State.SerialLimit=1000000
 State.StarterLimit=1000
-State.RefundStored=1000 -- frozen bound on a receipt's refund (beta 62)
+State.RefundStored=1000 -- frozen bound on a receipt's refund (beta 62 receipts; beta 63 writes none)
+State.RarityStored=16 -- frozen bound on a receipt's rarity word (beta 63)
 
 local function integer(value,maximum)
 	return type(value)=="number"and value==value and value%1==0 and value>=0 and value<=maximum
@@ -58,6 +66,7 @@ local function validReceipt(r)
 	-- beta 62: a duplicate's receipt (stored bounds only: a flag, and Stars no more than the frozen cap)
 	if r.dup~=nil and type(r.dup)~="boolean"then return false end
 	if r.refund~=nil and not integer(r.refund,State.RefundStored)then return false end
+	if r.rarity~=nil and not id(r.rarity,State.RarityStored)then return false end
 	return r.piece==nil or id(r.piece)
 end
 local function validOwned(list)
@@ -266,26 +275,29 @@ function State.buy(state,c)
 	if saved then return false,if saved.digest==c.digest then "AlreadySaved"else "OperationConflict"end
 	local quote=State.quote(state,c.mode)
 	if quote.key~=c.quoteKey then return false,"PoolChanged"end
-	-- Beta (62) row 8: random rolls over the whole pool (a duplicate can come); fixed takes the next unowned piece.
+	-- Beta (62) row 8: random rolls over the whole pool (a repeat can come); fixed takes the next unowned piece.
+	-- Beta (63) row 8: either way the egg rests once every piece is owned (no 8 Stars for a certain repeat).
 	local random=c.mode=="random"
+	if #quote.remaining==0 then return false,"AllOwned"end
 	local pool=if random then Catalog.pool()else quote.remaining
 	if #pool==0 then return false,"AllOwned"end
 	if type(state.nectar)~="number"or state.nectar<Catalog.Price then return false,"NeedStars"end
 	local owned=State.owned(state)
 	local serial=State.serial(state)+1
 	if serial>State.SerialLimit then return false,"NameLimit"end
+	-- Beta (63) row 8: weighted by rarity on the exact integer weights (the odds the card disclosed)
 	local piece=Catalog.pick(pool,c.mode,c.unit)
 	if not piece then return false,"InvalidRoll"end
 	local dup=table.find(owned,piece)~=nil
 	if not dup and #owned>=State.OwnedStored then return false,"NameLimit"end
-	local refund=if dup then math.clamp(Catalog.Refund,0,Catalog.Price)else 0
-	-- One write: the debit, the refund (a duplicate), the piece (a new one), the serial and the receipt.
-	state.nectar=state.nectar-Catalog.Price+refund
+	-- One write: the debit, the piece (a new one; a repeat adds nothing and gives nothing back), the serial and the
+	-- receipt.
+	state.nectar=state.nectar-Catalog.Price
 	local changes={serial=serial}
 	if not dup then local nextOwned=table.clone(owned);table.insert(nextOwned,piece);changes.owned=nextOwned end
 	writeNames(state,changes)
 	pushReceipt(state,{op=c.op,kind="egg",digest=c.digest,piece=piece,cost=Catalog.Price,mode=if random then "r"else "f",
-		dup=if dup then true else nil,refund=if dup then refund else nil})
+		rarity=Catalog.rarity(piece),dup=if dup then true else nil})
 	return true
 end
 
@@ -311,13 +323,16 @@ function State.sameName(state,petId,ids)
 	return true
 end
 
--- Beta (62) row 8: an egg receipt always carries `dup` (boolean) and `refund` (Stars, 0 when new) for the reveal.
+-- Beta (62) row 8: an egg receipt always carries `dup` (boolean) and `refund` (Stars) for the reveal; beta (63) row 8:
+-- `refund` is 0 for every new receipt (a beta 62 receipt keeps what it paid), and `rarity` is the piece's tier as it
+-- rolled (an older receipt without one: the catalogue's).
 function State.publicReceipt(r)
 	if type(r)~="table"then return nil end
 	local result=copy(r);result.digest=nil
 	if result.kind=="egg"then
 		result.dup=result.dup==true
 		result.refund=if result.dup and type(result.refund)=="number"then result.refund else 0
+		if type(result.rarity)~="string"then result.rarity=Catalog.rarity(result.piece)end
 	end
 	return result
 end
@@ -336,8 +351,9 @@ function State.public(state,mode)
 	return {
 		version=Catalog.Version,poolVersion=Catalog.PoolVersion,price=Catalog.Price,mode=mode,
 		owned=copy(State.owned(state)),petNames=petNames,
-		-- beta 62: poolSize is the pool the random egg rolls over (1 / poolSize each); refund, a duplicate's Stars back
-		remaining=quote.remaining,next=quote.next,quoteKey=quote.key,poolSize=#Catalog.pool(),refund=Catalog.Refund,
+		-- beta 62: poolSize is the pool the random egg rolls over; beta (63) row 8: poolWeight, its weight total (each
+		-- piece's chance is its rarity's weight / poolWeight, NameCatalog.odds); no refund any more
+		remaining=quote.remaining,next=quote.next,quoteKey=quote.key,poolSize=#Catalog.pool(),poolWeight=Catalog.odds().total,
 		last=State.publicReceipt(receipts[#receipts]),
 	}
 end

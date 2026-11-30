@@ -47,6 +47,9 @@ function Policy.tier(kind,result)
  if kind=="companion"then return if rarePets[result.petId]then "Rare"elseif basePets[result.petId]then "Common"else "Neutral"end
  -- v2 Stat Egg: the snack's size is its tier (Nibble Common, Snack Uncommon, Feast Rare).
  if kind=="stat"then return statTier[result.size]or "Neutral"end
+ -- Beta (63) row 8 ("and rarities for names too"): a Names Egg piece plays its rarity (epic as Rare, like the Outfit
+ -- Egg's); a receipt with no rarity stays Neutral.
+ if kind=="name"then return if type(result.rarity)=="string"then wearTier[result.rarity]or "Neutral"else "Neutral"end
  return "Neutral"
 end
 -- Look per tier (HatchItemStage). Common is a soft cream-white, Uncommon green, Rare

@@ -24,11 +24,13 @@ return function(_,offline)
 		local h,H=open(tree,db,c)
 		-- Beta 61 row 15: the Names Egg's pool grew (NameCatalog PoolVersion 2, 40 pieces), so its card's pool fields
 		-- (remaining, poolSize, poolVersion, quoteKey) are left out of the snapshot on both trees; PetNames spec covers them.
-		-- Beta 62 row 8: so is `refund` (a duplicate's Stars back, PoolVersion 3).
+		-- Beta 62 row 8: so is `refund` (a duplicate's Stars back, PoolVersion 3). Beta (63) row 8: and `poolWeight` (the
+		-- rarity weights' total, PoolVersion 4; refund is gone).
 		local function public()
 			local p=copy(H.public(h))
 			if type(p)=="table"and type(p.names)=="table"then
 				p.names.remaining=nil;p.names.poolSize=nil;p.names.poolVersion=nil;p.names.quoteKey=nil;p.names.next=nil;p.names.refund=nil
+				p.names.poolWeight=nil
 			end
 			return p
 		end

@@ -2,8 +2,8 @@
 -- Row 8 (Spencer: "make the name piece hatch screen consistent with the other ones, the formatting is a bit different,
 -- and we should not be guaranteed to get a new piece every time"): the Names and Snack reveals use the item reveals'
 -- card (ItemStageLayout with o.again: Hatch another joins the key row under the card), its words (RevealCardWords: the
--- odds chip, the "+N more" count, the one line) and a duplicate Names roll's words (no NEW!, "Already yours! +N ★ back"),
--- with or without the server lane's dup / refund fields.
+-- odds chip, the "+N more" count, the one line) and a duplicate Names roll's words (no NEW!, "Already yours!"; beta (63)
+-- row 8: no Stars back, the rarity tag and its chance chip), with or without the server lane's dup / refund / rarity.
 -- Row 11 ("can we make the pet preview with it wearing the item more like the smash like first hatch, it's like
 -- animating and we can rotate it ourselves?"): the reveal pet turns by hand (ItemSpin): a drag holds and turns it, a
 -- release coasts, it rests, then eases back into the reveal loop (RevealMotion.yaw) with no jump.
@@ -124,27 +124,48 @@ return function(client)
 		assert(Words.oneLine(nil,nil)=="")
 	end)
 
-	test("row 8: a duplicate Names roll says so (no NEW!, the Stars back); a new piece as before; missing fields are new",function()
+	-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): the repeat line is just
+	-- "Already yours!" (a beta 62 receipt's refund is never shown), the tag names the rarity, the chip its chance.
+	test("row 8: a repeated Names roll says so (no NEW!, nothing back); a new piece as before; missing fields are new",function()
 		local new=Words.names({piece="thunderbun"})
-		assert(new.fresh==true and new.dup==false and new.effect==Copy.get("names.reveal.line")and new.sticker==Copy.get("names.reveal.sticker"),"a new piece")
-		local dup=Words.names({piece="thunderbun",dup=true,refund=4})
-		assert(dup.fresh==false and dup.dup==true and dup.refund==4,"a duplicate: no NEW!")
-		assert(dup.effect==Copy.get("names.reveal.dup",{count=4})and string.find(dup.effect,"4",1,true),"Already yours! +4 back")
-		assert(dup.sticker==Copy.get("names.reveal.stickerDup"),"the tag drops NEW")
-		local none=Words.names({piece="thunderbun",dup=true})
-		assert(none.fresh==false and none.effect==Copy.get("names.reveal.dupNone"),"a duplicate with no refund field")
+		assert(new.fresh==true and new.dup==false and new.effect==Copy.get("names.reveal.line"),"a new piece")
+		assert(new.rarity=="epic"and new.sticker==Copy.get("names.reveal.stickerTier.epic")and new.sticker=="EPIC NAME PIECE","the tag names the rarity")
+		local dup=Words.names({piece="thunderbun",dup=true,refund=0,rarity="epic"})
+		assert(dup.fresh==false and dup.dup==true and dup.refund==0,"a repeat: no NEW!")
+		assert(dup.effect==Copy.get("names.reveal.dup")and dup.effect=="Already yours!","Already yours!, no Stars")
+		assert(dup.sticker=="EPIC NAME PIECE","a repeat's tag keeps its rarity")
+		local old=Words.names({piece="thunderbun",dup=true,refund=4})
+		assert(old.effect=="Already yours!"and not string.find(old.effect,"4",1,true),"a beta 62 receipt's refund is not shown")
 		for _,bad in ipairs({"4",-3,0/0,"lots"})do
 			local d,r=Words.dup({dup=true,refund=bad})
 			assert(d==true and r==(if bad=="4"then 4 else 0),"refund "..tostring(bad))
 		end
 		assert(select(1,Words.dup(nil))==false and select(1,Words.dup({dup="yes"}))==false,"only dup == true is a duplicate")
-		assert(Words.names(nil).name=="?","no receipt: still words")
-		for _,key in ipairs({"names.reveal.dup","names.reveal.dupNone","names.reveal.stickerDup","hatch.reveal.dragSpin","hatch.result.lineJoin",
-			"hatch.reveal.chip.Common","hatch.reveal.chip.Uncommon","hatch.reveal.chip.Rare","hatch.reveal.chip.Neutral"})do
+		local none=Words.names(nil)
+		assert(none.name=="?"and none.rarity==nil and none.detail==""and none.tier=="Neutral"
+			and none.sticker==Copy.get("names.reveal.sticker"),"no receipt: still words, untiered")
+		for _,key in ipairs({"names.reveal.dup","names.reveal.stickerDup","hatch.reveal.dragSpin","hatch.result.lineJoin",
+			"hatch.reveal.chip.Common","hatch.reveal.chip.Uncommon","hatch.reveal.chip.Rare","hatch.reveal.chip.Neutral",
+			"names.reveal.stickerTier.common","names.reveal.stickerTier.uncommon","names.reveal.stickerTier.rare","names.reveal.stickerTier.epic"})do
 			assert(Copy.has(key),"UICopy "..key)
 		end
 	end)
 
+	test("row 8 (beta 63): the chip is the rarity and the piece's chance, like the other eggs' reveals",function()
+		local rare=Words.names({piece="bureau",mode="r",rarity="rare"})
+		assert(rare.detail=="Rare · 1.2%"and rare.detail==Copy.get("rack.reveal.detail",{rarity="Rare",percent="1.2%"}),rare.detail)
+		assert(rare.tier=="Rare")
+		assert(Words.names({piece="teacup",mode="r"}).detail=="Common · 3.6%","the catalogue's rarity without the receipt's")
+		assert(Words.names({piece="velvet",mode="r"}).detail=="Uncommon · 2.4%")
+		local epic=Words.names({piece="afterparty",mode="r"})
+		assert(epic.detail=="Epic · 0.4%"and epic.tier=="Rare","epic plays the Rare stage")
+		-- a restricted player's fixed piece never rolled: the rarity alone, never a chance
+		local fixed=Words.names({piece="sidequest",mode="f"})
+		assert(fixed.detail=="Epic"and not string.find(fixed.detail,"%",1,true),fixed.detail)
+		-- an unknown rarity on the receipt falls back to the catalogue's
+		assert(Words.names({piece="teacup",mode="r",rarity="mythic"}).rarity=="common")
+		for rarity,tier in pairs({common="Common",uncommon="Uncommon",rare="Rare",epic="Rare"})do assert(Words.Tier[rarity]==tier)end
+	end)
 	test("row 11: untouched, the pet follows the reveal loop exactly",function()
 		local s=Spin.new(10)
 		for _,t in ipairs({10,11,13.9,14.5,17,19.99,25,40})do

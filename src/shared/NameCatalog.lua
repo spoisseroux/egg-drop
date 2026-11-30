@@ -11,19 +11,26 @@
 -- append-only too. Bump PoolVersion whenever the egg pool's membership, a retirement or Price
 -- changes (scripts/NameCatalog.spec.lua checks the ids against a committed golden list).
 --
--- Lanes: starter (free with the first pet), egg (Names Egg, 8 Stars; beta 62: any piece, a duplicate gives Stars back), stat
--- (any owned pet reaches the level), keeper (the best owned pet's total level; Champion: any
+-- Lanes: starter (free with the first pet), egg (Names Egg, 8 Stars; any piece by its rarity, a repeat gives nothing
+-- back), stat (any owned pet reaches the level), keeper (the best owned pet's total level; Champion: any
 -- stat of any owned pet at 99), book (claimed collection book milestones).
+--
+-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): every egg piece has a rarity
+-- (common / uncommon / rare / epic: the daily eggs' tiers) and the random egg rolls by the daily eggs' weights
+-- (DailyRack.Weights: 18 / 12 / 6 / 2) over every piece, owned or not. The tier list and why each rare and epic piece
+-- is one: artifacts/qa-2026-11-30-beta63/NAMES-RARITY.md. 18 / 10 / 8 / 4 pieces make the weight total 500, so every
+-- chance is exact to one decimal (3.6%, 2.4%, 1.2%, 0.4%) and the 40 add up to exactly 100%. A retier changes the
+-- odds: bump PoolVersion (the quote key also carries the weight total).
 local Catalog={}
 
 Catalog.Version=1
 -- beta 61: 20 more egg pieces (40 in the pool). 3, Beta (62) row 8 (Spencer: "we should not be guaranteed to get a
 -- new piece every time"): the random egg rolls over every piece in the pool, owned or not, so its odds changed; the bump
--- makes any quote shown under the old odds PoolChanged (no charge).
-Catalog.PoolVersion=3
+-- makes any quote shown under the old odds PoolChanged (no charge). 4, Beta (63) row 8: rarities (weighted odds) and
+-- no refund for a repeat.
+Catalog.PoolVersion=4
 Catalog.Price=8
--- Beta (62) row 8: a duplicate gives back half the price, in the same save write as the debit (NameState.buy).
-Catalog.Refund=4 -- [PLACEHOLDER] tunable; never more than Price
+Catalog.Rarities=table.freeze({"common","uncommon","rare","epic"}) -- the daily eggs' tiers, likeliest first
 Catalog.MaxPieces=2 -- a name is one or two different pieces
 Catalog.Attribute="PetNames" -- the public board attribute: {v=1, pets={[petId]={ids}}}
 Catalog.LaneOrder=table.freeze({"starter","egg","stat","keeper","book"})
@@ -34,16 +41,16 @@ local pieces={
 	{id="tuesday",text="Tuesday",lane="starter"},{id="parade",text="Parade",lane="starter"},
 	{id="button",text="Button",lane="starter"},{id="sprinkle",text="Sprinkle",lane="starter"},
 	-- Names Egg (20, and 20 more after the book), in the restricted fixed order.
-	{id="velvet",text="Velvet",lane="egg"},{id="sidequest",text="Sidequest",lane="egg"},
-	{id="bureau",text="Bureau",lane="egg"},{id="mooncrumb",text="Mooncrumb",lane="egg"},
-	{id="almost",text="Almost",lane="egg"},{id="marmalade",text="Marmalade",lane="egg"},
-	{id="teacup",text="Teacup",lane="egg"},{id="thunderbun",text="Thunderbun",lane="egg"},
-	{id="noodle",text="Noodle",lane="egg"},{id="overture",text="Overture",lane="egg"},
-	{id="pocketful",text="Pocketful",lane="egg"},{id="moonboots",text="Moonboots",lane="egg"},
-	{id="crumpet",text="Crumpet",lane="egg"},{id="detour",text="Detour",lane="egg"},
-	{id="waffle",text="Waffle",lane="egg"},{id="stardust",text="Stardust",lane="egg"},
-	{id="dumpling",text="Dumpling",lane="egg"},{id="keepsake",text="Keepsake",lane="egg"},
-	{id="apricot",text="Apricot",lane="egg"},{id="afterparty",text="Afterparty",lane="egg"},
+	{id="velvet",text="Velvet",lane="egg",rarity="uncommon"},{id="sidequest",text="Sidequest",lane="egg",rarity="epic"},
+	{id="bureau",text="Bureau",lane="egg",rarity="rare"},{id="mooncrumb",text="Mooncrumb",lane="egg",rarity="rare"},
+	{id="almost",text="Almost",lane="egg",rarity="rare"},{id="marmalade",text="Marmalade",lane="egg",rarity="uncommon"},
+	{id="teacup",text="Teacup",lane="egg",rarity="common"},{id="thunderbun",text="Thunderbun",lane="egg",rarity="epic"},
+	{id="noodle",text="Noodle",lane="egg",rarity="common"},{id="overture",text="Overture",lane="egg",rarity="rare"},
+	{id="pocketful",text="Pocketful",lane="egg",rarity="uncommon"},{id="moonboots",text="Moonboots",lane="egg",rarity="rare"},
+	{id="crumpet",text="Crumpet",lane="egg",rarity="common"},{id="detour",text="Detour",lane="egg",rarity="uncommon"},
+	{id="waffle",text="Waffle",lane="egg",rarity="common"},{id="stardust",text="Stardust",lane="egg",rarity="rare"},
+	{id="dumpling",text="Dumpling",lane="egg",rarity="common"},{id="keepsake",text="Keepsake",lane="egg",rarity="uncommon"},
+	{id="apricot",text="Apricot",lane="egg",rarity="common"},{id="afterparty",text="Afterparty",lane="egg",rarity="epic"},
 	-- Stats (18): per stat, levels 10, 25 and 50 on any owned pet.
 	{id="cuddle",text="Cuddle",lane="stat",stat="heart",level=10},{id="sweetpea",text="Sweetpea",lane="stat",stat="heart",level=25},
 	{id="heartsong",text="Heartsong",lane="stat",stat="heart",level=50},
@@ -66,16 +73,16 @@ local pieces={
 	-- Names Egg, pool 2 (beta 61 row 15, Fable's final list): 20 more, appended after the book (ids are append-only);
 	-- EggOrder takes them after the first 20. Marshmallow and Snickerdoodle are the two pieces past 10 letters: the
 	-- name tag and the reveal title shrink to fit them.
-	{id="pickle",text="Pickle",lane="egg"},{id="pudding",text="Pudding",lane="egg"},
-	{id="bramble",text="Bramble",lane="egg"},{id="maple",text="Maple",lane="egg"},
-	{id="clover",text="Clover",lane="egg"},{id="pebble",text="Pebble",lane="egg"},
-	{id="tumble",text="Tumble",lane="egg"},{id="peapod",text="Peapod",lane="egg"},
-	{id="marshmallow",text="Marshmallow",lane="egg"},{id="snickerdoodle",text="Snickerdoodle",lane="egg"},
-	{id="splash",text="Splash",lane="egg"},{id="pretzel",text="Pretzel",lane="egg"},
-	{id="lantern",text="Lantern",lane="egg"},{id="sunday",text="Sunday",lane="egg"},
-	{id="mittens",text="Mittens",lane="egg"},{id="rumpus",text="Rumpus",lane="egg"},
-	{id="gazebo",text="Gazebo",lane="egg"},{id="hiccup",text="Hiccup",lane="egg"},
-	{id="somewhat",text="Somewhat",lane="egg"},{id="encore",text="Encore",lane="egg"},
+	{id="pickle",text="Pickle",lane="egg",rarity="common"},{id="pudding",text="Pudding",lane="egg",rarity="common"},
+	{id="bramble",text="Bramble",lane="egg",rarity="common"},{id="maple",text="Maple",lane="egg",rarity="common"},
+	{id="clover",text="Clover",lane="egg",rarity="common"},{id="pebble",text="Pebble",lane="egg",rarity="common"},
+	{id="tumble",text="Tumble",lane="egg",rarity="common"},{id="peapod",text="Peapod",lane="egg",rarity="common"},
+	{id="marshmallow",text="Marshmallow",lane="egg",rarity="uncommon"},{id="snickerdoodle",text="Snickerdoodle",lane="egg",rarity="epic"},
+	{id="splash",text="Splash",lane="egg",rarity="common"},{id="pretzel",text="Pretzel",lane="egg",rarity="common"},
+	{id="lantern",text="Lantern",lane="egg",rarity="uncommon"},{id="sunday",text="Sunday",lane="egg",rarity="common"},
+	{id="mittens",text="Mittens",lane="egg",rarity="common"},{id="rumpus",text="Rumpus",lane="egg",rarity="uncommon"},
+	{id="gazebo",text="Gazebo",lane="egg",rarity="rare"},{id="hiccup",text="Hiccup",lane="egg",rarity="uncommon"},
+	{id="somewhat",text="Somewhat",lane="egg",rarity="rare"},{id="encore",text="Encore",lane="egg",rarity="uncommon"},
 }
 local byId,eggOrder,laneCount={},{},{}
 for index,piece in ipairs(pieces)do
@@ -83,7 +90,10 @@ for index,piece in ipairs(pieces)do
 	assert(byId[piece.id]==nil,"duplicate name piece id "..piece.id)
 	byId[piece.id]=table.freeze(piece)
 	laneCount[piece.lane]=(laneCount[piece.lane]or 0)+1
-	if piece.lane=="egg"then table.insert(eggOrder,piece.id)end
+	if piece.lane=="egg"then
+		assert(table.find(Catalog.Rarities,piece.rarity),"egg piece without a rarity: "..piece.id)
+		table.insert(eggOrder,piece.id)
+	end
 end
 for index,piece in ipairs(pieces)do pieces[index]=byId[piece.id]end
 Catalog.Pieces=table.freeze(pieces)
@@ -172,22 +182,72 @@ function Catalog.starterIds()
 	return result
 end
 
--- Beta (62) row 8: the random Names Egg's pool, every egg piece not retired (owned or not), in EggOrder. Each is
--- 1 / #pool; one already owned is a duplicate (Refund Stars back).
+-- Beta (62) row 8: the random Names Egg's pool, every egg piece not retired (owned or not), in EggOrder; one already
+-- owned is a repeat (beta (63) row 8: nothing back).
 function Catalog.pool()
 	local result={}
 	for _,id in ipairs(eggOrder)do if not byId[id].retired then table.insert(result,id)end end
 	return result
 end
--- The random odds' pool size for a snapshot's `names` (NameState.public poolSize), else this catalogue's pool.
-function Catalog.poolSize(names)
-	local n=type(names)=="table"and names.poolSize or nil
-	return if type(n)=="number"and n>=1 and n%1==0 then n else #Catalog.pool()
+-- Beta (63) row 8: the tier weights are the daily eggs' own (DailyRack.Weights), read on first use so this module
+-- never loads DailyRack's catalogue chain while it is itself loading.
+local rackWeights=nil
+function Catalog.weights()
+	if not rackWeights then rackWeights=require(script.Parent.DailyRack).Weights end
+	return rackWeights
 end
--- The Stars a duplicate gives back, from the snapshot (NameState.public refund), else this catalogue's.
-function Catalog.refundOf(names)
-	local n=type(names)=="table"and names.refund or nil
-	return if type(n)=="number"and n>=0 and n%1==0 then n else Catalog.Refund
+-- An egg piece's rarity (nil for a piece from another lane or an unknown id).
+function Catalog.rarity(id)
+	local piece=Catalog.piece(id)
+	return if piece and piece.lane=="egg"then piece.rarity else nil
+end
+-- An egg piece's roll weight (its rarity's; 0 for anything else, so it is never rolled).
+function Catalog.weight(id)
+	local rarity=Catalog.rarity(id)
+	return if rarity then Catalog.weights()[rarity]or 0 else 0
+end
+-- The random egg's odds as exact integers over the pool: {total, rows = {{id, rarity, weight}} (pool order),
+-- tiers = {{rarity, count, weight}} (Rarities order, only tiers with pieces)}. A piece's chance is weight / total.
+function Catalog.odds()
+	local rows,total,counts={},0,{}
+	for _,id in ipairs(Catalog.pool())do
+		local rarity,weight=Catalog.rarity(id),Catalog.weight(id)
+		table.insert(rows,{id=id,rarity=rarity,weight=weight})
+		total+=weight
+		counts[rarity]=(counts[rarity]or 0)+1
+	end
+	local tiers={}
+	for _,rarity in ipairs(Catalog.Rarities)do
+		if counts[rarity]then table.insert(tiers,{rarity=rarity,count=counts[rarity],weight=Catalog.weights()[rarity]or 0})end
+	end
+	return {total=total,rows=rows,tiers=tiers}
+end
+-- One piece's chance in percent (weight / total x 100; 0 for a piece not in the pool).
+function Catalog.percent(id)
+	local odds=Catalog.odds()
+	local weight=if table.find(Catalog.pool(),id)then Catalog.weight(id)else 0
+	return if odds.total>0 then weight/odds.total*100 else 0
+end
+-- The disclosed text of each tier's per-piece chance (OddsText.precise: exact as "3.6%", else four significant
+-- digits; every piece of a tier reads the same). -> {[rarity] = text}, rounded (any shown value was rounded: show
+-- the "may not add up" note).
+function Catalog.tierText()
+	local OddsText=require(script.Parent.OddsText)
+	local odds=Catalog.odds()
+	local out,rounded={},false
+	for _,tier in ipairs(odds.tiers)do
+		if odds.total>0 and tier.weight>0 then
+			local text,r=OddsText.precise(tier.weight/odds.total*100)
+			out[tier.rarity]=text
+			rounded=rounded or r==true
+		else out[tier.rarity]="0%"end
+	end
+	return out,rounded
+end
+-- One piece's disclosed chance ("1.2%"), or nil when it is not in the random pool.
+function Catalog.chanceText(id)
+	if not table.find(Catalog.pool(),id)then return nil end
+	return Catalog.tierText()[Catalog.rarity(id)or ""]
 end
 -- The egg pieces still to find: not owned and not retired, in EggOrder (the restricted fixed order's pool).
 function Catalog.remaining(owned)
@@ -197,22 +257,34 @@ function Catalog.remaining(owned)
 	return result
 end
 function Catalog.selectionMode(restricted)return if restricted==false then "random"else "fixed"end
--- Fixed mode: the first piece of the list (the server passes `remaining`: never a duplicate). Random: one equally
--- likely piece of the list from `unit` in [0, 1) (the server passes Catalog.pool(): a duplicate can come).
+-- Fixed mode: the first piece of the list (the server passes `remaining`: never a repeat). Random (beta (63) row 8):
+-- one piece of the list by its rarity's weight, from `unit` in [0, 1) on the exact integer weights (the server passes
+-- Catalog.pool(): a repeat can come). A list with no weight (no egg pieces) rolls nothing.
 function Catalog.pick(remaining,mode,unit)
 	local n=#remaining
 	if n==0 then return nil end
 	if mode~="random"then return remaining[1]end
 	if type(unit)~="number"or unit~=unit then return nil end
-	return remaining[math.clamp(math.floor(unit*n)+1,1,n)]
+	local total=0
+	for _,id in ipairs(remaining)do total+=Catalog.weight(id)end
+	if total<=0 then return nil end
+	local r=math.clamp(math.floor(unit*total),0,total-1)
+	for _,id in ipairs(remaining)do
+		local w=Catalog.weight(id)
+		if r<w then return id end
+		r-=w
+	end
+	return nil
 end
 -- The quote the card showed. Any commit moves the count and serial, so a stale quote is
--- "PoolChanged" with no charge. At most ~40 characters (the request caps it at 64).
+-- "PoolChanged" with no charge. Random mode also carries the weight total (beta (63) row 8: a retuned weight is a
+-- changed pool even if nobody bumped PoolVersion). At most ~45 characters (the request caps it at 64).
 function Catalog.quoteKey(mode,remaining,serial)
 	local n=if type(remaining)=="table"then #remaining else 0
 	local nextId=if mode~="random"and n>0 then remaining[1]else ""
-	return string.format("%d|%d|%s|%d|%s|%d",Catalog.PoolVersion,Catalog.Price,if mode=="random"then "r"else "f",n,nextId,
-		if type(serial)=="number"and serial==serial and serial>=0 and serial%1==0 then serial else 0)
+	return string.format("%d|%d|%s|%d|%s|%d|%d",Catalog.PoolVersion,Catalog.Price,if mode=="random"then "r"else "f",n,nextId,
+		if type(serial)=="number"and serial==serial and serial>=0 and serial%1==0 then serial else 0,
+		if mode=="random"then Catalog.odds().total else 0)
 end
 
 -- What unlocks a piece, for the locked tile and the hint: {lane, stat?, level?, total?, anyLevel?, claimed?}.

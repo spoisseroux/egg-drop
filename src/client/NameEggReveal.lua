@@ -87,8 +87,9 @@ end
 Reveal.scene=nameScene
 
 -- Pure: the card's words. Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): a roll
--- of a piece already owned (receipt.dup, receipt.refund from the server lane; guarded when they are missing) says so
--- ("Already yours! +{count} ★ back") and gets no NEW! sticker (RevealCardWords.names).
+-- of a piece already owned (receipt.dup from the server lane; guarded when it is missing) says so and gets no NEW!
+-- sticker (RevealCardWords.names). Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"):
+-- the line is just "Already yours!", the tag names the rarity and the chip its chance.
 Reveal.copy=CardWords.names
 
 function Reveal.new(playerGui,audio)
@@ -113,7 +114,13 @@ function Reveal:show(receipt,info,callbacks)
 	info=info or {}
 	self.receipt,self.callbacks=receipt,callbacks or {}
 	local words=Reveal.copy(receipt)
-	local tier="Neutral"
+	-- Beta (63) row 8 ("and rarities for names too"): the piece plays its rarity's stage (look, build-up and sting; epic
+	-- as Rare, like the Outfit Egg's epic picks). The cue reads the rarity off the receipt, so an older receipt without
+	-- one gets the catalogue's here.
+	if words.rarity and type(receipt)=="table"and receipt.rarity~=words.rarity then
+		receipt=table.clone(receipt);receipt.rarity=words.rarity
+	end
+	local tier=words.tier or "Neutral"
 	self.tier=tier
 	self.open=true;self.gui.Enabled=true
 	local reduced=Kit.reduced()
@@ -131,6 +138,8 @@ function Reveal:show(receipt,info,callbacks)
 		reduced=function()return self.reducedStart end,owns=function()return self.open end,
 		name=function()return words.name end,effect=function()return words.effect end,
 		description=function()return info.pill or ""end,
+		-- beta (63) row 8: the chip is the rarity and its chance ("Rare · 1.2%"), as the other eggs' reveals
+		detail=if words.detail~=""then function()return words.detail end else nil,
 		sticker=function()return words.sticker end,
 		fresh=function()return words.fresh end,
 		egg=function()return UICopy.get("names.egg.title")end,

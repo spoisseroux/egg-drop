@@ -7,8 +7,11 @@
 --   Words.moreCount(odds, wonId)      -> how many other pieces the egg holds (the "+N more" chip)
 --   Words.oneLine(description, pity)  -> the card's line: the host's description, else the pity line and its note
 --   Words.dup(receipt)                -> dup, refund: a Names Egg roll of a piece already owned (the server lane's
---                                        receipt.dup and receipt.refund; works with or without those fields)
---   Words.names(receipt)              -> {name, effect, sticker, fresh, dup, refund}
+--                                        receipt.dup and receipt.refund; works with or without those fields; beta
+--                                        (63) row 8: refund is 0 on every new receipt and never shown)
+--   Words.rarity(receipt)             -> the piece's rarity (the receipt's, else NameCatalog's), or nil
+--   Words.names(receipt)              -> {name, effect, sticker, detail (the chip), rarity, tier (the stage's), fresh,
+--                                        dup, refund}
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Copy=require(Shared.UICopy)
 local Names=require(Shared.NameCatalog)
@@ -52,14 +55,35 @@ function Words.dup(receipt)
 	return dup,refund
 end
 
+-- The rolled piece's rarity: the receipt's (the server's, as it rolled), else the catalogue's; nil for none.
+local Rarities={common=true,uncommon=true,rare=true,epic=true}
+function Words.rarity(receipt)
+	if type(receipt)~="table"then return nil end
+	if type(receipt.rarity)=="string"and Rarities[receipt.rarity]then return receipt.rarity end
+	return Names.rarity(receipt.piece)
+end
+-- The stage tier a rarity plays as (HatchRarityCue's: epic plays as Rare, like the Outfit Egg's epic picks).
+Words.Tier=table.freeze({common="Common",uncommon="Uncommon",rare="Rare",epic="Rare"})
+
+-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): a repeat's line is just
+-- "Already yours!" (no Stars back; an old receipt's refund is not shown either), the tag names the rarity ("RARE NAME
+-- PIECE"), and the chip is the rarity and the piece's chance ("Rare · 1.2%", as the Outfit Egg's reveal; a restricted
+-- player's fixed piece, which never rolled, shows the rarity alone).
 function Words.names(receipt)
 	receipt=if type(receipt)=="table"then receipt else {}
 	local dup,refund=Words.dup(receipt)
-	local effect=if not dup then Copy.get("names.reveal.line")
-		elseif refund>0 then Copy.get("names.reveal.dup",{count=refund})else Copy.get("names.reveal.dupNone")
-	return {name=Names.text(receipt.piece)or "?",effect=effect,
-		sticker=Copy.get(if dup then "names.reveal.stickerDup"else "names.reveal.sticker"),
-		fresh=not dup,dup=dup,refund=refund}
+	local rarity=Words.rarity(receipt)
+	local effect=if dup then Copy.get("names.reveal.dup")else Copy.get("names.reveal.line")
+	local sticker=if rarity then Copy.get("names.reveal.stickerTier."..rarity)
+		else Copy.get(if dup then "names.reveal.stickerDup"else "names.reveal.sticker")
+	local detail=""
+	if rarity then
+		local word=Copy.get("rack.rarity."..rarity)
+		local chance=if receipt.mode~="f"then Names.chanceText(receipt.piece)else nil
+		detail=if chance then Copy.get("rack.reveal.detail",{rarity=word,percent=chance})else word
+	end
+	return {name=Names.text(receipt.piece)or "?",effect=effect,sticker=sticker,detail=detail,rarity=rarity,
+		tier=if rarity then Words.Tier[rarity]else "Neutral",fresh=not dup,dup=dup,refund=refund}
 end
 
 return table.freeze(Words)

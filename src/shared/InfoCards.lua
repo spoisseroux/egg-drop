@@ -50,7 +50,7 @@ end
 --       tile in gift mode), left (toys not owned yet), charms (charms still missing), pity (StatEggCatalog.PityAt),
 --       restricted (paid random items restricted), next ("Next: ..." for a restricted player), shell, daily (the Toy
 --       Egg is the daily Toy Egg: toy_daily). The Names Egg: left (pieces still to find), restricted (fixed mode),
---       refund (a duplicate's Stars back, beta 62)}
+--       (beta 62's refund is gone: beta (63) row 8, a repeat gives nothing back)}
 function Cards.egg(id,ctx)
 	ctx=type(ctx)=="table"and ctx or {}
 	local price=if ctx.free then {icon="star",text=get("info.free")}else fact("star","info.price",{price=count(ctx.price)or 0})
@@ -83,13 +83,19 @@ function Cards.egg(id,ctx)
 	elseif id=="name"then
 		-- the Names Egg (beta 57): one piece; the pieces left while it rolls (a restricted player's next piece is the
 		-- Next line in the pill). Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every
-		-- time"): a random egg can repeat one you have and gives Stars back; the fixed order never repeats.
+		-- time"): a random egg can repeat one you have; the fixed order never repeats. Beta (63) row 8 (Spencer: "repeats
+		-- with no refunds" / "and rarities for names too"): a repeat gives nothing back, and the pieces have rarities (the
+		-- random card's third fact; the pieces left move to its status pill so the card stays at four facts).
 		local left=count(ctx.left)
 		add(fact("egg","info.egg.name.per"));add(price)
-		if restricted then add(fact("sparkle","info.egg.name.never"))
-		else add(fact("sparkle","info.egg.name.dup",{refund=count(ctx.refund)or 4}))end
-		if left and left>0 and not restricted then add(fact("paw","info.egg.name.left",{count=left}))
-		else add(fact("paw","info.egg.name.every"))end
+		if restricted then
+			add(fact("sparkle","info.egg.name.never"))
+			add(fact("paw","info.egg.name.every"))
+		else
+			add(fact("bars","info.egg.name.rarity"))
+			add(fact("sparkle","info.egg.name.dup"))
+			if left and left>0 then status={text=get("info.egg.name.left",{count=left})}end
+		end
 		if left==0 then status={text=get("info.egg.name.all")}end
 	elseif id=="stat"then
 		add(fact("egg","info.egg.stat.per"));add(price);add(fact("bars","info.egg.stat.xp"))

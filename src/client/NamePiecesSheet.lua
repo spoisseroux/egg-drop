@@ -11,7 +11,12 @@
 -- egg's own order: a piece you have is lemon (Hatch eggs' selected tile) with a check, one still to find is cream with
 -- its name in the soft ink. A tap outside the sheet, the back key, B, Escape or Backspace close it before anything under
 -- it hears them. Names are proper names: never auto-translated.
--- Pure (spec'd offline): rows(names), layout(W, H, count, phone, top), copy(found, total). The view needs the engine.
+-- Beta (63) row 8 (Spencer: "and rarities for names too"): every tile also shows its rarity pill (the Customization
+-- picks' colours, RackShop.Pill) and its own chance ("1.2%", NameCatalog.chanceText: the 40 add up to 100%) on a
+-- second line, rarest last (common first, then the egg's order, as the picks sheet sorts). A restricted player's
+-- egg never rolls, so its tiles show the pill without a chance.
+-- Pure (spec'd offline): rows(names), layout(W, H, count, phone, top), cellParts(L), copy(found, total). The view
+-- needs the engine.
 local ContextActionService=game:GetService("ContextActionService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Names=require(Shared:WaitForChild("NameCatalog"))
@@ -24,33 +29,54 @@ Sheet.Priority=Enum.ContextActionPriority.High.Value+900 -- over the reveal's ow
 Sheet.MoreId="more" -- HatchItemStage.trayCells' last cell
 -- The picks sheet's own numbers (RackPicksLayout): the phone's Kit.sheet inset 8 and 12 px pad (the grid 20 px in), the
 -- compact header 60; desktop's 24 px pad and header 84. Cells are Kit.tile keys, their lip inside the gap.
-Sheet.Phone=table.freeze({inset=8,pad=12,header=60,lineH=20,lineGap=2,listGap=6,gap=8,lip=3,cellH=40,minCell=120,maxCols=4,
-	bottom=8,name=14,floor=11,check=16,margin=0})
-Sheet.Desktop=table.freeze({inset=0,pad=24,header=84,lineH=22,lineGap=0,listGap=8,gap=12,lip=4,cellH=48,minCell=150,maxCols=4,
-	bottom=24,name=16,floor=12,check=18,maxW=760,margin=24})
+-- Beta (63) row 8: two lines a tile (the name; the rarity pill and the chance), so the tiles grew 40 -> 54 / 48 -> 62.
+Sheet.Phone=table.freeze({inset=8,pad=12,header=60,lineH=20,lineGap=2,listGap=6,gap=8,lip=3,cellH=54,minCell=120,maxCols=4,
+	bottom=8,name=14,floor=11,check=16,margin=0,nameY=4,nameH=24,pillY=30,pillH=16,pill=10,value=12})
+Sheet.Desktop=table.freeze({inset=0,pad=24,header=84,lineH=22,lineGap=0,listGap=8,gap=12,lip=4,cellH=62,minCell=150,maxCols=4,
+	bottom=24,name=16,floor=12,check=18,maxW=760,margin=24,nameY=5,nameH=28,pillY=36,pillH=18,pill=11,value=13})
+Sheet.ValueW=48 -- the chance's column ("0.4%", "3.6%")
 Sheet.Origin=3  -- the tiles' inset in the scroll (their 2 px outline is never clipped)
 Sheet.Gutter=6  -- the scroll bar's lane on the right
 Sheet.TopGap=2  -- under the Roblox controls (Kit.sheetTop)
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
--- Every piece in the Names Egg, in its own order: {id, text, owned}; a retired piece only when owned. names: the
--- snapshot's `names` (NameState.public: owned, remaining). Returns rows, found, total.
+-- Every piece in the Names Egg: {id, text, owned, rarity, pill (the rarity's word), value (its chance, "" when it does
+-- not roll: a restricted player's fixed order or a retired piece)}; a retired piece only when owned. Common first,
+-- then uncommon, rare and epic, each in the egg's own order. names: the snapshot's `names` (NameState.public: owned,
+-- remaining, mode). Returns rows, found, total.
 function Sheet.rows(names)
 	local owned=Names.ownedSet(type(names)=="table"and names.owned or nil)
 	local remaining=type(names)=="table"and type(names.remaining)=="table"and names.remaining or nil
+	local rolls=not(type(names)=="table"and names.mode~=nil and names.mode~="random")
 	local left={}
 	if remaining then for _,id in ipairs(remaining)do left[id]=true end end
 	local rows,found={},0
-	for _,id in ipairs(Names.EggOrder)do
-		local piece=Names.ById[id]
-		-- owned: the owned list, else (an older snapshot without it) not in the pool that is left
-		local mine=owned[id]==true or(next(owned)==nil and remaining~=nil and not left[id]and not piece.retired)
-		if not piece.retired or mine then
-			table.insert(rows,{id=id,text=piece.text,owned=mine})
-			if mine then found+=1 end
+	for _,rarity in ipairs(Names.Rarities)do
+		for _,id in ipairs(Names.EggOrder)do
+			local piece=Names.ById[id]
+			if piece.rarity==rarity then
+				-- owned: the owned list, else (an older snapshot without it) not in the pool that is left
+				local mine=owned[id]==true or(next(owned)==nil and remaining~=nil and not left[id]and not piece.retired)
+				if not piece.retired or mine then
+					table.insert(rows,{id=id,text=piece.text,owned=mine,rarity=rarity,pill=UICopy.get("rack.rarity."..rarity),
+						value=if rolls then Names.chanceText(id)or ""else ""})
+					if mine then found+=1 end
+				end
+			end
 		end
 	end
 	return rows,found,#rows
+end
+-- A tile's parts, in the tile (pure): name {x,y,w,h} (its width leaves the check's room on an owned tile), check {x,y}
+-- (an owned tile's mark, on the name's line), pill {x,y,h} (its width is the word's), value {x,y,w,h} (the chance,
+-- right-aligned on the pill's line).
+function Sheet.cellParts(L,owned)
+	local S=L.S
+	local mark=if owned then S.check+6 else 0
+	return {name={x=12,y=S.nameY,w=math.max(0,L.cellW-24-mark),h=S.nameH},
+		check={x=L.cellW-10-S.check,y=S.nameY+math.floor((S.nameH-S.check)/2)},
+		pill={x=12,y=S.pillY,h=S.pillH},
+		value={x=L.cellW-12-Sheet.ValueW,y=S.pillY,w=Sheet.ValueW,h=S.pillH}}
 end
 -- The sheet for a safe area W x H whose first `top` px sit under the Roblox controls (offsets inside the safe area):
 -- {phone, S, panel {x,y,w,h}, header, back {x,y,w,h} (the header back key's 44 px hit, in the panel), line {x,y,w,h},
@@ -122,6 +148,7 @@ end
 function Sheet.open(parent,options)
 	options=options or {}
 	Kit=Kit or require(script.Parent.DeckKit)
+	local RackPill=require(script.Parent.RackShop).Pill -- the rarity pills' colours (beta (63) row 8)
 	Sheet.close()
 	local owner=if parent:IsA("LayerCollector")then parent else parent:FindFirstAncestorWhichIsA("LayerCollector")
 	local holder=owner and owner.Parent or parent
@@ -193,21 +220,40 @@ function Sheet.open(parent,options)
 		Kit.setTileLip(cell,L.lip)
 		cell.Interactable=false;cell.Active=false
 		cell:SetAttribute("Owned",row.owned)
+		cell:SetAttribute("Rarity",row.rarity)
+		cell:SetAttribute("OddsText",row.value)
 		if row.owned and state then state.setSelected(true,false)end -- lemon and the thicker outline: yours
-		local mark=if row.owned then S.check+6 else 0
+		local parts=Sheet.cellParts(L,row.owned)
 		local name=Kit.text(cell,"Name",row.text,if row.owned then "text"else "soft",{Name="Name",AutoLocalize=false,
-			Position=UDim2.fromOffset(12,0),Size=UDim2.fromOffset(math.max(0,L.cellW-24-mark),L.cellH),TextSize=S.name,
+			Position=UDim2.fromOffset(parts.name.x,parts.name.y),Size=UDim2.fromOffset(parts.name.w,parts.name.h),TextSize=S.name,
 			TextTruncate=Enum.TextTruncate.AtEnd})
 		-- a long piece (Snickerdoodle) shrinks to its cell before it would clip, never under the floor
-		local width=L.cellW-24-mark
+		local width=parts.name.w
 		while name.TextSize>S.floor and Kit.measure(row.text,"Name",name.TextSize).X>width do name.TextSize-=1 end
+		-- beta (63) row 8: the rarity pill (white word on the Customization picks' colour) and the chance under the name
+		if row.pill then
+			local pillW=math.ceil(Kit.measure(row.pill,"Small",S.pill).X)+12
+			local ok,tint=pcall(Color3.fromHex,RackPill[row.rarity or ""]or RackPill.common)
+			local pill=Kit.frame(cell,"Rarity",nil,UDim2.fromOffset(parts.pill.x,parts.pill.y),UDim2.fromOffset(pillW,parts.pill.h),999)
+			pill.BackgroundTransparency=0;pill.BackgroundColor3=if ok then tint else Color3.new(.6,.6,.6);pill.ZIndex=cell.ZIndex+2
+			local word=Kit.text(pill,"Small",row.pill,"text",{Name="Word",Size=UDim2.fromScale(1,1),TextSize=S.pill,TextXAlignment=Enum.TextXAlignment.Center})
+			word.ZIndex=pill.ZIndex+1
+			Kit.paint(word,"TextColor3",function()return Color3.new(1,1,1)end)
+		end
+		if row.value~=""then
+			local value=Kit.text(cell,"Counter",row.value,if row.owned then "soft"else "text",{Name="Value",
+				Position=UDim2.fromOffset(parts.value.x,parts.value.y),Size=UDim2.fromOffset(parts.value.w,parts.value.h),TextSize=S.value,
+				TextXAlignment=Enum.TextXAlignment.Right})
+			value.ZIndex=cell.ZIndex+2
+		end
+		local label=row.text..", "..(row.pill or "")..(if row.value~=""then " "..row.value else "")
+		name:SetAttribute("AccessibleLabel",if row.owned then label..", "..words.yours else label)
 		if row.owned then
 			local check=Kit.check(cell,S.check);check.set(true)
 			check.root.Name="Yours"
-			check.root.Position=UDim2.fromOffset(L.cellW-10-S.check,math.floor((L.cellH-S.check)/2))
+			check.root.Position=UDim2.fromOffset(parts.check.x,parts.check.y)
 			check.root.ZIndex=cell.ZIndex+2
 			check.root:SetAttribute("AccessibleLabel",words.yours)
-			name:SetAttribute("AccessibleLabel",row.text..", "..words.yours)
 		end
 	end
 	local s={gui=gui,root=root,onClose=options.onClose,back=back}
