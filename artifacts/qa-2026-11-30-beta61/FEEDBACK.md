@@ -27,3 +27,4 @@ Spencer: "remember all of this and do it overnight" and "use fable for all audio
 | 19 | "the normals on the tree trunk in the main plaza are inverted?" | Fix the plaza tree trunk's flipped normals | World | open |
 | 20 | "stop the eyes squinting in the garden dash preview on starting and results screen too" | No squint expression on the Dash joining/results stages | Dash | open |
 | 21 | "use fable for all audio stuff too" | Standing rule: Fable owns audio | — | noted |
+| 22 | "when the stork drops the egg and the weaving around it comes off, just disintegrate it, dont leave that fabric with the dots on it on the floor, just get rid of the fabric and the egg is just on the ground" | The stork's bundle cloth dissolves away when it opens; only the egg stays on the ground | Onboarding (stork) | open |
