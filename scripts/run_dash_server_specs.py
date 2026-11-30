@@ -306,7 +306,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "Beta64Onboard",
           # Beta (65) rows 2 and 3 (qa-2026-11-30-beta65): the gift bubble over the Bear until the plaza (its hysteresis
           # and glide), and the nest's rail ticket opening the Bonus Egg card.
-          "Beta65Onboard"]
+          "Beta65Onboard",
+          # Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): the
+          # hello's gift ready on the client's own hello only where GiftEggs.due agrees, its 0.3 s beat, the early ask.
+          "Beta66GiftHello"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]

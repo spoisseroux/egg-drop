@@ -750,6 +750,17 @@ local function publishNursery(board)
 		end
 	end
 	if board.nurseryBusy then state.status = "Busy" end
+	-- Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): the gift
+	-- the hello opens is ready in the snapshot as soon as the hello's coach bit is queued on the board, not only once the
+	-- quiet-window write (flushCoach, 10 s) or the pet award's write saves it. giftEgg already grants with the queued bits
+	-- (its `mask`), so only the kinds it grants (Crankable: the Outfit and Toy gifts; the Snack's buy reads no queue).
+	local gifts = state.gifts
+	if type(gifts) == "table" and gifts.owed == true and gifts.ready == nil and board.coachPending then
+		local okReady, queued = pcall(function()
+			return Nursery.giftReady(board.nursery, { nest = require(ReplicatedStorage.Shared.Onboard).on("nest"), mask = board.coachPending })
+		end)
+		if okReady and type(queued) == "string" and require(ReplicatedStorage.Shared.GiftEggs).Crankable[queued] then gifts.ready = queued end
+	end
 	-- Inventory, wallet and operation tokens are owner-private. Replicated board
 	-- attributes carry only appearance/roster; never publish the full profile there.
 	board.folder:SetAttribute("HatchState", nil)
@@ -2603,6 +2614,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		board.coachPending=CoachMarks.merge(board.coachPending,bit)
 		board.coachQueuedAt=os.clock()
 		flushCoach(player,board)
+		-- Beta (66): the hello (sent as the pet screen opens) opens the first gift: the snapshot says so now (publishNursery
+		-- reads the queue), never after the 10 s quiet window and its write
+		if value=="needHi"and board.nursery.state.gifts~=nil then publishNursery(board)end
 		return
 	end
 

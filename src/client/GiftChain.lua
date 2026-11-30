@@ -35,8 +35,14 @@
 -- the course holds the later invites, `held`) have no "x" and never park: ignored, they hop again; a lead that strays
 -- or stalls keeps its bubble; a tap on the deck invite or a refused crank rests it LockedRest s, never the session.
 -- Beta (64) row 2: the first gift's bubble hangs over the egg machine (bubble.set's fourth argument, {locked, machine}).
+-- Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): under
+-- `order3` the Outfit gift the hello opens is ready here as soon as this client knows the hello (Chain.helloReady: the
+-- live needHi bit, sent as the pet screen opens), not after the bit's save (a 10 s quiet window on the server) or the
+-- pet award's DataStore write and a snapshot; it shows Chain.HelloBeat s after the garden is free (not PaintDelay); an
+-- early ask the server still answers NotDue is asked again (Chain.retryAsk's `early`), never refused.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
+local GiftEggs=require(Shared:WaitForChild("GiftEggs")) -- beta (66): the server's own Outfit block (Chain.helloReady)
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
 local LookEgg=require(Shared:WaitForChild("LookEggCatalog"))
 local StatEgg=require(Shared:WaitForChild("StatEggCatalog"))
@@ -64,10 +70,18 @@ Chain.LockedRest=20  -- s a locked step rests after its tap (the deck invite) or
 -- replays on the next join for want of a retry.
 Chain.AskTries=4
 Chain.SeenTries=6
-function Chain.retryAsk(status,reason,tries)
-	if status=="Saved"or(tries or 0)>=Chain.AskTries then return false end
-	return status=="Retrying"or reason=="Busy"or reason=="Throttled"
+-- Beta (66): an ask made on the client's own hello (`early`: Chain.facts predicted the gift ready before the snapshot
+-- said so) is asked again on NotDue too, every EarlyGap s, EarlyTries times in all (the server's hello landing: the
+-- queued needHi bit, or the pet award's write), so a fast tap at the machine never shows a refusal.
+Chain.EarlyTries=8
+Chain.EarlyGap=1.5
+function Chain.retryAsk(status,reason,tries,early)
+	local limit=if early==true then Chain.EarlyTries else Chain.AskTries
+	if status=="Saved"or(tries or 0)>=limit then return false end
+	return status=="Retrying"or reason=="Busy"or reason=="Throttled"or(early==true and reason=="NotDue")
 end
+-- Pure (beta (66)): the seconds before asking again after this reply.
+function Chain.askGap(reason,early)return if early==true and reason=="NotDue"then Chain.EarlyGap else .8 end
 function Chain.retrySeen(status,reason,tries)
 	if status=="Saved"or(tries or 0)>=Chain.SeenTries then return false end
 	return status=="Retrying"or reason=="Busy"or reason=="Throttled"or reason=="Pending"or reason=="RevealPending"or reason=="Retrying"
@@ -144,6 +158,36 @@ end
 
 -- ── Pure rules ───────────────────────────────────────────────────────────────────────────────────────────────────────
 function Chain.cheapest()return math.min(LookEgg.Price,Toys.Cost,StatEgg.Price)end
+-- Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): the Outfit
+-- gift the hello opens, from this client's own hello, or nil. Only where the server's GiftEggs.due("outfit") must agree
+-- (giftEgg reads the board's queued coach bits, so a needHi the server accepted counts at once):
+--   * `order3` on (the server's opening is then the hello);
+--   * the snapshot owed the chain, nothing ready in it yet (any server answer wins), the Outfit gift not given and its hat
+--     offered (`gifts.outfit`: the rack on and a hat left for the pet that is out);
+--   * the hello not in the snapshot yet (saved needHi or a pet award): once it is, the snapshot's own `ready` decides;
+--   * the live coach mask has needHi and the server takes that bit (live.hiAllowed: CoachMarks.allows, Onboard `needs`);
+--   * a pet owned and GiftEggs.outfitBlock clear for the pet that is out (live.petId): Unowned, AllOwned, ClosetFull.
+-- live = {order3, mask, hiAllowed, petId}.
+function Chain.helloReady(state,live)
+	if type(state)~="table"or type(live)~="table"or live.order3~=true then return nil end
+	local g=state.gifts
+	if type(g)~="table"or g.owed~=true or g.ready~=nil then return nil end
+	if type(g.outfit)~="string"or g.outfit==""then return nil end
+	if type(g.granted)=="table"and g.granted.outfit==true then return nil end
+	if Coach.has(state.coachMask,"needHi")or state.lastPetAward~=nil then return nil end
+	if live.hiAllowed~=true or not Coach.has(live.mask,"needHi")then return nil end
+	if type(state.inventoryMask)~="number"or state.inventoryMask==0 then return nil end
+	if type(live.petId)~="string"or GiftEggs.outfitBlock(state,live.petId)~=nil then return nil end
+	return "outfit"
+end
+-- Beta (66): the hello's gift shows HelloBeat s after it may (the garden free that long too: step's min with Free), only
+-- so it never pops in during the petting screen's exit; the old order's first gift keeps PaintDelay after the tuck toast.
+Chain.HelloBeat=.3
+function Chain.waitFor(step,f)
+	if step=="outfit"and type(f)=="table"and f.order3==true then return Chain.HelloBeat end
+	if step=="paint"or step=="outfit"then return Chain.PaintDelay end
+	return Chain.Free
+end
 -- The facts from the owner snapshot. live = {returned (Paint was already given when this session began), mask}.
 function Chain.facts(state,live)
 	state=if type(state)=="table"then state else {}
@@ -166,6 +210,11 @@ function Chain.facts(state,live)
 	-- beta 61 row 2: a retired gift (Paint) is never the ready one here, whatever the snapshot says
 	local ready=g and g.ready or nil
 	if Chain.Retired[ready or ""]then ready=nil end
+	-- beta (66): the hello's Outfit gift from this client's own hello (Chain.helloReady), before the snapshot says so
+	local early=false
+	if ready==nil and Chain.helloReady(state,{order3=order3,mask=live.mask,hiAllowed=live.hiAllowed,petId=live.petId})~=nil then
+		ready,early="outfit",true
+	end
 	local granted=g and type(g.granted)=="table"and g.granted or {}
 	return{
 		course=live.teach==true and g~=nil and g.owed==true and not graduated and not deckDone,
@@ -174,6 +223,7 @@ function Chain.facts(state,live)
 		deckNext=live.deckNext==true,
 		on=g~=nil and g.owed==true,
 		ready=ready,
+		early=early, -- beta (66): `ready` is this client's own (the snapshot has not said so yet)
 		unseen=g and type(g.unseen)=="table"and g.unseen or nil,
 		granted=granted,
 		-- beta 61 row 2: the chain's later steps are open: a first gift given (Paint, Outfit), the new order, or none can
@@ -298,6 +348,8 @@ end
 --   teach() -> Onboard `teach` on; beta 44 (all optional): teachMask() (this session's latches), deckNext() (the deck
 --   lesson may light), focused() (the window has focus: the bubble clocks), shopOpen() (the Hatch eggs screen is up);
 --   beta (50) (optional): guide({glow, trail}) every step (GiftGuide: the machine's glow and the prints to it)
+--   beta (66) (optional): pet() (the pet that is out), hiAllowed() (specs; else CoachMarks.allows("needHi")); crank's
+--   third argument {early} says the gift was ready on this client's hello only (the ask retries NotDue: retryAsk)
 function Chain.new(deps)
 	local self=setmetatable({d=deps,session={closed={},count=0,replayed={},rest={}},active=nil,lastFree=nil,returned=nil,fetchedBefore=nil},Chain)
 	return self
@@ -309,9 +361,21 @@ function Chain:read()
 		self.returned=type(granted)=="table"and(granted.paint==true or granted.outfit==true)or false
 	end
 	local d=self.d
+	-- beta (66): the needHi switch is read only while a hello's gift could be early (nothing ready, an Outfit hat offered)
+	local g=type(state)=="table"and state.gifts or nil
+	local maybe=type(g)=="table"and g.ready==nil and type(g.outfit)=="string"
 	return Chain.facts(state,{returned=self.returned,mask=d.mask and d.mask(),park=d.park and d.park(),teach=self:teaching(),
 		teachMask=d.teachMask and d.teachMask(),deckNext=d.deckNext~=nil and d.deckNext()==true,
-		order3=d.order3~=nil and d.order3()==true}) -- beta 60 (optional dep): Onboard `order3`
+		order3=d.order3~=nil and d.order3()==true, -- beta 60 (optional dep): Onboard `order3`
+		-- beta (66) (optional deps): the pet that is out, and whether the server takes the needHi bit (Chain.helloReady)
+		petId=if maybe and d.pet then d.pet()else nil,hiAllowed=maybe and self:hiAllowed()})
+end
+-- Beta (66): does the server take the needHi coach bit (CoachMarks.allows, as its coachMark handler asks)? deps.hiAllowed
+-- overrides (specs); an error reads as no.
+function Chain:hiAllowed()
+	if self.d.hiAllowed then return self.d.hiAllowed()==true end
+	local ok,allowed=pcall(Coach.allows,"needHi")
+	return ok and allowed==true
 end
 -- The window has focus (deps.focused; none: always). Beta 44 (ARCH-REVIEW-SIMPLIFY 10): a bubble's nudge and park clocks
 -- count only focused time.
@@ -467,7 +531,8 @@ function Chain:crank()
 		self.session.closed.unseen=true
 		self.d.replay(f.unseen)
 	else
-		self.d.crank(a.gift,done)
+		-- beta (66): `early` when the gift is ready on this client's own hello only (the ask retries NotDue a while)
+		self.d.crank(a.gift,done,{early=f.early==true and f.ready==a.gift})
 	end
 	return true
 end
@@ -574,7 +639,7 @@ function Chain:step(now)
 		local step=Chain.next(f)
 		local free=self.d.gate()==nil and not self.d.busy()
 		if free then self.lastFree=self.lastFree or now else self.lastFree=nil end
-		local wait=if step=="paint"or step=="outfit"then Chain.PaintDelay else Chain.Free
+		local wait=Chain.waitFor(step,f) -- beta (66): the hello's gift HelloBeat s, not PaintDelay
 		if step and step~=self.waitingFor then self.waitingFor,self.waitingSince=step,now end
 		if step and free and Chain.may(self.session,step,now,f,f.teach)and now-(self.waitingSince or now)>=wait and now-(self.lastFree or now)>=math.min(wait,Chain.Free)then
 			if not Chain.rules(f.teach).exempt[step]then self.session.count+=1 end
