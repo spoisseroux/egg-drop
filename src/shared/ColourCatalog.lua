@@ -51,7 +51,9 @@ Catalog.Mats=table.freeze({
 -- Studio, artifacts/qa-2026-11-29-beta54/ink-check-authored.jpg): the face sits on the light muzzle, so the mouth reads on
 -- every colour and the eyes read by their highlights on 12 of the 13 dark ones; Liquorice (near black) keeps weak eyes
 -- and stays held. Treasure Gold waits for Metallic; Glassy for the phone side-by-side of Satin, Glossy and Glassy.
-Catalog.Hold=table.freeze({liquorice=true,treasure_gold=true,glassy=true})
+-- Beta (63) Studio render, 2026-11-30: Metallic (full metalness or .65) reads as glossy plastic on the round Bear, and its
+-- shine streak reads as a white sticker. Held until Fable's chrome look passes a render; Frosted reads and stays dealt.
+Catalog.Hold=table.freeze({liquorice=true,treasure_gold=true,glassy=true,metallic=true})
 
 local byId,matById={},{}
 for _,row in ipairs(Rows.Rows)do
