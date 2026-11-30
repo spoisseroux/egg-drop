@@ -313,54 +313,14 @@ function Stage.safeArea(root)
  return safe,bar
 end
 
--- Layout (section 5). Landscape is drawn on the 844 x 390 phone design and scaled to fit
--- (PC: centred in a band, at most 1.35x); portrait stacks the well on top.
--- Rects are {x, y, w, h} in stage px. All whole pixels.
-local function rect(x,y,w,h)return {x=math.floor(x+.5),y=math.floor(y+.5),w=math.floor(w+.5),h=math.floor(h+.5)}end
--- `top` (optional): rows kept clear at the top for Roblox's top bar and the notification row
--- (Spencer 2026-11-20: the hatch content sat under them). The layout uses the area below and
--- every rect moves down by `top`; the stage backdrop still fills the whole screen.
-function Stage.geometry(W,H,top)
- top=math.max(0,math.floor(top or 0))
- if top>0 and H-top>=200 then
-  local L=Stage.geometry(W,H-top)
-  for _,r in pairs(L)do if type(r)=="table"and r.y and r.h then r.y+=top end end
-  L.H=H;L.top=top
-  return L
- end
- local L={W=W,H=H,landscape=W>=H*1.15,phone=Kit.compactRule(W,H)or W<760,top=0}
- if L.landscape then
-  local s=math.min(W/844,H/390,1.35);L.s=s
-  local ox=math.floor((W-844*s)*.5);local oy=math.floor((H-390*s)*.5)
-  local function r(x,y,w,h)return rect(ox+x*s,oy+y*s,w*s,h*s)end
-  L.wellCentre=r(232,20,380,346);L.wellSeat=r(24,20,380,292)
-  L.again=r(24,322,182,48);L.pityTray=r(214,322,190,48)
-  L.sticker=r(420,40,300,26);L.name=r(420,72,380,40);L.line1=r(420,114,380,20);L.line2=r(420,134,380,18)
-  L.tray=r(420,156,400,156)
-  L.secondary=r(420,322,196,48);L.primary=r(626,322,194,48)
-  L.textX=L.name.x;L.textW=L.name.w
- else
-  local s=math.min(W/390,H/844,1.35);L.s=s
-  local ox=math.floor((W-390*s)*.5);local oy=math.floor((H-844*s)*.5)
-  local function r(x,y,w,h)return rect(ox+x*s,oy+y*s,w*s,h*s)end
-  L.wellCentre=r(16,120,358,340);L.wellSeat=r(16,60,358,300)
-  L.sticker=r(16,374,300,26);L.name=r(16,404,358,40);L.line1=r(16,446,358,20);L.line2=r(16,466,358,18)
-  L.tray=r(16,492,358,170)
-  L.again=r(16,676,172,48);L.pityTray=r(196,676,178,48)
-  L.secondary=r(16,760,174,48);L.primary=r(200,760,174,48)
-  L.textX=L.name.x;L.textW=L.name.w
- end
- -- Keys keep a 44 px target on the smallest phones (568 x 320); they grow upward.
- for _,key in ipairs({"again","pityTray","secondary","primary"})do
-  local r=L[key];if r.h<44 then r.y-=44-r.h;r.h=44 end
- end
- L.tray.h=math.max(40,math.min(L.tray.h,L.primary.y-6-L.tray.y))
- L.wellSeat.h=math.max(80,math.min(L.wellSeat.h,L.again.y-8-L.wellSeat.y))
- L.margin=24
- L.text={sticker=math.max(12,math.floor(12*L.s+.5)),name=math.max(18,math.floor(34*L.s+.5)),line=math.max(12,math.floor(14*L.s+.5)),
-  small=math.max(12,math.floor(12*L.s+.5)),cell=math.max(12,math.floor(13*L.s+.5)),button=math.max(14,math.floor(16*L.s+.5)),stamp=math.max(40,math.floor(64*L.s+.5))}
- L.radius=math.max(12,math.floor(16*L.s))
- return L
+-- Layout (section 5): ItemStageLayout (pure, spec-checked offline). Beta (58): the free stage's keys level with the
+-- well and the foot rule (LOOK-BETA58 section 2). geometry(W, H, top?, {free, safe}).
+local StageLayout=require(script.Parent.ItemStageLayout)
+Stage.geometry=StageLayout.geometry
+-- A stage with no Hatch another, pity tray or odds tray (the gift reveals): its keys sit level with the well.
+function Stage.freeKeys(options)
+ options=options or {}
+ return options.odds==nil and options.again==nil and options.pity==nil
 end
 -- Pure: the well's rect at slide `x` (0 centre .. 1 seat) with a punch of `p` (0..1, overshoots).
 function Stage.wellRect(L,x,p)
@@ -948,6 +908,7 @@ function Stage:refresh()
   entry.live=nil
  end
  self.refreshing=false
+ self:placeKeys()
  self:pullText()
  self.staticDone=false
  self:paintFocus()
@@ -993,7 +954,7 @@ function Stage:layout()
  if self.destroyed then return end
  local size=self.root.AbsoluteSize;local W,H=math.max(1,size.X),math.max(1,size.Y)
  local safe,bar=Stage.safeArea(self.root)
- local L=Stage.geometry(W,H,Stage.topClear(safe,bar));self.L=L;self.staticDone=false
+ local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),safe=safe});self.L=L;self.staticDone=false
  if self.aeroParts then Stage.placeAeroScreen(self,W,H,L.s)end
  do
   local ring=Stage.edgeRing(if L.phone then Stage.EdgeRadius.phone else Stage.EdgeRadius.regular)
@@ -1010,11 +971,7 @@ function Stage:layout()
  self.stamp.TextSize=tx.stamp;self.skipText.TextSize=tx.small
  self.rimCorner.CornerRadius=UDim.new(0,math.max(8,L.radius-3));self.wellCorner.CornerRadius=UDim.new(0,L.radius)
  Stage.fitClip(self,L.radius)
- for index,entry in ipairs(self.buttons)do
-  local r=if index==2 then L.primary else L.secondary
-  entry.node.Size=UDim2.fromOffset(r.w,r.h);entry.x,entry.y=r.x,r.y
-  local state=Kit.buttonState(entry.node);if state then state.label.TextSize=tx.button;state.label.Size=UDim2.fromOffset(0,r.h)end
- end
+ self:placeKeys()
  self.againButton.Size=UDim2.fromOffset(L.again.w,L.again.h)
  do local state=Kit.buttonState(self.againButton);if state then state.label.TextSize=tx.button;state.label.Size=UDim2.fromOffset(0,L.again.h)end end
  place(self.pityTray,L.pityTray)
@@ -1024,11 +981,22 @@ function Stage:layout()
  local closeX,closeY=Stage.closeRect(W,H,L.phone,safe,bar)
  self.close.Position=UDim2.fromOffset(closeX,closeY)
  self.skipChip.Size=UDim2.fromOffset(math.floor(110*L.s),math.floor(24*L.s));self.skipChip.Position=UDim2.fromOffset(math.floor(W/2),H-math.floor(10*L.s))
- place(self.lines,{x=L.line1.x,y=L.line1.y,w=L.line1.w,h=L.tray.y-L.line1.y-2})
+ place(self.lines,{x=L.line1.x,y=L.line1.y,w=L.line1.w,h=math.max(L.line1.h,StageLayout.textEnd(L)-L.line1.y)})
  self.effect.Position=UDim2.new();self.effect.Size=UDim2.fromOffset(L.line1.w,L.line1.h)
  self:layoutText();self:layoutTray()
  if self.scene and not self.scene.destroyed then self.scene:layout()end
  self:paint()
+end
+-- The receipt keys' rects: Later and the primary, or the primary alone (L.single: 240 wide under the text column on a
+-- free stage, beta 58).
+function Stage:placeKeys()
+ local L=self.L;if not L or not self.buttons then return end
+ local alone=self.buttons[2]and self.buttons[2].shown==true and not(self.buttons[1]and self.buttons[1].shown==true)
+ for index,entry in ipairs(self.buttons)do
+  local r=if index==2 then StageLayout.primaryRect(L,alone)else L.secondary
+  entry.node.Size=UDim2.fromOffset(r.w,r.h);entry.x,entry.y=r.x,r.y
+  local state=Kit.buttonState(entry.node);if state then state.label.TextSize=L.text.button;state.label.Size=UDim2.fromOffset(0,r.h)end
+ end
 end
 -- quietText: the name, the effect (two lines when it is long) and the fun line as one block, centred
 -- on the well's seat. Landscape only; nothing else uses the tray's room there.

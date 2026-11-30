@@ -161,7 +161,7 @@ return function(client)
 		local _,view=snapshot({fresh.items[1].id})
 		local sheet=Rack.sheet(view,{focus=view.items[3].id,phone=false})
 		assert(sheet.title==Copy.get("rack.title")and sheet.line=="New picks every day"and sheet.footer=="Missed one? They come back.")
-		assert(sheet.columns==4 and sheet.live==8 and sheet.button==Copy.get("rack.close"))
+		assert(sheet.columns==3 and sheet.live==12 and sheet.button==Copy.get("rack.close"))
 		local rows=Rack.rows(view).rows
 		for i,c in ipairs(sheet.cards)do
 			assert(c.id==rows[i].id and c.value==rows[i].value and c.wear==c.id,"the same order as the rows")
@@ -171,7 +171,7 @@ return function(client)
 		local last=sheet.cards[#sheet.cards]
 		assert(last.owned and last.value==Copy.get("rack.yours"))
 		local phone=Rack.sheet(view,{phone=true,gift="beanie"})
-		assert(phone.columns==2 and phone.live==6 and phone.button==Copy.get("rack.gotIt"))
+		assert(phone.columns==2 and phone.live==10 and phone.button==Copy.get("rack.gotIt"))
 		assert(phone.cards[1].gift and phone.cards[1].id=="beanie"and phone.cards[1].value=="100%"and phone.cards[1].pill==Copy.get("rack.yourGift"))
 		local beanies=0;for _,c in ipairs(phone.cards)do if c.id=="beanie"then beanies+=1 end end
 		assert(beanies==1,"the gift is never listed twice")

@@ -202,7 +202,8 @@ end
 function Scene:setSpin(radians)
  if self.destroyed then return false end
  radians=radians or 0
- if not(self.item and self.item.entries)then radians=0 end
+ -- a pet shown wearing a new item or colour never turns (beta 58: HatchDisplayItem's still pets face the camera)
+ if not(self.item and self.item.entries)or self.item.turns==false then radians=0 end
  if self.spin==radians then return radians~=0 end
  self.spin=radians;self:applySpin();return radians~=0
 end

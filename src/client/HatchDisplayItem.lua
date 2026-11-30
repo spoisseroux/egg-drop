@@ -1,5 +1,12 @@
 -- Typed actual payload renderers. No ownership/receipt mutation or pet stand-in.
 local Item={}
+-- Pure: a shown pet's yaw for one pose sample: a still pet (worn item, new colour) at the 3/4 yaw or its pose's own
+-- (Angel Wings); the finish Bear turns with the item's toyYaw as before.
+function Item.petYaw(sample,pose,still)
+ local own=if type(pose)=="table"and type(pose.yaw)=="number"then pose.yaw else nil
+ if still then return own or Item.StillYaw end
+ return((type(sample)=="table"and sample.toyYaw)or 0)+(own or 0)
+end
 local function sphere(part)
  local mesh=part:FindFirstChildOfClass("SpecialMesh")
  return mesh and mesh.MeshType==Enum.MeshType.Sphere
@@ -58,13 +65,18 @@ local function wearPet(world,result,height)
  local pet=Pets.byId[result.wearPet or "pip"]or Pets.byId.pip
  if not pet or type(result.wearAppearance)~="table"then return nil end
  local ok,pose=pcall(function()return require(script.Parent.AngelWings).previewPose(result.wearAppearance)end)
- return posedPet(world,pet,result.wearAppearance,height,if ok then pose else nil,result.wearableId)
+ return posedPet(world,pet,result.wearAppearance,height,if ok then pose else nil,result.wearableId,true)
 end
-function posedPet(world,pet,appearance,height,pose,popItem)
+-- Beta (58) (reveal-beanie: the onboarding Pom Beanie's pet stood with its back to us): a pet shown wearing a new item or
+-- colour (`still`) faces the camera at the cards' 3/4 yaw (CardPreviewCache.Yaw; Angel Wings: their own pose) and never
+-- turns. The stage's slow spin (HatchItemStage:paintSpin orbits the hero camera at 42 degrees a second once the name is
+-- out) had walked round to its back within five seconds; the item flight's toyYaw added 18 degrees more.
+Item.StillYaw=-.35
+function posedPet(world,pet,appearance,height,pose,popItem,still)
  local ok,visual=pcall(require(script.Parent.PetFactory).new,world,Vector3.zero,pet,nil,appearance,{emissionEnabled=false})
  if not ok or not visual then return nil end
  visual.idleMotionFrozen=true;visual.expression="neutral";visual.greeting=2;visual.poseCadence=0
- local self={visual=visual,model=visual.model,mode="PetFinish",entries={},fit=1,extent=.74}
+ local self={visual=visual,model=visual.model,mode="PetFinish",entries={},fit=1,extent=.74,turns=still~=true}
  local function body()
   local low,high=math.huge,-math.huge;table.clear(self.entries)
   for _,piece in ipairs(visual.pieces)do
@@ -91,7 +103,7 @@ function posedPet(world,pet,appearance,height,pose,popItem)
  end
  function self:pose(sample)
   local reveal={heroScale=self.fit*sample.heroScale,stretch=0,eye=1,blink=1,headYaw=0,headRoll=0,handL=.16,handR=.24,ear=0,tail=0}
-  visual:setRevealPose(reveal);visual.yaw=(sample.toyYaw or 0)+(if pose and type(pose.yaw)=="number"then pose.yaw else 0);visual.origin=Vector3.zero;visual.greeting=2;visual.poseDirty=true;visual:update(0)
+  visual:setRevealPose(reveal);visual.yaw=Item.petYaw(sample,pose,still);visual.origin=Vector3.zero;visual.greeting=2;visual.poseDirty=true;visual:update(0)
   local low=body()
   local lift=.0021+(sample.hop or 0)*height;local forward=(sample.forward or 0)*height
   if low<math.huge then visual.origin=Vector3.new(0,lift-low,forward);visual.poseDirty=true;visual:update(0);body()end
@@ -243,7 +255,7 @@ function Item.create(world,gui,result,builder,height,reduced)
  if result.paintLook then
   local Pets=require(game:GetService("ReplicatedStorage").Shared.PetCatalog)
   local pet=Pets.byId[result.wearPet or "pip"]or Pets.byId.pip
-  local shown=pet and type(result.paintLook)=="table"and posedPet(world,pet,result.paintLook,height)
+  local shown=pet and type(result.paintLook)=="table"and posedPet(world,pet,result.paintLook,height,nil,nil,true)
   if shown then return shown end
  end
  if result.finishId and not result.toyId and not result.featureId then
