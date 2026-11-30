@@ -27,6 +27,9 @@ Hud.Lip=5
 Hud.Drop=4
 Hud.Icon=50
 Hud.IconTop=9
+-- Beta (60) note 2: the Dash picture's speed lines sit left of its bolt, so centred by its box it reads left of the
+-- pad's middle; it moves right by this share of the icon to look centred (optical, not geometric).
+Hud.IconNudge={dash=.08}
 Hud.WordAt=.76
 Hud.Cap=20
 Hud.CapIn=8 -- the key cap overlaps the pad this much
@@ -113,7 +116,8 @@ function Hud.new(playerGui,options)
 		local face=make("Frame",frame,{Name="Face",BackgroundColor3=color,BackgroundTransparency=0,BorderSizePixel=0,Size=UDim2.fromScale(1,1),ZIndex=5,Active=false})
 		round(face)
 		local ring=make("UIStroke",face,{Color=Hud.Ink,Thickness=3})
-		local holder=make("Frame",face,{Name="Icon",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,Hud.IconTop),
+		local nudge=math.round((Hud.IconNudge[icon]or 0)*Hud.Icon)
+		local holder=make("Frame",face,{Name="Icon",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,nudge,0,Hud.IconTop),
 			Size=UDim2.fromOffset(Hud.Icon,Hud.Icon),ZIndex=6,Active=false})
 		local image=Icons.image(icon)
 		local picture=nil

@@ -147,6 +147,15 @@ return function(client,parent)
     hub:destroy();host:Destroy();assert(good,why)
    end)
   end
+  test("beta (60) note 10: the Collection book tile draws a book (never atlas cells), every part inside its well",function()
+   local Art=require(client.MachineHubArt)
+   assert(Art.key("book",{state={book={pages={{id="pets",ownedIds={"pip"}}}}}})=="book","the picture never follows owned cells")
+   for _,size in ipairs({{120,57},{150,72},{96,48},{200,110}})do
+    local w,h=size[1],size[2];local p=Art.bookParts(w,h)
+    assert(p.at.X>=0 and p.at.Y>=0 and p.at.X+p.size.X<=w and p.at.Y+p.size.Y<=h,"the book in the well "..w.."x"..h)
+    assert(p.size.Y>=h*.6 and p.spine.w<p.cover.w and p.plate.x+p.plate.w<=p.cover.w and p.pages.x+p.pages.w<=p.size.X+1)
+   end
+  end)
   test("U2 pure: progress chips (quests n/3, the stamp card, book %, owned counts)",function()
    local Stamp=require(game:GetService("ReplicatedStorage").Shared.StampCard)
    local done,total=Hub.questsDone(rich.quests);assert(done==2 and total==3,"ready and claimed count as done: "..done.."/"..total)

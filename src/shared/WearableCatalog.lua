@@ -38,6 +38,12 @@ Catalog.EggBases=table.freeze({
 })
 local eggBaseById={};for _,row in ipairs(Catalog.EggBases)do eggBaseById[row.id]=row end
 Catalog.EggBaseById=table.freeze(eggBaseById)
+-- Retired bases (beta (60) note 6, Spencer: "Aren't blush stickers default? Why are they an item?": every pet is born
+-- blushing, so Blush Stickers only doubled it). A retired base and all its colours are never dealt again (DailyRack
+-- leaves them out of the picks and the pool) and its closet card shows only to a pet that owns one of its colours
+-- (Catalog.closetTab; so its tab goes too when nothing else is in it, unless a level-gated colour of it is a goal).
+-- Owned ones stay owned, render and equip; the ids stay (saved data: never remove an id).
+Catalog.Retired=table.freeze({blush=true})
 
 -- Items for one pet's rig from an explicit variant row list (uncached; forPet caches it).
 -- Order: each rig item, then its variants in row order, so a slot tab lists a base with its
@@ -289,12 +295,19 @@ function Catalog.closetTab(petId,tabSlot,owned)
  local mine={};for _,id in ipairs(type(owned)=="table"and owned or {})do mine[id]=true end
  local listed=Catalog.forPet(petId).byId
  local all=Catalog.forPet(petId,math.huge).order
+ -- A retired base the pet owns no colour of has no card (Catalog.Retired); a level-gated colour of it the shop lists
+ -- (Peach Blush Stickers, a Power reward) then keeps a card of its own, the fallback below, so the goal is never lost.
+ local hidden={}
+ for base in pairs(Catalog.Retired)do
+  hidden[base]=true
+  for _,row in ipairs(Catalog.family(petId,base))do if mine[row.id]then hidden[base]=nil end end
+ end
  local cards={}
- for _,item in ipairs(all)do if item.slot==tabSlot and not item.variant then cards[item.id]=true end end
+ for _,item in ipairs(all)do if item.slot==tabSlot and not item.variant and not hidden[item.id]then cards[item.id]=true end end
  local result={}
  for _,item in ipairs(all)do
   if item.slot==tabSlot then
-   if not item.variant then table.insert(result,item)
+   if not item.variant then if cards[item.id]then table.insert(result,item)end
    elseif item.gate~=nil and not mine[item.id]and listed[item.id]and not cards[item.base]then table.insert(result,listed[item.id])end
   end
  end

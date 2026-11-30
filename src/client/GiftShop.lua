@@ -16,14 +16,31 @@
 --                             sheet's own button while it is open ("sheet"), then Hatch free!; ctx.oddsDone (the
 --                             sheet closed on this open), ctx.sheetOpen. Hatch free! works at every step (route).
 local Shop={}
-Shop.Tile=table.freeze({paint="look",toy="toy",snack="stat",outfit="outfit"})
+-- The tile each gift is hatched from. Beta (60) note 11 ("when i join back after a new beta update ... my bear says ...
+-- a free egg"): with the colour system on (rack_colours) the new Paint Egg ("paint") takes the old Paint Egg's tile
+-- ("look") off the list (RackShop.order), so the Paint gift had no tile: GiftShop.mode was nil, the machine opened the
+-- normal shop with no free egg, and the server's `ready = "paint"` (owed, never given) brought "A gift for you! / Free
+-- egg at the machine!" back on every join once the Paint gift fell due (two rounds after the Outfit gift, or a later
+-- day: the day after an update). The Paint gift now lives on whichever Paint Egg tile the list has (Shop.tileFor).
+local Tiles=table.freeze({paint="look",toy="toy",snack="stat",outfit="outfit"})
+-- Pure: the tile `kind`'s gift is hatched from on the list `order` (nil: the classic tiles).
+function Shop.tileFor(kind,order)
+	if kind=="paint"and type(order)=="table"and not table.find(order,"look")and table.find(order,"paint")then return "paint"end
+	return Tiles[kind]
+end
+-- Shop.Tile[kind]: the tile on the last list mode() was given (EggHatchView reads it as View.GiftTile right after its
+-- giftMode, the pointer in init too). Read-only.
+local lastOrder=nil
+Shop.Tile=setmetatable({},{__index=function(_,kind)return Shop.tileFor(kind,lastOrder)end,
+	__newindex=function()error("GiftShop.Tile is read-only",2)end})
 Shop.Latch=45 -- s: a latch whose done never came lets go (the chain's own ask times out at 30)
 function Shop.mode(kind,state,order)
-	if type(kind)~="string"or not Shop.Tile[kind]then return nil end
+	if type(order)=="table"then lastOrder=table.clone(order)end
+	if type(kind)~="string"or not Tiles[kind]then return nil end
 	local g=type(state)=="table"and state.gifts or nil
 	if type(g)~="table"or g.ready~=kind or type(g.unseen)=="table"then return nil end
 	if type(g.granted)=="table"and g.granted[kind]==true then return nil end
-	if type(order)=="table"and not table.find(order,Shop.Tile[kind])then return nil end
+	if type(order)=="table"and not table.find(order,Shop.tileFor(kind,order))then return nil end
 	return kind
 end
 function Shop.route(ctx)

@@ -245,7 +245,8 @@ local Table={
   -- The Play Den: the meadow pad's prompt while the den is open (it only hops into a race that is gathering).
   join="Join race",
   -- Beta 44 note 22: the server's messages in chat, to everyone. {player} is a Roblox display name, {pet} a pet's name.
-  say={soon="A Garden Dash starts soon! Join at the starting line.",won="{player}'s {pet} won the Garden Dash!",
+  -- Beta (60) note 1: soon says where, never when (no countdown or hurry words).
+  say={soon="🏁 A Garden Dash is starting at the gate!",won="{player}'s {pet} won the Garden Dash!",
    wonPet="{player}'s pet won the Garden Dash!"}},
  -- The Play Den (PLAY-DEN-BUILD-PLAN, step A): the sign over the cave mouth and the prompts' object names.
  den={name="The Play Den",board="Notice board",table="Pocket Deck"},

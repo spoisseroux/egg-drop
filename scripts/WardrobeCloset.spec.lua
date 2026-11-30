@@ -41,6 +41,28 @@ return function(server)
 	local function ids(list)local out={};for _,item in ipairs(list)do table.insert(out,item.id)end;return out end
 
 	local ok,problem=pcall(function()
+	test("beta (60) note 6: Blush Stickers is retired: no card (so no Cheek tab) unless the pet owns a colour of it; owned stays wearable",function()
+		gatesOn()
+		assert(Wear.Retired.blush==true)
+		local function has(list,id)for _,item in ipairs(list)do if item.id==id then return true end end;return false end
+		assert(not has(Wear.closetTab(PET,"Cheek",{}),"blush"),"nothing owned: no card")
+		-- With the gates on, the Power reward (Peach Blush Stickers) is the Cheek tab's one card, a locked goal; off, the
+		-- Bear's Cheek tab has nothing, so it goes (WardrobeShop.tabsFor lists a tab only with a card).
+		local cheek=ids(Wear.closetTab(PET,"Cheek",{"beanie"}))
+		assert(#cheek==1 and cheek[1]=="blush_peach","gates on: the level goal alone: "..table.concat(cheek,","))
+		Levels.inject(nil)
+		assert(#Wear.closetTab(PET,"Cheek",{"beanie"})==0,"gates off: no Cheek card at all")
+		gatesOn()
+		for _,owned in ipairs({{"blush"},{"blush_cherry"},{"blush_peach"}})do
+			local cards=Wear.closetTab(PET,"Cheek",owned)
+			assert(has(cards,"blush"),"an owner keeps the card: "..owned[1])
+			local row=Wear.swatches(PET,"blush",owned)
+			assert(#row==1 and row[1].id==owned[1],"its owned colour is a swatch")
+		end
+		local all=Wear.forPet(PET,math.huge).byId
+		assert(all.blush and all.blush_cherry and all.blush_gold and all.blush_peach,"the ids stay (saved data)")
+		Levels.inject(nil)
+	end)
 	test("what the closet still sells: a level-gated row and the This week pick; never a base, a shipped recolour or an egg row",function()
 		local all=Wear.forPet(PET,math.huge).byId
 		assert(all.beanie and not Wear.closetSells(all.beanie),"a base item comes from the egg")
@@ -61,10 +83,12 @@ return function(server)
 				local bases,seen=0,{}
 				for _,item in ipairs(cards)do
 					assert(item.slot==tab.slot and not seen[item.id],"one card each, in its own tab");seen[item.id]=true
-					assert(not item.variant,"no colour is a card of its own (a gated one is a locked swatch): "..item.id)
-					bases+=1
+					-- Beta (60) note 6: the one exception, a gated colour of a retired base nobody here owns (its own card).
+					if item.variant then assert(Wear.Retired[item.base]and item.gate~=nil,"no colour is a card of its own (a gated one is a locked swatch): "..item.id)
+					else bases+=1 end
 				end
-				local want=0;for _,item in ipairs(Wear.forPet(PET,math.huge).order)do if item.slot==tab.slot and not item.variant then want+=1 end end
+				-- A retired base (Blush Stickers, beta (60) note 6) has no card for a pet owning none of its colours.
+				local want=0;for _,item in ipairs(Wear.forPet(PET,math.huge).order)do if item.slot==tab.slot and not item.variant and not Wear.Retired[item.id]then want+=1 end end
 				assert(bases==want,"every base has its card in "..tab.slot)
 			end
 		end
@@ -74,8 +98,13 @@ return function(server)
 		for _,item in ipairs(Wear.forPet(PET).order)do
 			if item.gate~=nil then
 				gated+=1
+				if Wear.Retired[item.base]then
+					-- Beta (60) note 6: a retired base has no card for a non-owner, so its gated colour keeps one (the fallback).
+					assert(listed[item.id]and table.find(ids(Wear.closetTab(PET,item.slot,{})),item.id),"own card for "..item.id)
+				else
 				assert(listed[item.id]and table.find(ids(Wear.closetTab(PET,item.slot,{})),item.base),"base card for "..item.id)
 				assert(not table.find(ids(Wear.closetTab(PET,item.slot,{})),item.id),"no card of its own: "..item.id)
+				end
 			end
 		end
 		assert(gated>0,"the gated rows are listed with the gates on")

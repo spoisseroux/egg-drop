@@ -37,6 +37,15 @@ return function(_,offline)
 			Themes.Default=themeDefault
 			-- Cloud Glass is a free starter now, so the Book's Faceplates page lists one plate fewer (12, was 13).
 			for i,line in ipairs(out)do out[i]=string.gsub(line,'("name":"Faceplates",[^{}]-"total":)12','%113')end
+			-- Beta (60) note 6: retired bases (Blush Stickers) leave the Book's Wardrobe page, one per pet that has one.
+			local Wear,Pets=new.require(new.shared.WearableCatalog),new.require(new.shared.PetCatalog)
+			local retired=0
+			for _,pet in ipairs(Pets.active)do
+				for _,item in ipairs(Wear.forPet(pet.id,math.huge).order)do if not item.variant and Wear.Retired[item.id]then retired+=1 end end
+			end
+			for i,line in ipairs(out)do
+				out[i]=string.gsub(line,'("name":"Wardrobe",[^{}]-"total":)(%d+)',function(head,total)return head..tostring(tonumber(total)+retired)end)
+			end
 		end
 		return out
 	end

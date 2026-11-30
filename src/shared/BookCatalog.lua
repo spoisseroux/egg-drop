@@ -206,8 +206,10 @@ do
 		-- Recolour variants never count (SYSTEMS-SCOPE 8 #4): each weekly variant would
 		-- move 100% further away. Base items only. `math.huge` lists every released row, so
 		-- the page never depends on the clock.
+		-- A retired base (WearableCatalog.Retired, beta (60) note 6) is never dealt again, so it never counts: a page
+		-- nobody can finish would lock its milestones (claims stay; the page only counts what the save owns).
 		for _,item in ipairs(Wear.forPet(pet.id,math.huge).order)do
-			if not item.variant then
+			if not item.variant and not Wear.Retired[item.id]then
 				table.insert(items,{id=pet.id..":"..item.id,name=item.name,petId=pet.id,itemId=item.id})
 			end
 		end
