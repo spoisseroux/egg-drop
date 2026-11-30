@@ -1253,6 +1253,8 @@ ui.rack.sticker.epic,Epic!,,Menu text
 ui.rack.sticker.legendary,Sparkle!,,Menu text
 ui.rack.sticker.rare,Rare!,,Menu text
 ui.rack.sticker.uncommon,Uncommon!,,Menu text
+ui.rack.swatch.locked,"{name}, needs {stat} {level}",,"Menu text; e.g. Pet Park, needs {stat} 10"
+ui.rack.swatch.lockedTotal,"{name}, needs total level {count}",,"Menu text; e.g. Pet Park, needs total level 3"
 ui.rack.swatch.new,"{name}, new",,"Menu text; e.g. Pet Park, new"
 ui.rack.swatch.wearing,"{name}, wearing",,"Menu text; e.g. Pet Park, wearing"
 ui.rack.teach.odds,Tap to see today's picks!,,Menu text
