@@ -37,6 +37,13 @@
 --   ready()     false while the scene is still loading (the lid stays shut, the egg bobs)
 --   lid         false: no lid (Hatch another, a reopen); skippable() may the hatch be skipped
 --   onSkip(), onClose(), owns(), reduced(), instant, consumeSkipInput(), cover, zIndex
+--   cardLayout  true (beta (62) row 8): a stage with odds() / pity() / again() uses the item reveals' card instead of the
+--               odds tray: the tag pill, the title, one line (description(), else the pity line and its note), the chips
+--               (detail(), else the won row's odds; the egg; "+N more"), the close and NEW! inside it, the keys and
+--               Hatch another under it (RevealCardWords, ItemStageLayout L.againRow)
+--   more()      with cardLayout: the "+N more" chip's press (the Names Egg's sheet of every piece); nil: no chip
+-- Beta (62) row 11: once the name is out a 3D result that turns (scene:canSpin()) can be dragged round over the well
+-- (mouse or touch), coasts, rests, then eases back into the reveal loop (ItemSpin); a tap on it is a boop.
 local RunService=game:GetService("RunService")
 local GuiService=game:GetService("GuiService")
 local Input=game:GetService("UserInputService")
@@ -48,6 +55,8 @@ local Look=require(game:GetService("ReplicatedStorage").Shared.LookEggCatalog)
 local Aero=require(game:GetService("ReplicatedStorage").Shared.HatchAero)
 local Drama=require(script.Parent.HatchDrama)
 local RevealMotion=require(script.Parent.RevealMotion)
+local ItemSpin=require(script.Parent.ItemSpin)
+local CardWords=require(script.Parent.RevealCardWords)
 local Stage={};Stage.__index=Stage
 
 -- Art: two atlases built by scripts/build_hatch_v2_art.py (white, tinted in game).
@@ -336,6 +345,17 @@ function Stage.freeKeys(options)
  options=options or {}
  return options.odds==nil and options.again==nil and options.pity==nil
 end
+-- Beta (62) row 8: a host asked for the card (the Names and Snack reveals); the odds tray and the pity tray stay hidden.
+function Stage.carded(options)return type(options)=="table"and options.cardLayout==true and not options.quietText end
+-- Pure: the geometry options for a stage's `options` (its safe area and whether it has a close are the caller's).
+function Stage.layoutOptions(options,safe)
+ options=options or {}
+ local carded=Stage.carded(options)
+ return {free=Stage.freeKeys(options)or carded,card=not options.quietText,safe=safe,close=options.onClose~=nil,
+  again=carded and options.again~=nil}
+end
+-- Beta (62) row 11: the "Drag to spin" hint shows until the first drag of the session.
+Stage.spunOnce=false
 -- Pure: the well's rect at slide `x` (0 centre .. 1 seat) with a punch of `p` (0..1, overshoots).
 function Stage.wellRect(L,x,p)
  local a,b=L.wellCentre,L.wellSeat
@@ -766,6 +786,17 @@ function Stage:build()
  self.eggStroke=node("UIStroke",self.eggPill,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
  self.eggIcon=image(self.eggPill,"Egg","egg",tz+1,{ImageColor3=if Kit.contrast(look.color,Color3.new(1,1,1))>=3 then look.color else Stage.Ink})
  self.eggText=label(self.eggPill,"Text",tz+1,15,Stage.Ink,{TextTruncate=Enum.TextTruncate.AtEnd})
+ -- Beta (62) row 8: the "+N more" chip on a carded Names reveal (it used to be the odds tray's last cell; options.more
+ -- opens the sheet of every piece). A white pill like the egg's, a real button.
+ self.moreChip=node("TextButton",self.card,{Name="MoreChip",Text="",AutoButtonColor=false,BackgroundTransparency=0,BackgroundColor3=Color3.new(1,1,1),
+  BorderSizePixel=0,ZIndex=tz,Visible=false,Selectable=false})
+ node("UICorner",self.moreChip,{CornerRadius=UDim.new(.5,0)})
+ self.moreStroke=node("UIStroke",self.moreChip,{Color=Stage.Ink,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+ self.moreText=label(self.moreChip,"Text",tz+1,15,Stage.Ink,{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center})
+ self.moreChip:SetAttribute("AccessibleLabel",Copy.get("names.sheet.see"))
+ table.insert(self.connections,self.moreChip.Activated:Connect(function()
+  if self:owned()and self:inputOpen()and self.moreShown and type(self.options.more)=="function"then pcall(self.options.more)end
+ end))
  -- NEW!: a 12-point star from three squares turned 0, 30 and 60 degrees, an ink set under a lemon set (the outline).
  self.newBadge=frame(root,"NewSticker",tz+2,{AnchorPoint=Vector2.new(.5,.5),Rotation=10,Visible=false})
  self.newScale=node("UIScale",self.newBadge,{Scale=1})
@@ -838,6 +869,18 @@ function Stage:build()
  table.insert(self.connections,self.skip.Activated:Connect(function()
   if self:owned()and not self:inputOpen()and self.skippable and self.options.onSkip then self.options.onSkip()end
  end))
+ -- Beta (62) row 11 (Spencer: "it's like animating and we can rotate it ourselves?"): the spin pad over the well, live
+ -- once the name is out on a result that turns. A button sinks the press, so a drag never reaches the world camera and
+ -- never acts as a tap on anything else; nothing on it closes the card. The hint sits on the well's foot until the
+ -- first drag of the session.
+ self.spinPad=node("TextButton",root,{Name="SpinPad",Text="",AutoButtonColor=false,BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),
+  ZIndex=z+11,Selectable=false,Visible=false})
+ self.spinPad:SetAttribute("AccessibleLabel",Copy.get("hatch.reveal.dragSpin"))
+ self.spinHint=frame(root,"SpinHint",z+11,{BackgroundTransparency=.2,BackgroundColor3=Stage.Ink,AnchorPoint=Vector2.new(.5,1),Visible=false})
+ node("UICorner",self.spinHint,{CornerRadius=UDim.new(.5,0)})
+ self.spinHintText=label(self.spinHint,"Text",z+12,12,Color3.new(1,1,1),{Size=UDim2.fromScale(1,1),TextXAlignment=Enum.TextXAlignment.Center,
+  Text=Copy.get("hatch.reveal.dragSpin")})
+ self:bindSpin()
  -- Controls: the host's two receipt buttons, Hatch another, the cream round close.
  local ui=frame(root,"Controls",z+12,{Size=UDim2.fromScale(1,1)});self.ui=ui
  for index,variant in ipairs({"secondary","primary"})do
@@ -974,6 +1017,17 @@ function Stage:pullText()
  effect=if type(effect)=="string"then effect else ""
  local describe=if o.description then o.description()else Stage.describe(self.kind,o.result)
  local detail=if o.detail then o.detail()else nil
+ if Stage.carded(o)then
+  -- beta (62) row 8: the card's one line is the host's, else the pity line and its note; the odds chip the won row's
+  local odds=if o.odds then o.odds()else nil
+  describe=CardWords.oneLine(describe,if o.pity then o.pity()else nil)
+  if type(detail)~="string"or detail==""then detail=CardWords.oddsChip(self.tier,odds,o.wonId)end
+  local more=if type(o.more)=="function"then CardWords.moreCount(odds,o.wonId)else 0
+  if self.moreCount~=more then
+   self.moreCount=more;self.moreText.Text=if more>0 then Copy.get("hatch.result.more",{count=more})else ""
+   self:layoutPills()
+  end
+ end
  if self.effect.Text~=effect then self.effect.Text=effect;self:layoutText()end
  if type(describe)=="string"and self.describe.Text~=describe then self.describe.Text=describe;self:layoutText()end
  if type(detail)=="string"and self.hostLine.Text~=detail then self.hostLine.Text=detail;self.oddsText.Text=detail;self:layoutText()end
@@ -1006,9 +1060,8 @@ function Stage:layout()
  if self.destroyed then return end
  local size=self.root.AbsoluteSize;local W,H=math.max(1,size.X),math.max(1,size.Y)
  local safe,bar=Stage.safeArea(self.root,self.options.cover~=false)
- local L=Stage.geometry(W,H,Stage.topClear(safe,bar,H),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe,
-  close=self.options.onClose~=nil})
- self.L=L;self.staticDone=false
+ local L=Stage.geometry(W,H,Stage.topClear(safe,bar,H),Stage.layoutOptions(self.options,safe))
+ self.L=L;self.staticDone=false;self.padKey=nil
  if self.aeroParts then Stage.placeAeroScreen(self,W,H,L.s)end
  do
   local ring=Stage.edgeRing(if L.phone then Stage.EdgeRadius.phone else Stage.EdgeRadius.regular)
@@ -1164,6 +1217,16 @@ function Stage:layoutPills()
  local iconH=math.floor(24*s+.5);local iconW=math.floor(iconH*256/320+.5);local lead=math.floor(8*s+.5)
  local ex=if self.oddsShown then x0+oddsW+gap else x0
  local room=x0+p.w-ex
+ -- beta (62) row 8: the "+N more" chip (a button: it opens every piece) comes before the egg pill when both do not fit
+ local more=self.moreText.Text
+ local mw=0
+ self.moreShown=false
+ if more~=""then
+  self.moreText.TextSize=size;self.moreStroke.Thickness=edge
+  mw=math.min(room,math.ceil(Kit.measure(more,"Strong",size).X)+2+pad*2)
+  self.moreShown=mw>=math.floor(40*s)+pad
+  if self.moreShown then room-=mw+gap else mw=0 end
+ end
  self.eggShown=egg~=""and room>=lead+iconW+inner+math.floor(40*s)+pad
  if self.eggShown then
   local tw=math.ceil(Kit.measure(egg,"Strong",size).X)+2
@@ -1171,7 +1234,9 @@ function Stage:layoutPills()
   self.eggPill.Position=UDim2.fromOffset(ex,y0);self.eggPill.Size=UDim2.fromOffset(ew,p.h)
   self.eggIcon.Position=UDim2.fromOffset(lead+math.floor(iconW/2),math.floor(p.h/2));self.eggIcon.Size=UDim2.fromOffset(iconW,iconH)
   self.eggText.Position=UDim2.fromOffset(lead+iconW+inner,0);self.eggText.Size=UDim2.fromOffset(math.max(1,ew-lead-iconW-inner-pad),p.h)
+  ex+=ew+gap
  end
+ if self.moreShown then self.moreChip.Position=UDim2.fromOffset(ex,y0);self.moreChip.Size=UDim2.fromOffset(mw,p.h)end
 end
 function Stage:layoutTray()
  local L=self.L;if not L then return end
@@ -1592,7 +1657,8 @@ function Stage:paintText(s,still)
  -- Tray and keys rise 70 px (Expo Out, 0.30 s).
  local rise=math.floor((1-s.tray)*70*L.s)
  local data=self.trayData
- self.tray.Visible=named and data~=nil and data.shown
+ -- beta (62) row 8: a carded stage shows its odds on the card's chips, never the tray
+ self.tray.Visible=named and data~=nil and data.shown and L.card==nil
  self.tray.Position=UDim2.fromOffset(L.tray.x,L.tray.y+rise)
  local brise=math.floor((1-s.buttons)*70*L.s)
  for _,entry in ipairs(self.buttons)do
@@ -1601,7 +1667,7 @@ function Stage:paintText(s,still)
   local live=entry.enabled==true and s.input
   if entry.live~=live then entry.live=live;Kit.setEnabled(entry.node,live)end
  end
- self.pityTray.Visible=s.input and self.pityData~=nil
+ self.pityTray.Visible=s.input and self.pityData~=nil and L.card==nil -- (carded: the pity is the card's line)
  self.pityTray.Position=UDim2.fromOffset(L.pityTray.x,L.pityTray.y+brise)
  if self.pityData then
   self.pityLine.Text=self.pityData.line or "";self.pitySub.Text=self.pityData.sub or ""
@@ -1637,9 +1703,10 @@ function Stage:paintCard(s,still,la)
  self.card.BackgroundTransparency=fade;self.cardStroke.Transparency=fade
  self.oddsPill.Visible=self.oddsShown==true and s.lines>0
  self.eggPill.Visible=self.eggShown==true and s.lines>0
- for _,o in ipairs({self.oddsPill,self.tierDot,self.eggPill})do o.BackgroundTransparency=la end
- for _,o in ipairs({self.oddsStroke,self.tierDotStroke,self.eggStroke})do o.Transparency=la end
- self.oddsText.TextTransparency=la;self.eggText.TextTransparency=la;self.eggIcon.ImageTransparency=la
+ self.moreChip.Visible=self.moreShown==true and s.lines>0
+ for _,o in ipairs({self.oddsPill,self.tierDot,self.eggPill,self.moreChip})do o.BackgroundTransparency=la end
+ for _,o in ipairs({self.oddsStroke,self.tierDotStroke,self.eggStroke,self.moreStroke})do o.Transparency=la end
+ self.oddsText.TextTransparency=la;self.eggText.TextTransparency=la;self.eggIcon.ImageTransparency=la;self.moreText.TextTransparency=la
  if not badge then return end
  local b=self.badgeRect
  self.newBadge.Position=UDim2.fromOffset(b.x+math.floor(b.w/2),b.y+math.floor(b.h/2)+rise)
@@ -1710,22 +1777,93 @@ end
 -- Once its name is out a 3D result turns on the reveal loop (beta 61 row 7, RevealMotion.yaw: a 4 s front hold with a
 -- +-10 degree sway, then one eased turn, every 10 s), and a shown pet idles (RevealMotion.pet through scene:setIdle).
 -- Reduced Motion: no turn; the pet only breathes.
+-- Beta (62) row 11: the loop's yaw now goes through ItemSpin, which hands it to the player while they drag (and eases
+-- back to the loop after), and a tap on the pet adds a boop to its idle squash. The idle keeps its own clock (from the
+-- name), so a drag never replays the arrival.
 function Stage:paintSpin(s)
  local scene=self.scene
- if not scene or scene.destroyed or type(scene.setSpin)~="function"then return end
+ if not scene or scene.destroyed or type(scene.setSpin)~="function"then self:paintSpinPad(false);return end
  local reduced=s.reduced or self:reduced()
  if not s.named then
   if self.spinning or self.idling then
    self.spinning=false;self.idling=false;self.spinFrom=nil;scene:setSpin(0)
    if type(scene.setIdle)=="function"then scene:setIdle(nil)end
   end
+  self:paintSpinPad(false);self.spin=nil;self.drag=nil
   return
  end
  self.spinFrom=self.spinFrom or self.clock
+ if not self.spin then self.spin=ItemSpin.new(self.clock);self.spinClock=self.clock end
  local u=self.clock-self.spinFrom
  local back=self:backWorn()
- self.spinning=scene:setSpin(RevealMotion.yaw(u,back,reduced))
- if type(scene.setIdle)=="function"then self.idling=true;scene:setIdle(RevealMotion.pet(u,reduced,back))end
+ local dt=self.clock-(self.spinClock or self.clock);self.spinClock=self.clock
+ local yaw=ItemSpin.step(self.spin,self.clock,dt,back,reduced)
+ self.shownYaw=yaw
+ self.spinning=scene:setSpin(yaw)
+ if type(scene.setIdle)=="function"then
+  self.idling=true
+  local idle=RevealMotion.pet(u,reduced,back)
+  local boop=ItemSpin.boop(self.spin,self.clock,reduced)
+  if boop>0 then idle.squash=math.max(idle.squash or 0,boop)end
+  scene:setIdle(idle)
+ end
+ self:paintSpinPad(s.input==true and self:canSpin())
+end
+-- Does the shown result turn (a 3D item or a pet wearing one; never flat art or the Names Egg's key)?
+function Stage:canSpin()
+ local scene=self.scene
+ if not scene or scene.destroyed or type(scene.canSpin)~="function"then return false end
+ local ok,can=pcall(scene.canSpin,scene)
+ return ok and can==true
+end
+-- The pad over the well (and the hint on its foot), placed on the well's rect. Written only when it changed; showContent
+-- (the lid) may have hidden it, so Visible is read back from the instance.
+function Stage:paintSpinPad(live)
+ local pad,hint=self.spinPad,self.spinHint
+ if not pad then return end
+ live=live==true and self.cx~=nil and not self.leaving
+ self.padLive=live
+ if not live and self.spin and self.spin.mode=="drag"then ItemSpin.cancel(self.spin,self.clock);self.drag=nil end
+ if pad.Visible~=live then pad.Visible=live end
+ local showHint=live and not Stage.spunOnce
+ if hint.Visible~=showHint then hint.Visible=showHint end
+ if not live then return end
+ local key=table.concat({math.floor(self.cx),math.floor(self.cy),math.floor(self.ww),math.floor(self.wh)}," ")
+ if self.padKey==key then return end
+ self.padKey=key
+ pad.Position=UDim2.fromOffset(self.cx,self.cy);pad.Size=UDim2.fromOffset(math.max(1,self.ww),math.max(1,self.wh))
+ local L=self.L;local s=L and L.s or 1
+ local size=math.max(12,math.floor(13*s+.5))
+ self.spinHintText.TextSize=size
+ local w=math.ceil(Kit.measure(self.spinHintText.Text,"Label",size).X)+math.floor(28*s)
+ hint.Size=UDim2.fromOffset(w,math.floor(size*1.9+.5))
+ hint.Position=UDim2.fromOffset(self.cx,self.cy+math.floor(self.wh/2)-math.floor(12*s+.5))
+end
+-- Mouse or touch on the pad turns the pet; the move and the release are read from UserInputService (the press may
+-- leave the well). Bound once in build(); every handler checks the pad is live and the stage owned.
+function Stage:bindSpin()
+ local function pointer(input)return input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch end
+ table.insert(self.connections,self.spinPad.InputBegan:Connect(function(input)
+  if not pointer(input)or not self.padLive or not self.spin or not self:owned()then return end
+  if self.drag then return end -- a second finger never takes over
+  self.drag={input=input}
+  ItemSpin.grab(self.spin,self.clock,self.shownYaw or 0,input.Position.X)
+  -- the stage keeps painting while the pet is held (staticDone holds only the idle path, which paints the spin too)
+ end))
+ table.insert(self.connections,Input.InputChanged:Connect(function(input)
+  local drag=self.drag;if not drag or not self.spin then return end
+  local follows=(drag.input.UserInputType==Enum.UserInputType.Touch and input==drag.input)
+   or(drag.input.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)
+  if not follows then return end
+  if ItemSpin.move(self.spin,self.clock,input.Position.X,self.L and self.L.phone)and self.spin.moved>=ItemSpin.Tune.tap then Stage.spunOnce=true end
+ end))
+ table.insert(self.connections,Input.InputEnded:Connect(function(input)
+  local drag=self.drag;if not drag or not self.spin then return end
+  local same=input==drag.input or(drag.input.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseButton1)
+  if not same then return end
+  self.drag=nil
+  ItemSpin.release(self.spin,self.clock,self.reducedStart or self:reduced())
+ end))
 end
 function Stage:paintIdle(s)
  self:paintSpin(s)

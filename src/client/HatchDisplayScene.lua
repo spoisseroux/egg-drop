@@ -208,6 +208,9 @@ function Scene:setSpin(radians)
  if self.spin==radians then return radians~=0 end
  self.spin=radians;self:applySpin();return radians~=0
 end
+-- Beta (62) row 11: may the player turn the shown result by hand (HatchItemStage's spin pad)? The same rule as setSpin:
+-- a 3D item or a pet wearing one, never flat item art.
+function Scene:canSpin()return not self.destroyed and self.item~=nil and self.item.entries~=nil end
 function Scene:applySpin()
  local base=self.cameraBase;if not base then return end
  local spin=self.spin or 0

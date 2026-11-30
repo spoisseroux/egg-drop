@@ -281,7 +281,10 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Beta 61 rows 10 and 11: the finishes' part cues (PetMaterialCues); the swatch rows, chip and colour sheet.
           "MaterialCues", "SwatchGrid",
           # Beta 61 merge review: the hatch clock captured per stage; medals on the old clock.
-          "HatchClockCapture"]
+          "HatchClockCapture",
+          # Beta (62) rows 8 and 11: the Names and Snack reveals on the item reveal card (its key row, words and a
+          # duplicate's line); the reveal pet turned by hand (ItemSpin).
+          "Beta62Reveal"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -421,7 +424,9 @@ def client_modules():
                     # LOOK-REVEAL: the gift reveal's pure words and its NEW! rule (the stage is required only to show).
                     "GiftStage.lua",
                     # Beta 61 rows 14 and 15: the Hatch eggs tile names' sizes, the sheet of every name piece.
-                    "EggTileText.lua", "NamePiecesSheet.lua"):
+                    "EggTileText.lua", "NamePiecesSheet.lua",
+                    # Beta (62) rows 8 and 11: the reveal card's words and the reveal pet's turn by hand (pure).
+                    "RevealCardWords.lua", "ItemSpin.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

@@ -16,6 +16,7 @@ local Pose=require(script.Parent.HatchDisplayPose)
 local Rarity=require(script.Parent.HatchRarityCue)
 local Asmr=require(script.Parent.HatchAsmr)
 local PiecesSheet=require(script.Parent.NamePiecesSheet)
+local CardWords=require(script.Parent.RevealCardWords)
 local Reveal={}
 Reveal.__index=Reveal
 Reveal.Kind="name"
@@ -85,11 +86,10 @@ local function nameScene(receipt)
 end
 Reveal.scene=nameScene
 
--- Pure: the card's words.
-function Reveal.copy(receipt)
-	return {name=Names.text(receipt.piece)or "?",effect=UICopy.get("names.reveal.line"),
-		sticker=UICopy.get("names.reveal.sticker")}
-end
+-- Pure: the card's words. Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): a roll
+-- of a piece already owned (receipt.dup, receipt.refund from the server lane; guarded when they are missing) says so
+-- ("Already yours! +{count} ★ back") and gets no NEW! sticker (RevealCardWords.names).
+Reveal.copy=CardWords.names
 
 function Reveal.new(playerGui,audio)
 	local gui=Instance.new("ScreenGui");gui.Name="EggDropNameReveal";gui.ResetOnSpawn=false;gui.DisplayOrder=16
@@ -123,11 +123,20 @@ function Reveal:show(receipt,info,callbacks)
 	self.timing=Rarity.timing(tier,Reveal.Kind,reduced)
 	self.cue=Rarity.new(Reveal.Kind,receipt,self.timing.ready,reduced,Asmr.layer(Reveal.Kind,receipt,reduced))
 	self.owner={}
+	-- Beta (62) row 8 (Spencer: "make the name piece hatch screen consistent with the other ones, the formatting is a bit
+	-- different"): the item reveals' card (cardLayout): the tag pill, the piece, its line, the chips (its chance, the
+	-- egg, "+N more" for the sheet of every piece), the close and NEW! inside it, Hatch another, Done and Use it under it.
 	local stage=Stage.show(self.host,{scene=self.scene,kind=Reveal.Kind,tier=tier,result=receipt,cover=false,fullScreen=true,zIndex=20,lid=not handover,
+		cardLayout=true,
 		reduced=function()return self.reducedStart end,owns=function()return self.open end,
 		name=function()return words.name end,effect=function()return words.effect end,
 		description=function()return info.pill or ""end,
 		sticker=function()return words.sticker end,
+		fresh=function()return words.fresh end,
+		egg=function()return UICopy.get("names.egg.title")end,
+		more=if info.names then function()
+			if self.open then PiecesSheet.open(self.gui,{names=info.names,zIndex=200})end
+		end else nil,
 		stoneColors=function()return {Reveal.Pink,Kit.Color.lemon,Kit.Color.cream}end,
 		odds=info.odds,wonId=receipt.piece,pity=info.pity,again=info.again and function()
 			local state=info.again()
@@ -145,11 +154,8 @@ function Reveal:show(receipt,info,callbacks)
 		onSkip=function()self:skip()end,onClose=function()self:choose("done")end})
 	self.stage=stage
 	stage.root:SetAttribute("NamePiece",receipt.piece)
-	if info.names and stage.tray then
-		self.detachMore=PiecesSheet.attachMore(stage.tray,function()
-			if self.open then PiecesSheet.open(self.gui,{names=info.names,zIndex=200})end
-		end)
-	end
+	stage.root:SetAttribute("NamePieceDup",words.dup==true)
+	-- (beta (62) row 8: the "+N more" chip on the card opens the sheet: options.more above; the tray is not shown)
 	self.clock=RunService.RenderStepped:Connect(function(dt)self:step(dt)end)
 	self:step(0)
 	ContextActionService:BindActionAtPriority("EggDropNameReveal",function(_,state,input)
