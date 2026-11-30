@@ -8,7 +8,7 @@ Beta (62) row 2 (Spencer: "Can we build metallic and frosted? Is it possible wit
 |---|---|---|
 | `assets/pet-materials/metalness-metallic-166.png` | 32x32 constant map, metalness 166/255 (.65). Built by `python scripts/build_metallic_map.py`. | `MetalnessMap` in `assets/pet-materials/BodyMetallic.model.json`, and `MetalnessMap` of the `BodyTwoToneMetallic` child in `assets/pet-materials/PetMaterialsTwoTone.model.json` |
 
-Upload it the usual way (Studio MCP `upload_image` from a local http server). Both templates hold an INTERIM value until then: `rbxassetid://132217078330162`, the white map, which is metalness 255. They also carry an `UploadPending` attribute saying so: delete that attribute when the id is in.
+Upload it the usual way (Studio MCP `upload_image` from a local http server). Uploaded 2026-11-30: `rbxassetid://126679686265779` (both templates).
 
 Why .65 and not the white map: a full metal has no diffuse colour, so it goes dark wherever there is nothing to reflect (ViewportFrame previews, the reveal stage, night). The Bear's two-tone body has no day glow to lift it either. At .65 the colour still reads.
 

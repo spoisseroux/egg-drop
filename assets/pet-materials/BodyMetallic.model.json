@@ -3,7 +3,7 @@
   "properties": {
     "AlphaMode": "Overlay",
     "ColorMap": "rbxassetid://132217078330162",
-    "MetalnessMap": "rbxassetid://132217078330162",
+    "MetalnessMap": "rbxassetid://126679686265779",
     "RoughnessMap": "rbxassetid://86635947744588",
     "Color": [
       1,
@@ -24,7 +24,6 @@
     "MetallicRoughness": 58,
     "MetallicMetalness": 166,
     "NativeVerified": false,
-    "UploadPending": "MetalnessMap: upload assets/pet-materials/metalness-metallic-166.png and put its id here (UPLOAD.md). INTERIM value: the white map (metalness 255).",
     "Candidate": "Fable 2026-11-30, beta (62) row 2. Not rendered in Studio yet: NativeVerified stays false until the native check in UPLOAD.md passes."
   }
 }
