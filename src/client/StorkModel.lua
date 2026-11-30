@@ -343,7 +343,10 @@ function Blanket:open(ground,u,facing)
 	self.bag.Transparency=if u>=1 then 1 else u
 	if self.bagMesh then self.bagMesh.Scale=L.pouch.size*Vector3.new(1+.15*u,squash,1+.15*u)end
 	self.bag.CFrame=CFrame.new(ground+Vector3.new(0,L.pouch.size.Y/2*squash,0))*yaw
-	self.flat.Transparency=1-u
+	-- Beta (63) row 7 (Spencer: "remove the fabric falling onto the ground in a circle when the pelican drops the egg, just
+	-- dissolve the cloth around the egg without the circle appearing below the egg"): the flat cloth and its dots never
+	-- show; the pouch round the egg sinks, fades and breaks into flecks.
+	self.flat.Transparency=1
 	local B=V2.Blanket
 	local r=B.radius*(.4+.6*u)
 	self.flat.Size=Vector3.new(B.thick,r*2,r*2)
@@ -353,7 +356,7 @@ function Blanket:open(ground,u,facing)
 		local at=ground+yaw*Vector3.new(d[1]*r*.7,B.thick+.011,d[2]*r*.6)
 		dot.Size=Vector3.new(.02,L.flatDot,L.flatDot)
 		dot.CFrame=CFrame.new(at)*yaw*CFrame.Angles(0,0,math.rad(90))
-		dot.Transparency=1-u
+		dot.Transparency=1
 	end
 	if u>=1 then self:dissolve(ground,facing)end
 end
@@ -395,13 +398,13 @@ function Blanket:dissolve(ground,facing)
 		local r=B.radius*scale
 		self.flat.Size=Vector3.new(B.thick,r*2,r*2)
 		self.flat.CFrame=CFrame.new(ground+Vector3.new(0,B.thick/2,0))*yaw*CFrame.Angles(0,0,math.rad(90))
-		self.flat.Transparency=alpha
+		self.flat.Transparency=1 -- beta 63 row 7: no circle on the ground
 		for i,dot in ipairs(self.dots)do
 			local d=Blanket.Dots[i]
 			local at=ground+yaw*Vector3.new(d[1]*r*.7,B.thick+.011,d[2]*r*.6)
 			dot.Size=Vector3.new(.02,L.flatDot*scale,L.flatDot*scale)
 			dot.CFrame=CFrame.new(at)*yaw*CFrame.Angles(0,0,math.rad(90))
-			dot.Transparency=alpha
+			dot.Transparency=1
 		end
 		for i,f in ipairs(flecks)do
 			local off,size,fade,spin=Blanket.fleck(i,#flecks,p)

@@ -28,11 +28,11 @@ M.Types={
 -- TODO(upload): assets/eggs/UPLOAD-NOSEAM.md. 0 = not uploaded yet: that type's hatch keeps colorMap.
 M.NoSeam={
  companion=130682441511149, -- egg-companion-color-noseam.png (uploaded 2026-11-26, OnboardV2.NoSeamId)
- toy=0,      -- egg-toy-color-noseam.png
- material=0, -- egg-material-color-noseam.png
- hue=0,      -- egg-hue-color-noseam.png
- feature=0,  -- egg-feature-color-noseam.png
- stat=0,     -- egg-stat-color-noseam.png
+ toy=99980398348318,      -- egg-toy-color-noseam.png
+ material=127213706515726, -- egg-material-color-noseam.png
+ hue=134310759338705,      -- egg-hue-color-noseam.png
+ feature=136377967382078,  -- egg-feature-color-noseam.png
+ stat=137781365024929,     -- egg-stat-color-noseam.png
 }
 -- Pure: the map the hatching shell of `kind` wears (its no-seam map once uploaded, else its colorMap); nil for no type.
 function M.hatchMap(kind)
