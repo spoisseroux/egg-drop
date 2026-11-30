@@ -478,13 +478,14 @@ function Rack.color(petId,e,egg)
 	return(item and item.color)or Rack.Pill[e.rarity]or Rack.Pill.common
 end
 -- The colour system: a Paint Egg pick on the pet's BASE look (as Rack.wearing: display only, the save is never read):
--- a colour on the body, a finish's look, an egg charm shown. -> an appearance token.
+-- a colour on the body and the tummy & ears (beta 59 note c: tone-on-tone, PetPalette draws the secondary as its tone),
+-- a finish's look, an egg charm shown. -> an appearance token.
 function Rack.painted(petId,id)
 	local look=Rack.baseLook(nil)
 	local Colours=shared("ColourCatalog")
 	if not Colours then return look end
 	local kind=Colours.kind(id)
-	if kind=="colour"then look.mainColour=id
+	if kind=="colour"then look.mainColour=id;look.secondaryColour=id
 	elseif kind=="mat"then
 		local m=Colours.matLook(id);look.finish,look.sheen,look.jellyStage=m.finish,m.sheen,m.jellyStage;look.paintMat=id
 	elseif kind=="charm"then
@@ -493,6 +494,13 @@ function Rack.painted(petId,id)
 		if shape then look.charmVisible=true;look.charmShape=shape end
 	end
 	return look
+end
+-- Pure (beta 59 note c): the channels a Paint Egg reveal's "Use it!" wears: a colour on the body and the tummy & ears
+-- (as the reveal shows it), a finish as the finish, a charm none (it waits in the Charm tab). -> list | nil
+function Rack.paintChannels(kind)
+	if kind=="colour"then return {"main","secondary"}end
+	if kind=="mat"then return {"mat"}end
+	return nil
 end
 -- The pane's rows: {rows = {{id, name, value, rarity, pill, color, owned, locked, sparkle, tap}}, label, per, note,
 -- rounded, restricted, empty, egg}. Every row is a button (tap: the sheet on it).
@@ -706,7 +714,8 @@ end
 -- snapshot(), id(), clock(), result (the WearableResult remote), deliver(open, shell) -> true when the machine took the
 -- reveal, show(record, options) (GiftStage.show), equip(petId, slot, itemId), wearToy(toyId, skinId) (toySkinWear),
 -- holdToy(petId, toyId) (the daily Toy Egg's "Use it!": the typed toyEquip, no result id),
--- useDeck(kind, id) (the existing plate and ball equip paths), deckArt(parent, result, position, size, z) (the 2D
+-- useDeck(kind, id) (the existing plate and ball equip paths), paint(petId, channels, id) (Rack.paintChannels' list, worn
+-- in turn), deckArt(parent, result, position, size, z) (the 2D
 -- plate / balls for the stage), petId() (the pet that is out), toast(text), appearance(petId), audio, reduced(),
 -- defer(seconds, fn).
 function Rack.mount(deps)
@@ -750,13 +759,14 @@ function Rack.mount(deps)
 				if deps.toast then deps.toast(Copy.get(K.worn,{item=name}))end
 			end
 		elseif egg=="paint"then
-			-- the colour system: the pet in the new colour or finish (its base look), "Use it!" wears it on the body or as
-			-- the finish (paintWear); a charm waits in the Charm tab
+			-- the colour system: the pet in the new colour or finish (its base look), "Use it!" wears it on the body and the
+			-- tummy & ears (beta 59 note c: as the reveal shows it) or as the finish; paintWear takes one channel a request,
+			-- so deps.paint(petId, channels, id) sends them in turn (PaintWearIntent:wearAll); a charm waits in the Charm tab
 			options.paintAppearance=Rack.painted(petId,record.item)
 			options.act=function()
-				local channel=if r.paintKind=="colour"then "main"elseif r.paintKind=="mat"then "mat"else nil
-				if channel and deps.paint then deps.paint(petId,channel,record.item)end
-				if deps.toast then deps.toast(Copy.get(if channel then K.worn else "colours.reveal.charm",{item=name}))end
+				local channels=Rack.paintChannels(r.paintKind)
+				if channels and deps.paint then deps.paint(petId,channels,record.item)end
+				if deps.toast then deps.toast(Copy.get(if channels then K.worn else "colours.reveal.charm",{item=name}))end
 			end
 		elseif egg=="deck"then
 			options.resultBuilder=deps.deckArt

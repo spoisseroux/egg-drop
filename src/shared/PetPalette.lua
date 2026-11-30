@@ -49,8 +49,12 @@ function Palette.resolve(petId,appearance)
   if id==Colours.Original then
    result[channel[2]]=if channel[2]=="secondary"and secondaryBase then secondaryBase else Palette.original(petId)[channel[2]]
   else
+   -- beta 59 note c: a colour on the secondary channel draws as its tone (ColourCatalog.secondaryTone)
    local row=Colours.colour(id)
-   if row then result[channel[2]]=Color3.fromHex(row.hex)end
+   if row then
+    local color=Color3.fromHex(row.hex)
+    result[channel[2]]=if channel[2]=="secondary"then Colours.secondaryTone(color)else color
+   end
   end
  end
  local inked=Colours.colour(token.mainColour)

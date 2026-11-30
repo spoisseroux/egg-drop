@@ -996,7 +996,8 @@ function Stage:layout()
  if self.destroyed then return end
  local size=self.root.AbsoluteSize;local W,H=math.max(1,size.X),math.max(1,size.Y)
  local safe,bar=Stage.safeArea(self.root)
- local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe})
+ local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe,
+  close=self.options.onClose~=nil})
  self.L=L;self.staticDone=false
  if self.aeroParts then Stage.placeAeroScreen(self,W,H,L.s)end
  do
@@ -1024,9 +1025,12 @@ function Stage:layout()
  local pad=math.floor(12*L.s)
  self.pityLine.Position=UDim2.fromOffset(pad,math.floor(L.pityTray.h*.12));self.pityLine.Size=UDim2.fromOffset(L.pityTray.w-pad*2,math.floor(L.pityTray.h*.42))
  self.pitySub.Position=UDim2.fromOffset(pad,math.floor(L.pityTray.h*.52));self.pitySub.Size=UDim2.fromOffset(L.pityTray.w-pad*2,math.floor(L.pityTray.h*.38))
+ -- beta 59 note b: on the reveal card the close sits inside its top-right corner (L.cardClose); elsewhere the screen's
  local closeX,closeY=Stage.closeRect(W,H,L.phone,safe,bar)
+ if L.cardClose then closeX,closeY=L.cardClose.x,L.cardClose.y end
+ self.closeX,self.closeY=closeX,closeY
  self.close.Position=UDim2.fromOffset(closeX,closeY)
- self:layoutCard(closeX,closeY)
+ self:layoutCard()
  self.skipChip.Size=UDim2.fromOffset(math.floor(110*L.s),math.floor(24*L.s));self.skipChip.Position=UDim2.fromOffset(math.floor(W/2),H-math.floor(10*L.s))
  place(self.lines,{x=L.line1.x,y=L.line1.y,w=L.line1.w,h=math.max(L.line1.h,StageLayout.textEnd(L)-L.line1.y)})
  self.effect.Position=UDim2.new();self.effect.Size=UDim2.fromOffset(L.line1.w,L.line1.h)
@@ -1075,7 +1079,8 @@ function Stage:layoutText()
  self.nameW,self.nameH=w,L.name.h
  place(self.nameGroup,{x=L.name.x,y=L.name.y,w=w,h=L.name.h})
  local sw=math.ceil(Kit.measure(self.stickerText.Text,"Label",L.text.sticker).X)+math.floor(24*L.s)
- self.stickerW=math.min(L.textW,sw)
+ -- on the card the chip stops short of the NEW! sticker (beta 59 note b: L.sticker.w)
+ self.stickerW=math.min(if L.card then L.sticker.w else L.textW,sw)
  self.sticker.Size=UDim2.fromOffset(self.stickerW,L.sticker.h)
  local hasEffect=self.effect.Text~=""
  if L.card then
@@ -1107,15 +1112,15 @@ function Stage:layoutText()
  self.hostLine.Position=UDim2.fromOffset(0,y+L.line2.h+2);self.hostLine.Size=UDim2.fromOffset(L.line1.w,L.line2.h)
  self.hostLine.Visible=not hasEffect
 end
--- The reveal card (LOOK-REVEAL): its rect, corner and stroke, and the NEW! sticker clear of the corner close.
-function Stage:layoutCard(closeX,closeY)
+-- The reveal card (LOOK-REVEAL): its rect, corner and stroke, and the NEW! sticker inside it left of the close (beta 59
+-- note b: ItemStageLayout.placeCard puts both in its top row).
+function Stage:layoutCard()
  local L=self.L
  if not(L and L.card)then self.card.Visible=false;self.newBadge.Visible=false;self.badgeRect=nil;return end
  place(self.card,L.card)
  self.cardCorner.CornerRadius=UDim.new(0,L.radius)
  self.cardStroke.Thickness=math.max(2,math.floor(3*L.s+.5))
- local close=if self.options.onClose then {x=closeX,y=closeY,w=Stage.CloseSize,h=Stage.CloseSize}else nil
- local b=StageLayout.badgeClear(L,close,6);self.badgeRect=b
+ local b=L.newBadge;self.badgeRect=b
  self.newBadge.Size=UDim2.fromOffset(b.w,b.h)
  local side=math.floor(b.w*.7+.5);local edge=math.max(2,math.floor(2*L.s+.5))
  for index=1,3 do
@@ -1597,17 +1602,20 @@ function Stage:paintText(s,still)
  self.againButton.Position=UDim2.fromOffset(L.again.x,L.again.y+brise)
  self:paintAgain(false)
  self.close.Visible=s.input and self.options.onClose~=nil
+ -- on the card the close rides its rise (beta 59 note b)
+ if L.cardClose and self.closeX then self.close.Position=UDim2.fromOffset(self.closeX,self.closeY+(self.cardRise or 0))end
 end
 -- The card rises 12 px with the sticker's pop (a fade under Reduced Motion); its pills fade with the lines; NEW! pops
 -- with the sticker and wobbles once as it lands (springs on; none under Reduced Motion or on a reopen).
 function Stage:paintCard(s,still,la)
  local L=self.L;local c=L.card
  local on=c~=nil and s.named and s.sticker>0
- self.card.Visible=on
+ self.card.Visible=on;self.cardRise=0
  local badge=on and self.isNew==true and self.badgeRect~=nil
  self.newBadge.Visible=badge
  if not on then return end
  local rise=if s.reduced then 0 else math.floor((1-math.min(1,s.sticker))*12*L.s+.5)
+ self.cardRise=rise
  self.card.Position=UDim2.fromOffset(c.x,c.y+rise)
  -- the words ride up with the card
  self.sticker.Position=UDim2.fromOffset(L.sticker.x,L.sticker.y+math.floor(L.sticker.h/2)+rise)

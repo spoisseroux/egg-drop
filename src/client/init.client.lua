@@ -6908,8 +6908,9 @@ do
      -- slice 2: the pet that is out (the toy and deck eggs bind it), the Toy Colour reveal's "Use it!" (toySkinWear,
      -- through the toy panel's one-at-a-time queue when it is there) and the Deck reveal's (the existing equip paths)
      petId=function()local shown=roomView.shownPet;return shown and shown.id or board:GetAttribute("CompanionId")end,
-     -- the colour system's Paint Egg reveal: "Use it!" wears the colour on the body or the finish (paintWear)
-     paint=function(petId,channel,id)if clientUI.paintWear then clientUI.paintWear:wear(petId,channel,id)end end,
+     -- the colour system's Paint Egg reveal: "Use it!" wears the colour on the body and the tummy & ears (beta 59 note c),
+     -- or the finish: one paintWear per channel, in turn (PaintWearIntent:wearAll)
+     paint=function(petId,channels,id)if clientUI.paintWear then clientUI.paintWear:wearAll(petId,channels,id)end end,
      wearToy=function(toyId,skinId)
       local panel=clientUI.hueView and clientUI.hueView.toyPanel
       local queued=panel and panel.skinQueue and select(2,pcall(function()

@@ -1921,7 +1921,8 @@ end
 -- (paintWear, free). "More colours" opens Hatch eggs on the Paint Egg. Nothing here uses a pot or a dose.
 function View:colourReady()
  local wear=self.options.paintWear
- return self:canCustomize()and not self.intent.pending and not(wear and wear.pending)
+ -- (wear.queue: the rest of a reveal's "Use it!" chain, PaintWearIntent:wearAll)
+ return self:canCustomize()and not self.intent.pending and not(wear and(wear.pending or wear.queue))
 end
 function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
  self.colourCards=self.colourCards or {}
@@ -1954,7 +1955,7 @@ function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
   pane.chip=if item.pill then {item.pill,"plain"}elseif item.current then {UICopy.get("colours.panel.now"),"accent"}else nil
   pane.status=""
  end
- if wear and wear.pending and wear.status~="Retrying"then pane.status=UICopy.get("colours.panel.saving");pane.enabled=false
+ if wear and(wear.pending or wear.queue)and wear.status~="Retrying"then pane.status=UICopy.get("colours.panel.saving");pane.enabled=false
  elseif wear and wear.message then pane.status=wear.message end
  if wear and wear.pending and wear.status=="Retrying"then pane.button=UICopy.get("paint.retry");pane.enabled=true end
  return y,focus,index

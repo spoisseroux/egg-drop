@@ -99,4 +99,37 @@ function Catalog.name(id)
 	end
 	return tostring(id)
 end
+
+-- Tone-on-tone (beta 59 note c; Spencer: "the secondary color ... should either be the same color (maybe we should make
+-- secondary colors a little more saturation so they can be monotone ... pets that still have a bit of gradation)"): a
+-- colour id drawn on the SECONDARY channel (tummy & ears) is drawn as a tone of itself: the same hue, saturation x 1.18
+-- (capped at 1), value x 0.93; a near-grey (saturation under 0.08: white, cream, greys) keeps its hue and saturation and
+-- only darkens, value x 0.95. The same colour on both channels then reads as one colour with a gentle gradation. Display
+-- only: the saved ids never change. Pure (its own HSV maths: no engine call).
+Catalog.Tone=table.freeze({sat=1.18,value=.93,grey=.08,greyValue=.95})
+local function toHSV(r,g,b)
+	local max,min=math.max(r,g,b),math.min(r,g,b)
+	local d=max-min
+	local h=0
+	if d>0 then
+		if max==r then h=((g-b)/d)%6 elseif max==g then h=(b-r)/d+2 else h=(r-g)/d+4 end
+		h/=6
+	end
+	return h,(if max>0 then d/max else 0),max
+end
+local function fromHSV(h,s,v)
+	local i=math.floor(h*6)%6
+	local f=h*6-math.floor(h*6)
+	local p,q,t=v*(1-s),v*(1-f*s),v*(1-(1-f)*s)
+	if i==0 then return v,t,p elseif i==1 then return q,v,p elseif i==2 then return p,v,t
+	elseif i==3 then return p,q,v elseif i==4 then return t,p,v else return v,p,q end
+end
+Catalog.toHSV=toHSV
+-- Pure: secondaryTone(Color3) -> the Color3 the secondary channel draws for that colour.
+function Catalog.secondaryTone(c)
+	local h,s,v=toHSV(c.R,c.G,c.B)
+	local T=Catalog.Tone
+	if s<T.grey then v*=T.greyValue else s=math.min(1,s*T.sat);v*=T.value end
+	return Color3.new(fromHSV(h,s,math.clamp(v,0,1)))
+end
 return table.freeze(Catalog)

@@ -6,8 +6,9 @@
 -- (reveal-beanie.webp): a pet shown wearing a new item or colour holds the 3/4 yaw (HatchDisplayItem.petYaw).
 -- LOOK-REVEAL (qa-2026-11-29-beta58; Spencer on a phone's Paint Egg reveal: "can we fill the space and make the desc
 -- font bigger / more fun?"): a free stage's words sit on a cream card from the well's top to 12 x scale above the keys
--- (portrait: the keys 16 under it), the chip, name, description and pills inside it, the NEW! sticker on its corner
--- (clear of the corner close) for a first-owned result only (GiftStage.isNew).
+-- (portrait: the keys 16 under it), the chip, name, description and pills inside it, the NEW! sticker for a
+-- first-owned result only (GiftStage.isNew). Beta 59 notes a and b: the card's sides are the keys' (Later's left, the
+-- primary's right); the stage's close sits inside its top-right corner and NEW! just left of it, clear of the words.
 -- Pure, no screen. Offline: scripts/run_dash_server_specs.py. Studio: require(PlayerScripts.Client.ZZSpecs.StageKeys)(PlayerScripts.Client).
 return function(client)
 	local Layout=require(client.ItemStageLayout)
@@ -31,7 +32,8 @@ return function(client)
 		assert(390-bottom(L.primary)==56 and L.foot==56,"the foot is 56")
 		assert(L.secondary.x>=right(w),"the keys sit under the text column, not the well")
 		local c=L.card
-		assert(c and c.x==412 and c.y==24 and c.w==408 and c.h==250 and bottom(c)==286-12,"the card "..(if c then rectText(c)else "nil"))
+		-- beta 59 note a: the card's sides are the keys' (Later's left 420, the primary's right 820)
+		assert(c and c.x==420 and c.y==24 and c.w==400 and c.h==250 and bottom(c)==286-12,"the card "..(if c then rectText(c)else "nil"))
 		assert(Layout.textEnd(L)==bottom(L.line1)and bottom(L.line2)<=bottom(c),"the description ends in the card")
 		assert(Layout.primaryRect(L,true)==L.single and Layout.primaryRect(L,false)==L.primary)
 		-- the medals' quiet stage (no card) keeps the old column
@@ -161,27 +163,68 @@ return function(client)
 		end
 		-- the brief's sizes: the design's rects; the phone's, desktop's and portrait's text px
 		local P=Layout.geometry(844,390,0,{free=true})
-		assert(P.sticker.x==428 and P.sticker.y==38 and P.sticker.h==28,"the chip "..rectText(P.sticker))
-		assert(P.name.x==428 and P.name.y==72 and P.name.w==376 and P.name.h==48,"the name "..rectText(P.name))
-		assert(P.line1.x==428 and P.line1.y==126 and P.line1.w==376 and P.line1.h==92,"the description "..rectText(P.line1))
-		assert(P.line2.x==428 and P.line2.y==228 and P.line2.h==32,"the odds pill "..rectText(P.line2))
-		assert(P.newBadge.w==56 and P.newBadge.x+28==800 and P.newBadge.y+28==30,"NEW! centred at 800, 30: "..rectText(P.newBadge))
+		assert(P.sticker.x==436 and P.sticker.y==36 and P.sticker.h==28 and P.sticker.w==279,"the chip "..rectText(P.sticker))
+		assert(P.name.x==436 and P.name.y==80 and P.name.w==368 and P.name.h==48,"the name "..rectText(P.name))
+		assert(P.line1.x==436 and P.line1.y==134 and P.line1.w==368 and P.line1.h==84,"the description "..rectText(P.line1))
+		assert(P.line2.x==436 and P.line2.y==228 and P.line2.h==32,"the odds pill "..rectText(P.line2))
+		assert(P.cardClose.x==773 and P.cardClose.y==27 and P.cardClose.w==44,"the close in the card's corner "..rectText(P.cardClose))
+		assert(P.newBadge.w==48 and P.newBadge.x==723 and P.newBadge.y==28,"NEW! left of the close: "..rectText(P.newBadge))
 		local T=P.text
-		assert(T.name==44 and T.nameMin==28 and T.fun==22 and T.sticker==14 and T.pill==15 and T.new==16,"the design's text px")
+		assert(T.name==44 and T.nameMin==28 and T.fun==22 and T.sticker==14 and T.pill==15 and T.new==14,"the design's text px")
 		local D=Layout.geometry(1280,720,0,{free=true}).text
-		assert(D.name==59 and D.fun==30 and D.sticker==19 and D.pill==20 and D.new==22,"desktop text px")
+		assert(D.name==59 and D.fun==30 and D.sticker==19 and D.pill==20 and D.new==19,"desktop text px")
 		local F=Layout.geometry(733,391,0,{free=true,safe={l=59,r=59,b=0}})
-		assert(math.abs(F.s-.8)<.01 and F.text.name==35 and F.text.fun==18 and F.text.sticker==12 and F.text.pill==12 and F.text.new==13,"phone text px")
+		assert(math.abs(F.s-.8)<.01 and F.text.name==35 and F.text.fun==18 and F.text.sticker==12 and F.text.pill==12 and F.text.new==12,"phone text px")
 		local Pt=Layout.geometry(390,844,0,{free=true})
 		assert(Pt.card.x==16 and Pt.card.y==370 and Pt.card.w==358 and Pt.card.h==250 and Pt.secondary.y==636,"portrait card "..rectText(Pt.card))
-		-- odds-tray stages: no card, name 40, Fun 18
+		-- odds-tray stages: no card (the close keeps the screen's corner), name 40, Fun 18
 		local O=Layout.geometry(844,390)
-		assert(O.card==nil and O.newBadge==nil and O.text.name==40 and O.text.fun==18 and O.name.x==420,"the odds-tray stage keeps its column")
-		-- the NEW! sticker steps left of the corner close (844 x 390 phone: the close at 776, 16, 44 square)
-		local b=Layout.badgeClear(P,{x=776,y=16,w=44,h=44},6)
-		assert(right(b)<=776-6 and b.y==P.newBadge.y and b.x>=P.card.x,"NEW! clear of the close: "..rectText(b))
-		assert(Layout.badgeClear(P,nil)==P.newBadge and Layout.badgeClear(O,{x=0,y=0,w=1,h=1})==nil)
-		assert(Layout.badgeClear(Pt,{x=330,y=16,w=44,h=44})==Pt.newBadge,"a far close leaves it on the corner")
+		assert(O.card==nil and O.newBadge==nil and O.cardClose==nil and O.text.name==40 and O.text.fun==18 and O.name.x==420,"the odds-tray stage keeps its column")
+		local Q=Layout.geometry(844,390,0,{free=true,card=false})
+		assert(Q.cardClose==nil,"the medals' quiet stage keeps the screen's close")
+		-- a stage with no close: NEW! takes the corner
+		local N=Layout.geometry(844,390,0,{free=true,close=false})
+		assert(N.cardClose==nil and right(N.newBadge)==right(N.card)-10 and N.newBadge.y==28,"NEW! in the corner "..rectText(N.newBadge))
+	end)
+
+	test("beta 59 notes a and b: the card's sides are the keys'; the close and NEW! inside its top-right corner, clear of the words",function()
+		local function inside(r,c)return r.x>=c.x and r.y>=c.y and right(r)<=right(c)and bottom(r)<=bottom(c)end
+		local function overlaps(a,b)return a.x<right(b)and b.x<right(a)and a.y<bottom(b)and b.y<bottom(a)end
+		local sizes={{733,391},{844,390},{956,440},{1280,720},{390,844},{375,667},{428,926},{568,320},{812,354},{1920,1080}}
+		local safes={{l=0,t=0,r=0,b=0},{l=59,t=0,r=59,b=21},{l=0,t=47,r=0,b=34}}
+		for _,size in ipairs(sizes)do
+			local W,H=size[1],size[2]
+			for _,safe in ipairs(safes)do
+				for _,top in ipairs({0,58})do
+					for _,close in ipairs({true,false})do
+						local L=Layout.geometry(W,H,top,{free=true,safe=safe,close=close})
+						local at=W.."x"..H.." safe "..safe.l.."/"..safe.b.." top "..top.." close "..tostring(close)
+						local c=L.card
+						assert(c.x==L.secondary.x and c.x==L.single.x,"the card's left is Later's at "..at..": "..c.x.." vs "..L.secondary.x)
+						assert(right(c)==right(L.primary),"the card's right is the primary's at "..at..": "..right(c).." vs "..right(L.primary))
+						local b=L.newBadge
+						assert(inside(b,c),"NEW! inside the card at "..at..": "..rectText(b).." in "..rectText(c))
+						assert(not overlaps(b,L.name)and not overlaps(b,L.sticker)and not overlaps(b,L.line1),"NEW! clear of the words at "..at)
+						if close then
+							local x=L.cardClose
+							assert(x and x.w==44 and x.h==44,"the close keeps its 44 px hit at "..at)
+							assert(inside(x,c),"the close inside the card at "..at..": "..rectText(x).." in "..rectText(c))
+							assert(x.x>=0 and x.y>=0 and right(x)<=W and bottom(x)<=H,"the close on screen at "..at)
+							assert(x.y>=L.top,"the close under the top bar at "..at)
+							-- its 30 px key 10 in from the card's top and right edges
+							assert(right(c)-(right(x)-7)==10 and(x.y+7)-c.y==10,"the key 10 in at "..at..": "..rectText(x))
+							assert(not overlaps(x,b),"NEW! clear of the close at "..at)
+							assert(right(b)<=x.x+7,"NEW! left of the close's key at "..at)
+							for _,key in ipairs({"name","sticker","line1","line2"})do
+								assert(not overlaps(x,L[key]),"the close clear of "..key.." at "..at..": "..rectText(x).." / "..rectText(L[key]))
+							end
+						else
+							assert(L.cardClose==nil,"no close, no corner rect at "..at)
+						end
+					end
+				end
+			end
+		end
 	end)
 
 	test("LOOK-REVEAL: the Fun line fits up to its lines, shrinking to its floor",function()
