@@ -6756,9 +6756,11 @@ do
      if type(packet)~="table"or packet.action~="giftEgg"or type(packet.id)~="string"then return end
      local w=waiting[packet.id]
      if not w then return end
-     if Chain.retryAsk(packet.status,packet.reason,w.tries)then
+     -- Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): an ask
+     -- made on this client's own hello (w.early) waits out a NotDue too, asking again until the server has the hello
+     if Chain.retryAsk(packet.status,packet.reason,w.tries,w.early)then
       w.tries=(w.tries or 0)+1
-      task.delay(.8,function()if waiting[packet.id]==w then nurseryRequest:FireServer("giftEgg",{kind=w.kind,id=packet.id})end end)
+      task.delay(Chain.askGap(packet.reason,w.early),function()if waiting[packet.id]==w then nurseryRequest:FireServer("giftEgg",{kind=w.kind,id=packet.id})end end)
       return
      end
      waiting[packet.id]=nil
@@ -6827,7 +6829,7 @@ do
       elseif target=="Nest"then things.show("nest")
       elseif target=="Dash"then things.show("dash")end
      end,
-     crank=function(kind,chainDone)
+     crank=function(kind,chainDone,ask)
       -- the shop's latch lets go with the chain's answer (EggHatchView gift mode)
       local function done(status,reason,suppressed)
        chainDone(status,reason,suppressed)
@@ -6847,7 +6849,7 @@ do
        return
       end
       local id=HttpService:GenerateGUID(false)
-      local w={kind=kind,done=done}
+      local w={kind=kind,done=done,early=type(ask)=="table"and ask.early==true} -- beta (66): ready on our own hello
       waiting[id]=w
       pcall(clientUI.eggPressed,pressAction[kind],{id=id})
       nurseryRequest:FireServer("giftEgg",{kind=kind,id=id})
@@ -6870,7 +6872,8 @@ do
       pcall(function()roomView:cheerPet("cheer")end)
      end,
      event=function(name)request:FireServer("onboardEvent",name)end,
-     mask=function()return clientUI.coach.mask end})
+     mask=function()return clientUI.coach.mask end,
+     pet=petId}) -- beta (66): the pet that is out (Chain.helloReady's Outfit block)
     clientUI.gifts=chain
     -- Beta (64) row 2 (Spencer: "the bear should run to it when we enter the plaza area?"): while the course's first gift
     -- is owed, the player in the plaza sends the Bear to its spot by the machine (GiftBearRun, the nest lead's run)

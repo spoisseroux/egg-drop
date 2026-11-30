@@ -60,6 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
+- [ ] **Beta (66) notes: the gift bubble's delay after petting** (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): built on a worktree branch (the client's own hello makes the Outfit gift ready, 0.3 s beat instead of 1.5 s, the server's snapshot counts the queued needHi bit and publishes it), offline specs pass (Beta66GiftHello). Not run in Studio, not on the beta.
 - [x] **Beta (66), v227 on the beta — Beta (65) notes (4 rows):** centred petting pet · gift bubble Bear → machine at the plaza · nest chip opens the Bonus Egg card · snugger chip.
 - [x] **Beta (65), v225 on the beta — Beta (64) notes, 2026-11-30 (Spencer): `artifacts/qa-2026-11-30-beta64/FEEDBACK.md`, 6 rows.** 1 petting view · 2 gift over the machine + Bear runs · 3 no × / no skip · 4 Show me Pet park · 5 Show me Dash cave · 6 icon M2a posted (moderation pending).
 - [x] **Beta (64), v218 on the beta — Beta (63) notes, 2026-11-30 (Spencer): `artifacts/qa-2026-11-30-beta63/FEEDBACK.md`, 7 rows.** [x] 1 petting view closer · [x] 2 one tap per deck tour step · [x] 3 hatching egg without the zigzag (5 textures uploaded) · [x] 4 no double-tap hatch · [x] 5 snug nest chip · [ ] 6 egg screen text changing size (not reproduced; asked Spencer for screenshots) · [x] 7 no cloth circle under the stork's egg · Metallic held, Fable chrome pass running · [x] 8 Names Egg: repeats, no refund, rarities.
