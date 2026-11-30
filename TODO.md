@@ -60,9 +60,9 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (62) notes, 2026-11-30 (Spencer): `artifacts/qa-2026-11-30-beta62/FEEDBACK.md`, 17 rows (every row open until built and visible on his save).**
+- [x] **Beta (63), v216 on the beta — Beta (62) notes, 2026-11-30 (Spencer): `artifacts/qa-2026-11-30-beta62/FEEDBACK.md`, 17 rows (every row open until built and visible on his save).**
   - [x] 1 no chat line when a computer pal wins the Dash · [x] 16 deck tour: box / lit card / A go on, no Skip (484b8472)
-  - [ ] 2 Metallic + Frosted on every colour · [x] 6 "Today's customizations" + charm previews framed · [ ] 7 tapping the tucked egg: "already tucked in" · [ ] 8 Names reveal like the others, duplicates possible · [ ] 9 no charm pity · [ ] 10 blush follows the body colour · [ ] 11 item reveal: first-hatch 3D stage, animated, drag to rotate · [x] 12 egg tile names same size with … · [x] 13 every-piece sheet: Kit style, below the Roblox bar, real close · [x] 14 Deck Egg: bigger ball previews, landscape deck icons · [ ] 17 Peek prompt over the nest label · [x] 18 nest chip without "Egg" · [ ] 19 egg hatch textures loaded before the hatch screen
+  - [x] 2 Metallic + Frosted on every colour · [x] 6 "Today's customizations" + charm previews framed · [x] 7 tapping the tucked egg: "already tucked in" · [x] 8 Names reveal like the others, duplicates possible · [x] 9 no charm pity · [x] 10 blush follows the body colour · [x] 11 item reveal: first-hatch 3D stage, animated, drag to rotate · [x] 12 egg tile names same size with … · [x] 13 every-piece sheet: Kit style, below the Roblox bar, real close · [x] 14 Deck Egg: bigger ball previews, landscape deck icons · [x] 17 Peek prompt over the nest label · [x] 18 nest chip without "Egg" · [x] 19 egg hatch textures loaded before the hatch screen
   - 15 answered (backgrounds stay out of the Deck Egg for now)
 
 ## Next version (Spencer, 2026-11-30: "save that for the next version todo")
