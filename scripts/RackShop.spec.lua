@@ -314,43 +314,44 @@ return function(client)
 		assert(a.enabled and a.text==Copy.get("rack.hatch",{count=8})and a.price==8,a.text)
 		local short=Rack.namesAction({nectar=5,names=names()})
 		assert(not short.enabled and short.short==3 and short.text==a.text,"short: the Stars card asks for 3")
-		-- Beta (62) row 8: every piece owned, the random egg still sells (a duplicate gives Stars back); the fixed order rests.
+		-- Beta (63) row 8 ("repeats with no refunds"): every piece owned rests the egg in both modes (a repeat gives
+		-- nothing back, so it never sells a certain repeat)
 		local all=Rack.namesAction({nectar=99,names=names({remaining={}})})
-		assert(all.enabled and not all.all and all.text==Copy.get("rack.hatch",{count=8}),"random, every piece owned: still Hatch")
+		assert(not all.enabled and all.all and all.text==Copy.get("names.egg.allShort"),"random, every piece owned: Hatch off")
 		local fixedAll=Rack.namesAction({nectar=99,names=names({mode="fixed",remaining={}})})
 		assert(not fixedAll.enabled and fixedAll.all and fixedAll.text==Copy.get("names.egg.allShort"),"fixed, every piece owned: Hatch off")
 		local odds=Rack.namesOdds({names=names({remaining={}})})
-		assert(odds.empty==nil and odds.rows[2].name==Copy.get("names.egg.allHave",{refund=4}),"random: You have every piece, 4 back")
+		assert(odds.empty==Copy.get("names.egg.all")and #odds.rows==0,"random: All name pieces collected")
 		local fixedOdds=Rack.namesOdds({names=names({mode="fixed",remaining={}})})
 		assert(fixedOdds.empty==Copy.get("names.egg.all")and #fixedOdds.rows==0,"fixed: All name pieces collected")
 		assert(not Rack.namesAction({nectar=99}).enabled and Rack.namesOdds({}).empty==Copy.get("names.egg.notReady"),"no snapshot: not ready")
 	end)
-	test("the Names Egg's odds (beta 62 row 8): each piece 1 in the whole pool, owned or not; a duplicate gives 4 back",function()
+	test("the Names Egg's odds (beta 63 row 8): one row per rarity, its pill, the count and each piece's exact chance",function()
 		local odds=Rack.namesOdds({names=names()})
-		local n=#Names.EggOrder
-		local each,rounded=OddsText.equalShare(n)
-		assert(odds.per==Copy.get("names.egg.shopPer")and odds.calm and not odds.restricted)
-		assert(odds.rows[1].id=="each"and odds.rows[1].name==Copy.get("names.egg.each",{count=n,each=each}),odds.rows[1].name)
-		assert(string.find(odds.rows[1].name,"1 in "..n,1,true),"1 in N")
-		assert(odds.rows[2].name==Copy.get("names.egg.left",{count=n})and odds.note==Copy.get("names.egg.randomLine"))
-		assert(odds.rows[3].id=="dup"and odds.rows[3].name==Copy.get("names.egg.dup",{refund=4}))
-		assert((odds.rounded==true)==(rounded==true))
-		assert(each=="2.5%"and string.find(odds.rows[1].name,"2.5%",1,true),"40 pieces: 2.5% each")
-		-- Three left of 40: still 1 in 40 each (the pool is every piece), 3 left to find.
+		assert(odds.per==Copy.get("names.egg.shopPer")and odds.calm and not odds.restricted and odds.rounded==false)
+		local want={{"common",18,"3.6%"},{"uncommon",10,"2.4%"},{"rare",8,"1.2%"},{"epic",4,"0.4%"}}
+		for i,w in ipairs(want)do
+			local row=odds.rows[i]
+			assert(row.id=="tier_"..w[1]and row.rarity==w[1]and row.count==w[2]and row.value==w[3],row.id.." "..row.value)
+			assert(row.pill==Rack.rarityName(w[1])and Rack.Pill[row.rarity]~=nil,"the Customization picks' pill")
+			assert(row.name==Copy.get("names.egg.tier",{count=w[2]})and not row.info,"×N, a counted row")
+			assert(row.label==Copy.get("names.egg.tierLabel",{rarity=row.pill,count=w[2],each=w[3]}),"read out in full")
+		end
+		-- the disclosed per-piece chances add up to exactly 100% over the 40 pieces
+		local sum=0
+		for i=1,4 do sum+=odds.rows[i].count*tonumber((string.gsub(odds.rows[i].value,"%%","")))end
+		assert(math.abs(sum-100)<1e-9,"sums to "..sum)
+		assert(odds.rows[5].id=="left"and odds.rows[5].name==Copy.get("names.egg.left",{count=40})and odds.note==Copy.get("names.egg.randomLine"))
 		local three=Rack.namesOdds({names=names({remaining={"velvet","bureau","almost"}})})
-		assert(three.rows[1].name==Copy.get("names.egg.each",{count=40,each=each}),three.rows[1].name)
-		assert(three.rows[2].name==Copy.get("names.egg.left",{count=3}))
-		-- The snapshot's pool and refund win over the catalogue's (a server on a newer pool).
-		local six=Rack.namesOdds({names=names({poolSize=6,refund=3})})
-		local e6,r6=OddsText.equalShare(6)
-		assert(six.rows[1].name==Copy.get("names.egg.each",{count=6,each=e6})and six.rows[3].name==Copy.get("names.egg.dup",{refund=3}))
-		local hasRounded=false;for _,row in ipairs(six.rows)do if row.id=="rounded"then hasRounded=true end end
-		assert(hasRounded==(r6==true),"a rounded share says so")
-		for _,key in ipairs({"names.egg.line","names.egg.shopPer","names.egg.randomLine","hatch.egg.name.description","hatch.egg.name.line"})do
-			assert(not string.find(string.lower(Copy.get(key)),"duplicate",1,true)and not string.find(string.lower(Copy.get(key)),"don't have",1,true),
-				"no new-only promise: "..key)
+		assert(three.rows[1].value=="3.6%"and three.rows[5].name==Copy.get("names.egg.left",{count=3}),"the pool is every piece, owned or not")
+		for _,key in ipairs({"names.egg.line","names.egg.shopPer","names.egg.randomLine","hatch.egg.name.description","hatch.egg.name.line",
+			"names.egg.dup","info.egg.name.dup"})do
+			local text=string.lower(Copy.get(key))
+			assert(not string.find(text,"duplicate",1,true)and not string.find(text,"don't have",1,true),"no new-only promise: "..key)
+			assert(not string.find(text,"back",1,true)and not string.find(text,"refund",1,true),"no Stars back: "..key)
 		end
 		assert(three.rows[#three.rows].id=="all"and three.rows[#three.rows].open=="names","beta 61 row 15: See every piece last")
+		for _,row in ipairs(three.rows)do assert(row.id~="dup"and row.id~="each","no refund or equal-share row")end
 	end)
 	test("the Names Egg for restricted players: the fixed next piece, never odds (as the naming screen's card)",function()
 		local odds=Rack.namesOdds({names=names({mode="fixed",next="mooncrumb"})})
@@ -361,20 +362,21 @@ return function(client)
 		local first=Rack.namesOdds({names=names({mode="fixed",remaining={"teacup","noodle"}})})
 		assert(first.rows[1].name==Copy.get("names.egg.next",{piece="Teacup"}),"no `next`: the first piece left")
 	end)
-	test("the Names Egg's ? card: price, a repeat gives Stars back (never a repeat when restricted), pieces left; all collected",function()
-		local card=Cards.egg("name",{name=Copy.get("hatch.egg.name.name"),price=8,left=20,shell="material",refund=4})
+	test("the Names Egg's ? card: price, rarities and a repeat (never a repeat when restricted), pieces left; all collected",function()
+		local card=Cards.egg("name",{name=Copy.get("hatch.egg.name.name"),price=8,left=20,shell="material"})
 		assert(card and card.title=="Names Egg"and card.hero.shell=="material"and #card.facts==4)
 		local words=Cards.words(card)
-		assert(string.find(words,Copy.get("info.price",{price=8}),1,true)and string.find(words,Copy.get("info.egg.name.dup",{refund=4}),1,true))
+		assert(string.find(words,Copy.get("info.price",{price=8}),1,true)and string.find(words,Copy.get("info.egg.name.dup"),1,true))
+		assert(string.find(words,Copy.get("info.egg.name.rarity"),1,true),"beta 63 row 8: the pieces have rarities")
 		assert(not string.find(words,Copy.get("info.egg.name.never"),1,true),"beta 62 row 8: random never promises a new piece")
-		assert(string.find(words,Copy.get("info.egg.name.left",{count=20}),1,true)and Cards.pressure(card)==nil)
+		assert(card.status and card.status.text==Copy.get("info.egg.name.left",{count=20})and Cards.pressure(card)==nil,"the pieces left in the pill")
 		local r=Cards.egg("name",{name="Names Egg",price=8,left=20,restricted=true,next=Copy.get("names.egg.next",{piece="Velvet"})})
 		assert(r.status.text=="Next: Velvet"and not string.find(Cards.words(r),"pieces left",1,true),"restricted: the next piece")
 		assert(string.find(Cards.words(r),Copy.get("info.egg.name.never"),1,true),"the fixed order never repeats")
+		assert(not string.find(Cards.words(r),Copy.get("info.egg.name.rarity"),1,true)and #r.facts==4)
 		assert(Cards.egg("name",{name="Names Egg",price=8,left=0}).status.text==Copy.get("info.egg.name.all"))
 		assert(table.find(Cards.EggOrder,"name"))
 	end)
-
 	test("kid safety: no clock in any rack word (no countdown, timer, hours, minutes, 'left', 'last chance', 'only today')",function()
 		for _,key in ipairs(Copy.keys())do
 			-- slice 2: the Toy Colour Egg's and Deck Egg's words too (rack.toy.*, rack.deck.*, rack.wings.*, their hatch.egg rows)

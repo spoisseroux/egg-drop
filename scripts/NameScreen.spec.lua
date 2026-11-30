@@ -46,25 +46,35 @@ return function(client)
 		assert(Screen.same({"a","b"},{"a","b"})and not Screen.same({"a","b"},{"b","a"})and Screen.same(nil,{}))
 	end)
 
-	-- Beta (62) row 8: the random pool is every piece in the egg (owned or not); a duplicate gives Stars back.
-	test("Names Egg card: real odds per piece over the whole pool (random), the fixed next piece (restricted), all collected",function()
+	-- Beta (62) row 8: the random pool is every piece in the egg (owned or not). Beta (63) row 8 (Spencer: "repeats with
+	-- no refunds" / "and rarities for names too"): each piece's chance by its rarity, its pill; all owned rests the egg.
+	test("Names Egg card: real odds per piece by rarity over the whole pool (random), the fixed next piece (restricted), all collected",function()
 		local n=names()
 		local odds=Screen.eggOdds(n)
-		local cells=0;for _,row in ipairs(odds.rows)do if not row.info then cells+=1;assert(row.value=="2.5%")end end
-		assert(cells==#Names.pool()and cells==40 and not odds.restricted)
+		local want={common="3.6%",uncommon="2.4%",rare="1.2%",epic="0.4%"}
+		local cells,sum=0,0
+		for _,row in ipairs(odds.rows)do
+			if not row.info then
+				cells+=1
+				assert(row.value==want[row.rarity]and row.rarity==Names.rarity(row.id)and row.pill==UICopy.get("rack.rarity."..row.rarity),row.id)
+				sum+=tonumber((string.gsub(row.value,"%%","")))
+			end
+		end
+		assert(cells==#Names.pool()and cells==40 and not odds.restricted and math.abs(sum-100)<1e-9)
+		assert(odds.rows[1].rarity=="common"and odds.rows[40].rarity=="epic","likeliest first, rarest last")
 		n.mode="fixed";n.next="velvet"
 		odds=Screen.eggOdds(n)
 		assert(odds.restricted and odds.rows[1].id=="velvet"and odds.rows[1].name=="Next: Velvet")
 		local all=table.clone(starters);for _,id in ipairs(Names.EggOrder)do table.insert(all,id)end
 		local full=names();full.owned=all;full.remaining={}
-		assert(Screen.eggAction(full,100).enabled,"random, every piece owned: still sells")
+		assert(not Screen.eggAction(full,100).enabled and Screen.eggOdds(full).empty==UICopy.get("names.egg.all"),"random, every piece owned: rests")
 		full.mode="fixed"
 		assert(Screen.eggOdds(full).empty==UICopy.get("names.egg.all")and not Screen.eggAction(full,100).enabled)
 		assert(Screen.eggAction(names(),7).need==1 and Screen.eggAction(names(),8).enabled)
-		-- Odds with 37 left: still 1 in 40 each (2.5%), every piece listed.
+		-- Odds with 37 left: still every piece listed at its own chance.
 		local some=names({"velvet","sidequest","bureau"})
 		odds=Screen.eggOdds(some)
-		assert(odds.rows[1].value=="2.5%"and not odds.rounded)
+		assert(odds.rows[1].value=="3.6%"and not odds.rounded)
 	end)
 
 	test("PetNameText: own name or species; another player's board ids; unknown ids show the species",function()

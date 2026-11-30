@@ -189,8 +189,8 @@ local function settleSnack(player,board,pending,ok,reason)
 		local saved=NameState.receipt(board.nursery.state,c.op)
 		local revision=board.nursery.state.revision
 		if saved and saved.digest==c.digest then
-			-- beta 62 row 8: a duplicate's refund came in the same write, so the wallet before is cost - refund higher
-			Economy.nameEgg(player,board.nursery.state.nectar+(tonumber(saved.cost)or 0)-(tonumber(saved.refund)or 0),board.nursery.state.nectar,saved)
+			-- beta (63) row 8: no refund any more, so the wallet before is the cost higher
+			Economy.nameEgg(player,board.nursery.state.nectar+(tonumber(saved.cost)or 0),board.nursery.state.nectar)
 			nameResult:FireClient(player,{id=c.op,action="nameEggBuy",status="Saved",reason="Saved",receipt=NameState.publicReceipt(saved),revision=revision})
 		elseif not ok and reason~="Retrying"and board.nursery.pending~=pending then
 			nameResult:FireClient(player,{id=c.op,action="nameEggBuy",status="Rejected",reason=reason,revision=revision})
@@ -2499,8 +2499,10 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if action=="nameEggBuy"then
 			ok,reason,receipt=Nursery.nameEggBuy(board.nursery,opId,v.quote)
 			if ok and reason~="AlreadySaved"and type(receipt)=="table"then
-				Economy.nameEgg(player,walletBefore,board.nursery.state.nectar,receipt)
-				Economy.event(player,"EggOpened_name",1,{tostring(receipt.piece),tostring(receipt.mode),if receipt.dup==true then "dup"else "new"})
+				Economy.nameEgg(player,walletBefore,board.nursery.state.nectar)
+				-- beta (63) row 8: the third field carries the rarity with new / dup ("rare_dup")
+				Economy.event(player,"EggOpened_name",1,{tostring(receipt.piece),tostring(receipt.mode),
+					tostring(receipt.rarity or "none").."_"..(if receipt.dup==true then "dup"else "new")})
 			end
 		else
 			local petId=if type(v.petId)=="string"and #v.petId<=32 then v.petId else nil

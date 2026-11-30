@@ -18,7 +18,6 @@ local Names=require(Shared.NameCatalog)
 local Stats=require(Shared.StatCatalog)
 local Pets=require(Shared.PetCatalog)
 local UICopy=require(Shared.UICopy)
-local OddsText=require(Shared.OddsText)
 local Kit=require(script.Parent.DeckKit)
 local Hub=require(script.Parent.CompanionsHub)
 local StatsPanel=require(script.Parent.StatsPanel)
@@ -109,31 +108,40 @@ end
 -- of the pool for each piece; restricted (or unknown policy) = the fixed next piece.
 -- Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every time"): the random pool is every
 -- piece in the egg (NameCatalog.pool), owned or not; one you have gives Stars back, so it still sells when all owned.
--- {rows={{id,name,value,label?,info?}}, per, restricted, note, empty, each}
+-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): each piece's row carries its
+-- rarity (pill, the Customization picks' colours) and its own chance by that rarity (NameCatalog.tierText: the 40 add
+-- up to 100%), rarest last; a repeat gives nothing back, and every piece owned rests the egg (random or fixed).
+-- {rows={{id,name,value,label?,info?,rarity?,pill?}}, per, restricted, note, empty, rounded}
 function Screen.eggOdds(names)
 	local per=UICopy.get("names.egg.per")
 	if type(names)~="table"then return {rows={},per=per,empty=UICopy.get("names.egg.notReady")}end
 	local remaining=names.remaining or {}
-	if #remaining==0 and names.mode~="random"then return {rows={},per=per,empty=UICopy.get("names.egg.all")}end
+	if #remaining==0 then return {rows={},per=per,empty=UICopy.get("names.egg.all")}end
 	if names.mode~="random"then
 		local nextId=names.next or remaining[1]
 		return {rows={{id=nextId,name=UICopy.get("names.egg.next",{piece=Names.text(nextId)or "?"}),value=UICopy.get("names.egg.nextValue")},
 			{id="order",name=UICopy.get("names.egg.order"),value="",info=true}},per=per,restricted=true,note=UICopy.get("names.egg.fixedLine")}
 	end
-	local pool=Names.pool()
-	local size=Names.poolSize(names)
-	local each,rounded=OddsText.equalShare(size)
+	local texts,rounded=Names.tierText()
 	local rows={}
-	for _,id in ipairs(pool)do table.insert(rows,{id=id,name=Names.text(id)or id,value=each})end
-	table.insert(rows,{id="each",name=UICopy.get("names.egg.each",{count=size,each=each}),value="",info=true})
-	table.insert(rows,{id="dup",name=UICopy.get(if #remaining==0 then "names.egg.allHave"else "names.egg.dup",{refund=Names.refundOf(names)}),value="",info=true})
+	for _,rarity in ipairs(Names.Rarities)do
+		for _,id in ipairs(Names.pool())do
+			if Names.rarity(id)==rarity then
+				table.insert(rows,{id=id,name=Names.text(id)or id,value=texts[rarity]or "0%",rarity=rarity,
+					pill=UICopy.get("rack.rarity."..rarity)})
+			end
+		end
+	end
+	table.insert(rows,{id="left",name=UICopy.get("names.egg.left",{count=#remaining}),value="",info=true})
+	table.insert(rows,{id="dup",name=UICopy.get("names.egg.dup"),value="",info=true})
 	if rounded then table.insert(rows,{id="rounded",name=UICopy.get("hatch.odds.rounded"),value="",info=true})end
-	return {rows=rows,per=per,note=UICopy.get("names.egg.randomLine"),each=each,rounded=rounded==true}
+	return {rows=rows,per=per,note=UICopy.get("names.egg.randomLine"),rounded=rounded==true}
 end
 -- The egg card's button: {text, enabled, need}.
 function Screen.eggAction(names,wallet)
 	if type(names)~="table"then return {text=UICopy.get("names.egg.notReady"),enabled=false}end
-	if #(names.remaining or {})==0 and names.mode~="random"then return {text=UICopy.get("names.egg.all"),enabled=false}end
+	-- beta (63) row 8: no refund for a repeat, so every piece owned rests the egg in either mode
+	if #(names.remaining or {})==0 then return {text=UICopy.get("names.egg.all"),enabled=false}end
 	local price=names.price or Names.Price
 	if(wallet or 0)<price then return {text=UICopy.get("qa.shortfall",{count=price-(wallet or 0)}),enabled=false,need=price-(wallet or 0)}end
 	return {text=UICopy.get("names.egg.buy",{price=price}),enabled=true}
@@ -390,13 +398,24 @@ function Screen:paintEgg()
 	for _,row in ipairs(odds.rows)do
 		local line=Kit.frame(self.eggList,"Row_"..row.id,if row.info then nil else "cream",UDim2.fromOffset(0,y),UDim2.fromOffset(w-10,rowH-4),8)
 		if not row.info then line.BackgroundTransparency=0;Kit.stroke(line,Kit.Color.ink,1);Kit.setSurface(line,"light")end
-		local name=Kit.text(line,if row.info then "Small"else "Strong",row.name,if row.info then "soft"else "text",{Name="Name",Position=UDim2.fromOffset(8,0),Size=UDim2.new(1,-90,1,0),
+		-- beta (63) row 8: a piece's rarity pill sits left of its chance (the Customization picks' pill colours)
+		local pillW=if row.pill and not row.info then math.ceil(Kit.measure(row.pill,"Small",11).X)+12 else 0
+		local valueW=if row.value~=""then 56 else 0
+		local name=Kit.text(line,if row.info then "Small"else "Strong",row.name,if row.info then "soft"else "text",{Name="Name",Position=UDim2.fromOffset(8,0),
+			Size=UDim2.new(1,if row.info then -16 else -(16+valueW+(if pillW>0 then pillW+6 else 0)),1,0),
 			TextSize=if row.info then 12 else 14,TextTruncate=Enum.TextTruncate.AtEnd,TextWrapped=row.info==true})
 		-- Piece names are proper names; the info lines translate.
 		name.AutoLocalize=row.info==true or odds.restricted==true
 		if row.value~=""then
-			Kit.text(line,"Counter",row.value,"text",{Name="Value",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,0),Size=UDim2.fromOffset(80,rowH-4),
+			Kit.text(line,"Counter",row.value,"text",{Name="Value",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-8,0,0),Size=UDim2.fromOffset(valueW,rowH-4),
 				TextXAlignment=Enum.TextXAlignment.Right,TextSize=13})
+		end
+		if pillW>0 then
+			local tint=require(script.Parent.RackShop).Pill[row.rarity or ""]or "#9AA3B2"
+			local pill=Kit.frame(line,"Rarity",nil,UDim2.new(1,-(8+valueW+6+pillW),.5,0),UDim2.fromOffset(pillW,math.max(12,rowH-10)),999)
+			pill.AnchorPoint=Vector2.new(0,.5);pill.BackgroundTransparency=0;pill.BackgroundColor3=Color3.fromHex(tint)
+			local word=Kit.text(pill,"Small",row.pill,"text",{Name="Word",Size=UDim2.fromScale(1,1),TextSize=11,TextXAlignment=Enum.TextXAlignment.Center})
+			Kit.paint(word,"TextColor3",function()return Color3.new(1,1,1)end)
 		end
 		y+=rowH
 	end
@@ -823,8 +842,8 @@ function Screen.mount(deps)
 			pity=function()
 				local names=context().state.names
 				local left=type(names)=="table"and #(names.remaining or {})or 0
-				-- beta 62 row 8: every piece owned, the random egg still sells (a duplicate gives Stars back)
-				if left==0 then return {line=UICopy.get("names.egg.allHave",{refund=Names.refundOf(names)}),sub=UICopy.get("names.reveal.yours")}end
+				-- beta (63) row 8: every piece owned, the egg rests (no refund for a repeat)
+				if left==0 then return {line=UICopy.get("names.egg.all"),sub=UICopy.get("names.reveal.yours")}end
 				return {line=UICopy.get("names.egg.left",{count=left}),sub=UICopy.get("names.reveal.yours")}
 			end,
 			again=function()

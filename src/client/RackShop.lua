@@ -212,9 +212,9 @@ function Rack.namesPrice(state)
 	return Names and Names.Price or 8
 end
 local function namesLeft(names)return if type(names)=="table"and type(names.remaining)=="table"then names.remaining else {}end
--- The pane's odds block, the same figures the naming screen's egg card shows (NameScreen.eggOdds): random = one equal
--- share of every piece in the egg ("Each piece: 1 in N"; beta (62) row 8, Spencer: "we should not be guaranteed to get
--- a new piece every time": one you have gives Stars back, and with every piece owned it still sells); restricted
+-- The pane's odds block, the same figures the naming screen's egg card shows (NameScreen.eggOdds): random = every
+-- piece in the egg (beta (62) row 8, Spencer: "we should not be guaranteed to get a new piece every time"; by rarity
+-- since beta (63) row 8, below); restricted
 -- players (fixed mode, F1 policy) never roll and see the next piece instead; every piece owned there = "All name
 -- pieces collected". calm: the per line keeps its own case.
 -- Beta 61 row 15: the last row, "See every piece ›", opens the sheet of every piece in the egg (NamePiecesSheet;
@@ -222,12 +222,17 @@ local function namesLeft(names)return if type(names)=="table"and type(names.rema
 function Rack.namesSeeAll()
 	return {id="all",name=Copy.get("names.sheet.see").." ›",value="",info=true,open="names"}
 end
+-- Beta (63) row 8 (Spencer: "repeats with no refunds" / "and rarities for names too"): the random block is one row per
+-- rarity tier, likeliest first: the rarity pill (the Customization picks' colours), "×18" (how many pieces) and each
+-- piece's exact chance (NameCatalog.tierText: the 40 add up to 100%); then the pieces left and See every piece (the
+-- sheet lists every piece with its own pill and %). A repeat gives nothing back, and every piece owned rests the egg
+-- (random or fixed): "All name pieces collected".
 function Rack.namesOdds(state)
 	local names=Rack.namesView(state)
 	local per=Copy.get("names.egg.shopPer")
 	if not names then return {rows={},per=per,calm=true,empty=Copy.get("names.egg.notReady")}end
 	local remaining=namesLeft(names)
-	if #remaining==0 and names.mode~="random"then return {rows={},per=per,calm=true,empty=Copy.get("names.egg.all"),all=true}end
+	if #remaining==0 then return {rows={},per=per,calm=true,empty=Copy.get("names.egg.all"),all=true}end
 	if names.mode~="random"then
 		local nextId=if type(names.next)=="string"then names.next else remaining[1]
 		local Names=shared("NameCatalog")
@@ -237,23 +242,29 @@ function Rack.namesOdds(state)
 			note=Copy.get("names.egg.fixedLine")}
 	end
 	local Names=shared("NameCatalog")
-	local size=if Names then Names.poolSize(names)else math.max(1,#remaining)
-	local refund=if Names then Names.refundOf(names)else 4
-	local each,rounded=OddsText.equalShare(size)
-	local rows={{id="each",name=Copy.get("names.egg.each",{count=size,each=each}),value="",info=true},
-		if #remaining>0 then {id="left",name=Copy.get("names.egg.left",{count=#remaining}),value="",info=true}
-		else {id="left",name=Copy.get("names.egg.allHave",{refund=refund}),value="",info=true,all=true},
-		{id="dup",name=Copy.get("names.egg.dup",{refund=refund}),value="",info=true}}
+	local rows={}
+	local rounded=false
+	if Names then
+		local texts,r=Names.tierText()
+		rounded=r==true
+		for _,tier in ipairs(Names.odds().tiers)do
+			local each=texts[tier.rarity]or "0%"
+			local word=Rack.rarityName(tier.rarity)
+			table.insert(rows,{id="tier_"..tier.rarity,name=Copy.get("names.egg.tier",{count=tier.count}),value=each,rarity=tier.rarity,
+				pill=word,count=tier.count,label=Copy.get("names.egg.tierLabel",{rarity=word,count=tier.count,each=each})})
+		end
+	end
+	table.insert(rows,{id="left",name=Copy.get("names.egg.left",{count=#remaining}),value="",info=true})
 	if rounded then table.insert(rows,{id="rounded",name=Copy.get("hatch.odds.rounded"),value="",info=true})end
 	table.insert(rows,Rack.namesSeeAll())
-	return {rows=rows,per=per,calm=true,note=Copy.get("names.egg.randomLine"),each=each,rounded=rounded==true}
+	return {rows=rows,per=per,calm=true,note=Copy.get("names.egg.randomLine"),rounded=rounded}
 end
 -- The pane's button: {text, enabled, short (Stars missing: the "need more Stars" card), price, all}.
 function Rack.namesAction(state)
 	local names=Rack.namesView(state)
 	if not names then return {text=Copy.get("rack.notReady"),enabled=false}end
-	-- beta 62 row 8: the random egg sells with every piece owned (a duplicate gives Stars back); the fixed order rests
-	if #namesLeft(names)==0 and names.mode~="random"then return {text=Copy.get("names.egg.allShort"),enabled=false,all=true}end
+	-- beta (63) row 8: a repeat gives nothing back, so with every piece owned the egg rests (random or fixed)
+	if #namesLeft(names)==0 then return {text=Copy.get("names.egg.allShort"),enabled=false,all=true}end
 	local price=Rack.namesPrice(state)
 	local text=Copy.get("rack.hatch",{count=price})
 	local missing=price-(tonumber(state.nectar)or 0)

@@ -1502,8 +1502,7 @@ function View.infoContext(id,state,gift,statPet)
   local names=RackShop.namesView(state)
   ctx.price=RackShop.namesPrice(state)
   ctx.left=if names and type(names.remaining)=="table"then #names.remaining else nil
-  ctx.restricted=names~=nil and names.mode~="random"
-  ctx.refund=require(ReplicatedStorage.Shared.NameCatalog).refundOf(names) -- beta 62 row 8: a duplicate's Stars back
+  ctx.restricted=names~=nil and names.mode~="random" -- (beta (63) row 8: no refund for a repeat any more)
  end
  if ctx.restricted then
   local ok,odds=pcall(View.oddsRows,id,state,statPet)

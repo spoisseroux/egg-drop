@@ -290,6 +290,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Beta (62) rows 8 and 11: the Names and Snack reveals on the item reveal card (its key row, words and a
           # duplicate's line); the reveal pet turned by hand (ItemSpin).
           "Beta62Reveal",
+          # Beta (63) row 8: the Names Egg's rarities (tiers, weights, exact odds adding up to 100%) and the every-piece
+          # sheet's rarity pills and chances.
+          "Beta63Names",
           # Beta (62) row 19: every egg's hatch art warmed before its hatch screen (HatchWarmup's lists, dedupe and
           # trigger; the machine's warm-at-press and bounded reveal hold).
           "HatchWarmup"]
