@@ -3,6 +3,8 @@
 -- The stats follow the focused or hovered tile: Stats On in full colour, Just for Fun and Time Trial dimmed under
 -- "All pets equal in this race". A tap on a tile starts that race (DashCard:press). Gamepad: the tiles only, left and
 -- right, no wrap; A starts, B closes. Reduced Motion: an idle pet, no spring, fades only.
+-- Beta 60 row 3 (LOOK-DASH-ANIM): a newly focused or hovered tile is the pick: the pet hops .7, hands up (DashStage:pick;
+-- a tap starts the race and closes the sheet at once, so the hop is on the focus).
 -- card.options.gate = {pet, appearance, name, band (text or nil), levels = {speed, energy, jump} or nil, prizes (text or
 -- nil), best (text or nil)}; card.options.buttons = the three tiles {name = "Fun" | "Stats" | "Trial", text, sub, act,
 -- primary}; card.options.selected = the green tile.
@@ -123,6 +125,7 @@ function Sheet.build(card,W,H)
 	local function show(index,instant)
 		local spec=o.buttons[index]
 		if not spec or shown==spec.name then return end
+		if shown~=nil and not instant then stage:pick()end
 		shown=spec.name
 		local counts=Sheet.counts(spec.name)and data.levels~=nil
 		local seconds=if instant then 0 else Sheet.Fade

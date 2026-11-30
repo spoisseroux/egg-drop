@@ -389,6 +389,8 @@ function Visual:update(dt)
  local settleAge=if self.settleAt and not reduced then os.clock()-self.settleAt else nil
  if settleAge and settleAge>=0 and settleAge<.12 then boop=math.max(boop,.5*math.sin(settleAge/.12*math.pi))end
  if gift and gift.squash then boop=math.max(boop,gift.squash)end
+ -- Beta 60 row 3: a pose's own landing squash (DashPose's hops, 0..1), with the boop's shape and dip.
+ if not reduced and(self.careSquash or 0)>boop then boop=self.careSquash end
  self.boopSquash=boop
  -- Head nods 2 degrees a quarter cycle behind the two-bounce walk.
  headPitch+=math.rad(2)*math.sin(2*(self.gaitPhase or 0)-math.pi*.5)*gait

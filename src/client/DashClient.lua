@@ -724,6 +724,7 @@ function Client:heatStep(dt,now,reduced)
 	local lead=if seat and seat.predict and seat.raceId==heat.raceId then seat.predict.lead else 0
 	local tick=(now-heat.goAt+lead)*Stats.TicksPerSecond
 	heat.running=tick>0
+	Pose.countdown(-tick/Stats.TicksPerSecond) -- beta 60 row 3: the line-up's crouch on "1" (DashPose)
 	local room=self.d.roomView.mode=="Room"
 	local made=false
 	for _,track in pairs(heat.tracks)do
