@@ -98,5 +98,20 @@ return function(client)
 		assert(Materials.profile({name="MouthSmile",colorRole="ink",part=fake})==nil)
 		for _,name in ipairs(Cues.RimPieces)do assert(name=="Body"or name=="Head")end
 	end)
+	test("code review: no per-frame sync where nothing is drawn; Pearl drifts at 10 Hz; cue parts are marked",function()
+		for _,cue in ipairs({"satin","gloss","glitter","pearl","velvet"})do assert(Cues.hasParts(cue),cue)end
+		assert(not Cues.hasParts("matte")and not Cues.hasParts(nil),"Matte and Standard draw no parts")
+		-- wants: only a parts finish, or the last one's parts still to take down
+		assert(not Cues.wants({appearance={paintMat="matte"}})and not Cues.wants({appearance={}}))
+		assert(Cues.wants({appearance={paintMat="glitter"}}))
+		assert(Cues.wants({appearance={paintMat="matte"},cueKey="gloss"}),"switching off Glossy clears its catchlights once")
+		assert(not Cues.wants({appearance={paintMat="matte"},cueKey="matte"})and not Cues.wants({appearance={},cueKey=""}))
+		-- Pearl's colour is sampled 10 times a second: the same within a tenth, so the part colour is not rewritten
+		assert(Cues.DriftHz==10 and Cues.driftTime(1.23)==1.2 and Cues.driftTime(1.29)==1.2 and Cues.driftTime(1.31)==1.3)
+		local c=Color3.new(.8,.4,.2)
+		local a,b=Cues.tone(c,"pearl",Cues.driftTime(2.01),false),Cues.tone(c,"pearl",Cues.driftTime(2.08),false)
+		assert(a.R==b.R and a.G==b.G and a.B==b.B)
+		assert(Cues.Attribute=="FinishCue"and Cues.isCue({GetAttribute=function(_,k)return k=="FinishCue"end})and not Cues.isCue(nil))
+	end)
 	return{passed=#cases,cases=cases}
 end

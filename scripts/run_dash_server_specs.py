@@ -279,7 +279,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           # Beta 61 rows 13 to 15 (qa-2026-11-30-beta61): the tile names' fit, the sheet of every name piece and its row.
           "Beta61Eggs",
           # Beta 61 rows 10 and 11: the finishes' part cues (PetMaterialCues); the swatch rows, chip and colour sheet.
-          "MaterialCues", "SwatchGrid"]
+          "MaterialCues", "SwatchGrid",
+          # Beta 61 merge review: the hatch clock captured per stage; medals on the old clock.
+          "HatchClockCapture"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -328,7 +330,7 @@ def client_modules():
                     # The ASMR hatch: its schedule and the one vibration module.
                     "HatchAsmr.lua", "Haptics.lua",
                     # Beta 61: the hatch clock, its build-up, the sting and the reveal loop (pure).
-                    "HatchRarityCue.lua", "HatchDrama.lua", "HatchSting.lua", "RevealMotion.lua",
+                    "HatchRarityCue.lua", "HatchDrama.lua", "HatchSting.lua", "RevealMotion.lua", "HatchDisplayPose.lua",
                     # Beta (19): the curious glance.
                     "PetEyeGlance.lua",
                     # Live growth cuts G1 + G2 (ported): the strip, the nudge, the round-two pill, the trail, the calm deck.

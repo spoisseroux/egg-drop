@@ -760,7 +760,8 @@ function Stage:measurePet()
  if not self.world then return end
  local minV,maxV=Vector3.one*math.huge,-Vector3.one*math.huge
  for _,part in ipairs(self.world:GetDescendants())do
-  if part:IsA("BasePart")and part.Transparency<.99 then
+  -- code review (beta 61): a finish's cue parts (rim shell, catchlights, dots: FinishCue) are not the pet's silhouette
+  if part:IsA("BasePart")and part.Transparency<.99 and part:GetAttribute("FinishCue")~=true then
    local cf,half=part.CFrame,part.Size*.5
    for x=-1,1,2 do for y=-1,1,2 do for z=-1,1,2 do
     local p=cf:PointToWorldSpace(half*Vector3.new(x,y,z));minV=minV:Min(p);maxV=maxV:Max(p)

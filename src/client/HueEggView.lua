@@ -1647,6 +1647,7 @@ function View:buildChrome(view)
  local wellOuter,well=Kit.previewWell(pane,"PreviewWell",UDim2.fromOffset(p,p),UDim2.fromOffset(iw,g.well),12);self.chromeWell=well
  Kit.warmWell(wellOuter) -- v850: warm house backdrop, never the dark teal
  -- Beta 56 (LOOK-ONE-ENTRY 1): the toy colour row under the preview (the Toys screen, toy colours on).
+ if self.toySwatchRow then self.toySwatchRow:destroy()end -- code review: its colour sheet (on the ScreenGui) closes too
  self.toySwatchRow=nil
  if (g.swatchRow or 0)>0 then
   self.toySwatchRow=SwatchRow.new(pane,{name="ToySwatches",compact=phone,rows=if phone then 1 else 2,onTap=function(id)self:tapToySwatch(id)end})
@@ -2409,6 +2410,7 @@ function View:close(reason,reconciled)
  self.backAfterStore=nil
  self.fruitEating:cancel();self.eatingProof:cancel();self.eatingReady=nil;self.boundedEating=nil
  self:stopPortraitClock()
+ if self.toySwatchRow then self.toySwatchRow:closeSheet()end -- code review: never left up over a closed screen
  if not self.shade.Visible then return end
  if self.options.routeChanged then self.options.routeChanged(if reconciled==true and reason=="receipt-finished"then "receipt-reconciled"else "close",reason)end
  if reason=="back"then

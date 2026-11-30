@@ -162,6 +162,9 @@ function Policy.beginHatch(now)
  lastHatchAt=now;Policy.current.streak=streak
  return streak
 end
+-- Kinds whose stage draws no build-up keep the pre-beta-61 clock (burst 0.98, never a streak): code review, the medal
+-- stage (MedalView) inherited the item clock's 1.50 burst and a streak's 0.8x, so it sat half a second empty.
+Policy.Flat=table.freeze({medal=true})
 -- Pure: the hatch clock for one result. {burst, ready, duration, quiet (accent voice stops), bodyAt (the hatch body
 -- sound starts; its own pop sits 0.98 s in), jackpot, reduced, streak, shift (B - Base.burst), J (the jackpot's beats)}.
 -- `streak` (optional): the 0.8x build-up; nil reads Policy.current.
@@ -170,16 +173,22 @@ local timingOf
 function Policy.timing(tier,kind,reduced,streak)
  if streak==nil then streak=Policy.current.streak==true end
  local pet=kind=="companion"
+ local flat=Policy.Flat[kind]==true
  local t=if tier=="Rare"or tier=="Uncommon"then tier else "Common"
- local key=t..(if pet then "p"else "i")..(if reduced then "r"else "f")..(if streak then "s"else "n")
+ local key=t..(if pet then "p"elseif flat then "m"else "i")..(if reduced then "r"else "f")..(if streak then "s"else "n")
  local hit=timingCache[key]
  if hit then return hit end
- hit=timingOf(t,pet,reduced==true,streak==true);timingCache[key]=hit
+ hit=timingOf(t,pet,reduced==true,streak==true,flat);timingCache[key]=hit
  return hit
 end
-function timingOf(tier,pet,reduced,streak)
- local jackpot=tier=="Rare"and not pet
+function timingOf(tier,pet,reduced,streak,flat)
  local B,R=Policy.Base,Policy.Reduced
+ if flat then
+  -- the old clock: no jackpot, no streak, no stretch
+  if reduced then return table.freeze({burst=R.fadeFrom,ready=R.ready,duration=R.duration,quiet=R.duration,bodyAt=0,jackpot=false,reduced=true,streak=false,shift=0,J=Policy.Jackpot})end
+  return table.freeze({burst=B.burst,ready=B.ready,duration=B.duration,quiet=B.ready+Policy.AnswerEnd,bodyAt=0,jackpot=false,reduced=false,streak=false,shift=0,J=Policy.Jackpot})
+ end
+ local jackpot=tier=="Rare"and not pet
  local J=Policy.jackpotBeats(if streak and not reduced and not pet then Policy.StreakScale else 1)
  if reduced then
   if pet then return table.freeze({burst=0,ready=.15,duration=.15,quiet=.15,bodyAt=0,jackpot=false,reduced=true,streak=false,shift=0,J=J})end

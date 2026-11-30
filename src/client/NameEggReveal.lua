@@ -176,7 +176,7 @@ function Reveal:step(dt)
 	if not stage:holdsClock()then self.age+=math.clamp(dt,0,.1)end
 	local T=self.timing
 	if self.age>T.duration then self.age=T.duration end
-	local sample=Pose.sample(self.age,Reveal.Kind,self.reducedStart,self.tier)
+	local sample=Pose.sample(self.age,Reveal.Kind,self.reducedStart,self.tier,self.timing and self.timing.streak)
 	self.scene:render(sample)
 	stage:updateExternal(self.age,sample)
 	if self.cue and self.audio then

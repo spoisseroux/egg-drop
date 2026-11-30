@@ -25,17 +25,19 @@ Pose.spring=spring
 -- A squash that keeps volume (width x height = 1), from a height share.
 local function squash(y)return 1/math.max(.2,y),y end
 Pose.timing=Rarity.timing
-function Pose.readyAt(kind,tier,reduced)return Rarity.timing(tier,kind,reduced).ready end
-function Pose.durationOf(kind,tier,reduced)return Rarity.timing(tier,kind,reduced).duration end
-function Pose.sample(age,kind,reduced,tier)
+-- `streak` (optional, code review beta 61): the clock's streak captured when the hatch began (a caller's own T.streak),
+-- so a hatch still on screen never resamples the next one's; nil reads Rarity.current. Samples carry it (sample.streak).
+function Pose.readyAt(kind,tier,reduced,streak)return Rarity.timing(tier,kind,reduced,streak).ready end
+function Pose.durationOf(kind,tier,reduced,streak)return Rarity.timing(tier,kind,reduced,streak).duration end
+function Pose.sample(age,kind,reduced,tier,streak)
  local companion=kind=="companion"
- local T=Rarity.timing(tier,kind,reduced==true)
+ local T=Rarity.timing(tier,kind,reduced==true,streak)
  local duration,ready=T.duration,T.ready
  local t=math.max(0,age or 0)
  if reduced then
   local cross=if companion then smooth(0,.15,t)else smooth(Rarity.Reduced.fadeFrom,Rarity.Reduced.fadeTo,t)
   local crack=if companion or t<Rarity.Reduced.crack then 0 else 1-cross
-  return {age=t,duration=duration,ready=ready,tier=tier,receiptReady=t>=ready,inputLocked=t<ready,decorativeActive=t<duration,heroAlpha=cross,
+  return {age=t,duration=duration,ready=ready,tier=tier,streak=T.streak,receiptReady=t>=ready,inputLocked=t<ready,decorativeActive=t<duration,heroAlpha=cross,
    heroScale=.92+.08*cross,drama=if companion then nil else Drama.sample(t,T),stretch=0,hop=0,eye=1,blink=1,headRoll=0,headYaw=0,handL=0,handR=0,ear=0,tail=0,
    shellAlpha=if companion then 0 else 1-cross,capAlpha=if companion then 0 else 1-cross,shellScale=if companion then .2 else 1,forward=.08*cross,
    opening=if companion then 1 else 0,rock=0,crack=crack,receiptAlpha=smooth(ready-.15,ready,t),toyTilt=0,toyYaw=0,
@@ -87,7 +89,7 @@ function Pose.sample(age,kind,reduced,tier)
   if t>=J.freeze and t<J.burst then local f=(t-J.freeze)/(J.burst-J.freeze);sy=1-.14*(1-(1-f)^2)end
  end
  local sx;sx,sy=squash(sy)
- return {age=t,duration=duration,ready=ready,tier=tier,jackpot=T.jackpot,receiptReady=t>=ready,inputLocked=t<ready,decorativeActive=t<duration,
+ return {age=t,duration=duration,ready=ready,tier=tier,streak=T.streak,jackpot=T.jackpot,receiptReady=t>=ready,inputLocked=t<ready,decorativeActive=t<duration,
   heroAlpha=smooth(appear,1.30,tb),heroScale=scale,
   stretch=if companion then .04*pulse(tr,1.97,2.30)-.06*pulse(tr,2.30,2.40)-.08*pulse(tr,1.85,1.97)else 0,
   hop=.035*pulse(tb,1.10,1.48)+(if companion then .11*pulse(tr,1.97,2.30)else 0),forward=.08*smooth(1.10,1.48,tb),eye=eye,blink=blink,
@@ -101,8 +103,8 @@ function Pose.sample(age,kind,reduced,tier)
   eggSX=if tb<.95 or T.jackpot and t<T.burst then sx else 1,eggSY=if tb<.95 or T.jackpot and t<T.burst then sy else 1,eggLift=lift,shiver=shiver,
   duck=t>=.15 and t<ready+.45,reduced=false}
 end
-function Pose.settled(kind,reduced,tier)
- local T=Rarity.timing(tier,kind,reduced==true)
- return Pose.sample(T.duration,kind,reduced,tier)
+function Pose.settled(kind,reduced,tier,streak)
+ local T=Rarity.timing(tier,kind,reduced==true,streak)
+ return Pose.sample(T.duration,kind,reduced,tier,streak)
 end
 return table.freeze(Pose)

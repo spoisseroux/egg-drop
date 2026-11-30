@@ -251,10 +251,10 @@ end
 function Row:openSheet()
 	if self.sheet or not self.entries then return end
 	local Sheet=require(script.Parent.SwatchSheet)
-	local chip=self.chip
 	self.sheet=Sheet.open(self.root,{compact=self.compact,title=self.title,
 		onTap=function(id)if self.options.onTap then self.options.onTap(id)end end,
-		onClose=function(sheet)if self.sheet==sheet then self.sheet=nil end;Sheet.refocus(chip)end})
+		-- the chip as it is at close time (set() may have rebuilt it while the sheet was up)
+		onClose=function(sheet)if self.sheet==sheet then self.sheet=nil end;Sheet.refocus(self.chip)end})
 	if self.sheet then self.sheet:refresh(self.entries,self.chosenId,self.title)end
 end
 function Row:set(entries,chosenId)

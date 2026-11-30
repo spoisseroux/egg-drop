@@ -206,7 +206,7 @@ function Owner:paint(entry,visual,daylight)
  if key=="Body"and not entry.wipeColor then
   base=Cues.paintPart(entry,visual,base)
   local cue=Cues.of(visual.appearance)
-  if twoTone and secondary and cue then secondary=Cues.tone(secondary,cue,os.clock(),Cues.reduced(visual))end
+  if twoTone and secondary and cue then secondary=Cues.tone(secondary,cue,Cues.driftTime(os.clock()),Cues.reduced(visual))end
   strength*=Cues.glow(cue)
  end
  if visual.emissionEnabled==false or entry.renderHidden==true or(key=="Charm"and(visual.charmVisible==false or(entry.charmShape or "dot")~=(visual.renderCharmShape or "dot")))then strength=0 end

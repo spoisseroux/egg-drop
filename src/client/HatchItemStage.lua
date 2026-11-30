@@ -90,10 +90,20 @@ Stage.ease=table.freeze({back=back,expoOut=expoOut,expoIn=expoIn,spring=spring})
 local function hash(i,salt)local x=math.sin(i*12.9898+salt*78.233)*43758.5453;return x-math.floor(x)end
 Stage.hash=hash
 
+-- Code review (beta 61): a stage's hatch clock, captured as it opens: `kind` ("item", or a Rarity.Flat kind such as
+-- "medal": the old clock) and `streak` (the 0.8x build-up). An old stage still closing after Again keeps its own clock
+-- instead of reading the new hatch's Rarity.current. nil `c`: the item clock on Rarity.current (specs, old callers).
+function Stage.clockOf(kind,streak)
+ return table.freeze({kind=if Rarity.Flat[kind]then kind else "item",streak=streak==true})
+end
+local function timingFor(tier,reduced,c)
+ return Rarity.timing(tier,if c then c.kind else "item",reduced==true,if c then c.streak else nil)
+end
+Stage.timingFor=timingFor
 -- Pure: every lane at hatch clock `t`. One clock (R1.3): poses are a function of time only.
-function Stage.sample(t,reduced,tier)
+function Stage.sample(t,reduced,tier,c)
  tier=if Rarity.Look[tier or ""]then tier else "Neutral"
- local T=Rarity.timing(tier,"item",reduced==true);local J=T.J or Rarity.Jackpot
+ local T=timingFor(tier,reduced,c);local J=T.J or Rarity.Jackpot
  t=math.max(0,t or 0)
  local R=T.ready
  local s={t=t,reduced=reduced==true,tier=tier,jackpot=T.jackpot,burstAt=T.burst,readyAt=R,fade=1,
@@ -155,9 +165,9 @@ end
 -- Pure speeds (integrated by the stage, so a change of speed never jumps).
 -- The checker in px/s: 8 at rest; Uncommon 16 for 0.5 s after its burst; Rare 8 to 48 through
 -- the wind-up, one tenth in the freeze, easing back to 8 by 3.0 s.
-function Stage.checkerSpeed(t,tier,reduced)
+function Stage.checkerSpeed(t,tier,reduced,c)
  if reduced then return 0 end
- local T=Rarity.timing(tier,"item",false);local J=T.J or Rarity.Jackpot
+ local T=timingFor(tier,false,c);local J=T.J or Rarity.Jackpot
  if T.jackpot then
   if t<J.windup then return 8 end
   if t<J.freeze then return 8+40*smooth(J.windup,J.freeze,t)end
@@ -169,24 +179,24 @@ function Stage.checkerSpeed(t,tier,reduced)
 end
 -- Ray turn (deg/s): the tier's spin; Rare also fans its shafts 12 to 40 deg/s in the wind-up. Beta 61 row 6: the
 -- build-up's pull slows the rays to 10%, the held breath stops them and the burst turns them 3x for 0.3 s.
-local function jackpotNow()return Rarity.timing("Rare","item",false).J or Rarity.Jackpot end
-function Stage.raySpeed(t,tier,reduced)
+local function jackpotNow(c)return timingFor("Rare",false,c).J or Rarity.Jackpot end
+function Stage.raySpeed(t,tier,reduced,c)
  if reduced then return 0 end
- local look=Rarity.Stage[tier]or Rarity.Stage.Neutral;local J=jackpotNow()
- local scale=Drama.sample(t,Rarity.timing(tier,"item",false)).rayScale
+ local look=Rarity.Stage[tier]or Rarity.Stage.Neutral;local J=jackpotNow(c)
+ local scale=Drama.sample(t,timingFor(tier,false,c)).rayScale
  if tier=="Rare"and t>=J.freeze and t<J.burst then return look.spin*.1*math.min(1,scale)end
  return look.spin*scale
 end
-function Stage.shaftSpeed(t)
- local J=jackpotNow()
+function Stage.shaftSpeed(t,c)
+ local J=jackpotNow(c)
  if t<J.windup then return 12 end
  if t<J.freeze then return 12+28*smooth(J.windup,J.freeze,t)end
  if t<J.burst then return 4 end
  return 12
 end
 -- Orbit turns per second in the wind-up (0.75 to 2.5), one tenth in the freeze.
-function Stage.orbitSpeed(t)
- local J=jackpotNow()
+function Stage.orbitSpeed(t,c)
+ local J=jackpotNow(c)
  if t<J.windup then return 0 end
  if t<J.freeze then return .75+1.75*smooth(J.windup,J.freeze,t)end
  return .25
@@ -641,7 +651,7 @@ function Stage.show(parent,options)
  -- AERO-JUICE-BRIEF 3: the switch is read once, as the card opens (options.aero: specs force it).
  local aero=if options.aero~=nil then options.aero==true else Rarity.aeroOn()
  local self=setmetatable({options=options,scene=options.scene,tier=tier,aero=aero,look=Rarity.lookOf(tier,aero),stageLook=Rarity.stageLook(tier,aero),
-  kind=Stage.resultKind(options.kind or "item",options.result),age=0,lastAge=0,clock=0,openClock=0,connections={},buttons={},watched={},
+  kind=Stage.resultKind(options.kind or "item",options.result),hatchClock=Stage.clockOf(options.kind,Rarity.current.streak),age=0,lastAge=0,clock=0,openClock=0,connections={},buttons={},watched={},
   pieces={},cannons={},orbit={},checker=0,rays=0,shaftTurn=0,orbitTurn=0,alive=Kit.alive("springs")},Stage)
  local root=Kit.frame(parent,"ItemRevealStage",nil,UDim2.new(),UDim2.fromScale(1,1))
  root.ZIndex=options.zIndex or 80;root.BackgroundTransparency=1;root.Active=true;root.ClipsDescendants=true
@@ -663,7 +673,7 @@ function Stage.show(parent,options)
  self:build()
  self.reducedStart=self:reduced()
  if self.reducedStart then self.useLid=false end
- if self.instant then self.age=Rarity.timing(tier,"item",self.reducedStart).duration end
+ if self.instant then self.age=timingFor(tier,self.reducedStart,self.hatchClock).duration end
  self.skippable=not Stage.firstOfType(self.kind)or(options.skippable~=nil and options.skippable()==true)
  -- A reopen (instant) does not use up the type's one full play.
  if not self.instant then Stage.seenTypes[self.kind]=true end
@@ -1209,17 +1219,18 @@ end
 
 function Stage:currentSample()
  local reduced=self.reducedStart or self:reduced()
- local s=Stage.sample(self.age,reduced,self.tier)
- local delay=Stage.textDelayFor(self.options and self.options.textDelay,self.tier,reduced,self.age)
- if delay>0 then s=Stage.delayText(s,Stage.sample(self.age-delay,reduced,self.tier))end
+ local c=self.hatchClock
+ local s=Stage.sample(self.age,reduced,self.tier,c)
+ local delay=Stage.textDelayFor(self.options and self.options.textDelay,self.tier,reduced,self.age,c)
+ if delay>0 then s=Stage.delayText(s,Stage.sample(self.age-delay,reduced,self.tier,c))end
  return s
 end
 -- Pure: the words' wait for options.textDelay: a number (motion only), or GiftStage's function(tier, reduced) (beta 49
 -- note 3: a wearable's words wait for it to be on the pet, Reduced Motion too). 0: no wait, and none once the hatch
 -- clock is at its end (age): it stops there (a skip jumps there), so everything is up and settled.
-function Stage.textDelayFor(delay,tier,reduced,age)
- if type(age)=="number"and age>=Rarity.timing(tier,"item",reduced==true).duration then return 0 end
- if type(delay)=="function"then local ok,d=pcall(delay,tier,reduced==true);delay=if ok then d else nil
+function Stage.textDelayFor(delay,tier,reduced,age,c)
+ if type(age)=="number"and age>=timingFor(tier,reduced,c).duration then return 0 end
+ if type(delay)=="function"then local ok,d=pcall(delay,tier,reduced==true,c);delay=if ok then d else nil
  elseif reduced then delay=nil end
  return if type(delay)=="number"and delay>0 and delay<math.huge then delay else 0
 end
@@ -1239,14 +1250,14 @@ function Stage:integrate(dt,reduced)
  local mid=from+dh*.5
  if reduced then return end
  local still=self.staticDone
- local checker=if self.age<=0 or still then 8 else Stage.checkerSpeed(mid,self.tier,false)
+ local checker=if self.age<=0 or still then 8 else Stage.checkerSpeed(mid,self.tier,false,self.hatchClock)
  -- After the hatch the patterns keep drifting on the frame clock.
  local step=if dh>0 then dh else dt
  self.checker=(self.checker+checker*step)%Kit.Checker.tile
- self.rays=(self.rays+Stage.raySpeed(mid,self.tier,false)*step)%360
+ self.rays=(self.rays+Stage.raySpeed(mid,self.tier,false,self.hatchClock)*step)%360
  if self.tier=="Rare"then
-  self.shaftTurn=(self.shaftTurn+Stage.shaftSpeed(mid)*step)%360
-  self.orbitTurn=(self.orbitTurn+Stage.orbitSpeed(mid)*dh)%1
+  self.shaftTurn=(self.shaftTurn+Stage.shaftSpeed(mid,self.hatchClock)*step)%360
+  self.orbitTurn=(self.orbitTurn+Stage.orbitSpeed(mid,self.hatchClock)*dh)%1
  end
 end
 function Stage:paint(dt)
@@ -1513,7 +1524,7 @@ function Stage:paintConfetti(s,still)
   end
  end
  -- Rare: the two cannons.
- local J=Rarity.timing(self.tier,"item",false).J or Rarity.Jackpot
+ local J=timingFor(self.tier,false,self.hatchClock).J or Rarity.Jackpot
  local per=Stage.Cannon.count
  for index,o in ipairs(self.cannons)do
   local x,y,rot,fade
@@ -1825,7 +1836,7 @@ function Stage:step(dt)
  self:paint(dt)
 end
 function Stage:getStats()
- local s=self.lastSample or Stage.sample(self.age,false,self.tier)
+ local s=self.lastSample or Stage.sample(self.age,false,self.tier,self.hatchClock)
  local live=0
  for _,o in ipairs(self.pieces)do if o.Visible then live+=1 end end
  for _,o in ipairs(self.cannons)do if o.Visible then live+=1 end end
