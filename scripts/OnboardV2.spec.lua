@@ -228,6 +228,38 @@ return function(client)
 		local turned=Blanket.layout(grip,CFrame.Angles(0,math.rad(90),0),0)
 		assert(near(turned.folds[1].cf.Position.Y,at.folds[1].cf.Position.Y)and not near(turned.folds[1].cf.Position.X,at.folds[1].cf.Position.X,1e-3))
 	end)
+	test("beta 61 row 22: the open cloth disintegrates in .6 s (shrink, fade, a puff of flecks); Reduced Motion a plain .3 s fade",function()
+		local Model=require(client.StorkModel)
+		local Blanket,D,B=Model.Blanket,V2.BlanketDissolve,V2.Blanket
+		assert(D.time==.6 and D.reducedTime==.3 and D.shrink>0 and D.shrink<.5 and D.flecks>=8 and D.flecks<=16)
+		local a,s,p,done=V2.blanketDissolve(0,false)
+		assert(a==0 and s==1 and p==0 and not done,"starts as the open cloth")
+		local a2,s2,p2,done2=V2.blanketDissolve(.3,false)
+		assert(near(a2,.5)and s2<1 and s2>D.shrink and near(p2,.5)and not done2,"halfway: half faded, shrinking")
+		assert(s2<1-(1-D.shrink)*.5,"the shrink is quick at first")
+		local a3,s3,p3,done3=V2.blanketDissolve(.6,false)
+		assert(a3==1 and near(s3,D.shrink)and p3==1 and done3,"gone at .6 s")
+		assert(select(4,V2.blanketDissolve(5,false))and select(1,V2.blanketDissolve(-1,false))==0,"clamped")
+		local ra,rs,rp,rd=V2.blanketDissolve(.15,true)
+		assert(near(ra,.5)and rs==1 and rp==nil and not rd,"reduced: a plain fade, no shrink, no flecks")
+		assert(select(4,V2.blanketDissolve(.3,true)),"reduced: gone at .3 s")
+		-- the flecks: from the cloth, out and up round it, smaller and faded to nothing
+		local angles={}
+		for i=1,D.flecks do
+			local at0,size0,fade0=Blanket.fleck(i,D.flecks,0)
+			local at1,size1,fade1=Blanket.fleck(i,D.flecks,1)
+			local flat0=Vector3.new(at0.X,0,at0.Z)
+			local flat1=Vector3.new(at1.X,0,at1.Z)
+			assert(flat0.Magnitude<=B.radius+1e-6 and at0.Y>=B.thick and at0.Y<.2,"a fleck starts on the open cloth")
+			assert(flat1.Magnitude>flat0.Magnitude+D.spread*.99,"it scatters out")
+			local mid=Blanket.fleck(i,D.flecks,.5)
+			assert(mid.Y>at0.Y+.3,"and up")
+			assert(fade0<.5 and fade1==1 and size1<size0 and size0<=.2,"small, and fades away")
+			table.insert(angles,math.atan2(flat0.Z,flat0.X))
+		end
+		table.sort(angles)
+		for i=2,#angles do assert(angles[i]-angles[i-1]>.1,"spread round the cloth")end
+	end)
 	test("beta 42 note 12: the stork camera's five beats push in on the egg and end exactly on the crack frame",function()
 		local S,K,C=V2.Stork,V2.StorkCam,V2.Crack
 		local land=Vector3.new(10,2,-4)

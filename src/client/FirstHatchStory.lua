@@ -2,7 +2,7 @@
 -- by a stork, in front of us after, and then we open like a petting screen for the egg and tap it 3 times to hatch it,
 -- and then we get the bear smash screen").
 --   2  the deck tucks away; a stork glides in, bows a tied blanket bundle (in its beak, no strap) to the ground 6 studs in front of the player and
---      lets go: the blanket opens and the Companion Egg settles on it. "A delivery!" Skip (bottom right, B, Esc).
+--      lets go: the blanket opens and disintegrates (beta 61 row 22), the Companion Egg left on the ground. "A delivery!" Skip (bottom right, B, Esc).
 --   3  the camera comes close; "Tap the egg!": three taps crack it (CrackRitual, CrackFx at the egg's screen spot), the
 --      top flies off with the pop and the Bear stands in the blanket. No countdown: the hand helps at 3 s, the tap
 --      happens by itself at 7 s, mashing never skips the pop.
@@ -238,7 +238,7 @@ function Story:stepPlan()
 	local land=self.land
 	if root then pcall(function()root.CFrame=CFrame.lookAt(root.Position,Vector3.new(land.X,root.Position.Y,land.Z))end)end
 	self.stork=Model.new(self.folder)
-	self.blanket=Model.Blanket.new(self.folder)
+	self.blanket=Model.Blanket.new(self.folder,{reduced=function()return self:reduced()end})
 	self.egg=Model.Egg.new(self.folder)
 	self:hidePet(true)
 	self:enter("stork")

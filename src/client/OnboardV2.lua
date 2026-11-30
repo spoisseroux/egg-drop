@@ -556,6 +556,20 @@ V2.Route=table.freeze({radius=3,body=2.2,samples=24,coarse=6,budget=160,castsPer
 -- Fable B37 section 3: the open blanket 78% of its old diameter, half as thick, with no grey tufts (the dots are a pale
 -- blue), and on the arrival dais it lands 0.6 studs further in, so nothing hangs past the chamfer.
 V2.Blanket=table.freeze({radius=1.2*.78,thick=.1*.5,dots=hex("#DCEBFA"),inward=.6,daisReach=8})
+-- Beta 61 row 22 (Spencer: "just get rid of the fabric and the egg is just on the ground"): once the cloth has opened
+-- flat it disintegrates in `time` s: it shrinks to `shrink` and fades, a puff of `flecks` small cloth flecks scatters
+-- out (`spread` studs) and up (`rise`, falling back `drop`) and fades, then every cloth part is destroyed and only the
+-- egg is left. Reduced Motion: a plain `reducedTime` s fade, no shrink, no flecks.
+V2.BlanketDissolve=table.freeze({time=.6,reducedTime=.3,shrink=.3,flecks=12,fleck=.16,spread=1.1,rise=.9,drop=.35})
+-- Pure: the dissolve `t` s in. Returns the cloth's Transparency (0..1), its scale (1 .. shrink), the flecks' progress
+-- (0..1; nil when reduced: no flecks) and done (the parts can go).
+function V2.blanketDissolve(t,reduced)
+	local D=V2.BlanketDissolve
+	local v=math.clamp((t or 0)/(if reduced then D.reducedTime else D.time),0,1)
+	if reduced then return v,1,nil,v>=1 end
+	local out=1-(1-v)*(1-v) -- quick at first, easing to the end
+	return v,1-(1-D.shrink)*out,v,v>=1
+end
 -- Pure: the landing moved Blanket.inward studs toward the dais centre when it is on (near) the dais.
 function V2.onDais(land,dais)
 	if typeof(dais)~="Vector3"then return land end

@@ -5,7 +5,8 @@
 --   stork: white ball body and head, dark wing tips, a long orange wedge beak in two halves (it clacks), thin orange
 --   legs, two black eyes with a white glint, a small blue delivery cap with a gold band. About 4 studs tall, 7 across
 --   the wings. The bundle: a pale blue cloth with pale dots, its folds gathered into a knot the beak holds (no strap),
---   the egg's top showing at the front; on the ground it opens flat under the egg.
+--   the egg's top showing at the front; on the ground it opens flat under the egg, then disintegrates (beta 61 row 22)
+--   so only the egg is left on the ground.
 -- Poses are pure CFrame maths on a root (the stork's feet point, facing its LookVector); the story drives them.
 local V2=require(script.Parent.OnboardV2)
 local S=V2.Stork
@@ -234,9 +235,10 @@ Blanket.Hang=table.freeze({
 	dots=table.freeze({{0,12},{45,-25},{-45,-25},{90,12},{-90,12},{135,-25},{-135,-25},{180,12}}),
 	dotSize=.24,flatDot=.19,center=-1.3,
 })
-function Blanket.new(parent)
+-- options: {reduced = function () -> boolean} (Reduced Motion, read when the cloth starts to dissolve).
+function Blanket.new(parent,options)
 	local model=Instance.new("Model");model.Name="OnboardBlanket"
-	local self=setmetatable({model=model,dots={},folds={},tufts={},tie={}},Blanket)
+	local self=setmetatable({model=model,dots={},folds={},tufts={},tie={},reduced=options and options.reduced},Blanket)
 	local L=Blanket.Hang
 	local function cloth(name,size,color)
 		-- Studio check (beta 50): Fabric on the SpecialMesh spheres renders dark navy and knitted; SmoothPlastic keeps
@@ -329,7 +331,9 @@ function Blanket:hang(grip,facing,sway)
 end
 -- Open flat on the ground at `ground` (world point); u: 0 (still the bundle shape) .. 1 (flat). The tie lets go first
 -- (gone by a third of the way), the pouch sinks and spreads as it fades, the flat blanket grows under the egg.
+-- At u = 1 the open cloth starts to disintegrate (Blanket:dissolve); from then on open does nothing.
 function Blanket:open(ground,u,facing)
+	if self.dissolving then return end
 	u=math.clamp(u or 1,0,1)
 	local L=Blanket.Hang
 	local yaw=(facing or CFrame.new()).Rotation
@@ -351,9 +355,72 @@ function Blanket:open(ground,u,facing)
 		dot.CFrame=CFrame.new(at)*yaw*CFrame.Angles(0,0,math.rad(90))
 		dot.Transparency=1-u
 	end
+	if u>=1 then self:dissolve(ground,facing)end
+end
+-- Pure: fleck i of n at progress p (0..1) of the dissolve. Returns its offset from the landing in the cloth's yaw frame
+-- (it starts on the open cloth and scatters out and up, then falls back a little), its size, Transparency and spin
+-- (radians). Spread evenly round the cloth, each a little different in reach and lift.
+function Blanket.fleck(i,n,p)
+	local D,B=V2.BlanketDissolve,V2.Blanket
+	p=math.clamp(p or 0,0,1)
+	local a=(i-1)/n*2*math.pi+(i%2)*.35
+	local reach=B.radius*(.3+.5*((i*7)%5)/4)
+	local lift=.6+.4*((i*3)%4)/3
+	local out=1-(1-p)*(1-p)
+	local dir=Vector3.new(math.cos(a),0,math.sin(a))
+	local y=B.thick+.04+D.rise*lift*out-D.drop*p*p
+	return dir*(reach+D.spread*out)+Vector3.new(0,y,0),D.fleck*(1-.6*p),math.min(1,.15+.85*p),p*(2+i%3)*math.pi
+end
+-- Beta 61 row 22: the open cloth disintegrates and is gone, leaving the egg on the ground (its pose is the story's,
+-- untouched). Runs itself (Heartbeat) so a skip or the crack starting does not stop it; destroys the blanket when done,
+-- or as soon as its folder is gone.
+function Blanket:dissolve(ground,facing)
+	if self.dissolving then return end
+	self.dissolving=true
+	local reduced=self.reduced~=nil and self.reduced()==true
+	local L,B,D=Blanket.Hang,V2.Blanket,V2.BlanketDissolve
+	local yaw=(facing or CFrame.new()).Rotation
+	self.bag.Transparency=1
+	for _,p in ipairs(self.tie)do p.Transparency=1 end
+	local flecks={}
+	if not reduced then
+		for i=1,D.flecks do
+			flecks[i]=part(self.model,"Fleck",{Color=if i%3==0 then B.dots else S.blanket,CastShadow=false,
+				Size=Vector3.new(D.fleck,D.fleck*.4,D.fleck)})
+		end
+	end
+	local start=os.clock()
+	local function step()
+		local alpha,scale,p,done=V2.blanketDissolve(os.clock()-start,reduced)
+		local r=B.radius*scale
+		self.flat.Size=Vector3.new(B.thick,r*2,r*2)
+		self.flat.CFrame=CFrame.new(ground+Vector3.new(0,B.thick/2,0))*yaw*CFrame.Angles(0,0,math.rad(90))
+		self.flat.Transparency=alpha
+		for i,dot in ipairs(self.dots)do
+			local d=Blanket.Dots[i]
+			local at=ground+yaw*Vector3.new(d[1]*r*.7,B.thick+.011,d[2]*r*.6)
+			dot.Size=Vector3.new(.02,L.flatDot*scale,L.flatDot*scale)
+			dot.CFrame=CFrame.new(at)*yaw*CFrame.Angles(0,0,math.rad(90))
+			dot.Transparency=alpha
+		end
+		for i,f in ipairs(flecks)do
+			local off,size,fade,spin=Blanket.fleck(i,#flecks,p)
+			f.Size=Vector3.new(size,size*.4,size)
+			f.CFrame=CFrame.new(ground+yaw*off)*yaw*CFrame.Angles(spin,spin*.6,spin*.3)
+			f.Transparency=fade
+		end
+		return done
+	end
+	step()
+	self.link=game:GetService("RunService").Heartbeat:Connect(function()
+		if self.model.Parent==nil or step()then self:destroy()end
+	end)
 end
 function Blanket:setAlpha(a)
 	for _,p in ipairs(self.model:GetDescendants())do if p:IsA("BasePart")then p.Transparency=math.max(p.Transparency,a)end end
 end
-function Blanket:destroy()self.model:Destroy()end
+function Blanket:destroy()
+	if self.link then self.link:Disconnect();self.link=nil end
+	self.model:Destroy()
+end
 return Stork
