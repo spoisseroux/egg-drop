@@ -137,11 +137,14 @@ return function(server)
 			c.run(60);assert(#c.remotes.DashEvent.sent==before and c.players[1].board.dashQueue==nil and c.players[1].db.player_1.hatching.dash==nil)
 			dash();c.run(1);assert(c.remotes.DashRequest==first and c.ask(1,"join",10).ok)
 		end)
-		test("a whole race: joined at the gate, inputs accepted, 2 Stars saved once, analytics from the receipt, pet free",function()
+		test("a whole race: joined at the gate, inputs accepted, 2 Stars + the place bonus saved once, analytics from the receipt, pet free",function()
 			dash();local c=rig(1);c.run(1);local p=c.players[1];local wallet=p.board.nursery.state.nectar
 			assert(c.ask(1,"join",1).ok);c.run(24);c.run(60,c.pilot(1))
-			assert(p.db.player_1.hatching.nectar==wallet+2 and p.db.player_1.hatching.dash.paid==1 and p.board.dashFlight==nil and #p.board.dashQueue==0)
-			assert(#c.sold==1 and c.sold[1].amount==2 and c.sold[1].balance==wallet+2 and c.sold[1].sku=="GardenDash")
+			-- Beta (66): 2 + the place bonus (this field puts the pilot on the podium); the analytics amount is the receipt's, not a flat 2
+			local place=c.got(1,"result")[1].place;local pay=S.payFor({place=place})
+			assert(place<=3 and pay==S.Stars+S.PlaceBonus[place]and pay>S.Stars,"place "..tostring(place))
+			assert(p.db.player_1.hatching.nectar==wallet+pay and p.db.player_1.hatching.dash.paid==1 and p.board.dashFlight==nil and #p.board.dashQueue==0)
+			assert(#c.sold==1 and c.sold[1].amount==pay and c.sold[1].balance==wallet+pay and c.sold[1].sku=="GardenDash")
 			assert(p.board.dashHeld==nil and c.garden.actors[1].dash==nil and #c.got(1,"result")==1 and not p.board.nurseryBusy)
 			assert(string.find(p.board.folder.attrs.DashMarks,'"ribbons"',1,true)and #c.remotes.DashState.sent>100)
 			for _,s in ipairs(c.remotes.DashState.sent)do assert(Wire.decode(s.packet)and buffer.len(s.packet)<=120)end
@@ -219,7 +222,8 @@ return function(server)
 		test("a store that is down for a whole race pays once when it is back",function()
 			dash();local c=rig(1);c.run(1);local p=c.players[1];local wallet=p.board.nursery.state.nectar;c.ask(1,"join",1);c.run(24);p.ctl.down=true
 			c.run(60,c.pilot(1));assert(p.board.nursery.pending);c.run(30);p.ctl.down=false;H.retry(p.board.nursery);c.run(10)
-			assert(p.db.player_1.hatching.nectar==wallet+2 and #p.board.dashQueue==0)
+			local pay=S.payFor(c.got(1,"result")[1])
+			assert(p.db.player_1.hatching.nectar==wallet+pay and pay>S.Stars and #p.board.dashQueue==0,"Beta (66): 2 + the place bonus, once")
 		end)
 		test("eight results waiting are written together, none lost",function()
 			dash();local c=rig(1);c.run(1);local p=c.players[1];local board=p.board;local wallet=board.nursery.state.nectar

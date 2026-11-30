@@ -1,8 +1,8 @@
 -- The Garden Dash runtime switches (V3-DASH-BUILD-PLAN-2026-11-22): AliveConfig's publisher on two keys.
 -- ConfigService `garden_dash` = false ends every race and hides the gate without a publish; `garden_dash_prizes`
--- = true turns Stars, ribbons and cups on. Both are off until the config has loaded once (or an owner override),
--- then follow it: a missing or malformed `garden_dash` is on, missing or malformed prizes are OFF (prizes need an
--- explicit true); a later failed or errored snapshot keeps the last good values. Saved Dash fields are untouched either way: off only hides them.
+-- = false turns Stars, ribbons and cups off. Both are off until the config has loaded once (or an owner override),
+-- then follow it: a missing or malformed key is on (Beta (66): prizes too, Dash.Default), only an explicit false
+-- turns its part off; a later failed or errored snapshot keeps the last good values. Saved Dash fields are untouched either way: off only hides them.
 -- With the build ceiling off nothing starts: no attribute is written and ConfigService is never asked.
 -- Owner chat on the beta and in Studio: /dash <on|off|clear>, /dash prizes <on|off|clear>, this server only.
 local Dash=require(game:GetService("ReplicatedStorage").Shared.Dash)

@@ -29,9 +29,9 @@ return function(server)
 		return r
 	end
 	local function saved(db)return db.player_1.hatching end
-	test("one flight: 2 Stars, the ribbon, the receipt and starsEarned, in one revision",function()
+	test("one flight: 2 Stars plus the place bonus, the ribbon, the receipt and starsEarned, in one revision",function()
 		local h,db=fixture();local wallet,revision=h.state.nectar,h.state.revision;local earned=h.state.stats.starsEarned or 0
-		-- beta 66: 2nd place pays 2 + 2
+		-- Beta (66): 2nd place pays 2 + 2
 		assert(H.dashResults(h,"f1",{race(2)})and saved(db).nectar==wallet+4 and h.state.revision==revision+1)
 		assert(saved(db).dash.ribbons.silver==1 and H.dashCommitted(h,"f1")and H.dashReceipt(h,"f1").balance==wallet+4)
 		assert((h.state.stats.starsEarned or 0)==earned+4 and H.valid(h.state))
@@ -49,8 +49,8 @@ return function(server)
 			end
 		end
 	end)
-	test("the 2x pass never counts: a boosted handle still gets 2",function()
-		local h=fixture();h.passMultiplier=2;local wallet=h.state.nectar;assert(H.dashResults(h,"f",{race()})and h.state.nectar==wallet+2)
+	test("the 2x pass never counts: a boosted handle still gets 5 for a win (Beta (66): 2 + 3)",function()
+		local h=fixture();h.passMultiplier=2;local wallet=h.state.nectar;assert(H.dashResults(h,"f",{race()})and h.state.nectar==wallet+5)
 	end)
 	test("a replay of a saved flight pays nothing, on this handle and after other saves; another content under its id never pays",function()
 		local h,db=fixture();assert(H.dashResults(h,"f",{race()}));local wallet=h.state.nectar
@@ -64,16 +64,16 @@ return function(server)
 			-- nothing else can write meanwhile, and the same flight resumes rather than starting again
 			assert(select(2,H.parkPlay(h,"p",1,"pip"))=="Pending"and select(2,H.dashResults(h,"other",{race()}))=="Pending")
 			if when=="failBefore"then assert(H.retry(h))else assert(H.dashResults(h,"f",{race()}))end
-			assert(saved(db).nectar==wallet+2 and saved(db).dash.paid==1 and h.pending==nil and h.status=="Ready")
-			assert(select(2,H.dashResults(h,"f",{race()}))=="AlreadySaved"and saved(db).nectar==wallet+2)
+			assert(saved(db).nectar==wallet+5 and saved(db).dash.paid==1 and h.pending==nil and h.status=="Ready")
+			assert(select(2,H.dashResults(h,"f",{race()}))=="AlreadySaved"and saved(db).nectar==wallet+5)
 		end
 	end)
 	test("the lease renewal finds an ambiguous flight paid",function()
 		local h,db,c=fixture();local wallet=h.state.nectar;c.failAfter=true;H.dashResults(h,"f",{race()})
-		H.renew(h);assert(h.pending==nil and H.dashCommitted(h,"f")and saved(db).nectar==wallet+2)
+		H.renew(h);assert(h.pending==nil and H.dashCommitted(h,"f")and saved(db).nectar==wallet+5)
 	end)
 	test("an UpdateAsync callback run twice pays once",function()
-		local h,db,c=fixture();local wallet=h.state.nectar;c.replay=true;assert(H.dashResults(h,"f",{race()})and saved(db).nectar==wallet+2)
+		local h,db,c=fixture();local wallet=h.state.nectar;c.replay=true;assert(H.dashResults(h,"f",{race()})and saved(db).nectar==wallet+5)
 	end)
 	test("the results are copied: changing the host's table mid-write changes nothing",function()
 		local h,db,c=fixture();local list={race(1)};c.failBefore=true;H.dashResults(h,"f",list);list[1].place=5;list[2]=race()
@@ -84,22 +84,22 @@ return function(server)
 		local second=fixture(db,c);assert(second.status=="Locked"and not H.dashResults(second,"f",{race()}))
 		c.failBefore=true;H.dashResults(h,"f",{race()})
 		c.now+=200;second=fixture(db,c);assert(second.status=="Ready")
-		assert(H.dashResults(second,"f",{race()})and saved(db).nectar==wallet+2)
-		local ok=H.retry(h);assert(not ok and h.status=="SessionLost"and saved(db).nectar==wallet+2 and saved(db).dash.paid==1)
+		assert(H.dashResults(second,"f",{race()})and saved(db).nectar==wallet+5)
+		local ok=H.retry(h);assert(not ok and h.status=="SessionLost"and saved(db).nectar==wallet+5 and saved(db).dash.paid==1)
 		assert(not H.dashResults(h,"g",{race()}))
 	end)
-	test("the cap holds across sessions and servers: ten Stars a day and no more",function()
+	test("the cap holds across sessions and servers: five paid races (Beta (66): 25 Stars for five wins) a day and no more",function()
 		local h,db,c=fixture();local wallet=h.state.nectar
 		for i=1,3 do assert(H.dashResults(h,"a"..i,{race()}))end;H.release(h);c.now+=1
 		h=fixture(db,c);assert(h.status=="Ready");for i=1,6 do assert(H.dashResults(h,"b"..i,{race()}))end
-		assert(saved(db).nectar==wallet+10 and saved(db).dash.ribbons.gold==9)
+		assert(saved(db).nectar==wallet+25 and saved(db).dash.paid==5 and saved(db).dash.ribbons.gold==9)
 	end)
 	test("midnight between the race and the write: it counts on the day it commits; an early clock never starts the day again",function()
 		local h,db,c=fixture();for i=1,5 do H.dashResults(h,"a"..i,{race()})end;local wallet=h.state.nectar
 		c.failBefore=true;H.dashResults(h,"late",{race()});c.now+=86400;h.state.lease.expiresAt=c.now+60;db.player_1.hatching.lease.expiresAt=c.now+60
-		assert(H.retry(h)and h.state.nectar==wallet+2 and h.state.dash.paid==1)
+		assert(H.retry(h)and h.state.nectar==wallet+5 and h.state.dash.paid==1)
 		c.now-=2*86400;db.player_1.hatching.lease.expiresAt=c.now+60;for i=1,6 do H.dashResults(h,"b"..i,{race()})end
-		assert(h.state.nectar==wallet+10 and h.state.dash.paid==5)
+		assert(h.state.nectar==wallet+25 and h.state.dash.paid==5)
 	end)
 	test("malformed save data never fails a load or another write, and pays nothing that day",function()
 		for _,bad in ipairs({"x",5,false,{paid=0},{day="x",paid=0},{day="19680",paid=99},{ribbons={gold="x"}}})do
@@ -122,7 +122,7 @@ return function(server)
 		local function options(dash)local clock=0;return{now=function()return clock end,wait=function(dt)clock+=dt end,timeout=20,dash=dash}end
 		local h,db=fixture();local wallet=h.state.nectar;local done=false
 		assert(Close.drain(H,h,nil,options(function()if not done then done=H.dashResults(h,"f",{race()})end;return done end)))
-		assert(saved(db).nectar==wallet+2 and saved(db).lease.expiresAt==0)
+		assert(saved(db).nectar==wallet+5 and saved(db).lease.expiresAt==0)
 		local c;h,db,c=fixture();c.failAfter=true;done=false;local calls=0
 		assert(Close.drain(H,h,nil,options(function()calls+=1;if H.dashCommitted(h,"f")then return true end;H.dashResults(h,"f",{race()});return false end)))
 		assert(saved(db).dash.paid==1 and saved(db).lease.expiresAt==0 and calls==2)
