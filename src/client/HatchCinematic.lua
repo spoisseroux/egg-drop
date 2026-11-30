@@ -634,6 +634,9 @@ function Cinematic:play(result,onComplete,options)
  self.reducedIntro=self.nativeDisplay and self.freshReveal and self:reduced()
  self.tier=RarityCue.tier(self.kind,result);self.bodyPending=false
  if Cinematic.onPlay then pcall(Cinematic.onPlay,self)end
+ -- Beta 61 row 6: a fresh hatch within 20 s of the last is a streak (its build-up plays at 0.8x; every timing read
+ -- for it, the stage's and the sounds', agrees).
+ if self.nativeDisplay and self.freshReveal then RarityCue.beginHatch(os.clock())end
  self.timing=RarityCue.timing(self.tier,self.kind,false)
  local T=RarityCue.timing(self.tier,self.kind,self.reducedIntro)
  -- The ASMR hatch (HatchAsmr, beta only): its cracks, creak, pop and flakes ride the tier line's clock.

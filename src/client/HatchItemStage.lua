@@ -46,6 +46,8 @@ local Rarity=require(script.Parent.HatchRarityCue)
 local Copy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 local Look=require(game:GetService("ReplicatedStorage").Shared.LookEggCatalog)
 local Aero=require(game:GetService("ReplicatedStorage").Shared.HatchAero)
+local Drama=require(script.Parent.HatchDrama)
+local RevealMotion=require(script.Parent.RevealMotion)
 local Stage={};Stage.__index=Stage
 
 -- Art: two atlases built by scripts/build_hatch_v2_art.py (white, tinted in game).
@@ -64,17 +66,13 @@ end
 
 -- ── Pure rules (specs cover these) ───────────────────────────────────────────
 Stage.BurstAt=Rarity.BurstAt;Stage.SettleAfter=.50;Stage.AgainLock=.40;Stage.ReducedFade=.15
-Stage.SpinSpeed=math.rad(42);Stage.SpinEase=.8
+-- Beta 61 row 7: the old steady turn (42 degrees a second from the name) is the reveal loop (RevealMotion.yaw).
+Stage.Turn=RevealMotion
 Stage.Shadow=Color3.fromHex("#5A3424");Stage.ShadowAlpha=.5
 Stage.Ink=Color3.fromHex("#15143A");Stage.Lemon=Color3.fromHex("#FFE14D");Stage.Cream=Color3.fromHex("#FFF4DC")
 Stage.Rainbow=table.freeze({"#FF5A7A","#FFB13B","#FFE14D","#5CE27A","#4FC3FF","#8E7CFF","#FF5A7A"})
 Stage.Pool=table.freeze({burst=30,cannon=52,orbit=12}) -- 94 moving pieces at most, all made at open
 Stage.Cannon=table.freeze({count=26,speedMin=620,speedMax=1180,angleMin=40,angleMax=80,gravity=520,life=2.4})
-function Stage.spinAt(t)
- if t<=0 then return 0 end
- local e=Stage.SpinEase
- return Stage.SpinSpeed*(if t<e then t*t/(2*e)else t-e*.5)
-end
 local function ramp(t,start,duration)return math.clamp((t-start)/duration,0,1)end
 local function smooth(a,b,t)local u=math.clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)end
 local function pulse(t,a,b)return if t>a and t<b then math.sin(math.pi*(t-a)/(b-a))else 0 end
@@ -95,7 +93,7 @@ Stage.hash=hash
 -- Pure: every lane at hatch clock `t`. One clock (R1.3): poses are a function of time only.
 function Stage.sample(t,reduced,tier)
  tier=if Rarity.Look[tier or ""]then tier else "Neutral"
- local T=Rarity.timing(tier,"item",reduced==true);local J=Rarity.Jackpot
+ local T=Rarity.timing(tier,"item",reduced==true);local J=T.J or Rarity.Jackpot
  t=math.max(0,t or 0)
  local R=T.ready
  local s={t=t,reduced=reduced==true,tier=tier,jackpot=T.jackpot,burstAt=T.burst,readyAt=R,fade=1,
@@ -110,15 +108,18 @@ function Stage.sample(t,reduced,tier)
   s.stamp=if T.jackpot and t>=J.reducedStamp then ramp(t,J.reducedStamp,.15)*(1-ramp(t,R,.15))else 0;s.stampScale=1;s.stampTravel=0
   s.sticker=ramp(t,R-.15,.15);s.name=s.sticker;s.lines=s.sticker;s.tray=1;s.trayAlpha=s.sticker;s.buttons=1;s.buttonsAlpha=s.sticker
   s.pity=if s.named then 1 else 0;s.pre=1-s.sticker
+  s.drama=Drama.sample(t,T)
   return s
  end
  local B=T.burst;local look=Rarity.Stage[tier]
  s.burstAge=t-B
- -- Camera (2.3): a 4% push in over the shakes, a tip per rock, a pull back at the burst.
- local push=.04*smooth(0,.95,math.min(t,B))*(1-quadIn(ramp(t,B,.3)))
+ -- Camera (2.3): a 4% push in over the build-up, a tip with each rock, a pull back at the burst. Beta 61 row 6: the
+ -- build-up is HatchDrama's (its rocks tip the camera; its 8 px shake lands with the burst).
+ local d=Drama.sample(t,T);s.drama=d
+ local push=.04*smooth(0,B-.03,math.min(t,B))*(1-quadIn(ramp(t,B,.3)))
  local pull=look.pull*pulse(t,B,B+.6)*(if T.jackpot then 1+.2*math.sin(math.pi*ramp(t,B,.6))else 1)
  s.cam=1+push-pull
- s.tip=look.tip*(-pulse(t,.12,.31)+pulse(t,.34,.62)+pulse(t,.69,.94))
+ s.tip=look.tip*d.rock/math.rad(15)
  -- The well slides to its seat; the card rises from the right.
  s.slide=expoOut(ramp(t,if T.jackpot then J.seat else B+.28,.34))
  -- One bloom inside the well: radius 0 to 150 px (Expo Out, 0.16 s), opacity peak to 0 ((1-x)^2, 0.40 s).
@@ -142,6 +143,7 @@ function Stage.sample(t,reduced,tier)
    s.stamp=1-ramp(t,J.seatEnd-.04,.06)
   end
  end
+ s.shake=math.max(s.shake,d.shake)
  s.sticker=back(ramp(t,R,.18),2.0);s.name=back(ramp(t,R,.20),2.2)
  s.lines=ramp(t,R+.10,.18)
  s.tray=expoOut(ramp(t,R+.05,.30));s.trayAlpha=ramp(t,R+.05,.12)
@@ -155,7 +157,7 @@ end
 -- the wind-up, one tenth in the freeze, easing back to 8 by 3.0 s.
 function Stage.checkerSpeed(t,tier,reduced)
  if reduced then return 0 end
- local T=Rarity.timing(tier,"item",false);local J=Rarity.Jackpot
+ local T=Rarity.timing(tier,"item",false);local J=T.J or Rarity.Jackpot
  if T.jackpot then
   if t<J.windup then return 8 end
   if t<J.freeze then return 8+40*smooth(J.windup,J.freeze,t)end
@@ -165,15 +167,18 @@ function Stage.checkerSpeed(t,tier,reduced)
  if tier=="Uncommon"and t>=T.burst and t<T.burst+.5 then return 16 end
  return 8
 end
--- Ray turn (deg/s): the tier's spin; Rare also fans its shafts 12 to 40 deg/s in the wind-up.
+-- Ray turn (deg/s): the tier's spin; Rare also fans its shafts 12 to 40 deg/s in the wind-up. Beta 61 row 6: the
+-- build-up's pull slows the rays to 10%, the held breath stops them and the burst turns them 3x for 0.3 s.
+local function jackpotNow()return Rarity.timing("Rare","item",false).J or Rarity.Jackpot end
 function Stage.raySpeed(t,tier,reduced)
  if reduced then return 0 end
- local look=Rarity.Stage[tier]or Rarity.Stage.Neutral;local J=Rarity.Jackpot
- if tier=="Rare"and t>=J.freeze and t<J.burst then return look.spin*.1 end
- return look.spin
+ local look=Rarity.Stage[tier]or Rarity.Stage.Neutral;local J=jackpotNow()
+ local scale=Drama.sample(t,Rarity.timing(tier,"item",false)).rayScale
+ if tier=="Rare"and t>=J.freeze and t<J.burst then return look.spin*.1*math.min(1,scale)end
+ return look.spin*scale
 end
 function Stage.shaftSpeed(t)
- local J=Rarity.Jackpot
+ local J=jackpotNow()
  if t<J.windup then return 12 end
  if t<J.freeze then return 12+28*smooth(J.windup,J.freeze,t)end
  if t<J.burst then return 4 end
@@ -181,7 +186,7 @@ function Stage.shaftSpeed(t)
 end
 -- Orbit turns per second in the wind-up (0.75 to 2.5), one tenth in the freeze.
 function Stage.orbitSpeed(t)
- local J=Rarity.Jackpot
+ local J=jackpotNow()
  if t<J.windup then return 0 end
  if t<J.freeze then return .75+1.75*smooth(J.windup,J.freeze,t)end
  return .25
@@ -272,16 +277,8 @@ function Stage.inkOn(color)return if Kit.contrast(color,Stage.Ink)>=4.5 then Sta
 -- QA v775 note 11: the corner close keeps a thumb-safe inset from the safe area and top bar.
 Stage.CloseSize=44
 Stage.CloseInset=table.freeze({phone=table.freeze({x=24,y=16}),regular=table.freeze({x=32,y=28})})
-function Stage.closeRect(W,H,phone,safe,bar)
- safe=safe or {}
- local size=Stage.CloseSize
- local inset=if phone then Stage.CloseInset.phone else Stage.CloseInset.regular
- local x=W-math.max(0,safe.r or 0)-inset.x-size
- local y=math.max(0,safe.t or 0)+inset.y
- if bar and bar.height and bar.maxX and bar.height>y and bar.maxX<x+size then y=bar.height+8 end
- x=math.clamp(x,0,math.max(0,W-size));y=math.clamp(y,0,math.max(0,H-size))
- return math.floor(x),math.floor(y),size
-end
+-- (ItemStageLayout.closeRect: pure, spec-checked offline in StageKeys; beta 61 row 16.)
+function Stage.closeRect(W,H,phone,safe,bar)return require(script.Parent.ItemStageLayout).closeRect(W,H,phone,safe,bar)end
 -- Pure: how much of the top to keep clear: the top bar (with the notification row in it) plus
 -- 6 px, or the safe-area top when that is larger.
 -- Round 3 (Spencer: rounded corners on the inside, like an iPhone's screen): the Rare screen
@@ -297,12 +294,12 @@ function Stage.edgeRing(radius,band)
  local offset=math.max(24,math.ceil((radius+band)/2.4142)+2)
  return{offset=offset,corner=radius+band+offset,thickness=band+offset}
 end
-function Stage.topClear(safe,bar)
- local t=math.max(0,(safe and safe.t)or 0)
- if bar and bar.height and bar.height>0 then t=math.max(t,bar.height+6)end
- return t
-end
-function Stage.safeArea(root)
+function Stage.topClear(safe,bar,H)return require(script.Parent.ItemStageLayout).topClear(safe,bar,H)end
+-- Beta 61 row 16 (names-reveal.webp, snack-reveal.webp: the close at the bottom right, the well under the Roblox bar):
+-- only a covering stage (DeckKit.coverScreen) slides with the capsule shot's CoverShift. The Names and Stat Egg hosts
+-- (fullScreen, cover false) never move, so taking the slide off their position read it as a ~430 px safe top: the
+-- close clamped to the screen's foot and the top clear was dropped. `slides`: the root is a covering stage's.
+function Stage.safeArea(root,slides)
  local safe={l=0,t=0,r=0,b=0}
  local holder=root:FindFirstAncestorOfClass("PlayerGui")
  local probe=holder and holder:FindFirstChild("EggDropInsetProbe")
@@ -312,7 +309,7 @@ function Stage.safeArea(root)
  -- Beta 58 Studio check (733 x 391): a stage held by the capsule shot is slid down by its CoverShift (DeckKit.coverScreen:
  -- up to the screen's height + 40), so its own position read the slide as a ~490 px safe bottom and the foot rule put
  -- the keys off the top. Measure from where the root rests.
- rp=Vector2.new(rp.X,rp.Y-Kit.coverShift(rs.Y-1,root:GetAttribute("CoverShift")))
+ if slides~=false then rp=Vector2.new(rp.X,rp.Y-Kit.coverShift(rs.Y-1,root:GetAttribute("CoverShift")))end
  safe.l=math.max(0,pp.X-rp.X);safe.t=math.max(0,pp.Y-rp.Y)
  safe.r=math.max(0,rp.X+rs.X-pp.X-ps.X);safe.b=math.max(0,rp.Y+rs.Y-pp.Y-ps.Y)
  local inset=GuiService.TopbarInset
@@ -877,6 +874,9 @@ function Stage:build()
  self.flat=frame(root,"FlatCover",lz+2,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Visible=false})
  Kit.paint(self.flat,"BackgroundColor3","shell")
  self.cover=self.flat -- (older callers read stage.cover)
+ -- Beta 61 row 6: the build-up's cracks and light on the egg, the vignette, the flash and the shards (HatchDramaFx),
+ -- over the well and the egg, under the words. Not on the medals' quiet stage (no egg).
+ if self.kind~="medal"then self.dramaFx=require(script.Parent.HatchDramaFx).new(root,z+8,look.color)end
 end
 
 function Stage:inputOpen()return self.lastSample~=nil and self.lastSample.input==true end
@@ -995,8 +995,8 @@ end
 function Stage:layout()
  if self.destroyed then return end
  local size=self.root.AbsoluteSize;local W,H=math.max(1,size.X),math.max(1,size.Y)
- local safe,bar=Stage.safeArea(self.root)
- local L=Stage.geometry(W,H,Stage.topClear(safe,bar),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe,
+ local safe,bar=Stage.safeArea(self.root,self.options.cover~=false)
+ local L=Stage.geometry(W,H,Stage.topClear(safe,bar,H),{free=Stage.freeKeys(self.options),card=not self.options.quietText,safe=safe,
   close=self.options.onClose~=nil})
  self.L=L;self.staticDone=false
  if self.aeroParts then Stage.placeAeroScreen(self,W,H,L.s)end
@@ -1329,6 +1329,7 @@ function Stage:paint(dt)
   end
  end
  self:paintRoulette(s,still)
+ self:paintDrama(s)
  self.shock.Visible=shock~=nil and not still
  if shock and not still then
   local d=shock.radius*2*scale
@@ -1512,7 +1513,7 @@ function Stage:paintConfetti(s,still)
   end
  end
  -- Rare: the two cannons.
- local J=Rarity.Jackpot
+ local J=Rarity.timing(self.tier,"item",false).J or Rarity.Jackpot
  local per=Stage.Cannon.count
  for index,o in ipairs(self.cannons)do
   local x,y,rot,fade
@@ -1666,16 +1667,54 @@ function Stage:paintAgain(force)
  if self.againLive~=live or force then self.againLive=live;Kit.setEnabled(self.againButton,live)end
  self.againButton:SetAttribute("AgainLive",live)
 end
--- A 3D result turns slowly once its name is out (never under Reduced Motion).
+-- Beta 61 row 6: the build-up on the egg (HatchDramaFx) while the hatch clock is in it: the cracks, light and flakes
+-- before the burst, the flash and shards after; Reduced Motion: the crack drawn and the light fading in. Nothing on a
+-- reopen (instant) or under the lid.
+function Stage:paintDrama(s)
+ local fx=self.dramaFx;if not fx then return end
+ local d=s.drama
+ local live=d~=nil and not self.instant and(not self.useLid or(self.lid and self.lid.done))
+  and(s.reduced or d.burstAge<Drama.Burst.shardLife+.1)
+ if not live then fx:paint(nil);return end
+ local scene=self.scene
+ local egg=if scene and not scene.destroyed and type(scene.eggScreenRect)=="function"then scene:eggScreenRect()else nil
+ local pose=self.poseSample
+ local well=if self.cx then {x=self.cx,y=self.cy,w=self.ww,h=self.wh,radius=self.L and self.L.radius}else nil
+ fx:paint(d,egg,if pose and type(pose.rock)=="number"then pose.rock else 0,well)
+end
+-- Beta 61 row 7: is the shown item worn on the back (wings, a tail)? The reveal loop's first turn pauses at 150 degrees.
+function Stage:backWorn()
+ if self.backWornCache~=nil then return self.backWornCache end
+ local result=self.options.result;local back=false
+ if type(result)=="table"and type(result.wearableId)=="string"then
+  pcall(function()
+   local Catalog=require(game:GetService("ReplicatedStorage").Shared.WearableCatalog)
+   local item=Catalog.forPet(result.wearPet or "pip",math.huge).byId[result.wearableId]
+   back=RevealMotion.backWorn(item and item.slot)
+  end)
+ end
+ self.backWornCache=back
+ return back
+end
+-- Once its name is out a 3D result turns on the reveal loop (beta 61 row 7, RevealMotion.yaw: a 4 s front hold with a
+-- +-10 degree sway, then one eased turn, every 10 s), and a shown pet idles (RevealMotion.pet through scene:setIdle).
+-- Reduced Motion: no turn; the pet only breathes.
 function Stage:paintSpin(s)
  local scene=self.scene
  if not scene or scene.destroyed or type(scene.setSpin)~="function"then return end
- if s.reduced or self:reduced()or not s.named then
-  if self.spinning then self.spinning=false;self.spinFrom=nil;scene:setSpin(0)end
+ local reduced=s.reduced or self:reduced()
+ if not s.named then
+  if self.spinning or self.idling then
+   self.spinning=false;self.idling=false;self.spinFrom=nil;scene:setSpin(0)
+   if type(scene.setIdle)=="function"then scene:setIdle(nil)end
+  end
   return
  end
  self.spinFrom=self.spinFrom or self.clock
- self.spinning=scene:setSpin(Stage.spinAt(self.clock-self.spinFrom))
+ local u=self.clock-self.spinFrom
+ local back=self:backWorn()
+ self.spinning=scene:setSpin(RevealMotion.yaw(u,back,reduced))
+ if type(scene.setIdle)=="function"then self.idling=true;scene:setIdle(RevealMotion.pet(u,reduced,back))end
 end
 function Stage:paintIdle(s)
  self:paintSpin(s)

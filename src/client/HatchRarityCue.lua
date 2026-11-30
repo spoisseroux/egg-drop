@@ -115,64 +115,129 @@ function Policy.aeroOn()return Aero.on()end
 -- so the pop is clear at the burst; the Rare chime then rings through the body's own hit.
 -- The accent voice is stopped at readyAt + AnswerEnd, after the longest sting has ended.
 -- v2 hatch (V2-HATCH-REDESIGN-2026-11-19 R1.1, R1.4): one clock per tier. Common, Uncommon
--- and untiered items keep today's beats (burst 0.98, name 1.65); a Rare item is a jackpot: a
+-- and untiered items kept the base beats (burst 0.98, name 1.65; beta 61: see below); a Rare item is a jackpot: a
 -- wind-up and a freeze move its burst to 1.72, and the cannons and the "RARE!" stamp move its
 -- name to 3.15. Pets keep their clock (the Bear is Common; the legacy rares are never hatched
 -- in v2). Reduced Motion: a 0.6 s cross-fade (Rare 0.9 s) whose sting still plays; the clock
 -- runs on (decorative only) until the sound has rung out.
+-- Beta 61 row 6 (Fable LOOK-HATCH-DRAMA.md): Common and Uncommon burst at 0.98 left no time for suspense. The item clock
+-- is stretched per tier: the burst B is Common (and untiered) 1.50, Uncommon 1.70, Rare 2.20 (today's jackpot beats
+-- all shifted +0.48); everything after the burst keeps its offset from it (shift = B - Base.burst), so the name, keys,
+-- sounds and reveal settle move with it. Pets keep their 0.98 clock (the first Bear's crack ritual and RevealStage's
+-- lead-in are built on it). A streak (a hatch within StreakGap s of the last, HatchAsmr's rule) plays the build-up at
+-- 0.8x: B x 0.8, and the beats after it move up with it.
 Policy.Base=table.freeze({burst=.98,ready=1.65,duration=3.1,petReady=2.05,petDuration=4.4})
-Policy.Jackpot=table.freeze({windup=.95,freeze=1.60,burst=1.72,pop=1.80,cannonL=1.95,cannonR=2.07,stamp=2.30,seat=2.80,seatEnd=3.14,
- name=3.15,duration=4.6,layerAt=.67,stingAt=1.02,stingGain=.80,layerGain=.72,layerLength=3.45,reducedReady=.9,reducedStamp=.45,reducedDuration=3.5})
+Policy.Burst=table.freeze({Common=1.50,Neutral=1.50,Uncommon=1.70,Rare=2.20})
+Policy.StreakScale=.8;Policy.StreakGap=20
+Policy.Jackpot=table.freeze({windup=1.43,freeze=2.08,burst=2.20,pop=2.28,cannonL=2.43,cannonR=2.55,stamp=2.78,seat=3.28,seatEnd=3.62,
+ name=3.63,duration=5.08,layerAt=1.15,stingAt=1.50,stingGain=.80,layerGain=.72,layerLength=3.45,reducedReady=.9,reducedStamp=.45,reducedDuration=3.5})
 Policy.Reduced=table.freeze({ready=.6,stingAt=.30,duration=1.6,crack=.15,fadeFrom=.30,fadeTo=.45})
--- Pure: the hatch clock for one result. {burst, ready, duration, quiet (accent voice stops),
--- bodyAt (the hatch body sound starts; its own pop sits 0.98 s in), jackpot, reduced}.
-local timingCache={}
-local timingOf
-function Policy.timing(tier,kind,reduced)
- local pet=kind=="companion"
- local key=(if tier=="Rare"then "R"else "o")..(if pet then "p"else "i")..(if reduced then "r"else "f")
- local hit=timingCache[key]
- if hit then return hit end
- hit=timingOf(tier,pet,reduced);timingCache[key]=hit
+-- The jackpot's beats for a build-up scaled by `scale` (1: Policy.Jackpot; a streak: 0.8). Beats before the burst scale
+-- with it; the rest (and the sound starts, whose hits land on the burst and the stamp) keep their offset from it.
+local jackpotCache={}
+local PreBurst={"windup","freeze","burst"}
+local Shifted={"pop","cannonL","cannonR","stamp","seat","seatEnd","name","duration","layerAt","stingAt"}
+function Policy.jackpotBeats(scale)
+ scale=scale or 1
+ if scale==1 then return Policy.Jackpot end
+ local hit=jackpotCache[scale];if hit then return hit end
+ local J=Policy.Jackpot;local out=table.clone(J)
+ for _,key in ipairs(PreBurst)do out[key]=J[key]*scale end
+ local move=J.burst*scale-J.burst
+ for _,key in ipairs(Shifted)do out[key]=J[key]+move end
+ hit=table.freeze(out);jackpotCache[scale]=hit
  return hit
 end
-function timingOf(tier,pet,reduced)
+-- The streak this hatch belongs to (set once as a hatch starts: Policy.beginHatch; specs pass `streak` themselves).
+Policy.current={streak=false}
+-- Pure: is a hatch at `now` part of a streak after one at `last`?
+function Policy.isStreak(last,now)
+ return type(last)=="number"and type(now)=="number"and now>=last and now-last<=Policy.StreakGap
+end
+local lastHatchAt=nil
+-- A hatch starts (HatchCinematic:play, StatEggReveal:show, NameEggReveal:show): within StreakGap s of the last one
+-- it is a streak, and every timing() read without its own `streak` for the rest of this hatch uses it.
+function Policy.beginHatch(now)
+ local streak=Policy.isStreak(lastHatchAt,now)
+ lastHatchAt=now;Policy.current.streak=streak
+ return streak
+end
+-- Pure: the hatch clock for one result. {burst, ready, duration, quiet (accent voice stops), bodyAt (the hatch body
+-- sound starts; its own pop sits 0.98 s in), jackpot, reduced, streak, shift (B - Base.burst), J (the jackpot's beats)}.
+-- `streak` (optional): the 0.8x build-up; nil reads Policy.current.
+local timingCache={}
+local timingOf
+function Policy.timing(tier,kind,reduced,streak)
+ if streak==nil then streak=Policy.current.streak==true end
+ local pet=kind=="companion"
+ local t=if tier=="Rare"or tier=="Uncommon"then tier else "Common"
+ local key=t..(if pet then "p"else "i")..(if reduced then "r"else "f")..(if streak then "s"else "n")
+ local hit=timingCache[key]
+ if hit then return hit end
+ hit=timingOf(t,pet,reduced==true,streak==true);timingCache[key]=hit
+ return hit
+end
+function timingOf(tier,pet,reduced,streak)
  local jackpot=tier=="Rare"and not pet
- local B,J,R=Policy.Base,Policy.Jackpot,Policy.Reduced
+ local B,R=Policy.Base,Policy.Reduced
+ local J=Policy.jackpotBeats(if streak and not reduced and not pet then Policy.StreakScale else 1)
  if reduced then
-  if pet then return table.freeze({burst=0,ready=.15,duration=.15,quiet=.15,bodyAt=0,jackpot=false,reduced=true})end
+  if pet then return table.freeze({burst=0,ready=.15,duration=.15,quiet=.15,bodyAt=0,jackpot=false,reduced=true,streak=false,shift=0,J=J})end
   local ready=if jackpot then J.reducedReady else R.ready
   local duration=if jackpot then J.reducedDuration else R.duration
-  return table.freeze({burst=R.fadeFrom,ready=ready,duration=duration,quiet=duration,bodyAt=0,jackpot=jackpot,reduced=true})
+  return table.freeze({burst=R.fadeFrom,ready=ready,duration=duration,quiet=duration,bodyAt=0,jackpot=jackpot,reduced=true,streak=streak,shift=0,J=J})
  end
- if pet then return table.freeze({burst=B.burst,ready=B.petReady,duration=B.petDuration,quiet=B.petReady+Policy.AnswerEnd,bodyAt=0,jackpot=false,reduced=false})end
- if jackpot then return table.freeze({burst=J.burst,ready=J.name,duration=J.duration,quiet=J.duration,bodyAt=J.burst-B.burst,jackpot=true,reduced=false})end
- return table.freeze({burst=B.burst,ready=B.ready,duration=B.duration,quiet=B.ready+Policy.AnswerEnd,bodyAt=0,jackpot=false,reduced=false})
+ if pet then return table.freeze({burst=B.burst,ready=B.petReady,duration=B.petDuration,quiet=B.petReady+Policy.AnswerEnd,bodyAt=0,jackpot=false,reduced=false,streak=false,shift=0,J=J})end
+ if jackpot then return table.freeze({burst=J.burst,ready=J.name,duration=J.duration,quiet=J.duration,bodyAt=J.burst-B.burst,jackpot=true,reduced=false,streak=streak,shift=J.burst-B.burst,J=J})end
+ local burst=Policy.Burst[tier]*(if streak then Policy.StreakScale else 1)
+ local shift=burst-B.burst
+ return table.freeze({burst=burst,ready=B.ready+shift,duration=B.duration+shift,quiet=B.ready+shift+Policy.AnswerEnd,bodyAt=shift,jackpot=false,reduced=false,streak=streak,shift=shift,J=J})
 end
-function Policy.burstAt(tier,kind)return Policy.timing(tier,kind,false).burst end
+function Policy.burstAt(tier,kind,streak)return Policy.timing(tier,kind,false,streak).burst end
 -- The jackpot's two voices (uploaded 2026-11-19 from artifacts/v2-hatch-redesign-2026-11-19/audio):
 -- hatch_jackpot plays under the approved Rare sting, hatch_jackpot_calm under Reduced Motion.
 Policy.JackpotCue="hatch_jackpot";Policy.JackpotCalmCue="hatch_jackpot_calm"
 -- Round 3 (Fable, CREATIVE-BRIEF 2): one sound line for every egg, pets included. The tier
--- sting is the hatch's sound; three wobbles on the rock peaks and the crack glint lead into it.
+-- sting is the hatch's sound; the wobbles on the rock peaks and the crack glint lead into it.
 -- The old body cues (hatch_display_<kind>) play at BodyGain (0: off; they covered the sting).
+-- Beta 61 (AUDIO-HATCH-STING): the egg_wobble gains are 30% lower so the sting's climb reads, and on an item clock
+-- they land on the four rock peaks of the wobble crescendo (HatchDrama.rockPeaks), the crack glint on crack 2
+-- (B - 0.75). Pets keep their beats (Foley: three wobbles, the glint at 0.65).
 Policy.BodyGain=0
+Policy.WobbleCut=.7
 Policy.Foley=table.freeze({
- table.freeze({at=.21,cue="egg_wobble",speed=1.00,gain=.28}),table.freeze({at=.48,cue="egg_wobble",speed=1.08,gain=.34}),
- table.freeze({at=.81,cue="egg_wobble",speed=1.16,gain=.40}),table.freeze({at=.65,cue="egg_crack_glint",speed=1,gain=.45}),
+ table.freeze({at=.21,cue="egg_wobble",speed=1.00,gain=.28*.7}),table.freeze({at=.48,cue="egg_wobble",speed=1.08,gain=.34*.7}),
+ table.freeze({at=.81,cue="egg_wobble",speed=1.16,gain=.40*.7}),table.freeze({at=.65,cue="egg_crack_glint",speed=1,gain=.45}),
 })
--- The tier line with the foley merged in, in time order (Policy.new).
-local function withFoley(events)
+Policy.ItemWobbles=table.freeze({table.freeze({speed=1.00,gain=.24*.7}),table.freeze({speed=1.04,gain=.28*.7}),
+ table.freeze({speed=1.08,gain=.34*.7}),table.freeze({speed=1.16,gain=.40*.7})})
+local Drama=require(script.Parent.HatchDrama)
+local StingLayer=require(script.Parent.HatchSting)
+Policy.Drama=Drama;Policy.StingLayer=StingLayer
+-- Pure: the foley for one clock T (`pet`: the pets' fixed beats).
+function Policy.foley(T,pet)
+ if pet then return Policy.Foley end
  local out={}
- for _,f in ipairs(Policy.Foley)do table.insert(out,{at=f.at,cue=f.cue,speed=f.speed,gain=f.gain,pre=true})end
+ for i,at in ipairs(Drama.rockPeaks(T.burst))do
+  local w=Policy.ItemWobbles[i]
+  table.insert(out,{at=at,cue="egg_wobble",speed=w.speed,gain=w.gain})
+ end
+ table.insert(out,{at=Drama.beats(T).crack2,cue="egg_crack_glint",speed=1,gain=.45})
+ return out
+end
+-- The tier line with the foley merged in, in time order (Policy.new).
+local function withFoley(events,T,pet)
+ local out={}
+ for _,f in ipairs(Policy.foley(T,pet))do table.insert(out,{at=f.at,cue=f.cue,speed=f.speed,gain=f.gain,pre=true})end
  for _,e in ipairs(events)do table.insert(out,e)end
  table.sort(out,function(a,b)return a.at<b.at end)
  return out
 end
-function Policy.events(classification,readyAt,reduced,kind)
+function Policy.events(classification,readyAt,reduced,kind,streak)
  local s=Policy.Sting[classification]or Policy.Sting.Common
- local J=Policy.Jackpot
  local jackpot=classification=="Rare"and kind~="companion"
+ local T=Policy.timing(classification,kind,false,streak)
+ local J=T.J
  if reduced then
   -- Sound is not motion: the tier's sting still plays (R1.1). The calm layer leads the
   -- Rare; the others pop on the cross-fade.
@@ -180,20 +245,28 @@ function Policy.events(classification,readyAt,reduced,kind)
   return {{at=Policy.Reduced.stingAt,cue=s.cue,speed=1,gain=s.gain,pre=true}}
  end
  if jackpot then
-  -- Both hits land on the burst (1.72) and the fanfare chord on the stamp (2.30).
+  -- Both hits land on the burst (2.20) and the fanfare chord on the stamp (2.78).
   return {{at=J.layerAt,cue=Policy.JackpotCue,speed=1,gain=J.layerGain,pre=true},{at=J.stingAt,cue=s.cue,speed=1,gain=J.stingGain,pre=true}}
  end
- return {{at=Policy.BurstAt-s.hit,cue=s.cue,speed=1,gain=s.gain,pre=true}}
+ return {{at=T.burst-s.hit,cue=s.cue,speed=1,gain=s.gain,pre=true}}
 end
 -- `extra` (optional): more events on the same clock, merged in time order. The ASMR hatch (HatchAsmr.layer, beta only)
 -- passes its cracks, creak, pop and flakes here; without it the line is exactly as before.
-function Policy.new(kind,result,readyAt,reduced,extra)
+-- Beta 61 row 18: the treasure sting (HatchSting) is one more layer on every item hatch (not the pets: their crack
+-- ritual and RevealStage entrance keep their own sound). stingU (optional, specs): its per-hatch jitter number.
+function Policy.new(kind,result,readyAt,reduced,extra,stingU)
  local classification=Policy.tier(kind,result)
  -- Round 3: pets get the tier line too (the Bear's rarity_common lands as the shell opens);
  -- RevealStage.Cues stay as the entrance after it.
  -- The egg foley leads in (not under Reduced Motion); Policy.events stays the tier's own line.
  local events=Policy.events(classification,readyAt,reduced,kind)
- if not reduced then events=withFoley(events)end
+ local pet=kind=="companion"
+ if not reduced then events=withFoley(events,Policy.timing(classification,kind,false),pet)end
+ if not pet then
+  local layer=StingLayer.schedule(classification,Policy.timing(classification,kind,reduced==true),stingU or math.random())
+  if type(extra)=="table"then table.move(extra,1,#extra,#layer+1,layer)end
+  extra=layer
+ end
  if type(extra)=="table"and #extra>0 then
   local merged=table.clone(events)
   for _,e in ipairs(extra)do table.insert(merged,e)end

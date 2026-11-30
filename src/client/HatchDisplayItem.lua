@@ -71,7 +71,10 @@ end
 -- colour (`still`) faces the camera at the cards' 3/4 yaw (CardPreviewCache.Yaw; Angel Wings: their own pose) and never
 -- turns. The stage's slow spin (HatchItemStage:paintSpin orbits the hero camera at 42 degrees a second once the name is
 -- out) had walked round to its back within five seconds; the item flight's toyYaw added 18 degrees more.
+-- Beta 61 row 7: it still starts (and mostly stays) at that yaw; the stage's reveal loop (RevealMotion.yaw: a 4 s front
+-- hold with a +-10 degree sway, then one eased turn) orbits the camera round it.
 Item.StillYaw=-.35
+Item.IdleScale=.72 -- the size RevealMotion's bounce depth is written for (DashPose.StudScale's)
 function posedPet(world,pet,appearance,height,pose,popItem,still)
  local ok,visual=pcall(require(script.Parent.PetFactory).new,world,Vector3.zero,pet,nil,appearance,{emissionEnabled=false})
  if not ok or not visual then return nil end
@@ -92,6 +95,7 @@ function posedPet(world,pet,appearance,height,pose,popItem,still)
   return low,high
  end
  local function measure()
+  visual.careBodyLower=0;visual.careSquash=0 -- the reveal idle (beta 61) never sizes the pet
   visual:setRevealPose({heroScale=1});visual.origin=Vector3.zero;visual.yaw=0;visual.poseDirty=true;visual:update(0)
   local low,high=body()
   if low<math.huge then self.fit=height*1.25/math.max(.01,high-low)/(if pose and type(pose.pull)=="number"and pose.pull>0 then pose.pull else 1)end
@@ -101,8 +105,17 @@ function posedPet(world,pet,appearance,height,pose,popItem,still)
   if self.destroyed then return end
   measure();if self.onChanged then self.onChanged()end
  end
- function self:pose(sample)
+ -- Beta 61 row 7: the shown pet idles once its name is out (HatchItemStage's loop, RevealMotion.pet through
+ -- HatchDisplayScene:setIdle): the bounce and its landing squash, the arrival's paw and head roll, the blinks. The eyes
+ -- stay open (never the squint). nil: the old still pose.
+ self.idles=true
+ function self:pose(sample,idle)
   local reveal={heroScale=self.fit*sample.heroScale,stretch=0,eye=1,blink=1,headYaw=0,headRoll=0,handL=.16,handR=.24,ear=0,tail=0}
+  local k=(visual.scale or Item.IdleScale)/Item.IdleScale
+  if type(idle)=="table"then
+   reveal.blink=idle.blink or 1;reveal.headRoll=idle.roll or 0;reveal.handR=.24+(idle.hand or 0)
+   visual.careBodyLower=(idle.lower or 0)*k;visual.careSquash=idle.squash or 0
+  else visual.careBodyLower=0;visual.careSquash=0 end
   visual:setRevealPose(reveal);visual.yaw=Item.petYaw(sample,pose,still);visual.origin=Vector3.zero;visual.greeting=2;visual.poseDirty=true;visual:update(0)
   local low=body()
   local lift=.0021+(sample.hop or 0)*height;local forward=(sample.forward or 0)*height

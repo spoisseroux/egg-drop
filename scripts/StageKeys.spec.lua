@@ -266,7 +266,44 @@ return function(client)
 		assert(bottom(L.primary)==bottom(L.wellSeat))
 	end)
 
-	test("reveal-beanie: a pet shown wearing a new item or colour faces the camera at the 3/4 yaw and never turns",function()
+	test("beta 61 row 16: the Names and Snack Egg reveals (odds tray): the close top right under the bar, the well and words below it",function()
+		-- names-reveal.webp / snack-reveal.webp: the close sat at the bottom right and the well under the Roblox bar. The
+		-- full-screen hosts never slide, so the capsule shot's CoverShift read as a ~430 px safe top: that bogus top is
+		-- ignored now (and the stage no longer takes the slide off a root that does not move).
+		local function overlaps(a,b)return a.x<b.x+b.w and b.x<a.x+a.w and a.y<b.y+b.h and b.y<a.y+a.h end
+		-- bar.maxX: where the bar's free space ends (a phone's runs to the right edge; a PC's stops at its right buttons)
+		local safes={{l=0,t=0,r=0,b=0},{l=59,t=0,r=59,b=21},{l=0,t=431,r=0,b=0},{l=0,t=0/0,r=0,b=0}}
+		for _,size in ipairs({{733,391},{844,390},{667,375},{852,393},{874,402}})do
+			local W,H=size[1],size[2]
+			local bars={{height=58,maxX=W},{height=58,maxX=W-120},{height=44,maxX=W-100},false}
+			for bi=1,4 do
+				local bar=bars[bi] or nil
+				for _,safe in ipairs(safes)do
+					local top=Layout.topClear(safe,bar,H)
+					local L=Layout.geometry(W,H,top,{free=false,safe=safe})
+					local x,y,sz=Layout.closeRect(W,H,L.phone,safe,bar)
+					local close={x=x,y=y,w=sz,h=sz}
+					local at=W.."x"..H.." bar "..tostring(bar and bar.height).." safe t "..tostring(safe.t)
+					assert(top<H*.25,"the top clear is the bar's, not a misread inset, at "..at)
+					assert(right(close)>=W*.85 and y+sz<=H*.4,"the close is in the top-right corner at "..at..": "..rectText(close))
+					if bar then
+						if bar.maxX<right(close)then assert(y>=bar.height,"the close is under the Roblox bar's right buttons at "..at)
+						else assert(y<bar.height,"a free bar row: the close sits in it, beside the Roblox buttons, at "..at)end
+						for _,key in ipairs({"wellSeat","sticker","name"})do assert(L[key].y>=bar.height,key.." under the bar at "..at)end
+					end
+					for _,key in ipairs({"wellSeat","sticker","name","line1","line2","tray","secondary","primary","again","pityTray"})do
+						local r=L[key]
+						assert(r.x>=0 and right(r)<=W and bottom(r)<=H,key.." on screen at "..at..": "..rectText(r))
+						assert(not overlaps(close,r),"the close covers "..key.." at "..at..": "..rectText(close).." "..rectText(r))
+					end
+					assert(bottom(L.tray)<=L.primary.y and bottom(L.primary)<=H-L.foot+1,"the tray and keys fit at "..at)
+				end
+			end
+		end
+		assert(Layout.insetTop({t=431},391)==0 and Layout.insetTop({t=47},844)==47 and Layout.insetTop(nil,391)==0)
+	end)
+
+	test("reveal-beanie: a pet shown wearing a new item or colour starts at the 3/4 yaw (beta 61: the reveal loop turns it from there)",function()
 		assert(Item.StillYaw==-.35,"the cards' 3/4 yaw (CardPreviewCache.Yaw)")
 		for _,toyYaw in ipairs({0,math.rad(9),math.rad(18)})do
 			assert(Item.petYaw({toyYaw=toyYaw},nil,true)==Item.StillYaw,"the flight's toyYaw never turns a still pet")

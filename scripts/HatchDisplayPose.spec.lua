@@ -19,7 +19,11 @@ return function(client)
   -- 2026-11-15: the receipt unlocks with the name slam (pets 2.05 = RevealStage lead-in 1.05
   -- + its 1.0 s input beat; items 1.65 = HatchItemStage's name slam).
   assert(P.BearReady==require(client.RevealStage).LeadIn+require(client.RevealStage).InputAt)
-  for _,row in ipairs({{"companion",2.05,4.4},{"toy",1.65,3.1},{"hue",1.65,3.1}})do
+  -- beta 61: an item's clock is stretched (B 1.50 untiered); its name keeps its 0.67 s after the burst
+  local Rarity=require(client.HatchRarityCue)
+  local item=Rarity.timing("Neutral","toy",false)
+  assert(math.abs(item.ready-(1.65+item.shift))<1e-9)
+  for _,row in ipairs({{"companion",2.05,4.4},{"toy",item.ready,item.duration},{"hue",item.ready,item.duration}})do
    assert(not P.sample(row[2]-.001,row[1],false).receiptReady)
    local ready=P.sample(row[2],row[1],false)
    assert(ready.receiptReady and not ready.inputLocked and ready.decorativeActive)
@@ -43,18 +47,22 @@ return function(client)
  end)
  test("v2 jackpot: a Rare item holds through the wind-up, bursts at 1.72 and names at 3.15",function()
   local Rarity=require(client.HatchRarityCue)
-  local T=Rarity.timing("Rare","toy",false);assert(T.burst==1.72 and T.ready==3.15 and T.jackpot and T.bodyAt>.73 and T.bodyAt<.75)
-  assert(Rarity.timing("Common","toy",false).burst==.98 and Rarity.timing("Uncommon","hue",false).ready==1.65,"Common and Uncommon keep today's clock")
+  -- beta 61 (LOOK-HATCH-DRAMA): the jackpot +0.48 (burst 2.20, name 3.63); Common 1.50, Uncommon 1.70
+  local J=Rarity.Jackpot
+  local T=Rarity.timing("Rare","toy",false);assert(T.burst==J.burst and T.ready==J.name and T.jackpot and math.abs(T.bodyAt-(J.burst-.98))<1e-9)
+  assert(Rarity.timing("Common","toy",false).burst==1.50 and math.abs(Rarity.timing("Uncommon","hue",false).ready-(1.65+.72))<1e-9,"the stretched clocks")
   assert(not Rarity.timing("Rare","companion",false).jackpot,"pets keep their clock")
   -- The egg holds its crack through the wind-up; the shell opens only at the burst.
-  for _,t in ipairs({.95,1.2,1.5,1.69})do local s=P.sample(t,"toy",false,"Rare");assert(s.opening==0 and s.shellAlpha==1 and s.heroAlpha==0,"opened early at "..t)end
-  local lift=P.sample(1.3,"toy",false,"Rare");assert(lift.eggLift>.9 and lift.shiver>0,"lifted and shivering in the wind-up")
-  local freeze=P.sample(1.71,"toy",false,"Rare");assert(freeze.eggSY<.9 and freeze.eggSX>1.1,"the freeze squashes the egg")
-  assert(P.sample(2.0,"toy",false,"Rare").opening>.9 and P.sample(2.5,"toy",false,"Rare").heroAlpha==1)
-  assert(not P.sample(3.149,"toy",false,"Rare").receiptReady and P.sample(3.15,"toy",false,"Rare").receiptReady)
+  for _,t in ipairs({.95,1.5,2.0,J.burst-.04})do local s=P.sample(t,"toy",false,"Rare");assert(s.opening==0 and s.shellAlpha==1 and s.heroAlpha==0,"opened early at "..t)end
+  local lift=P.sample(J.windup+.35,"toy",false,"Rare");assert(lift.eggLift>.9 and lift.shiver>0,"lifted and shivering in the wind-up")
+  local freeze=P.sample(J.burst-.01,"toy",false,"Rare");assert(freeze.eggSY<.9 and freeze.eggSX>1.1,"the freeze squashes the egg")
+  assert(P.sample(J.burst+.28,"toy",false,"Rare").opening>.9 and P.sample(J.burst+.78,"toy",false,"Rare").heroAlpha==1)
+  assert(not P.sample(J.name-.001,"toy",false,"Rare").receiptReady and P.sample(J.name,"toy",false,"Rare").receiptReady)
+  -- the build-up (HatchDrama): the egg grows to 1.12 in the pull and holds it in the held breath
+  local held=P.sample(1.40,"toy",false,"Common");assert(math.abs(held.eggScale-1.12)<1e-6 and held.rock==0)
   -- Squash keeps volume (within 3%) at every frame, every tier.
   for _,tier in ipairs({"Common","Uncommon","Rare"})do
-   for i=0,280 do local s=P.sample(i/60,"toy",false,tier);assert(math.abs(s.eggSX*s.eggSY-1)<.03,"volume at "..i/60)end
+   for i=0,320 do local s=P.sample(i/60,"toy",false,tier);assert(math.abs(s.eggSX*s.eggSY-1)<.03,"volume at "..i/60)end
   end
  end)
  return{passed=#cases,cases=cases}
