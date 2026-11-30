@@ -60,7 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Beta (56), v193, 2026-11-29: one entry per item, colours under the preview, NEW until tapped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta55/TEST-PASS-B56.md`, V3-TEST-PASS row 98).
+- [ ] **Beta (57), v195 (level colours folded in, Studio-checked) on top of beta (56), v193, 2026-11-29: one entry per item, colours under the preview, NEW until tapped, waiting on Spencer's test pass** (`artifacts/qa-2026-11-29-beta55/TEST-PASS-B56.md`, V3-TEST-PASS row 98).
   - [x] Wardrobe: one card per item ("Beanie"), colour picked under the preview, unowned locked.
   - [x] Toys: the same (unowned locked, "From the Toy Egg").
   - [x] NEW until tapped (saved, kept after a rejoin), dots on Dress up, its tabs, slot tabs, Companions Toys and Dress up.

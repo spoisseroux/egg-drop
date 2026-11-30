@@ -28,3 +28,15 @@ Switch: `/alive freshbadge off` hides every badge and dot.
 
 - Not seen in Studio: the phone layout of the colour row; Paint, Shine and Charm NEW; a rejoin keeping a badge.
 - A locked toy's key hint still reads "ENTER Give". A NEW sticker shortens long toy names ("Pocket...").
+
+## Beta (57), v195: level colours folded in
+
+You chose "Buy at the level" (unchanged: Stars once your pet reaches the level).
+
+| Try | Look for |
+|---|---|
+| Wardrobe > Hat | No "Rose Pom Beanie" or "Lime Pom Beanie" cards. The Pom Beanie's row has your colour, then Rose and Lime with a small lock. |
+| Tap a locked colour | Your pet shows it; the pane says "Needs Heart 15" with the way there, never puts it on. At the level: the Stars price and Buy. |
+| Gamepad / keyboard colour key (X / C) | Steps through every colour, locked ones previewed. |
+| Toys, a locked toy | The key hint reads "Toy Egg". |
+| A NEW card with a long name | The sticker sits on the picture's corner; the name keeps its width. |
