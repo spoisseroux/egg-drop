@@ -147,10 +147,6 @@ function Host:announce(packet)
 		if not out then return end
 		self.wonRace=packet.raceId
 		remote:FireAllClients(out)
-	elseif packet.kind=="wonPal"then
-		if packet.raceId==nil or packet.raceId==self.wonRace or type(packet.name)~="string"or packet.name==""then return end
-		self.wonRace=packet.raceId
-		remote:FireAllClients({kind="wonPal",name=packet.name})
 	end
 end
 

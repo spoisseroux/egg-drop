@@ -275,7 +275,6 @@ ui.dash.result.trial,{time} s!,,Menu text; e.g. {time} s!
 ui.dash.result.tryAgain,Try again for a cup!,,Menu text
 ui.dash.say.soon,🏁 A Garden Dash is gathering at the gate — come race!,,Chat message to everyone: a pet race in the garden is gathering players at the gate (an invitation to join)
 ui.dash.say.won,🏆 {player}'s {pet} won the Garden Dash!,,"Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name); e.g. 🏆 Sam's Bear won the Garden Dash!"
-ui.dash.say.wonPal,🏆 {pet} the pal won the Garden Dash!,,Menu text; e.g. 🏆 Bear the pal won the Garden Dash!
 ui.dash.say.wonPet,🏆 {player}'s pet won the Garden Dash!,,Chat message to everyone: who won the pet race ({player} a display name); e.g. 🏆 Sam's pet won the Garden Dash!
 ui.dash.stats,Stats On,,Menu text
 ui.dash.stones,Take the stones,,Menu text

@@ -60,6 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
+- [ ] **Beta (62) notes, 2026-11-30 (Spencer): `artifacts/qa-2026-11-30-beta62/FEEDBACK.md`.** 1 no chat line when a computer pal wins the Dash (built, rides the next beta).
 - [ ] **Beta (62), v213 on the beta, waiting on Spencer — Beta (61) notes, 2026-11-30 night (Spencer, phone): 22 rows, `artifacts/qa-2026-11-30-beta61/FEEDBACK.md`, overnight (every row open until built and visible on his save).**
 - [x] **Beta (61), v210 on the beta (all 15 built; not walked in Studio: the tuck onward, the Dash, the Names Egg tile) — Beta (60) notes, 2026-11-30 (Spencer, phone): 15 notes, `artifacts/qa-2026-11-30-beta60/FEEDBACK.md` (every row stays open until built and visible on his save).**
   - [ ] 1 Dash server message · [ ] 2 DASH bolt nudge · [ ] 3 happy pet animations (Dash results + joining) · [ ] 4 textured garden balls · [ ] 5 Wardrobe/Toys pane spacing · [ ] 6 retire Blush Stickers · [ ] 7 Shine → Materials, show all · [ ] 8 Customization Egg + Wardrobe / Customize split · [ ] 9 Names Egg always on Hatch eggs · [ ] 10 book icon · [ ] 11 free-egg bubble after an update · [ ] 12 onboarding order: machine → deck lesson ("Let's learn to play!") → Bonus Egg → stamp book · [ ] 13 "Tutorial complete!" · [ ] 14 +5 Stars card: 1 s before it closes (12-14 built behind Onboard `order3`, specs green; needs a Studio walk, then the beta) · overnight (Spencer 2026-11-30). Icon L1 is live (Completed).

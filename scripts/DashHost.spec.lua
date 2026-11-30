@@ -413,7 +413,7 @@ return function(server)
 			while c.host.director.heat do c.run(.5)end
 			assert(c.ask(1,"join",4).ok);c.run(24);c.host.director.heat.race.runners[1].stride=1
 			while c.host.director.heat and c.host.director.heat.phase~="results"do c.run(1)end
-			assert(#said(c,"won")==3,"a pal won")
+			assert(#said(c,"won")==3 and #said(c,"wonPal")==0,"a pal won: nothing said (beta 62)")
 			-- No DisplayName (never the user name instead): nothing.
 			assert(Host.wonPacket({UserId=1,Name="x"},state,"pip")==nil and Host.wonPacket(nil,state,"pip")==nil)
 			assert(Host.wonPacket({UserId=1,DisplayName="A"},nil,"pip").pieces==nil)
