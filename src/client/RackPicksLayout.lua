@@ -26,6 +26,12 @@ Layout.Origin=3     -- the cards' inset in the scroll (their 2 px outline stays 
 Layout.Gutter=6     -- the scroll bar's lane on the right
 Layout.Dot=10       -- a pill with no room for its word: a dot in its colour
 Layout.RowGap=6     -- between the pill and the %
+-- Beta (62) row 14 (Spencer: "Deck egg previews need better/bigger previews for balls, and the icons for the pocket
+-- deck skins are old, they're the vertical style gameboy"): the Deck Egg's cards (o.wide) get a landscape well, since
+-- the landscape Pocket Deck (2:1) and a pile of big balls read far better wide. Phone: 112 x 64 on the left (the deck
+-- 104 x 52 inside it); desktop: the card's full width, 0.6 of it high (at most 176).
+Layout.WideWell=112
+Layout.WideAspect=.6
 
 -- Pure: every rect for a sheet W x H with `count` cards. o = {phone = bool, notice = bool}.
 -- -> {phone, S, pad, col {x,w}, back {x,y,w,h} (the header's back key's 44 px hit), notice?, list {x,y,w,h}, cols, gap,
@@ -59,17 +65,24 @@ function Layout.sheet(W,H,count,o)
 	L.cols=cols;L.gap=S.gap;L.lip=S.lip
 	local cw=math.max(0,width(cols))
 	local ci=S.cardInset
+	local wide=o.wide==true
+	L.wide=wide
 	if phone then
 		L.card={w=cw,h=S.cardH}
-		L.well={x=ci,y=ci,w=S.well,h=S.well}
-		local x=ci+S.well+10;local w=math.max(0,cw-x-10)
+		-- a wide well keeps at least half the card for the words
+		local wellW=if wide then math.max(S.well,math.min(Layout.WideWell,cw-ci-10-math.floor(cw/2)))else S.well
+		L.well={x=ci,y=ci,w=wellW,h=S.well}
+		local x=ci+wellW+10;local w=math.max(0,cw-x-10)
 		L.words={name={x=x,y=10,w=w,h=18},pill={x=x,y=S.cardH-10-S.pillH,h=S.pillH},value={x=x,y=S.cardH-10-S.pillH,w=w,h=S.pillH},
 			locked={x=x,y=30,w=w,h=S.cardH-36}}
 	else
-		local side=math.max(0,math.min(cw-ci*2,S.wellMax))
-		L.card={w=cw,h=side+S.words}
-		L.well={x=math.floor((cw-side)/2),y=ci,w=side,h=side}
-		local y=ci+side+8;local w=math.max(0,cw-20)
+		local square=math.max(0,math.min(cw-ci*2,S.wellMax))
+		local wellW,wellH=square,square
+		if wide then wellW=math.max(0,cw-ci*2);wellH=math.min(S.wellMax,math.floor(wellW*Layout.WideAspect))end
+		-- the words sit under the well
+		L.card={w=cw,h=wellH+S.words}
+		L.well={x=math.floor((cw-wellW)/2),y=ci,w=wellW,h=wellH}
+		local y=ci+wellH+8;local w=math.max(0,cw-20)
 		L.words={name={x=10,y=y,w=w,h=20},pill={x=10,y=y+26,h=S.pillH},value={x=10,y=y+26,w=w,h=S.pillH},
 			locked={x=10,y=y+22,w=w,h=S.words-30}}
 	end

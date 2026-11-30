@@ -371,7 +371,8 @@ local Table={
   -- beta 54: "Your gift" was `gift`, shadowed by the `gift` table below (the pill showed its key); now yourGift
   yourGift="Your gift",yours="Yours",next="Next",hatch="★ Hatch {count}",notReady="Not ready",full="Closet full",
   rest="You have today's picks! New picks tomorrow.",restButton="New picks tomorrow",gotIt="Got it",close="Close",
-  paintTitle="Today's colours",paintLine="Every colour comes back",paintDaily="One colour splashes extra each day",
+  -- Beta (62) row 6 (Spencer: "should be headed ... today's customizations"): colours, materials and charms
+  paintTitle="Today's customizations",paintLine="Every colour comes back",paintDaily="One colour splashes extra each day",
   paintBack="Every colour comes back.",splash="Today's splash",
   rarity={common="Common",uncommon="Uncommon",rare="Rare",epic="Epic",legendary="Sparkle"},
   sticker={common="Common!",uncommon="Uncommon!",rare="Rare!",epic="Epic!",legendary="Sparkle!"},
@@ -971,7 +972,9 @@ Table.names.egg.shopPer="1 name piece per egg · never a duplicate"
 Table.info.egg.name={tagline="New names for your pets.",per="1 name piece per egg",never="Never one you have",
 	left="{count} pieces left to find",every="Yours for every pet",all="All collected"}
 Table.colours={
-	egg={title="Today's colours",label="Today's colours",line="New colours every day",
+	-- Beta (62) row 6 (Spencer: "should be headed today's colors but today's customizations"): the list holds colours,
+	-- materials and charms, so its heading and the picks sheet's title say customizations. "colour" stays British elsewhere.
+	egg={title="Today's customizations",label="Today's customizations",line="New colours every day",
 		rest="You have today's colours! New colours tomorrow.",restButton="New colours tomorrow",
 		full="You have so many colours!",fullButton="All full"},
 	reveal={use="Use it!",worn="{item} on!",charm="{item} is in your Charm tab!",

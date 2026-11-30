@@ -1555,10 +1555,13 @@ end
 -- (pure, spec'd offline); this sets the labels.
 local TileText=require(script.Parent.EggTileText)
 View.tileNameFit,View.tileNameWidth=TileText.fit,TileText.width
+View.oddsHeadSplit=TileText.headSplit -- beta (62) row 6: the odds heading row
 function View.fitTileName(name,line,width,h,phone)
  local fit=TileText.fit(width,h,phone,function(size)return Kit.measure(name.Text,"Name",size).X end)
- name.TextSize=fit.size;name.TextWrapped=fit.lines>1
- name.TextTruncate=if fit.lines>1 then Enum.TextTruncate.None else Enum.TextTruncate.AtEnd
+ -- Beta (62) row 12: one size for every egg's name, one line, "…" when it is too long
+ name.TextSize=fit.size;name.TextWrapped=false;name.TextScaled=false
+ name.TextTruncate=Enum.TextTruncate.AtEnd
+ name:SetAttribute("Truncated",fit.truncated)
  name.Position,name.Size=UDim2.fromOffset(16,fit.nameY),UDim2.fromOffset(width,fit.nameH)
  line.Visible=fit.showLine
  line.Position,line.Size=UDim2.fromOffset(16,fit.lineY),UDim2.fromOffset(width,TileText.lineHeight(phone))
@@ -1664,6 +1667,17 @@ function View:paintEggPane()
  -- the Outfit Egg's calm line ("New picks every day") keeps its own case; TODAY'S PICKS is its label
  self.oddsPer.Text=if odds.calm then odds.per else string.upper(odds.per)
  self.oddsLabel.Text=string.upper(odds.label or(if odds.restricted then UICopy.get("hatch.next.label")else "Odds"))
+ -- Beta (62) row 6: "TODAY'S CUSTOMIZATIONS" is wider than half the row; the heading takes the room it needs and the
+ -- line on the right keeps the rest (truncated with "…"), so the two never overlap
+ do
+  local labelW=math.ceil(Kit.measure(self.oddsLabel.Text,"Label",12).X)
+  local perW=math.ceil(Kit.measure(self.oddsPer.Text,"Label",12).X)
+  local split=View.oddsHeadSplit(self.oddsW,labelW,perW)
+  local y=self.oddsLabel.Position.Y.Offset
+  self.oddsLabel.Position,self.oddsLabel.Size=UDim2.fromOffset(self.oddsX,y),UDim2.fromOffset(split.label,16)
+  self.oddsPer.Position,self.oddsPer.Size=UDim2.fromOffset(self.oddsX+split.perX,y),UDim2.fromOffset(split.per,16)
+  self.oddsLabel.TextTruncate=Enum.TextTruncate.AtEnd;self.oddsPer.TextTruncate=Enum.TextTruncate.AtEnd
+ end
  for _,child in ipairs(self.oddsHolder:GetChildren())do child:Destroy()end
  local a=View.hatchAction(id,self.state,statPet)
  if gift then a={text=UICopy.get("onbGift.shop.hatch"),enabled=self.giftLatch==nil,need=nil}end

@@ -1,10 +1,17 @@
 -- Beta 61 row 15 (Spencer: "we need more names pieces, and to be able to see all the names somehow"): a sheet listing
--- every piece in the Names Egg, the ones already found marked "Yours". It opens from the reveal's "+N more" cell (the
--- odds tray's last cell, RowId "more": attachMore) and from the Names Egg's "See every piece" row on Hatch eggs.
--- A dim shade over the screen (a tap outside closes it), a card with the title, "{found} of {total} found", a close key
--- (44 px) and a scrolling grid of the pieces in the egg's own order. B / Escape / Backspace close it before anything
--- under it hears them. Names are proper names: never auto-translated.
--- Pure (spec'd offline): rows(names) and layout(W, H, count, phone). The view needs the engine.
+-- every piece in the Names Egg, the ones already found highlighted. It opens from the reveal's "+N more" cell (the odds
+-- tray's last cell, RowId "more": attachMore) and from the Names Egg's "See every piece" row on Hatch eggs.
+-- Beta (62) row 13 (Spencer: "The names preview of what's available in the egg is weird and doesn't match the other ui /
+-- goes into the Roblox ui area"; shot-09: the title sat under the Roblox buttons and the close key showed a broken
+-- glyph): rebuilt from the parts the Today's picks sheet uses (RackPicks, LOOK-BETA58 3). It draws in its own ScreenGui
+-- inside the device's safe area (one DisplayOrder over the screen that opened it) and starts under the Roblox controls
+-- (Kit.sheetTop). A phone: Kit.sheet (rim, lip, ink outline, the moving checker) filling the safe area; desktop: the
+-- panel with its stroke, halftone and gradient, centred. Kit.header: the orange title plate and the round cream back
+-- key (the standard close). Under it "{found} of {total} found", then a scrolling grid of Kit.tile cream tiles in the
+-- egg's own order: a piece you have is lemon (Hatch eggs' selected tile) with a check, one still to find is cream with
+-- its name in the soft ink. A tap outside the sheet, the back key, B, Escape or Backspace close it before anything under
+-- it hears them. Names are proper names: never auto-translated.
+-- Pure (spec'd offline): rows(names), layout(W, H, count, phone, top), copy(found, total). The view needs the engine.
 local ContextActionService=game:GetService("ContextActionService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Names=require(Shared:WaitForChild("NameCatalog"))
@@ -15,8 +22,15 @@ Sheet.__index=Sheet
 Sheet.Action="EggDropNamePiecesSheet"
 Sheet.Priority=Enum.ContextActionPriority.High.Value+900 -- over the reveal's own keys (High + 835)
 Sheet.MoreId="more" -- HatchItemStage.trayCells' last cell
-Sheet.Sizes=table.freeze({cell=150,phoneCell=118,cellH=40,phoneCellH=34,gap=8,phoneGap=6,pad=16,phonePad=10,
-	header=64,phoneHeader=52,maxW=640,phoneMaxW=520,margin=16,phoneMargin=10})
+-- The picks sheet's own numbers (RackPicksLayout): the phone's Kit.sheet inset 8 and 12 px pad (the grid 20 px in), the
+-- compact header 60; desktop's 24 px pad and header 84. Cells are Kit.tile keys, their lip inside the gap.
+Sheet.Phone=table.freeze({inset=8,pad=12,header=60,lineH=20,lineGap=2,listGap=6,gap=8,lip=3,cellH=40,minCell=120,maxCols=4,
+	bottom=8,name=14,floor=11,check=16,margin=0})
+Sheet.Desktop=table.freeze({inset=0,pad=24,header=84,lineH=22,lineGap=0,listGap=8,gap=12,lip=4,cellH=48,minCell=150,maxCols=4,
+	bottom=24,name=16,floor=12,check=18,maxW=760,margin=24})
+Sheet.Origin=3  -- the tiles' inset in the scroll (their 2 px outline is never clipped)
+Sheet.Gutter=6  -- the scroll bar's lane on the right
+Sheet.TopGap=2  -- under the Roblox controls (Kit.sheetTop)
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 -- Every piece in the Names Egg, in its own order: {id, text, owned}; a retired piece only when owned. names: the
@@ -38,25 +52,49 @@ function Sheet.rows(names)
 	end
 	return rows,found,#rows
 end
--- The card and grid for a W x H screen (offsets): {card = {x, y, w, h}, pad, header, cols, cellW, cellH, gap,
--- contentH, scrolls}.
-function Sheet.layout(W,H,count,phone)
-	local S=Sheet.Sizes
-	local margin=if phone then S.phoneMargin else S.margin
-	local pad=if phone then S.phonePad else S.pad
-	local gap=if phone then S.phoneGap else S.gap
-	local header=if phone then S.phoneHeader else S.header
-	local cellH=if phone then S.phoneCellH else S.cellH
-	local w=math.max(200,math.min(W-margin*2,if phone then S.phoneMaxW else S.maxW))
-	local inner=w-pad*2
-	local cols=math.max(2,math.floor((inner+gap)/((if phone then S.phoneCell else S.cell)+gap)))
-	local cellW=math.floor((inner-gap*(cols-1))/cols)
-	local rows=math.ceil(math.max(0,count)/cols)
-	local contentH=math.max(0,rows*(cellH+gap)-gap)
-	local h=math.max(header+cellH+pad*2,math.min(H-margin*2,header+contentH+pad*2))
-	local view=h-header-pad*2
-	return {card={x=math.floor((W-w)/2),y=math.floor((H-h)/2),w=w,h=h},pad=pad,header=header,cols=cols,cellW=cellW,
-		cellH=cellH,gap=gap,contentH=contentH,viewH=view,scrolls=contentH>view}
+-- The sheet for a safe area W x H whose first `top` px sit under the Roblox controls (offsets inside the safe area):
+-- {phone, S, panel {x,y,w,h}, header, back {x,y,w,h} (the header back key's 44 px hit, in the panel), line {x,y,w,h},
+--  list {x,y,w,h}, cols, cellW, cellH, gap, lip, contentH, canvas, scrolls} (line and list in the panel).
+function Sheet.layout(W,H,count,phone,top)
+	local S=if phone then Sheet.Phone else Sheet.Desktop
+	top=math.max(0,top or 0)
+	W,H=math.max(1,W),math.max(1,H)
+	local L={phone=phone==true,S=S,count=math.max(0,count or 0),gap=S.gap,lip=S.lip,cellH=S.cellH}
+	local availH=math.max(0,H-top)
+	local w=if phone then W else math.max(240,math.min(W-S.margin*2,S.maxW))
+	w=math.min(w,W)
+	local colX=S.inset+S.pad
+	local listW=math.max(0,w-colX*2)
+	local inner=math.max(0,listW-Sheet.Origin*2-Sheet.Gutter)
+	local cols=S.maxCols
+	local function width(n)return math.floor((inner-S.gap*(n-1))/n)end
+	while cols>2 and width(cols)<S.minCell do cols-=1 end
+	if cols>1 and width(cols)<S.minCell*.75 then cols=1 end
+	L.cols=cols;L.cellW=math.max(0,width(cols))
+	local rows=math.ceil(L.count/cols)
+	L.contentH=math.max(0,rows*(S.cellH+S.gap)-S.gap+S.lip)
+	L.canvas=L.contentH+Sheet.Origin*2
+	local lineY=S.header+S.lineGap
+	local listY=lineY+S.lineH+S.listGap
+	local chrome=listY+S.bottom+S.inset
+	local h=if phone then availH else math.min(math.max(0,availH-S.margin),chrome+L.canvas)
+	h=math.max(math.min(availH,chrome+S.cellH+Sheet.Origin*2),h)
+	L.panel={x=math.floor((W-w)/2),y=top+(if phone then 0 else math.max(0,math.floor((availH-h)/2))),w=w,h=h}
+	L.header=S.header
+	-- the back key's 44 px hit (Kit.headerGeometry: right edge 20 / 24 in, centred on y 34 / 44)
+	local controlH=if phone then 36 else 44
+	local cy=if phone then 34 else 44
+	local right=w-(if phone then 20 else 24)
+	L.back={x=right-controlH/2-22,y=cy-22,w=44,h=44}
+	L.line={x=colX,y=lineY,w=listW,h=S.lineH}
+	L.list={x=colX,y=listY,w=listW,h=math.max(0,h-listY-S.bottom-S.inset)}
+	L.scrolls=L.canvas>L.list.h
+	return L
+end
+-- Pure: cell i's top left in the scroll (1-based).
+function Sheet.cellAt(L,i)
+	local c,r=(i-1)%L.cols,math.floor((i-1)/L.cols)
+	return Sheet.Origin+c*(L.cellW+L.gap),Sheet.Origin+r*(L.cellH+L.gap)
 end
 -- The words: {title, count, yours, close}.
 function Sheet.copy(found,total)
@@ -67,104 +105,131 @@ end
 -- ── The view ─────────────────────────────────────────────────────────────────────────────────────────────────────
 local Kit -- DeckKit, on first open (the pure half needs no engine)
 local open=nil -- the one sheet showing
-local function label(parent,text,size,color,props)
-	local t=Instance.new("TextLabel")
-	t.BackgroundTransparency=1;t.BorderSizePixel=0;t.Text=text;t.TextSize=size;t.TextColor3=color
-	t.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold)
-	t.TextXAlignment=Enum.TextXAlignment.Left;t.TextYAlignment=Enum.TextYAlignment.Center;t.ZIndex=parent.ZIndex+1
-	for k,v in pairs(props or {})do t[k]=v end
-	t.Parent=parent
-	return t
-end
-local function round(frame,radius)
-	local c=Instance.new("UICorner");c.CornerRadius=if radius>=999 then UDim.new(.5,0)else UDim.new(0,radius);c.Parent=frame
-end
-local function outline(frame,thickness)
-	local s=Instance.new("UIStroke");s.Color=Kit.Color.ink;s.Thickness=thickness;s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Parent=frame
-end
 function Sheet.isOpen()return open~=nil end
 function Sheet.close()
 	local s=open
 	if not s then return false end
 	open=nil
 	pcall(function()ContextActionService:UnbindAction(Sheet.Action)end)
-	if s.root then s.root:Destroy()end
+	local GuiService=game:GetService("GuiService")
+	if GuiService.SelectedObject and s.gui and GuiService.SelectedObject:IsDescendantOf(s.gui)then GuiService.SelectedObject=nil end
+	if s.gui then s.gui:Destroy()end
 	if s.onClose then pcall(s.onClose)end
 	return true
 end
--- options: names() -> the snapshot's `names`, zIndex (default 200), onClose().
+-- parent: the ScreenGui (or anything in it) of the screen that opens it. options: names() -> the snapshot's `names`,
+-- onClose(). (zIndex is no longer used: the sheet has its own ScreenGui one DisplayOrder over the parent's.)
 function Sheet.open(parent,options)
 	options=options or {}
 	Kit=Kit or require(script.Parent.DeckKit)
 	Sheet.close()
+	local owner=if parent:IsA("LayerCollector")then parent else parent:FindFirstAncestorWhichIsA("LayerCollector")
+	local holder=owner and owner.Parent or parent
 	local rows,found,total=Sheet.rows(options.names and options.names()or nil)
 	local words=Sheet.copy(found,total)
-	local size=parent.AbsoluteSize
-	local W,H=math.max(1,size.X),math.max(1,size.Y)
-	local phone=math.min(W,H)<500
-	local L=Sheet.layout(W,H,#rows,phone)
-	local z=options.zIndex or 200
-	local root=Instance.new("TextButton")
-	root.Name="NamePiecesSheet";root.Text="";root.AutoButtonColor=false;root.BorderSizePixel=0
-	root.BackgroundColor3=Color3.new(0,0,0);root.BackgroundTransparency=.45;root.Size=UDim2.fromScale(1,1);root.ZIndex=z
-	root.Selectable=false;root.Active=true
+	-- its own gui: the device's safe area (never under the notch or the home bar), above the screen that opened it
+	local gui=Instance.new("ScreenGui")
+	gui.Name="EggDropNamePieces";gui.ResetOnSpawn=false;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.IgnoreGuiInset=true
+	gui.ScreenInsets=Enum.ScreenInsets.DeviceSafeInsets;gui.ClipToDeviceSafeArea=false
+	gui.DisplayOrder=(if owner and owner:IsA("ScreenGui")then owner.DisplayOrder else 0)+1
+	gui.Parent=holder
+	-- the shade: the whole screen, past the safe area's edges (a tap on it closes)
+	local shade=Instance.new("TextButton")
+	shade.Name="Shade";shade.Text="";shade.AutoButtonColor=false;shade.BorderSizePixel=0;shade.Selectable=false;shade.Active=true
+	shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.45
+	shade.Position=UDim2.fromOffset(-400,-400);shade.Size=UDim2.new(1,800,1,800);shade.ZIndex=1;shade.Parent=gui
+	local root=Instance.new("Frame")
+	root.Name="NamePiecesSheet";root.BackgroundTransparency=1;root.Size=UDim2.fromScale(1,1);root.ZIndex=2;root.Parent=gui
 	root:SetAttribute("Found",found);root:SetAttribute("Total",total)
-	local card=Instance.new("TextButton") -- a button, so a tap on the card never reaches the shade
-	card.Name="Card";card.Text="";card.AutoButtonColor=false;card.BorderSizePixel=0;card.Selectable=false
-	card.BackgroundColor3=Color3.fromHex("#2F4FB8");card.ZIndex=z+1
-	card.Position,card.Size=UDim2.fromOffset(L.card.x,L.card.y),UDim2.fromOffset(L.card.w,L.card.h)
-	round(card,16);outline(card,3);card.Parent=root
-	local titleSize=if phone then 18 else 22
-	label(card,words.title,titleSize,Kit.Color.white,{Name="Title",Position=UDim2.fromOffset(L.pad,L.pad-2),
-		Size=UDim2.fromOffset(L.card.w-L.pad*2-52,titleSize+4),TextTruncate=Enum.TextTruncate.AtEnd})
-	label(card,words.count,if phone then 13 else 15,Kit.Color.soft,{Name="Count",Position=UDim2.fromOffset(L.pad,L.pad+titleSize+2),
-		Size=UDim2.fromOffset(L.card.w-L.pad*2-52,18)})
-	local closeKey=Instance.new("TextButton")
-	closeKey.Name="Close";closeKey.Text="✕";closeKey.TextSize=20;closeKey.TextColor3=Kit.Color.ink;closeKey.AutoButtonColor=true
-	closeKey.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Heavy)
-	closeKey.BackgroundColor3=Kit.Color.cream;closeKey.BorderSizePixel=0;closeKey.ZIndex=z+3;closeKey.Selectable=true
-	closeKey.AnchorPoint=Vector2.new(1,0);closeKey.Position=UDim2.new(1,-(L.pad-4),0,L.pad-6);closeKey.Size=UDim2.fromOffset(44,44)
-	closeKey:SetAttribute("AccessibleLabel",words.close)
-	round(closeKey,999);outline(closeKey,2);closeKey.Parent=card
+	local size=gui.AbsoluteSize
+	if size.X<2 or size.Y<2 then size=if owner and owner:IsA("GuiBase2d")then owner.AbsoluteSize else Vector2.new(800,600)end
+	local W,H=math.max(1,math.floor(size.X)),math.max(1,math.floor(size.Y))
+	local phone=Kit.compactRule(W,H)or math.min(W,H)<500
+	local top=Kit.sheetTop(root)
+	local L=Sheet.layout(W,H,#rows,phone,top)
+	local S=L.S
+	local P=L.panel
+	-- the panel: a button, so a tap on it never reaches the shade
+	local panel=Instance.new("TextButton")
+	panel.Name="Panel";panel.Text="";panel.AutoButtonColor=false;panel.BorderSizePixel=0;panel.Selectable=false;panel.Active=true
+	panel.BackgroundTransparency=1;panel.ZIndex=3
+	panel.Position,panel.Size=UDim2.fromOffset(P.x,P.y),UDim2.fromOffset(P.w,P.h)
+	panel.Parent=root
+	local body
+	if phone then
+		local sheet=Kit.sheet(panel,P.w,P.h)
+		Kit.halftone(panel,"hatch",true)
+		body=Kit.frame(panel,"Body",nil,UDim2.new(),UDim2.fromScale(1,1));body.ZIndex=sheet.ZIndex+3
+	else
+		local face=Kit.frame(panel,"Face","panel",UDim2.new(),UDim2.fromScale(1,1),30)
+		face.ZIndex=panel.ZIndex+1;face.ClipsDescendants=true
+		Kit.stroke(face)
+		Kit.halftone(face,"hatch")
+		local gradient=Kit.frame(face,"Gradient",nil,UDim2.new(),UDim2.fromScale(1,1),30);gradient.BackgroundTransparency=0;gradient.BackgroundColor3=Color3.new(1,1,1)
+		Kit.node("UIGradient",gradient,{Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),Color3.new(0,0,0)),Transparency=NumberSequence.new(.97,.88)})
+		body=face
+	end
+	-- Hatch eggs' header: the orange title plate with its sparkle and the round cream back key (the standard close)
+	local header=Kit.header(body,{title=words.title,tint="hatch",compact=phone,width=P.w,left=24,wallet=false,help=false,
+		onBack=function()Sheet.close()end})
+	header.root.ZIndex=body.ZIndex+1
+	local back=header.back.root;back.Selectable=true
+	back:SetAttribute("AccessibleLabel",words.close)
+	local count=Kit.text(body,"Body",words.count,"soft",{Name="Count",Position=UDim2.fromOffset(L.line.x+2,L.line.y),
+		Size=UDim2.fromOffset(L.line.w-4,L.line.h),TextSize=if phone then 13 else 15,TextTruncate=Enum.TextTruncate.AtEnd})
+	count.ZIndex=body.ZIndex+2
 	local list=Instance.new("ScrollingFrame")
-	list.Name="Pieces";list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ZIndex=z+2;list.Selectable=false
-	list.Position=UDim2.fromOffset(L.pad,L.header+L.pad);list.Size=UDim2.fromOffset(L.card.w-L.pad*2,L.viewH)
-	list.CanvasSize=UDim2.fromOffset(0,L.contentH+2);list.ScrollBarThickness=if L.scrolls then 4 else 0
-	list.ScrollingDirection=Enum.ScrollingDirection.Y;list.ElasticBehavior=Enum.ElasticBehavior.WhenScrollable;list.Parent=card
+	list.Name="Pieces";list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ZIndex=body.ZIndex+1;list.Selectable=false
+	list.Position=UDim2.fromOffset(L.list.x,L.list.y);list.Size=UDim2.fromOffset(L.list.w,L.list.h)
+	list.CanvasSize=UDim2.fromOffset(0,L.canvas);list.ScrollBarThickness=if L.scrolls then 4 else 0
+	list.ScrollingDirection=Enum.ScrollingDirection.Y;list.ElasticBehavior=Enum.ElasticBehavior.Never
+	Kit.paint(list,"ScrollBarImageColor3","accent")
+	list.Parent=body
 	for i,row in ipairs(rows)do
-		local col,r=(i-1)%L.cols,math.floor((i-1)/L.cols)
-		local cell=Instance.new("Frame")
-		cell.Name="Piece_"..row.id;cell.BorderSizePixel=0;cell.ZIndex=z+3
-		cell.BackgroundColor3=if row.owned then Kit.Color.lemon else Kit.Color.cream
-		cell.BackgroundTransparency=if row.owned then 0 else .25
-		cell.Position=UDim2.fromOffset(col*(L.cellW+L.gap),r*(L.cellH+L.gap));cell.Size=UDim2.fromOffset(L.cellW-1,L.cellH)
+		local x,y=Sheet.cellAt(L,i)
+		-- a cream key with its ink outline and lip (Hatch eggs' rows), shown only: never pressed or focused
+		local cell,state=Kit.tile(list,"Piece_"..row.id,{radius=12,compact=phone,selectable=false,
+			position=UDim2.fromOffset(x,y),size=UDim2.fromOffset(L.cellW,L.cellH)})
+		Kit.setTileLip(cell,L.lip)
+		cell.Interactable=false;cell.Active=false
 		cell:SetAttribute("Owned",row.owned)
-		round(cell,8);outline(cell,2);cell.Parent=list
-		local textSize=if phone then 14 else 16
-		local mark=if row.owned then 22 else 0
-		local name=label(cell,row.text,textSize,Kit.Color.ink,{Name="Name",AutoLocalize=false,Position=UDim2.fromOffset(8,0),
-			Size=UDim2.fromOffset(L.cellW-16-mark,L.cellH),TextTransparency=if row.owned then 0 else .35,TextTruncate=Enum.TextTruncate.AtEnd})
-		-- a long piece (Snickerdoodle) shrinks to its cell before it would clip
-		local width=L.cellW-18-mark
-		while name.TextSize>11 and Kit.measure(row.text,"Strong",name.TextSize).X>width do name.TextSize-=1 end
+		if row.owned and state then state.setSelected(true,false)end -- lemon and the thicker outline: yours
+		local mark=if row.owned then S.check+6 else 0
+		local name=Kit.text(cell,"Name",row.text,if row.owned then "text"else "soft",{Name="Name",AutoLocalize=false,
+			Position=UDim2.fromOffset(12,0),Size=UDim2.fromOffset(math.max(0,L.cellW-24-mark),L.cellH),TextSize=S.name,
+			TextTruncate=Enum.TextTruncate.AtEnd})
+		-- a long piece (Snickerdoodle) shrinks to its cell before it would clip, never under the floor
+		local width=L.cellW-24-mark
+		while name.TextSize>S.floor and Kit.measure(row.text,"Name",name.TextSize).X>width do name.TextSize-=1 end
 		if row.owned then
-			local tick=label(cell,"✓",textSize,Kit.Color.ink,{Name="Yours",AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-6,.5,0),
-				Size=UDim2.fromOffset(18,L.cellH),TextXAlignment=Enum.TextXAlignment.Center})
-			tick:SetAttribute("AccessibleLabel",words.yours)
+			local check=Kit.check(cell,S.check);check.set(true)
+			check.root.Name="Yours"
+			check.root.Position=UDim2.fromOffset(L.cellW-10-S.check,math.floor((L.cellH-S.check)/2))
+			check.root.ZIndex=cell.ZIndex+2
+			check.root:SetAttribute("AccessibleLabel",words.yours)
 			name:SetAttribute("AccessibleLabel",row.text..", "..words.yours)
 		end
 	end
-	root.Parent=parent
-	local s={root=root,onClose=options.onClose}
+	local s={gui=gui,root=root,onClose=options.onClose,back=back}
 	open=s
-	root.Activated:Connect(function()if open==s then Sheet.close()end end)
-	closeKey.Activated:Connect(function()if open==s then Sheet.close()end end)
+	shade.Activated:Connect(function()if open==s then Sheet.close()end end)
 	ContextActionService:BindActionAtPriority(Sheet.Action,function(_,state)
 		if open~=s then return Enum.ContextActionResult.Pass end
 		if state==Enum.UserInputState.Begin then Sheet.close()end
 		return Enum.ContextActionResult.Sink
 	end,false,Sheet.Priority,Enum.KeyCode.ButtonB,Enum.KeyCode.Escape,Enum.KeyCode.Backspace)
-	root.Destroying:Connect(function()if open==s then open=nil;pcall(function()ContextActionService:UnbindAction(Sheet.Action)end)end end)
+	-- the gamepad lands on the back key (the sheet's one key)
+	pcall(function()
+		if string.match(game:GetService("UserInputService"):GetLastInputType().Name,"^Gamepad")then
+			game:GetService("GuiService").SelectedObject=back
+		end
+	end)
+	-- the screen under it going away takes the sheet with it
+	if owner then
+		owner.Destroying:Connect(function()if open==s then Sheet.close()end end)
+		owner:GetPropertyChangedSignal("Enabled"):Connect(function()if open==s and not owner.Enabled then Sheet.close()end end)
+	end
+	gui.Destroying:Connect(function()if open==s then open=nil;pcall(function()ContextActionService:UnbindAction(Sheet.Action)end)end end)
 	return s
 end
 

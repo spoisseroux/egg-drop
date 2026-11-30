@@ -27,8 +27,12 @@ end
 --   wings  the back: the whole pet in the wings pose          whole  body, feet, paint, finish: ears to feet
 Cache.Framing=table.freeze({Hat="head",EarPiercing="head",Eyes="head",Mouth="head",Eyewear="head",Cheek="head",
  Neck="neck",Back="wings"})
+-- Beta (62) row 6 (Spencer: "the charms are cut off in their previews"): a charm card's framing, `charm`, measures the
+-- box WITH the floating charm (every other framing leaves charms out) and keeps its top share: the charm whole, the
+-- head and shoulders under it.
 -- The share of the box's height (from its top) each framing keeps in the frame.
-Cache.Band=table.freeze({head=.52,neck=.78,wings=1,whole=1})
+Cache.Band=table.freeze({head=.52,neck=.78,wings=1,whole=1,charm=.72})
+Cache.WithCharm=table.freeze({charm=true})
 Cache.Headroom=1.1
 function Cache.framing(slot)return if type(slot)=="string"then Cache.Framing[slot]or "whole"else "whole"end
 -- Pure: the camera for a box (minX, minY, minZ, maxX, maxY, maxZ: the posed pet's axis-aligned bounds, the camera on +Z
@@ -44,12 +48,13 @@ function Cache.shot(box,framing,fov,aspect)
  local fit=math.max((high-low)*.5*Cache.Headroom/tanV,width*.5*Cache.Headroom/(tanV*aspect))
  return{x=(box.minX+box.maxX)*.5,y=(low+high)*.5,z=(box.minZ+box.maxZ)*.5,distance=fit+depth*.5,low=low,high=high}
 end
--- The posed pet's box from its parts (charms and hidden pieces left out), worn items included.
-local function partsBox(visual)
+-- The posed pet's box from its parts (charms and hidden pieces left out, unless withCharm: a charm card's), worn
+-- items included.
+local function partsBox(visual,withCharm)
  local box={minX=math.huge,minY=math.huge,minZ=math.huge,maxX=-math.huge,maxY=-math.huge,maxZ=-math.huge}
  for _,piece in ipairs(visual.pieces or {})do
   local part=piece.part
-  if piece.role~="charm"and part and part.Parent and part.Transparency<.99 then
+  if(withCharm or piece.role~="charm")and part and part.Parent and part.Transparency<.99 then
    local cf,size=part.CFrame,part.Size
    local r,u,l=cf.RightVector,cf.UpVector,cf.LookVector
    local x=(math.abs(r.X)*size.X+math.abs(u.X)*size.Y+math.abs(l.X)*size.Z)*.5
@@ -103,7 +108,7 @@ local function frame(entry)
   local holder=entry.viewport.Parent
   local size=holder and holder.AbsoluteSize
   local aspect=if size and size.X>0 and size.Y>0 then size.X/size.Y else 1
-  local shot=Cache.shot(partsBox(v),entry.framing,entry.camera.FieldOfView,aspect)
+  local shot=Cache.shot(partsBox(v,Cache.WithCharm[entry.framing]==true),entry.framing,entry.camera.FieldOfView,aspect)
   local aim=Vector3.new(shot.x,shot.y,shot.z)
   entry.camera.CFrame=CFrame.lookAt(aim+Vector3.new(0,(shot.high-shot.low)*.04,shot.distance),aim)
   return

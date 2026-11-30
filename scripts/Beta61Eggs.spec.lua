@@ -15,23 +15,7 @@ return function(client)
 	-- a stand-in measure: .56 em a letter
 	local function measurer(text)return function(size)return #text*size*.56 end end
 
-	test("row 14: a name that fits stays at full size on one line, the line under it shown",function()
-		local fit=Text.fit(200,72,false,measurer("Outfit Egg"))
-		assert(fit.size==18 and fit.lines==1 and fit.showLine,"desktop full")
-		local phone=Text.fit(109,48,true,measurer("Toy Egg"))
-		assert(phone.size==15 and phone.lines==1 and phone.showLine,"phone full")
-	end)
-	test("row 14: a long name shrinks only to the floor (15, 13 on a phone), then takes two lines; never 11 px",function()
-		local name="Customization Egg"
-		local fit=Text.fit(160,72,false,measurer(name))
-		assert(fit.size>=Text.Sizes.floor and fit.size<=18,"desktop: "..fit.size)
-		local phone=Text.fit(84,48,true,measurer(name))
-		assert(phone.size==Text.Sizes.phoneFloor and phone.lines==2,"phone: the floor, two lines")
-		assert(not phone.showLine,"two lines in a 48 px tile: the line under it hides")
-		local tall=Text.fit(84,72,false,measurer(name))
-		assert(tall.lines==2 and tall.showLine and tall.lineY>=tall.nameY+tall.nameH,"room for both: the line moves down")
-		assert(tall.nameY>=0 and tall.lineY+Text.lineHeight(false)<=72,"inside the tile")
-	end)
+	-- row 14's shrink-then-wrap rule gave way to beta (62) row 12's one size with "…" (Beta62Eggs.spec)
 	test("row 14: the name's width runs to the price's text, not its 68 px box (the phone had 84 px)",function()
 		assert(Text.width(216,32,35)==216-16-32-35-8-16)
 		assert(Text.width(216,32,35)>84,"wider than before on a phone")
@@ -55,17 +39,7 @@ return function(client)
 		assert(words.title==Copy.get("names.sheet.title")and words.count==Copy.get("names.sheet.count",{found=2,total=40}))
 		assert(string.find(words.count,"2 of 40",1,true),words.count)
 	end)
-	test("row 15: the sheet's grid fits the screen; 40 pieces scroll on a phone, never past the card",function()
-		for _,s in ipairs({{844,390,true},{667,375,true},{1366,768,false},{1920,1080,false}})do
-			local L=Sheet.layout(s[1],s[2],40,s[3])
-			assert(L.card.x>=0 and L.card.y>=0 and L.card.x+L.card.w<=s[1]and L.card.y+L.card.h<=s[2],"inside the screen")
-			assert(L.cols>=2 and L.cols*L.cellW+(L.cols-1)*L.gap<=L.card.w-L.pad*2,"cells inside the card")
-			assert(L.viewH>0 and L.header+L.pad*2+L.viewH<=L.card.h+1,"the list inside the card")
-			assert(L.scrolls==(L.contentH>L.viewH))
-			if s[3]then assert(L.cellH>=34 and L.cellW>=100,"tappable cells")end
-		end
-		assert(Sheet.MoreId=="more","the tray's last cell (HatchItemStage.trayCells)")
-	end)
+	-- the sheet's layout was rebuilt for beta (62) row 13 (Kit sheet, safe area): Beta62Eggs.spec checks it
 	test("row 15: the Names Egg's odds end on See every piece (random and restricted); an empty egg has none",function()
 		local names={price=8,mode="random",remaining=table.clone(Names.EggOrder),quoteKey="q"}
 		local odds=Rack.namesOdds({names=names})

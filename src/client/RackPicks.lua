@@ -7,9 +7,9 @@
 -- open(host, model, options) -> sheet {root, button, close()}. options = {petId, phone, appearance() -> the pet's look,
 -- reduced(), onClose()}. B / Esc / Backspace, the close x and (desktop) the button close it.
 -- Slice 2 (ROTATION-2-BRIEF 1, 2): the Toy Colour Egg's cards are the toy in that colour (a still viewport through the
--- cache, RackArt.toyEntry; a locked one dimmed with "Get this toy from the Toy Egg"); the Deck Egg's are a plate's
--- texture on the handheld (RackArt.plate) or a ball theme's five balls (RackArt.balls), flat, no viewport, each card
--- trimmed in its accent.
+-- cache, RackArt.toyEntry; a locked one dimmed with "Get this toy from the Toy Egg"); the Deck Egg's are the plate on
+-- the landscape Pocket Deck (RackArt.plate) or a pile of the theme's big balls (RackArt.balls; beta (62) row 14), flat,
+-- no viewport, in a landscape well, each card trimmed in its accent.
 -- Beta (58) look (LOOK-BETA58 sections 1 and 3): every rect is RackPicksLayout's (pure, spec-checked): the phone's two
 -- columns of 76 px horizontal tiles, the desktop's 3-4 columns of vertical tiles, Hatch eggs' own shell and header (the
 -- title plate, the back key), the notice, the footer line inside the scroll, the green B key on desktop only. Cards are
@@ -54,12 +54,17 @@ function Picks.colourOf(card)
 	local colour=(card.kind=="paint"and card.paintKind=="colour")or card.paint~=nil
 	return if colour and type(card.color)=="string"then card.color else nil
 end
--- Pure: a card's preview framing (CardPreviewCache.framing): a worn item's slot, the whole pet otherwise.
+-- Pure: a card's preview framing (CardPreviewCache.framing): a worn item's slot, a charm's own (beta (62) row 6: the
+-- charm floats above the head and was cut off), the whole pet otherwise.
+function Picks.isCharm(card)
+	return type(card)=="table"and(card.kind=="charm"or(card.kind=="paint"and card.paintKind=="charm"))
+end
 function Picks.framing(card,petId)
 	if type(card)=="table"and type(card.wear)=="string"then
 		local item=RackShop.item(petId,card.wear)
 		return Cache.framing(item and item.slot)
 	end
+	if Picks.isCharm(card)then return "charm"end
 	return "whole"
 end
 
@@ -69,7 +74,8 @@ function Picks.open(host,model,options)
 	local phone=options.phone==true
 	local W=math.max(200,host.Size.X.Offset);local H=math.max(200,host.Size.Y.Offset)
 	local hasNotice=type(model.notice)=="string"and model.notice~=""
-	local L=Layout.sheet(W,H,#model.cards,{phone=phone,notice=hasNotice})
+	-- beta (62) row 14: the Deck Egg's cards get a landscape well (the landscape Pocket Deck, the big balls)
+	local L=Layout.sheet(W,H,#model.cards,{phone=phone,notice=hasNotice,wide=model.kind=="deck"})
 	local S=L.S
 	self.L=L
 	-- the shell (LOOK-BETA58 3): Hatch eggs' own. A phone: Kit.sheet (rim, lip, ink outline, the moving checker) under a
@@ -147,8 +153,9 @@ function Picks.open(host,model,options)
 		if deck then
 			local Art=require(script.Parent.RackArt)
 			local ok=pcall(function()
-				if card.kind=="plate"then Art.plate(well,card.plate,UDim2.fromScale(.1,.06),UDim2.fromScale(.8,.88),well.ZIndex+2)
-				else Art.balls(well,card.ball,UDim2.fromScale(.04,.1),UDim2.fromScale(.92,.8),well.ZIndex+2)end
+				-- beta (62) row 14: the landscape deck fills the well (a 4 px margin); the balls are a big pile filling it
+				if card.kind=="plate"then Art.plate(well,card.plate,UDim2.new(0,4,0,4),UDim2.new(1,-8,1,-8),well.ZIndex+2)
+				else Art.balls(well,card.ball,UDim2.new(),UDim2.fromScale(1,1),well.ZIndex+2)end
 			end)
 			if ok and fill then fill.Visible=false end
 			local accent=hex(card.accent or card.color,Color3.new(1,1,1))
