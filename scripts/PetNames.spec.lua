@@ -52,20 +52,28 @@ return function(server)
 		"velvet","sidequest","bureau","mooncrumb","almost","marmalade","teacup","thunderbun","noodle","overture",
 		"pocketful","moonboots","crumpet","detour","waffle","stardust","dumpling","keepsake","apricot","afterparty",
 		"cuddle","sweetpea","heartsong","bonk","mighty","thunderpaw","fizz","sparky","lightning","boing","hopscotch","moonbounce",
-		"zoomies","speedy","rocket","hmm","clever","professor","sprout","bloom","starbloom","champion","dogear","bookworm","footnote","librarian"}
-	local GoldenPool={version=1,price=8,count=20}
+		"zoomies","speedy","rocket","hmm","clever","professor","sprout","bloom","starbloom","champion","dogear","bookworm","footnote","librarian",
+		-- beta 61 row 15: the Names Egg's pool 2
+		"pickle","pudding","bramble","maple","clover","pebble","tumble","peapod","marshmallow","snickerdoodle",
+		"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore"}
+	local GoldenPool={version=2,price=8,count=40}
 
-	test("catalogue: golden ids are a frozen prefix, 52 pieces in five lanes, egg order is the egg lane",function()
+	test("catalogue: golden ids are a frozen prefix, 72 pieces in five lanes, egg order is the egg lane",function()
 		for i,id in ipairs(Golden)do assert(C.Pieces[i]and C.Pieces[i].id==id,"piece "..i.." changed: "..tostring(C.Pieces[i]and C.Pieces[i].id))end
-		assert(#C.Pieces==52)
-		assert(C.LaneCount.starter==6 and C.LaneCount.egg==20 and C.LaneCount.stat==18 and C.LaneCount.keeper==4 and C.LaneCount.book==4)
+		assert(#C.Pieces==72)
+		assert(C.LaneCount.starter==6 and C.LaneCount.egg==40 and C.LaneCount.stat==18 and C.LaneCount.keeper==4 and C.LaneCount.book==4)
 		for i=1,20 do assert(C.EggOrder[i]==Golden[6+i])end
+		for i=21,40 do assert(C.EggOrder[i]==Golden[52+i-20],"pool 2 after the first 20: "..tostring(C.EggOrder[i]))end
+		local texts={}
+		for _,piece in ipairs(C.Pieces)do local t=string.lower(piece.text);assert(not texts[t],"one piece per word: "..t);texts[t]=true end
 		-- A pool change (membership, retirement, price) must bump PoolVersion.
 		local active=0;for _,id in ipairs(C.EggOrder)do if not C.ById[id].retired then active+=1 end end
 		if active~=GoldenPool.count or C.Price~=GoldenPool.price then assert(C.PoolVersion>GoldenPool.version,"bump PoolVersion")end
 		for _,piece in ipairs(C.Pieces)do
 			assert(#piece.id<=24 and piece.id:match("^[a-z]+$"),piece.id)
-			assert(#piece.text<=10,"pieces stay at 10 letters or fewer: "..piece.text)
+			-- 10 letters or fewer, but Marshmallow and Snickerdoodle (beta 61: the labels shrink to fit them)
+			assert(#piece.text<=10 or piece.id=="marshmallow"or piece.id=="snickerdoodle","pieces stay at 10 letters or fewer: "..piece.text)
+			assert(piece.text:match("^%u%l+$"),"one capitalised word: "..piece.text)
 		end
 	end)
 
@@ -130,7 +138,7 @@ return function(server)
 	test("Names Egg (restricted): the fixed next piece, debit, receipt, replay is AlreadySaved, reuse is OperationConflict",function()
 		local h=ready(nil,20)
 		local pub=H.public(h).names
-		assert(pub.mode=="fixed"and pub.next=="velvet"and #pub.remaining==20)
+		assert(pub.mode=="fixed"and pub.next=="velvet"and #pub.remaining==#C.EggOrder and #C.EggOrder==40)
 		local ok,why,receipt=H.nameEggBuy(h,"n1",pub.quoteKey)
 		assert(ok and why=="Saved"and receipt.piece=="velvet"and receipt.cost==8 and receipt.digest==nil,tostring(why))
 		assert(h.state.nectar==12 and owns(h,"velvet"))
@@ -152,16 +160,16 @@ return function(server)
 		assert(pub.mode=="random"and pub.next==nil)
 		c.rand={.999}
 		local ok,_,receipt=H.nameEggBuy(h,"r1",pub.quoteKey)
-		assert(ok and receipt.piece=="afterparty"and receipt.mode=="r")
+		assert(ok and receipt.piece=="encore"and receipt.mode=="r")
 		-- The quote pins the mode: a policy flip makes the old quote PoolChanged.
 		local key=quote(h);h.restricted=true
 		assert(select(2,H.nameEggBuy(h,"r2",key))=="PoolChanged")
 		h.restricted=false
-		for i=1,19 do c.rand={0};assert(H.nameEggBuy(h,"rr"..i,quote(h)))end
+		for i=1,#C.EggOrder-1 do c.rand={0};assert(H.nameEggBuy(h,"rr"..i,quote(h)))end
 		local seen={};for _,id in ipairs(N.owned(h.state))do assert(not seen[id],"duplicate "..id);seen[id]=true end
 		for _,id in ipairs(C.EggOrder)do assert(seen[id])end
 		assert(#H.public(h).names.remaining==0)
-		assert(select(2,H.nameEggBuy(h,"r99",quote(h)))=="AllOwned"and h.state.nectar==1000-160)
+		assert(select(2,H.nameEggBuy(h,"r99",quote(h)))=="AllOwned"and h.state.nectar==1000-8*#C.EggOrder)
 	end)
 
 	test("Names Egg: a commit whose reply is lost is Retrying; a new op is Pending; the same op replays, one debit",function()
@@ -221,5 +229,5 @@ return function(server)
 	end)
 
 	print(("[PetNames] %d passed: %s"):format(#cases,table.concat(cases," | ")))
-	return #cases
+	return {passed=#cases,cases=cases}
 end

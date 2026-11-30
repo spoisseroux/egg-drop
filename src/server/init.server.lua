@@ -2162,7 +2162,15 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	if not board.profileReady then return end
 	-- (the welcome gift neither: its own loop waits for a free save, and it must not hold the coach bits' flush back)
 	-- (rackSeen neither: a badge tap is memory only and must not hold the quiet-window saves back)
-	if action ~= "coachMark" and action ~= "teachMark" and action ~= "welcomeGift" and action ~= "giftEgg" and action ~= "rackSeen" then board.lastNurseryCommand = os.clock() end
+	-- (machineSummon neither: a move, nothing saved; beta 61 row 12)
+	if action ~= "coachMark" and action ~= "teachMark" and action ~= "welcomeGift" and action ~= "giftEgg" and action ~= "rackSeen" and action ~= "machineSummon" then board.lastNurseryCommand = os.clock() end
+	-- Beta 61 row 12: an egg bought away from the machine brings the player to its front first (MachineSummonHost checks
+	-- the round, the Dash, the character and the distance). Sent just before the buy on this remote; never its throttle.
+	if action=="machineSummon"then
+		local ok,problem=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved})
+		if not ok then warn("[MachineSummon] "..tostring(problem))end
+		return
+	end
 	-- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md, "Revised"): value = {keys = {...}} from FreshSeen, at most
 	-- FreshItems.Batch keys. Its own throttle (never nurseryBusy or lastHatchRequest: a tap must not make the next egg
 	-- "Throttled") and never a transact (each is an UpdateAsync bumping the revision): the keys are hidden at once in

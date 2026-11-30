@@ -5535,6 +5535,13 @@ function clientUI.eggCornerMount(Onboard)
  end
  local machine=require(script.EggMachineClient).new({room=lounge,corner=on,
   warn=function(text)warn(text)end,
+  -- Beta 61 row 12: a buy pressed away from the machine brings the player to its front first (the server decides,
+  -- MachineSummonHost; sent before the buy on the same remote). Only from the garden: never the deck or a Dash.
+  summon=function()nurseryRequest:FireServer(require(ReplicatedStorage.Shared.MachineSummon).Action)end,
+  garden=function()
+   return board:GetAttribute("Mode")=="Room"and roomView.mode=="Room"and not roomView.dashHeld
+    and(clientUI.dash==nil or clientUI.dash.seat==nil)
+  end,
   -- Beta (34): the Stat Egg's reveal waits for the machine's egg too (its own module's gate).
   statReveal=require(script.StatEggReveal),
   -- Beta (35) 4: the egg that comes out is the real shell (the preview's loaded templates; nil while they load).

@@ -15,6 +15,7 @@ local Stage=require(script.Parent.HatchItemStage)
 local Pose=require(script.Parent.HatchDisplayPose)
 local Rarity=require(script.Parent.HatchRarityCue)
 local Asmr=require(script.Parent.HatchAsmr)
+local PiecesSheet=require(script.Parent.NamePiecesSheet)
 local Reveal={}
 Reveal.__index=Reveal
 Reveal.Kind="name"
@@ -94,7 +95,8 @@ function Reveal.new(playerGui,audio)
 	return self
 end
 function Reveal:isOpen()return self.open end
--- receipt: the server's Names Egg receipt {piece, cost, mode}. info: {odds(), pity(), again()}.
+-- receipt: the server's Names Egg receipt {piece, cost, mode}. info: {odds(), pity(), again(), names()} (names: the
+-- snapshot's `names`; beta 61 row 15: the tray's "+N more" cell opens the sheet of every piece, NamePiecesSheet).
 -- callbacks: use(receipt), done(receipt).
 function Reveal:show(receipt,info,callbacks)
 	local handover=self.againPressed==true;self.againPressed=nil
@@ -133,10 +135,16 @@ function Reveal:show(receipt,info,callbacks)
 		onSkip=function()self:skip()end,onClose=function()self:choose("done")end})
 	self.stage=stage
 	stage.root:SetAttribute("NamePiece",receipt.piece)
+	if info.names and stage.tray then
+		self.detachMore=PiecesSheet.attachMore(stage.tray,function()
+			if self.open then PiecesSheet.open(self.gui,{names=info.names,zIndex=200})end
+		end)
+	end
 	self.clock=RunService.RenderStepped:Connect(function(dt)self:step(dt)end)
 	self:step(0)
 	ContextActionService:BindActionAtPriority("EggDropNameReveal",function(_,state,input)
 		if not self.open or GuiService.MenuIsOpen then return Enum.ContextActionResult.Pass end
+		if PiecesSheet.isOpen()then return Enum.ContextActionResult.Sink end -- the sheet's own keys close it first
 		if state==Enum.UserInputState.Begin then
 			local k=input.KeyCode
 			local settled=self.stage and self.stage:inputOpen()
@@ -187,6 +195,8 @@ function Reveal:close(reason,handover)
 	if not self.open then return false end
 	self.open=false
 	ContextActionService:UnbindAction("EggDropNameReveal")
+	if self.detachMore then self.detachMore();self.detachMore=nil end
+	PiecesSheet.close()
 	if self.clock then self.clock:Disconnect();self.clock=nil end
 	if self.cue then self.cue:cancel()end
 	if self.audio and self.audio.stopOwner and self.owner then pcall(function()self.audio:stopOwner(self.owner)end)end

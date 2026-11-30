@@ -8,7 +8,7 @@
 -- request sends) with its own snapshot view:
 --   outfit     public.rack.outfit (or pets[petId]); its price is rack.price; a tile while `rack` is there
 --   toycolour  public.rack.toy  (rack_toys on): toy colours; a tile once the player owns a toy
---   deck       public.rack.deck (rack_deck on): plates and ball themes; a tile once the Snack gift is recorded
+--   deck       public.rack.deck (rack_deck on): plates and ball themes; a tile after the Welcome round (Rack.namesReady)
 --   toy        public.rack.toyEgg (toy_daily on, beta 54 note 5): the daily Toy Egg, today's toys in colours. It takes the
 --              Toy Egg's own tile in place (tile id "toy", so the gift chain's pointer is unchanged) and the Toy Colour
 --              Egg's tile goes (it folds in). "toy" is a rack tile only while the snapshot carries `toyEgg`: isTile(id,
@@ -135,7 +135,8 @@ function Rack.tiles(state)
 	local daily=Rack.eggView(state,"toy")~=nil
 	table.insert(out,"outfit")
 	if not daily and Rack.eggView(state,"toycolour")and Rack.ownsToy(state)then table.insert(out,"toycolour")end
-	if Rack.eggView(state,"deck")and Rack.snackDone(state)then table.insert(out,"deck")end
+	-- beta 61 row 13 ("were still missing a deck egg"): after the Welcome round like the Names Egg, not held to the chain
+	if Rack.eggView(state,"deck")and Rack.namesReady(state)then table.insert(out,"deck")end
 	if daily then table.insert(out,"toy")end
 	if Rack.eggView(state,"paint")then table.insert(out,"paint")end
 	return out
@@ -196,11 +197,11 @@ function Rack.namesReady(state)
 	return stats~=nil and(tonumber(stats.rounds)or 0)>0
 end
 function Rack.namesOn(state)return Rack.namesView(state)~=nil and Rack.namesReady(state)end
--- The client-local "New" dot on a tile (EggHatchView.paintNewDot): the Rack.New tiles, the Names Egg's only once the
--- gift chain is done (Rack.snackDone; beta 60 row 9).
+-- The client-local "New" dot on a tile (EggHatchView.paintNewDot): the Rack.New tiles, the Names Egg's and the Deck
+-- Egg's only once the gift chain is done (Rack.snackDone; beta 60 row 9, beta 61 row 13).
 function Rack.newDot(id,state)
 	if Rack.New[id]~=true then return false end
-	if id==Rack.NamesTile then return Rack.snackDone(state)end
+	if id==Rack.NamesTile or id=="deck"then return Rack.snackDone(state)end
 	return true
 end
 function Rack.namesPrice(state)
@@ -214,6 +215,11 @@ local function namesLeft(names)return if type(names)=="table"and type(names.rema
 -- The pane's odds block, the same figures the naming screen's egg card shows (NameScreen.eggOdds): random = one equal
 -- share of the pieces left ("Each piece left: 1 in N"); restricted players (fixed mode, F1 policy) never roll and see
 -- the next piece instead; every piece owned = "All name pieces collected". calm: the per line keeps its own case.
+-- Beta 61 row 15: the last row, "See every piece ›", opens the sheet of every piece in the egg (NamePiecesSheet;
+-- EggHatchView draws a row with `open` as a button).
+function Rack.namesSeeAll()
+	return {id="all",name=Copy.get("names.sheet.see").." ›",value="",info=true,open="names"}
+end
 function Rack.namesOdds(state)
 	local names=Rack.namesView(state)
 	local per=Copy.get("names.egg.shopPer")
@@ -225,13 +231,14 @@ function Rack.namesOdds(state)
 		local Names=shared("NameCatalog")
 		local piece=(Names and Names.text(nextId))or "?"
 		return {rows={{id="next",name=Copy.get("names.egg.next",{piece=piece}),value="",piece=nextId},
-			{id="order",name=Copy.get("names.egg.order"),value="",info=true}},per=per,calm=true,restricted=true,
+			{id="order",name=Copy.get("names.egg.order"),value="",info=true},Rack.namesSeeAll()},per=per,calm=true,restricted=true,
 			note=Copy.get("names.egg.fixedLine")}
 	end
 	local each,rounded=OddsText.equalShare(#remaining)
 	local rows={{id="each",name=Copy.get("names.egg.each",{count=#remaining,each=each}),value="",info=true},
 		{id="left",name=Copy.get("names.egg.left",{count=#remaining}),value="",info=true}}
 	if rounded then table.insert(rows,{id="rounded",name=Copy.get("hatch.odds.rounded"),value="",info=true})end
+	table.insert(rows,Rack.namesSeeAll())
 	return {rows=rows,per=per,calm=true,note=Copy.get("names.egg.randomLine"),each=each,rounded=rounded==true}
 end
 -- The pane's button: {text, enabled, short (Stars missing: the "need more Stars" card), price, all}.

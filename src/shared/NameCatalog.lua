@@ -17,7 +17,7 @@
 local Catalog={}
 
 Catalog.Version=1
-Catalog.PoolVersion=1
+Catalog.PoolVersion=2 -- beta 61: 20 more egg pieces (40 in the pool)
 Catalog.Price=8
 Catalog.MaxPieces=2 -- a name is one or two different pieces
 Catalog.Attribute="PetNames" -- the public board attribute: {v=1, pets={[petId]={ids}}}
@@ -28,7 +28,7 @@ local pieces={
 	{id="biscuit",text="Biscuit",lane="starter"},{id="puddle",text="Puddle",lane="starter"},
 	{id="tuesday",text="Tuesday",lane="starter"},{id="parade",text="Parade",lane="starter"},
 	{id="button",text="Button",lane="starter"},{id="sprinkle",text="Sprinkle",lane="starter"},
-	-- Names Egg (20), in the restricted fixed order.
+	-- Names Egg (20, and 20 more after the book), in the restricted fixed order.
 	{id="velvet",text="Velvet",lane="egg"},{id="sidequest",text="Sidequest",lane="egg"},
 	{id="bureau",text="Bureau",lane="egg"},{id="mooncrumb",text="Mooncrumb",lane="egg"},
 	{id="almost",text="Almost",lane="egg"},{id="marmalade",text="Marmalade",lane="egg"},
@@ -58,6 +58,19 @@ local pieces={
 	-- Book (4): claimed collection book milestones (24 at ship; claims are never removed).
 	{id="dogear",text="Dogear",lane="book",claimed=1},{id="bookworm",text="Bookworm",lane="book",claimed=10},
 	{id="footnote",text="Footnote",lane="book",claimed=12},{id="librarian",text="Librarian",lane="book",claimed=24},
+	-- Names Egg, pool 2 (beta 61 row 15, Fable's final list): 20 more, appended after the book (ids are append-only);
+	-- EggOrder takes them after the first 20. Marshmallow and Snickerdoodle are the two pieces past 10 letters: the
+	-- name tag and the reveal title shrink to fit them.
+	{id="pickle",text="Pickle",lane="egg"},{id="pudding",text="Pudding",lane="egg"},
+	{id="bramble",text="Bramble",lane="egg"},{id="maple",text="Maple",lane="egg"},
+	{id="clover",text="Clover",lane="egg"},{id="pebble",text="Pebble",lane="egg"},
+	{id="tumble",text="Tumble",lane="egg"},{id="peapod",text="Peapod",lane="egg"},
+	{id="marshmallow",text="Marshmallow",lane="egg"},{id="snickerdoodle",text="Snickerdoodle",lane="egg"},
+	{id="splash",text="Splash",lane="egg"},{id="pretzel",text="Pretzel",lane="egg"},
+	{id="lantern",text="Lantern",lane="egg"},{id="sunday",text="Sunday",lane="egg"},
+	{id="mittens",text="Mittens",lane="egg"},{id="rumpus",text="Rumpus",lane="egg"},
+	{id="gazebo",text="Gazebo",lane="egg"},{id="hiccup",text="Hiccup",lane="egg"},
+	{id="somewhat",text="Somewhat",lane="egg"},{id="encore",text="Encore",lane="egg"},
 }
 local byId,eggOrder,laneCount={},{},{}
 for index,piece in ipairs(pieces)do
