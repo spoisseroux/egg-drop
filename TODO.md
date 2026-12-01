@@ -1,5 +1,19 @@
 # Egg Drop — remaining work
 
+## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
+
+Order: retention before traffic before revenue. The game has ~172 visits in total, so read real numbers before building.
+
+1. [ ] **Dec 3: early read** (reminder set). A vs D ads (plays ÷ impressions, CTR, spend). Creator Hub for the ad cohort: play rate, first-session funnel (`FirstSession.lua` steps), D1 retention, session length. Name the worst drop-off.
+2. [ ] **Dec 8: A vs D final + funnel** (reminder set; the ads end Dec 6, and plays lag up to 48 h). Winner: at least 1.3× the other's play rate and 15+ plays (README `artifacts/store-listing/v4-live-1204/`). The winner becomes the Home tile; S goes against it in week two. Then pick the fix for the worst drop-off.
+3. [ ] **Fix the worst drop-off** that Dec 3 and Dec 7 show (onboarding, first hatch, first deck round, whatever the funnel says).
+4. [ ] **Make the existing daily loop visible.** No new systems: the Bonus Egg nap, daily stamps, daily egg racks and This Week already exist. Add a visible streak count and a clear "come back tomorrow for …" at the end of a session.
+5. [ ] **Next version content:** pet slots, safe pet delete (always keep one), the Bunny in slots (parked from beta 62), then level rewards and medals.
+6. [ ] **Season pass** (once daily players are in the hundreds): a generous free track plus a Robux premium track of exclusive eggs and cosmetics; never power. Event items come as **event eggs with odds shown, not direct cosmetic packs** (gacha rule, 2026-11-27).
+7. [ ] **Async social:** deeper gifting, friend challenges on the compare stats. Matters for D30, after D1 holds.
+
+Declined from the outside notes: renaming the listing (already "Hatch a Handheld Pal" since 2026-11-25); $1–3 direct cosmetic packs (they break the gacha rule); deeper monetization before retention.
+
 Updated November 14, 2026. Published private builds are recorded in [PLAY-BUILD.md](PLAY-BUILD.md). Latest: **private v685 published 2026-11-14** (reviewed runtime70e0440; current v3 music retained for phone QA). Verified source and local Studio evidence do not establish live save or physical-device coverage.
 
 ## v3 (proposed 2026-11-20, awaiting Fable's v3 scope doc and Spencer's approval; nothing built)
@@ -63,7 +77,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 - [ ] **Test unlock (2026-11-30, Spencer: "we should always have access to everything in testing"):** the owner's `/unlockall` on the beta or in Studio (TestUnlock, HatchProgress.betaUnlockAll). Built on a worktree branch, offline specs pass (TestUnlock, the full server suite). Not run in Studio, not on the beta. `/unlockall reset` not built (use `/freshsave`).
 - [x] **Listing for live v1204 (2026-11-30):** description posted, ad A is carousel slot 1 and the only Home tile, old T2/T3/T5/T7 removed. Ads "v1204 A" and "v1204 D" submitted at $2.50/day each for 7 days (Scheduled, waiting on moderation). See PLAY-BUILD "LISTING 2026-11-30 late".
 - [x] **Thumbnails v5 (Spencer 2026-11-30: "Rebuild all seven"; 2026-12-01 "Yeah put those up"): LIVE, 10-frame carousel A, D, S, T1-T7.** Fable rebuilds v3 T1-T7 in the v4 ad style, each with its own palette (none reusing the ads' coral/butter, grape/pink, mint/sky), plus current content (no egg-item prices, the Aero deck, the five daily eggs, the current park). Output `artifacts/store-listing/v5-thumbs/`. Then Opus reviews, shows Spencer, and only uploads on his OK. Carousel plan: A, D, S, then these.
-- [ ] **Ad test A vs D readout (around 2026-12-08):** plays ÷ impressions per campaign; a winner needs 1.3× and 15 plays (README `artifacts/store-listing/v4-live-1204/`). The winner becomes carousel 1 and the Home tile; S runs in week two against it. Also check both cleared moderation and started spending.
+- [ ] **Ad test A vs D readout (around 2026-12-08):** plays ÷ impressions per campaign; a winner needs 1.3× and 15 plays (README `artifacts/store-listing/v4-live-1204/`). The winner becomes carousel 1 and the Home tile; S runs in week two against it. Both went from Scheduled to "Learning" (delivering) at 11:02 PM ET on Nov 30; they end Dec 6, 11:59 PM ET.
 - [x] **LIVE v1204 (2026-11-30): the beta build is live** (plan `artifacts/live-release-2026-11-30/LIVE-RELEASE-PLAN.md`). Next: store description + thumbnails drafts, ad creatives + $5/day campaign for Spencer's go after a stable day; watch the first live joins (existing saves graduate, no errors).
 - [x] **Beta (67), v229 on the beta — Beta (66) notes:** gift bubble right after petting · Garden Dash Stars (2 + 3/2/1 by place, 5 a day).
 - [ ] **Beta (66) notes: the gift bubble's delay after petting** (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): built on a worktree branch (the client's own hello makes the Outfit gift ready, 0.3 s beat instead of 1.5 s, the server's snapshot counts the queued needHi bit and publishes it), offline specs pass (Beta66GiftHello). Not run in Studio, not on the beta.
