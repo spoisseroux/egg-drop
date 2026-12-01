@@ -15,9 +15,12 @@
 --    (switch "looknopity") stay PoolVersion 1 with no new quote key. The day is a separate lookBuy request argument
 --    (`lookDay`, stripped before the quote: HueState.quote) that HatchProgress checks is today (PoolChanged otherwise)
 --    and rolls with. A saved quote is never checked against Tables or PityAt, so no save shape changes.
---    BEFORE LIVE (review 8, Spencer decides): how to keep the promise to players partway to a guaranteed charm (e.g.
---    grandfather them through a tolerant top-level `lookPityHold`); remove the "charm in N" (pityLeft) copy while
---    no-pity is on; review the odds text; restricted players keep RestrictedCharmEvery (fixed, not random).
+--    Live release (2026-11-30): DECIDED (was "BEFORE LIVE, review 8, Spencer decides"). Spencer, 2026-11-30, beta 62
+--    row 9: "We shouldn't also be guaranteed to get charms after so many hatches etc". `looknopity` stays on (its
+--    missing-key default) for live too, with no grandfathering (no `lookPityHold`): a live player partway to a
+--    guaranteed charm loses that progress (lookCharmMisses is kept in the save but never grants a charm while the
+--    switch is on). The client hides the "charm in N" (pityLeft) line while it is on (public.lookNoPity); restricted
+--    players keep RestrictedCharmEvery (fixed, not random).
 --  * Prices only grows: a stored receipt keeps the price it was charged.
 -- EnablePurchases=true (slice 4): on sale, but only while every finish template is NativeVerified
 -- (Catalog.available); otherwise the whole egg is "Not ready" (plan R7).
