@@ -23,14 +23,15 @@ return function(server)
 	local P=assert(Tier.path(),"CliffDenData's path")
 	local U=P.u[#P.u]
 	local function flat(a,b)return Vector2.new(a.X-b.X,a.Z-b.Z).Magnitude end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 
 	test("the switch: the build ceiling with Tier's (beta or Studio), missing = on, an override wins; live never",function()
-		local on={flags={Tier=true,TierPets=true},place=Tier.PlaceId,studio=false}
+		local on={flags={Tier=true,TierPets=true},place=107705084891479,studio=false}
 		assert(Pets.ceiling(on)and Pets.ceiling({flags={Tier=true,TierPets=true},place=1,studio=true}))
-		assert(not Pets.ceiling({flags={Tier=true,TierPets=true},place=LIVE,studio=false}),"live")
-		assert(not Pets.ceiling({flags={Tier=true,TierPets=false},place=Tier.PlaceId,studio=true}),"the flag off")
-		assert(not Pets.ceiling({flags={Tier=false,TierPets=true},place=Tier.PlaceId,studio=true}),"Tier's flag off")
+		assert(Pets.ceiling({flags={Tier=true,TierPets=true},place=96451847774961,studio=false}),"the live place") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Pets.ceiling({flags={Tier=true,TierPets=true},place=OTHER,studio=false}),"another place")
+		assert(not Pets.ceiling({flags={Tier=true,TierPets=false},place=107705084891479,studio=true}),"the flag off")
+		assert(not Pets.ceiling({flags={Tier=false,TierPets=true},place=107705084891479,studio=true}),"Tier's flag off")
 		assert(Pets.resolve(nil,nil,true)==true and Pets.resolve("x",nil,true)==true and Pets.resolve(false,nil,true)==false)
 		assert(Pets.resolve(false,true,true)==true and Pets.resolve(true,false,true)==false and Pets.resolve(true,true,false)==false)
 		assert(Pets.Key=="garden_tier_pets"and Pets.Attribute=="TierPets_on")

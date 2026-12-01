@@ -565,13 +565,14 @@ do
 end
 -- The Hollow is a place gate (FeatureFlags.ParkHollow): the beta place or Studio. Read once at require time on both
 -- sides, so the server and every client of one place agree. Live (and the flag off) keeps the old grove exactly.
-local HollowPlaceId=107705084891479 -- Pocket Pals Beta
+-- Live release (2026-11-30): the place is Shared.Places, the beta and live places (was HollowPlaceId, the beta alone).
+local Places=require(script.Parent.Places)
 local function hollowOn(env)
 	env=env or {}
 	if(env.flags or Flags).ParkHollow~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==HollowPlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- The Top Lawn is a place gate too (FeatureFlags.ParkTopLawn, WORLD-FINISH-LOOK slice B): the beta place or Studio. It
 -- wins over the Hollow; off, the Hollow (or the old grove) exactly as before.
@@ -580,7 +581,7 @@ local function topLawnOn(env)
 	if(env.flags or Flags).ParkTopLawn~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==HollowPlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 
 -- The Paw Glade (WORLD-FINISH-LOOK section 1): the Hollow's spot once the park has moved up. Its equipment, ball mat,
@@ -640,7 +641,6 @@ local byId=table.freeze({arrival=arrival,grove=grove})
 arrival.Sites=sites;arrival.ById=byId
 arrival.Specs=table.freeze(Specs)
 arrival.HollowOn=HollowOn
-arrival.HollowPlaceId=HollowPlaceId
 arrival.hollowOn=hollowOn
 arrival.TopLawnOn=TopLawnOn
 arrival.topLawnOn=topLawnOn

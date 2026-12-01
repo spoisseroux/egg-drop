@@ -277,10 +277,11 @@ return function(client,offline)
 		if offline then return end
 		test("the ceiling: the flag, and the beta place or Studio; the live place never; on needs the attribute",function()
 			local on={AeroWorld=true}
-			assert(Aero.ceiling({flags=on,place=Aero.PlaceId,studio=false})and Aero.ceiling({flags=on,place=1,studio=true}))
-			assert(not Aero.ceiling({flags=on,place=96451847774961,studio=false}))
-			for _,flags in ipairs({{},{AeroWorld=false},{AeroWorld="true"},{AeroWorld=1}})do assert(not Aero.ceiling({flags=flags,place=Aero.PlaceId,studio=true}))end
-			assert(Aero.PlaceId==107705084891479 and Aero.Key=="aero_world")
+			assert(Aero.ceiling({flags=on,place=107705084891479,studio=false})and Aero.ceiling({flags=on,place=1,studio=true}))
+			assert(Aero.ceiling({flags=on,place=96451847774961,studio=false})and Aero.ceiling({flags=on,place=1,studio=true})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+			assert(not Aero.ceiling({flags=on,place=1,studio=false}))
+			for _,flags in ipairs({{},{AeroWorld=false},{AeroWorld="true"},{AeroWorld=1}})do assert(not Aero.ceiling({flags=flags,place=107705084891479,studio=true}))end
+			assert(Aero.PlaceId==nil and Aero.Key=="aero_world") -- Live release (2026-11-30): the places are Shared.Places
 			assert(Aero.resolve(nil,nil,true)and Aero.resolve("false",nil,true)and not Aero.resolve(false,nil,true)and not Aero.resolve(true,true,false))
 			assert(Aero.resolve(false,true,true)and not Aero.resolve(true,false,true))
 		end)

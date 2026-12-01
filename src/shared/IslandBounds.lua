@@ -17,7 +17,7 @@ local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Ground=require(script.Parent.IslandGround)
 local Bounds={}
-Bounds.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Bounds.PlaceId, the beta alone)
 Bounds.Attribute="Bounds_on"
 Bounds.Key="island_bounds"
 Bounds.Folder="IslandBounds"
@@ -69,7 +69,7 @@ function Bounds.ceiling(env)
 	if(env.flags or Flags).IslandBounds~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Bounds.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
 function Bounds.resolve(configValue,override,ceiling)

@@ -17,13 +17,14 @@ return function(server)
 	end
 	local on={OnboardingV3=true}
 
-	test("the ceiling: the flag, and the beta place or Studio; never the live place",function()
-		assert(Onboard.PlaceId==107705084891479)
-		assert(Onboard.ceiling({flags=on,place=Onboard.PlaceId,studio=false})and Onboard.ceiling({flags=on,place=1,studio=true}))
-		assert(not Onboard.ceiling({flags=on,place=96451847774961,studio=false}),"never on the live place")
-		assert(not Onboard.ceiling({flags={},place=Onboard.PlaceId,studio=true}),"missing flag = off")
-		assert(not Onboard.ceiling({flags={OnboardingV3="yes"},place=Onboard.PlaceId,studio=true}),"only true opens it")
-		assert(not Onboard.ceiling({flags={ThingsToDo=true},place=Onboard.PlaceId,studio=true}),"Things' flag is not this flag")
+	test("the ceiling: the flag, and the beta or live place, or Studio; never another place",function()
+		assert(Onboard.PlaceId==nil) -- Live release (2026-11-30): the places are Shared.Places
+		assert(Onboard.ceiling({flags=on,place=107705084891479,studio=false})and Onboard.ceiling({flags=on,place=1,studio=true}))
+		assert(Onboard.ceiling({flags=on,place=96451847774961,studio=false})and Onboard.ceiling({flags=on,place=1,studio=true})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Onboard.ceiling({flags=on,place=1,studio=false}),"never on another place")
+		assert(not Onboard.ceiling({flags={},place=107705084891479,studio=true}),"missing flag = off")
+		assert(not Onboard.ceiling({flags={OnboardingV3="yes"},place=107705084891479,studio=true}),"only true opens it")
+		assert(not Onboard.ceiling({flags={ThingsToDo=true},place=107705084891479,studio=true}),"Things' flag is not this flag")
 	end)
 	test("open also needs Things to do on: Things off is every part off",function()
 		assert(Onboard.open({flags=on,studio=true})and not Onboard.open({flags=on,studio=true,things=false}))

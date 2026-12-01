@@ -70,9 +70,10 @@ return function(client,offline)
 		end
 		assert(table.find(Alive.Features,"crunch")and Flags.AliveCrunch==true)
 		assert(Alive.attribute("crunch")=="Alive_crunch"and Alive.key("crunch")=="alive_crunch")
-		assert(Alive.ceiling("crunch",{AliveCrunch=true},Alive.PlaceId,false)==true)
-		assert(Alive.ceiling("crunch",{AliveCrunch=true},96451847774961,false)==false,"never on live")
-		assert(Alive.ceiling("crunch",{AliveCrunch=false},Alive.PlaceId,true)==false,"the flag off")
+		assert(Alive.ceiling("crunch",{AliveCrunch=true},107705084891479,false)==true)
+		assert(Alive.ceiling("crunch",{AliveCrunch=true},96451847774961,false)==true) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(Alive.ceiling("crunch",{AliveCrunch=true},1,false)==false,"never on another place")
+		assert(Alive.ceiling("crunch",{AliveCrunch=false},107705084891479,true)==false,"the flag off")
 		assert(Alive.resolve("crunch",nil,nil,true)==true and Alive.resolve("crunch",false,nil,true)==false,"missing = on")
 	end)
 

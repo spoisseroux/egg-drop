@@ -12,7 +12,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Hush={}
-Hush.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Hush.PlaceId, the beta alone)
 Hush.Attribute="Hush_on"
 Hush.Key="garden_hush"
 Hush.Model="Hush"           -- EggDropLounge.Hush, the built greybox
@@ -143,7 +143,7 @@ function Hush.ceiling(env)
 	if(env.flags or Flags).Hush~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Hush.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
 function Hush.resolve(configValue,override,ceiling)

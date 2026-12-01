@@ -7,11 +7,12 @@ return function(server)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local ON={GardenDash=true}
-	local BETA=107705084891479
+	local BETA,LIVE=107705084891479,96451847774961
 	local ok,problem=pcall(function()
-		test("the ceiling: the flag, and the beta place or Studio; live is never on",function()
+		test("the ceiling: the flag, and the beta or live place, or Studio; another place is never on",function()
 			assert(Dash.ceiling({flags=ON,place=BETA,studio=false})and Dash.ceiling({flags=ON,place=1,studio=true}))
-			assert(not Dash.ceiling({flags=ON,place=96451847774961,studio=false}))
+			assert(Dash.ceiling({flags=ON,place=LIVE,studio=false})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+			assert(not Dash.ceiling({flags=ON,place=1,studio=false}))
 			for _,flags in ipairs({{},{GardenDash=false},{GardenDash="true"},{GardenDash=1}})do assert(not Dash.ceiling({flags=flags,place=BETA,studio=true}))end
 			assert(Flags.GardenDash==true,"the shipped flag (the place and the switch decide)")
 		end)

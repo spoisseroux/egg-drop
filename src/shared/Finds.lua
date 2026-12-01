@@ -7,7 +7,7 @@ local Flags=require(script.Parent.FeatureFlags)
 local StatCatalog=require(script.Parent.StatCatalog)
 local Spots=require(script.Parent.FindSpots)
 local Finds={}
-Finds.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Finds.PlaceId, the beta alone)
 Finds.Attribute="Finds_on"
 Finds.Key="garden_finds"
 Finds.XP=StatCatalog.XP.find -- Smarts
@@ -56,7 +56,7 @@ function Finds.ceiling(env)
 	if(env.flags or Flags).GardenFinds~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Finds.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
 function Finds.resolve(configValue,override,ceiling)

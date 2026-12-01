@@ -16,7 +16,7 @@ local Flags=require(script.Parent.FeatureFlags)
 local Bounds=require(script.Parent.IslandBounds)
 local Course=require(script.Parent.DashCourse)
 local Catchup={}
-Catchup.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Catchup.PlaceId, the beta alone)
 Catchup.Attribute="Catchup_on"
 Catchup.Key="pet_catchup"
 Catchup.Far=40          -- studs, flat, pet to input.anchor
@@ -45,7 +45,7 @@ function Catchup.ceiling(env)
 	if(env.flags or Flags).PetCatchup~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Catchup.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
 function Catchup.resolve(configValue,override,ceiling)

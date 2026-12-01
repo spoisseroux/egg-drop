@@ -75,7 +75,8 @@ return function(server)
 		assert(Finds.resolve(nil,nil,false)==false and Finds.resolve(true,true,false)==false)
 		assert(Finds.resolve(nil,nil,true)==true and Finds.resolve(false,nil,true)==false and Finds.resolve(false,true,true)==true)
 		local Flags={GardenFinds=true}
-		assert(Finds.ceiling({flags=Flags,studio=false,place=Finds.PlaceId})and not Finds.ceiling({flags=Flags,studio=false,place=96451847774961}))
+		assert(Finds.ceiling({flags=Flags,studio=false,place=107705084891479})and not Finds.ceiling({flags=Flags,studio=false,place=1}))
+		assert(Finds.ceiling({flags=Flags,studio=false,place=96451847774961})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
 		assert(not Finds.ceiling({flags={GardenFinds=false},studio=true})and Finds.ceiling({flags=Flags,studio=true,place=1}))
 	end)
 	return{passed=#cases,cases=cases}

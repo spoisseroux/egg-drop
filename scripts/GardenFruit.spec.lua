@@ -41,8 +41,9 @@ return function(server)
 		assert(Fruit.Stat=="heart"and Fruit.XP==2 and Fruit.Gap==60 and Fruit.DailyLimit==12 and S.DailyLimit==12)
 		assert(C.ById[Fruit.Stat]~=nil)
 		assert(table.find(Alive.Features,Fruit.Feature)and Flags.AliveFruit==true)
-		assert(Alive.ceiling("fruit",{AliveFruit=true},Alive.PlaceId,false)==true)
-		assert(Alive.ceiling("fruit",{AliveFruit=true},96451847774961,false)==false,"never on live")
+		assert(Alive.ceiling("fruit",{AliveFruit=true},107705084891479,false)==true)
+		assert(Alive.ceiling("fruit",{AliveFruit=true},96451847774961,false)==true) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(Alive.ceiling("fruit",{AliveFruit=true},1,false)==false,"never on another place")
 		local B=Fruit.Bites
 		assert(B.count==5 and B.time==3.2 and #B.scales==6 and B.scales[1]==1 and B.scales[6]==0)
 		local last=2

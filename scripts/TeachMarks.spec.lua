@@ -156,9 +156,11 @@ return function(server)
 			Onboard.inject({flags={OnboardingV3=true},studio=true,teach=false})
 			local v,vdb,vc=fresh(false)
 			local back=rejoin(v,vdb,vc)
-			assert(back.state.teachMask==nil and vdb.player_1.hatching.teachMask==nil,"off: nothing written")
+			-- Live release (2026-11-30): fresh(false) is a Bear with no gifts and no welcomeGift, an existing save's shape, so
+			-- the load rule (TeachMarks.existingSave, on every switch) graduates it; nothing else is backfilled or latched.
+			assert(back.state.teachMask==Teach.doneBits()and vdb.player_1.hatching.teachMask==Teach.doneBits(),"off: only the existing-save graduation")
 			local k=rejoin(back,vdb,vc,{teachMask=latched("dress","done")})
-			assert(H.grantPurchase(k,"fund-off",3,false)and vdb.player_1.hatching.teachMask==latched("dress","done"),"off: kept as it was")
+			assert(H.grantPurchase(k,"fund-off",3,false)and vdb.player_1.hatching.teachMask==latched("dress","done","needs"),"off: kept, plus the existing-save graduation's needs")
 			Onboard.inject({flags={OnboardingV3=true},studio=true})
 		end)
 	end)

@@ -1155,6 +1155,7 @@ local function addPlayer(player)
 	if board.profileReady then grantEarned(player, board) end
 	-- Private beta and Studio: the owner can set the test save's Stars with "/stars N" in chat
 	-- (Stars store access testing, Spencer 2026-11-21). Live: never connected.
+	-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
 	if (game.PlaceId == Nursery.BetaPlaceId or RunService:IsStudio()) and require(ReplicatedStorage.Shared.SimCheck).isOwner(player) then
 		-- "/alive <feature|all> <on|off|clear>": its own connection, never behind the board and busy checks below.
 		player.Chatted:Connect(function(message) pcall(function() require(script.AliveConfig).command(message) end) end)
@@ -1228,6 +1229,7 @@ local function addPlayer(player)
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
 	-- Checked again on every try: a refused first load (unreadable pointer) reloads later onto whatever key resolves.
+	-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
 	if game.PlaceId == Nursery.BetaPlaceId and require(ReplicatedStorage.Shared.SimCheck).isOwner(player) then
 		local baseKey = require(script.ProgressKey).base(player.UserId)
 		task.spawn(function()

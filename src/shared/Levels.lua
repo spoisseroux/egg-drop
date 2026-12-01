@@ -11,7 +11,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Levels={}
-Levels.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Levels.PlaceId, the beta alone)
 Levels.Attribute="Levels_matter"
 Levels.Key="levels_matter"
 Levels.Parts=table.freeze({"track","gates","medals","juice"})
@@ -25,7 +25,7 @@ function Levels.ceiling(part,env)
  if(env.flags or Flags).LevelsMatter~=true then return false end
  local studio=env.studio
  if studio==nil then studio=RunService:IsStudio()end
- return(env.place or game.PlaceId)==Levels.PlaceId or studio==true
+ return Places.on(env.place) or studio==true
 end
 
 -- True when any part is allowed in this build and place: the switch has something to turn off.

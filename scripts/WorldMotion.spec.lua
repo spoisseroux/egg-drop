@@ -10,7 +10,7 @@ return function(client)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local function near(a,b,eps)return math.abs(a-b)<=(eps or 1e-6)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 	local side=Vector3.new(-Wind.Direction.Z,0,Wind.Direction.X)
 	-- The camera near the chimes (other specs may leave theirs anywhere); restored at the end.
 	local savedCamera=workspace.CurrentCamera
@@ -75,7 +75,7 @@ return function(client)
 	end)
 
 	test("scene off, and the live place (the ceiling): the chime keeps today's sway exactly",function()
-		for _,scene in ipairs({function()return false end,function()return Alive.ceiling("scene",nil,LIVE,false)end})do
+		for _,scene in ipairs({function()return false end,function()return Alive.ceiling("scene",nil,OTHER,false)end})do
 			local lounge,chime=room()
 			local m=motion(scene,lounge)
 			for i=1,30 do
@@ -85,7 +85,7 @@ return function(client)
 				assert((chime.CFrame.Position-want.Position).Magnitude<1e-9 and(chime.CFrame.UpVector-want.UpVector).Magnitude<1e-9,"today's pose")
 			end
 		end
-		assert(Alive.ceiling("scene",nil,LIVE,false)==false and Alive.ceiling("snack",nil,LIVE,false)==false,"never on live")
+		assert(Alive.ceiling("scene",nil,OTHER,false)==false and Alive.ceiling("snack",nil,OTHER,false)==false,"never on another place")
 	end)
 
 	workspace.CurrentCamera=savedCamera

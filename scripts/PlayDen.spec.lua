@@ -20,18 +20,19 @@ return function(server)
 	local Course=require(Shared.DashCourse)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 	local P=Layout.Pocket
 
 	test("gate: the flag and the beta place or Studio; missing or malformed is on (2026-11-25); clients follow Den_open only",function()
-		assert(Den.ceiling({flags={PlayDen=true},studio=false,place=Den.PlaceId}))
-		assert(not Den.ceiling({flags={PlayDen=true},studio=false,place=LIVE}))
+		assert(Den.ceiling({flags={PlayDen=true},studio=false,place=107705084891479}))
+		assert(Den.ceiling({flags={PlayDen=true},studio=false,place=96451847774961})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Den.ceiling({flags={PlayDen=true},studio=false,place=OTHER}))
 		assert(not Den.ceiling({flags={},studio=true}))
 		assert(Den.resolve(nil,nil,true)==true and Den.resolve("yes",nil,true)==true and Den.resolve(true,nil,true)==true and Den.resolve(false,nil,true)==false)
 		assert(Den.resolve(true,nil,false)==false and Den.resolve(false,true,true)==true and Den.resolve(true,false,true)==false)
 		Den.inject({flags={PlayDen=true},studio=true,open=true});assert(Den.isOpen())
 		Den.inject({flags={PlayDen=true},studio=true});assert(not Den.isOpen(),"missing Den_open is closed")
-		Den.inject({flags={PlayDen=true},studio=false,place=LIVE,open=true});assert(not Den.isOpen()and not Den.on())
+		Den.inject({flags={PlayDen=true},studio=false,place=OTHER,open=true});assert(not Den.isOpen()and not Den.on())
 		Den.inject(nil)
 		assert(Den.Key=="play_den"and Den.Attribute=="Den_on"and Den.OpenAttribute=="Den_open"and Den.Blocker=="CaveBlocker")
 	end)

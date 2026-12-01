@@ -63,7 +63,7 @@ return function(client,offline)
 
 	local ok,problem=pcall(function()
 		test("live: nothing mounted; a closed den (Den_open missing) builds nothing",function()
-			Den.inject({flags={PlayDen=true},studio=false,place=96451847774961})
+			Den.inject({flags={PlayDen=true},studio=false,place=1})
 			assert(Client.mount({world=real("Folder"),heartbeat=signal(),changed=signal()})==nil)
 			local r=rig({open=false});r.step();assert(r.world:FindFirstChild(Client.Folder)==nil)
 		end)

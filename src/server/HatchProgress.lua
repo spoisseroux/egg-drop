@@ -405,6 +405,17 @@ function Hatching.load(userId, profile, adapter)
 		if type(state) == "table" and state.firstHello ~= nil then state.firstHello = FirstHello.sanitize(state.firstHello) end
 		-- The welcome gift: a malformed field is dropped (then not owed: it never pays), never a failed load.
 		if type(state) == "table" and state.welcomeGift ~= nil then state.welcomeGift = WelcomeGift.sanitize(state.welcomeGift) end
+		-- Live release (2026-11-30, LIVE-RELEASE-PLAN step 4): existing players. A save that owns a pet and has neither `gifts`
+		-- nor `welcomeGift` (every v1203 live save) is graduated on every load (`done`, `needs`, and `deckTour` once it has
+		-- played a round): no course, no need bubbles, no deck tour. NOT behind Onboard `teach` (the backfill above is, and
+		-- `teach` reads false until OnboardConfig's first ConfigService load, which a mass rejoin after a restart beats).
+		-- OR-only, in this callback, after the fields are sanitized; never writes `gifts` or `welcomeGift` (such a save is
+		-- owed neither). An error drops nothing and adds nothing: never a failed load.
+		if type(state) == "table" then
+			local ok, bits = pcall(TeachMarks.existingSave, state)
+			if ok and type(bits) == "number" and bits > 0 then state.teachMask = TeachMarks.merge(state.teachMask, bits)
+			elseif not ok then warn("Egg Drop: existing-save graduation skipped at load:", bits) end
+		end
 		-- Malformed bond XP is repaired (bad entries dropped), never a failed load.
 		if type(state) == "table" and state.bond ~= nil then state.bond = Bond.sanitize(state.bond) end
 		-- v2 stats (S1): malformed stat fields are repaired, never a failed load.
@@ -1660,6 +1671,7 @@ end
 -- top-up for the owner's test save. `grantId` goes in the purchase id ledger so it lands once on
 -- any server, but it is not a purchase: no starter flag, no purchase count, no lastPurchase.
 -- The caller gates it to the beta place and the owner; this refuses any other place too.
+-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
 Hatching.BetaPlaceId = 107705084891479
 function Hatching.betaGrantStars(handle, grantId, stars)
 	if game.PlaceId ~= Hatching.BetaPlaceId then return false, "BetaOnly" end

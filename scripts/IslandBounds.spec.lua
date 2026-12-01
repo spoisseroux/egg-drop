@@ -20,13 +20,14 @@ return function(server)
 
 	test("the ceiling needs the flag and the beta place or Studio; the switch resolves like the others",function()
 		local Flags={IslandBounds=true}
-		assert(Bounds.ceiling({flags=Flags,studio=false,place=Bounds.PlaceId}))
-		assert(not Bounds.ceiling({flags=Flags,studio=false,place=96451847774961}))
+		assert(Bounds.ceiling({flags=Flags,studio=false,place=107705084891479}))
+		assert(Bounds.ceiling({flags=Flags,studio=false,place=96451847774961})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Bounds.ceiling({flags=Flags,studio=false,place=1}))
 		assert(Bounds.ceiling({flags=Flags,studio=true,place=1}))
 		assert(not Bounds.ceiling({flags={IslandBounds=false},studio=true})and not Bounds.ceiling({flags={},studio=true}))
 		assert(Bounds.resolve(nil,nil,true)==true and Bounds.resolve("x",nil,true)==true and Bounds.resolve(false,nil,true)==false)
 		assert(Bounds.resolve(false,true,true)==true and Bounds.resolve(true,false,true)==false and Bounds.resolve(true,true,false)==false)
-		assert(Bounds.PlaceId==107705084891479 and Bounds.Key=="island_bounds"and Bounds.Attribute=="Bounds_on")
+		assert(Bounds.PlaceId==nil and Bounds.Key=="island_bounds"and Bounds.Attribute=="Bounds_on")
 	end)
 
 	test("owner chat: /bounds on|off|clear, nothing else",function()

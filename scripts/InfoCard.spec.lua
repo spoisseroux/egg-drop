@@ -34,7 +34,8 @@ return function(client)
 
 	test("the switch: Alive `infocard`, beta and Studio only; the override for specs",function()
 		assert(table.find(Alive.Features,"infocard")and Alive.ceiling("infocard",{AliveInfoCard=true},107705084891479,false))
-		assert(not Alive.ceiling("infocard",{AliveInfoCard=true},96451847774961,false),"never the live place")
+		assert(table.find(Alive.Features,"infocard")and Alive.ceiling("infocard",{AliveInfoCard=true},96451847774961,false)) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Alive.ceiling("infocard",{AliveInfoCard=true},1,false),"never another place")
 		Card.override=true;assert(Card.on());Card.override=false;assert(not Card.on());Card.override=nil
 		assert(Cards.Feature==Card.Feature)
 	end)

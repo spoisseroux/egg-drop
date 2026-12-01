@@ -1,3 +1,5 @@
+-- Live release (2026-11-30): wherever a note below says "the beta place or Studio" (X.PlaceId), read Shared.Places: the
+-- beta AND live places, or Studio. Each flag here is still that feature's build ceiling on every place.
 -- Build flags (redesign build plan 2026-11-13). Features=false hides the Features tab
 -- and drops the Feature Egg from the hatch list; saved features keep rendering.
 -- DayNight=false (batch 2026-11-13, W1) locks the garden clock to dusk: HollowClock.sample
@@ -84,7 +86,7 @@
 -- island's sculpt (CliffDen) for its room.
 -- ParkHollow (WORLD-ALIVE-LOOK section 2, 2026-11-25): the second park becomes the Hollow (a round glade backed into the
 -- cliff, no kerb). Shared layout data read at require time, so it is a place gate only, no server switch: the beta
--- place or Studio (ParkLayout.HollowPlaceId). false, or any other place (live), keeps the old grove park exactly.
+-- place or Studio (Shared.Places since the live release). false, or any other place, keeps the old grove park exactly.
 -- Growth cuts (GROWTH-CUTS-LOOK 2026-11-25, live G1, ported 2026-11-25), each false = the game before them. On the beta
 -- an onboarding v3 part that owns the same moment wins while its switch is on (artifacts/growth-2026-11-26/PORT-TO-BETA.md):
 -- TomorrowStrip: the TOMORROW chips on every field-round results screen and one garden rail line a session

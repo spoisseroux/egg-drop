@@ -52,7 +52,7 @@ local Wear=require(Shared.WearableCatalog)
 local Variants=require(Shared.WearableVariants)
 local Rack={Version=1}
 local function wholeDay(day)return type(day)=="number"and day==day and day%1==0 and math.abs(day)<=1e9 end
-Rack.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Rack.PlaceId, the beta alone)
 Rack.Eggs=table.freeze({"outfit","toycolour","deck","toy","paint"})
 Rack.Price=25 -- [PLACEHOLDER] Stars an Outfit Egg
 Rack.PerDay=8
@@ -308,7 +308,7 @@ function Rack.ceiling(env)
 	if(env.flags or Flags).DailyRack==true then
 		local studio=env.studio
 		if studio==nil then studio=RunService:IsStudio()end
-		open=(env.place or game.PlaceId)==Rack.PlaceId or studio==true
+		open=Places.on(env.place) or studio==true
 	end
 	if own then ownCeiling=open end
 	return open

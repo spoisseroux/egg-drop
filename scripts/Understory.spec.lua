@@ -18,7 +18,7 @@ return function(client,offline)
 	local Client=require(client.UnderstoryClient)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 	-- CFrames compared by place and turn (the offline mocks' CFrames are tables)
 	local function same(a,b)
 		return(a.Position-b.Position).Magnitude<1e-6 and(a.LookVector-b.LookVector).Magnitude<1e-6 and(a.UpVector-b.UpVector).Magnitude<1e-6
@@ -156,7 +156,7 @@ return function(client,offline)
 		reeds={id="rbxassetid://23",size=Art.Meshes.reeds.size,centre=Art.Meshes.reeds.centre,tris=38}}}
 
 	test("the client: nothing on live or with scene off; the shipped placeholders build an empty folder, no error",function()
-		assert(Alive.ceiling("scene",nil,LIVE,false)==false,"never on live")
+		assert(Alive.ceiling("scene",nil,OTHER,false)==false,"never on another place")
 		assert(Client.mount({alive={ceiling=function()return false end}})==nil,"no ceiling, no client")
 		local c,_,_,parent=mountWith({on=false,art=FILLED})
 		assert(c and #parent:GetChildren()==0,"scene off: nothing built")

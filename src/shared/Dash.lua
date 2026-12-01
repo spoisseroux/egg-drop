@@ -12,7 +12,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Dash={}
-Dash.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Dash.PlaceId, the beta alone)
 Dash.Features=table.freeze({"race","prizes"})
 Dash.Attributes=table.freeze({race="Dash_race",prizes="Dash_prizes"})
 Dash.Keys=table.freeze({race="garden_dash",prizes="garden_dash_prizes"})
@@ -31,7 +31,7 @@ function Dash.ceiling(env)
 	if(env.flags or Flags).GardenDash~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Dash.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the part's shipped default.
 function Dash.resolve(configValue,override,ceiling,feature)

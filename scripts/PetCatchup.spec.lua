@@ -9,14 +9,15 @@ return function(_server)
 	local Course=require(Shared.DashCourse)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 
 	test("gate: flag and the beta place or Studio; live never; the switch is off until set",function()
 		local flags={PetCatchup=true}
-		assert(Catchup.ceiling({flags=flags,place=Catchup.PlaceId,studio=false}))
+		assert(Catchup.ceiling({flags=flags,place=107705084891479,studio=false}))
+		assert(Catchup.ceiling({flags=flags,place=96451847774961,studio=false})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
 		assert(Catchup.ceiling({flags=flags,place=0,studio=true}))
-		assert(not Catchup.ceiling({flags=flags,place=LIVE,studio=false}),"live")
-		assert(not Catchup.ceiling({flags={},place=Catchup.PlaceId,studio=true}),"flag missing")
+		assert(not Catchup.ceiling({flags=flags,place=OTHER,studio=false}),"another place")
+		assert(not Catchup.ceiling({flags={},place=107705084891479,studio=true}),"flag missing")
 		for _,row in ipairs({{nil,nil,true},{false,nil,false},{true,false,false},{"x",nil,true},{false,true,true}})do
 			assert(Catchup.resolve(row[1],row[2],true)==row[3])
 		end

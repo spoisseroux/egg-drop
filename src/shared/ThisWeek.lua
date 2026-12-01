@@ -19,7 +19,7 @@ local Flags=require(script.Parent.FeatureFlags)
 local Daily=require(script.Parent.DailyContracts)
 local Rotation=require(script.Parent.QuestRotation)
 local ThisWeek={Version=1}
-ThisWeek.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was ThisWeek.PlaceId, the beta alone)
 ThisWeek.Attribute="ThisWeek_on"
 ThisWeek.Key="this_week"
 -- The shelf week that shows row 1: week 2969 starts Monday 23 November 2026, 05:00 UTC.
@@ -93,7 +93,7 @@ function ThisWeek.ceiling(env)
  if(env.flags or Flags).ThisWeek==true then
   local studio=env.studio
   if studio==nil then studio=RunService:IsStudio()end
-  open=(env.place or game.PlaceId)==ThisWeek.PlaceId or studio==true
+  open=Places.on(env.place) or studio==true
  end
  if own then ownCeiling=open end
  return open

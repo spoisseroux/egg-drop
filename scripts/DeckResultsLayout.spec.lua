@@ -11,9 +11,10 @@ return function(client)
 	local function measure(text,size)return #text*size*.55 end
 
 	test("the switch: the beta place or Studio, under the build ceiling; live never",function()
-		assert(Look.on({place=Look.PlaceId,studio=false})and Look.on({place=1,studio=true}))
-		assert(not Look.on({place=96451847774961,studio=false}),"the live place keeps the old results")
-		assert(not Look.on({place=Look.PlaceId,studio=true,ceiling=false}))
+		assert(Look.on({place=107705084891479,studio=false})and Look.on({place=1,studio=true}))
+		assert(Look.on({place=96451847774961,studio=false})and Look.on({place=1,studio=true})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Look.on({place=1,studio=false}),"another place keeps the old results")
+		assert(not Look.on({place=107705084891479,studio=true,ceiling=false}))
 	end)
 	test("Spencer's phone: the panes give up 54 pt and the strip spans all three, the whole words fit",function()
 		local left,middle,right={x=8,y=10,w=125,h=261},{x=139,y=10,w=162,h=261},{x=307,y=10,w=126,h=261}
