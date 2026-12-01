@@ -5,7 +5,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Aero={}
-Aero.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Aero.PlaceId, the beta alone)
 Aero.Attribute="AeroWorld"
 Aero.Key="aero_world"
 -- Which crowns: "lime" (the default, and anything unknown) or "coral".
@@ -20,7 +20,7 @@ function Aero.ceiling(env)
 	if(env.flags or Flags).AeroWorld~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Aero.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: anything but a boolean (missing, malformed) is the shipped default, on.
 function Aero.resolve(configValue,override,ceiling)

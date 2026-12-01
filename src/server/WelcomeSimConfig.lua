@@ -24,7 +24,8 @@ function Config.ceiling(flags) return (flags or Flags).WelcomeClientSim == true 
 
 -- Pure: the switch's value (true, "testers" or false). Missing or malformed = off, except a MISSING key on the beta place
 -- (beta: true), which is on (Spencer tests the fix there; live keeps it off until its key is set).
-Config.BetaPlace = 107705084891479 -- Pocket Pals Beta (DailyRack.PlaceId)
+-- Live release (2026-11-30): "the beta place" is Shared.Places.on(), the beta and live places (was Config.BetaPlace).
+local Places = require(Shared.Places)
 function Config.resolve(configValue, override, ceiling, beta)
 	if not ceiling then return false end
 	if configValue == nil and override == nil and beta == true then return true end
@@ -64,7 +65,7 @@ function Config.new(deps)
 		accept = function(_, value) return value == Config.Testers end,
 		resolve = function(_, value, override, ceiling)
 			if not self.loaded and override == nil then return false end
-			return Config.resolve(value, override, ceiling, game.PlaceId == Config.BetaPlace)
+			return Config.resolve(value, override, ceiling, Places.on())
 		end }
 	local set, hold = deps.set, deps.hold
 	-- The server's own value first: an attribute that cannot be written never leaves the server on.

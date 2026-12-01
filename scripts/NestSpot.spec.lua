@@ -89,7 +89,8 @@ return function(server)
 		local toward=Vector3.new(Nest.Facing.X-spot.X,0,Nest.Facing.Z-spot.Z).Unit
 		assert((box.CFrame.LookVector-toward).Magnitude<1e-6,"its front faces the plaza like the nest")
 		assert(build({flags={OnboardingV3=true},studio=true}),"Studio: the box is there")
-		assert(build({place=96451847774961,studio=false})==nil,"live: no box")
+		assert(build({flags={OnboardingV3=true},place=96451847774961,studio=false}),"the live place: the box is there") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(build({place=1,studio=false})==nil,"another place: no box")
 		assert(build({flags={OnboardingV3=false},place=107705084891479,studio=false})==nil,"the flag off: no box")
 	end)
 

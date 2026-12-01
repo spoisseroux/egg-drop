@@ -41,8 +41,9 @@ Strip.Refresh=1          -- seconds between live passes
 Strip.Color=table.freeze({well=Color3.fromHex("#20234A"),ink=Color3.fromHex("#15143A"),stars=Color3.fromHex("#FFC14D"),
 	gold=Color3.fromHex("#FFE08A"),text=Color3.fromHex("#FFFFFF"),soft=Color3.fromHex("#DCE5FF"),chip=Color3.fromHex("#2C3060")})
 Strip.NestIcon="rbxassetid://114080030018596"
--- Beta 14 F1: the build switch for tappable chips. Held to the beta place or Studio; live keeps the strip inert.
-Strip.Taps=table.freeze({PlaceId=107705084891479,Ceiling=true})
+-- Beta 14 F1: the build switch for tappable chips. Held to the beta and live places (Shared.Places) or Studio.
+-- Live release (2026-11-30): was the beta place alone (Taps.PlaceId); live now has tappable chips too.
+Strip.Taps=table.freeze({Ceiling=true})
 Strip.Order=table.freeze({"nest","stamp","quests"})
 Strip.HitPad=4 -- px the hit button reaches past the chip above and below (inside the strip's own box)
 -- env = {place, studio, ceiling} for specs; the game passes nothing.
@@ -56,7 +57,7 @@ function Strip.tappable(env)
 		local ok,value=pcall(function()return game:GetService("RunService"):IsStudio()end)
 		studio=ok and value==true
 	end
-	return(env.place or game.PlaceId)==Strip.Taps.PlaceId or studio==true
+	return require(Shared.Places).on(env.place) or studio==true
 end
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────

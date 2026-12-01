@@ -4,7 +4,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Alive={}
-Alive.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Alive.PlaceId, the beta alone)
 -- Beta 14 (GARDEN-LIFE-BUILD-PLAN, architect r1): `scene` is the W3 additions (the big breath, chimes, dapple, koi, the
 -- far flock, lamps and the shooting star, dragonflies, ground plates); `snack` is my pet's Dewdrop snack alone.
 -- Beta 17 (WORLD-ALIVE-LOOK 1.3 D): `windbed` is the continuous wind bed (AmbientAudio) for Spencer to hear first; it is
@@ -58,7 +58,7 @@ function Alive.ceiling(feature,flags,place,studio)
  local name=FlagNames[feature]
  if not name or(flags or Flags)[name]~=true then return false end
  if studio==nil then studio=RunService:IsStudio()end
- return(place or game.PlaceId)==Alive.PlaceId or studio==true
+ return Places.on(place) or studio==true
 end
 -- A missing or malformed value (anything but a boolean) is the shipped default: on (Alive.Defaults: off for windbed).
 function Alive.resolve(feature,configValue,override,ceiling)

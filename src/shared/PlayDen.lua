@@ -8,7 +8,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Den={}
-Den.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Den.PlaceId, the beta alone)
 Den.Attribute="Den_on"      -- the switch (DenConfig)
 Den.OpenAttribute="Den_open" -- the room is open (DenHost); what clients read
 Den.Key="play_den"
@@ -25,7 +25,7 @@ function Den.ceiling(env)
 	if(env.flags or Flags).PlayDen~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Den.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on (Spencer 2026-11-25: the
 -- real room through the cave is in on the beta); `/den off` or the key closes it. The room itself needs the island's

@@ -46,7 +46,7 @@ return function(client)
 	end
 
 	test("live: the build ceiling closed mounts nothing",function()
-		Hush.inject({flags={Hush=true},studio=false,place=96451847774961})
+		Hush.inject({flags={Hush=true},studio=false,place=1})
 		assert(Client.mount({remotes={},heartbeat=signal()})==nil)
 		Hush.inject(nil)
 	end)

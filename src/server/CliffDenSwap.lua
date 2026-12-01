@@ -16,7 +16,8 @@ local Flags=require(Shared.FeatureFlags)
 local Den=require(Shared.PlayDen)
 
 local Swap={}
-Swap.PlaceId=107705084891479 -- Pocket Pals Beta
+-- Live release (2026-11-30): Swap.PlaceId (the beta alone, never read here) is gone; the place is Tier's ceiling,
+-- Shared.Places (the beta and live places) or Studio. Live publishes now mount WorldBeta (launch.project.json).
 Swap.Attribute="CliffDen"
 Swap.Pack="WorldBeta"
 

@@ -39,9 +39,10 @@ return function(server)
 	local function of(s)return function()return{GetConfigAsync=function()return s end}end end
 	test("the ceiling: the flag, and the beta place or Studio",function()
 		local on,off={ThingsToDo=true},{}
-		assert(Things.ceiling({flags=on,place=Things.PlaceId,studio=false})and Things.ceiling({flags=on,place=1,studio=true}))
-		assert(not Things.ceiling({flags=on,place=96451847774961,studio=false}),"never on the live place")
-		assert(not Things.ceiling({flags=off,place=Things.PlaceId,studio=true})and not Things.ceiling({flags={ThingsToDo="yes"},place=Things.PlaceId,studio=true}))
+		assert(Things.ceiling({flags=on,place=107705084891479,studio=false})and Things.ceiling({flags=on,place=1,studio=true}))
+		assert(Things.ceiling({flags=on,place=96451847774961,studio=false})and Things.ceiling({flags=on,place=1,studio=true})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Things.ceiling({flags=on,place=1,studio=false}),"never on another place")
+		assert(not Things.ceiling({flags=off,place=107705084891479,studio=true})and not Things.ceiling({flags={ThingsToDo="yes"},place=107705084891479,studio=true}))
 		assert(not Things.resolve(true,true,false)and Things.resolve(nil,nil,true)and Things.resolve("x",nil,true)and not Things.resolve(false,nil,true))
 		assert(not Things.resolve(true,false,true)and Things.resolve(false,true,true))
 	end)

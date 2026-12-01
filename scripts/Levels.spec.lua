@@ -7,22 +7,23 @@ return function(_)
 	local Levels=require(Shared.Levels)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local BETA,LIVE=107705084891479,96451847774961
+	local BETA,LIVE,OTHER=107705084891479,96451847774961,1 -- Live release (2026-11-30): live opens, another place stays closed
 	local on={LevelsMatter=true}
 	local savedAttribute=workspace:GetAttribute(Levels.Attribute)
 	local held=savedAttribute==true
 	local ok,problem=pcall(function()
 		test("four parts, the beta place, and a part only counts once its code is in the build",function()
-			assert(table.concat(Levels.Parts," ")=="track gates medals juice"and Levels.PlaceId==BETA)
+			assert(table.concat(Levels.Parts," ")=="track gates medals juice"and Levels.PlaceId==nil)
 			for _,part in ipairs(Levels.Parts)do assert(type(Levels.Shipped[part])=="boolean",part)end
 			assert(table.isfrozen(Levels)and table.isfrozen(Levels.Parts)and table.isfrozen(Levels.Shipped))
 		end)
-		test("ceiling: flag and (beta place or Studio); never the live place; unknown and unshipped parts are off",function()
+		test("ceiling: flag and (beta or live place, or Studio); never another place; unknown and unshipped parts are off",function()
 			for _,part in ipairs(Levels.Parts)do
 				local shipped={[part]=true}
 				assert(Levels.ceiling(part,{flags=on,place=BETA,studio=false,shipped=shipped}),part.." on the beta")
 				assert(Levels.ceiling(part,{flags=on,place=LIVE,studio=true,shipped=shipped}),part.." in Studio")
-				assert(not Levels.ceiling(part,{flags=on,place=LIVE,studio=false,shipped=shipped}),part.." on live")
+				assert(Levels.ceiling(part,{flags=on,place=LIVE,studio=false,shipped=shipped}),part.." on live") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+				assert(not Levels.ceiling(part,{flags=on,place=OTHER,studio=false,shipped=shipped}),part.." on another place")
 				assert(not Levels.ceiling(part,{flags={},place=BETA,studio=true,shipped=shipped}),part.." with no flag")
 				for _,odd in ipairs({false,"true",1,0})do assert(not Levels.ceiling(part,{flags={LevelsMatter=odd},place=BETA,studio=true,shipped=shipped}))end
 				assert(not Levels.ceiling(part,{flags=on,place=BETA,studio=true,shipped={}}),part.." not shipped")
@@ -36,7 +37,7 @@ return function(_)
 			for _,part in ipairs(Levels.Parts)do assert(Levels.on(part)==false)end
 			assert(Levels.inject({flags=on,place=LIVE,studio=true,shipped={track=true,medals=true}}))
 			assert(Levels.key()=="1010"and Levels.on("track")and not Levels.on("gates"))
-			assert(Levels.inject({flags=on,place=LIVE,studio=false})and Levels.key()=="0000","live stays off with the flag on")
+			assert(Levels.inject({flags=on,place=OTHER,studio=false})and Levels.key()=="0000","another place stays off with the flag on")
 			local env={flags=on,place=BETA,studio=false,shipped={gates=true}}
 			Levels.inject(env);env.flags={};assert(Levels.on("gates"),"a copy is kept")
 			assert(Levels.inject(nil))
@@ -73,7 +74,7 @@ return function(_)
 			assert(Levels.Attribute=="Levels_matter"and Levels.Key=="levels_matter")
 		end)
 		test("allowed: any part's ceiling",function()
-			assert(Levels.allowed({flags=on,place=BETA,studio=false,shipped={juice=true}})and not Levels.allowed({flags=on,place=LIVE,studio=false}))
+			assert(Levels.allowed({flags=on,place=BETA,studio=false,shipped={juice=true}})and not Levels.allowed({flags=on,place=OTHER,studio=false}))
 			assert(not Levels.allowed({flags={},place=BETA,studio=true})and not Levels.allowed({flags=on,place=BETA,studio=true,shipped={}}))
 		end)
 	end)

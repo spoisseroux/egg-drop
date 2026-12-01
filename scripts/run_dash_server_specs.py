@@ -133,7 +133,9 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # Beta 61 row 12: hatching away from the machine brings the player there first (the rules, the spot, the host).
          "MachineSummon",
          # Beta 61 row 15: the pet names catalogue and the Names Egg (40 pieces in its pool, PoolVersion 2).
-         "PetNames"]
+         "PetNames",
+         # Live release (2026-11-30): Shared.Places and every feature gate on it (beta and live on, a third place off).
+         "Places"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.

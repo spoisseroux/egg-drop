@@ -1660,6 +1660,7 @@ end
 -- top-up for the owner's test save. `grantId` goes in the purchase id ledger so it lands once on
 -- any server, but it is not a purchase: no starter flag, no purchase count, no lastPurchase.
 -- The caller gates it to the beta place and the owner; this refuses any other place too.
+-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
 Hatching.BetaPlaceId = 107705084891479
 function Hatching.betaGrantStars(handle, grantId, stars)
 	if game.PlaceId ~= Hatching.BetaPlaceId then return false, "BetaOnly" end

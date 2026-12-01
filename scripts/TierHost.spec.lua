@@ -61,7 +61,7 @@ return function(server)
 	end
 
 	test("live: the build ceiling closed means no host, nothing connected, no world data read",function()
-		Tier.inject({flags={Tier=true},studio=false,place=96451847774961})
+		Tier.inject({flags={Tier=true},studio=false,place=1})
 		local beat={list={}}
 		function beat:Connect(fn)table.insert(self.list,fn);return{Disconnect=function()end}end
 		local read=false

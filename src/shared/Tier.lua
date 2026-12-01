@@ -15,7 +15,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Tier={}
-Tier.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Tier.PlaceId, the beta alone)
 Tier.Attribute="Tier_on"
 Tier.Key="garden_tier"
 Tier.CliffAttribute="CliffDen" -- set on workspace at server start when the island's sculpt is swapped in (CliffDenSwap)
@@ -253,7 +253,7 @@ function Tier.ceiling(env)
 	if(env.flags or Flags).Tier~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Tier.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on (Spencer 2026-11-25: the
 -- cliff path is the way up, so the terrace is open again; `/tier off` closes it on a server).

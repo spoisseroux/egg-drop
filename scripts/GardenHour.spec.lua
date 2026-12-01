@@ -219,8 +219,9 @@ return function(server)
 	end)
 	test("ceiling and switch: flag and beta or Studio; missing or malformed is off; needs the Aero look on",function()
 		local Flags={GardenHour=true}
-		assert(Hour.ceiling({flags=Flags,studio=false,place=Hour.PlaceId})and Hour.ceiling({flags=Flags,studio=true,place=1}))
-		assert(not Hour.ceiling({flags=Flags,studio=false,place=96451847774961}))
+		assert(Hour.ceiling({flags=Flags,studio=false,place=107705084891479})and Hour.ceiling({flags=Flags,studio=true,place=1}))
+		assert(Hour.ceiling({flags=Flags,studio=false,place=96451847774961})and Hour.ceiling({flags=Flags,studio=true,place=1})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Hour.ceiling({flags=Flags,studio=false,place=1}))
 		assert(not Hour.ceiling({flags={GardenHour=false},studio=true})and not Hour.ceiling({flags={},studio=true}))
 		assert(Hour.resolve(nil,nil,true)==false and Hour.resolve("true",nil,true)==false and Hour.resolve(1,nil,true)==false)
 		assert(Hour.resolve(true,nil,true)==true and Hour.resolve(false,true,true)==true and Hour.resolve(true,false,true)==false)
@@ -249,7 +250,7 @@ return function(server)
 			for _,case in ipairs({{1000,1000},{-30.5,-30.5},{"5",0},{0/0,0},{math.huge,0},{nil,0}})do
 				workspace:SetAttribute(Hour.OffsetAttribute,case[1])
 				assert(Hour.offset({studio=true})==case[2],tostring(case[1]))
-				assert(Hour.offset({studio=false,place=96451847774961})==0,"live ignores it")
+				assert(Hour.offset({studio=false,place=1})==0,"another place ignores it")
 			end
 			workspace:SetAttribute(Hour.OffsetAttribute,1000)
 			if Hour.testing()then assert(near(Hour.time()-workspace:GetServerTimeNow(),1000,.5),"time")end

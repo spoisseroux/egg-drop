@@ -18,7 +18,7 @@ local Dusk=require(Shared.WorldDusk)
 local Night=require(Shared.WorldNight)
 local Dawn=require(Shared.WorldDawn)
 local Hour={}
-Hour.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Hour.PlaceId, the beta alone)
 Hour.Attribute="Hour_on"
 Hour.OffsetAttribute="Hour_offset"
 Hour.Key="garden_hour"
@@ -84,7 +84,7 @@ local NoEnv=table.freeze({})
 local function testing(env)
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Hour.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 local function ceiling(env)
 	if(env.flags or Flags).GardenHour~=true then return false end

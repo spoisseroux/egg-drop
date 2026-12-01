@@ -15,6 +15,7 @@
 -- again later: it never falls back to the base key.
 local Store=require(script.Parent.ProgressStore)
 local Key={}
+-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; the beta place AND universe (or a memory store).
 Key.BetaPlace=107705084891479   -- Pocket Pals Beta
 Key.BetaUniverse=10777916361
 Key.MaxSuffix=100000

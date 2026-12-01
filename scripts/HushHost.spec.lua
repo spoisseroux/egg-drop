@@ -81,7 +81,7 @@ return function(server)
 	end
 
 	test("live: the build ceiling closed means no host, no remote, nothing connected",function()
-		Hush.inject({flags={Hush=true},studio=false,place=96451847774961})
+		Hush.inject({flags={Hush=true},studio=false,place=1})
 		local remotes=Instance.new("Folder")
 		local beat={list={}}
 		function beat:Connect(fn)table.insert(self.list,fn);return{Disconnect=function()end}end

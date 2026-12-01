@@ -5,11 +5,12 @@ return function()
 	local Scale=require(game:GetService("ReplicatedStorage").Shared.PlayerScale)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local ON={flags={PlayerScale=true},studio=false,place=Scale.PlaceId}
+	local ON={flags={PlayerScale=true},studio=false,place=107705084891479}
 	test("the ceiling: the flag and the beta place or Studio; outside it the scale is 1",function()
 		assert(Scale.ceiling(ON)and Scale.ceiling({flags={PlayerScale=true},studio=true,place=1}))
-		assert(not Scale.ceiling({flags={PlayerScale=false},studio=true,place=Scale.PlaceId}),"flag off")
-		assert(not Scale.ceiling({flags={PlayerScale=true},studio=false,place=96451847774961}),"live place")
+		assert(not Scale.ceiling({flags={PlayerScale=false},studio=true,place=107705084891479}),"flag off")
+		assert(Scale.ceiling({flags={PlayerScale=true},studio=false,place=96451847774961}),"the live place") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Scale.ceiling({flags={PlayerScale=true},studio=false,place=1}),"another place")
 		assert(Scale.resolve(.5,.7,false)==1,"ceiling closed: 1 whatever the values")
 	end)
 	test("resolve: the override, else the config value, else Default (0.8); clamped to 0.6..1.2; junk ignored",function()

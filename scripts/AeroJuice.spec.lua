@@ -158,7 +158,8 @@ return function(client)
 	test("juice: the switch is Alive deckjuice (beta and Studio only); levels and Reduced Motion",function()
 		assert(table.find(Alive.Features,"deckjuice")and Flags.AliveDeckJuice==true)
 		assert(Alive.ceiling("deckjuice",{AliveDeckJuice=true},107705084891479,false))
-		assert(not Alive.ceiling("deckjuice",{AliveDeckJuice=true},96451847774961,false),"never on the live place")
+		assert(Alive.ceiling("deckjuice",{AliveDeckJuice=true},96451847774961,false)) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Alive.ceiling("deckjuice",{AliveDeckJuice=true},1,false),"never on another place")
 		for _,f in ipairs(Juice.Features)do assert(Juice.allows(f,0,false),f.." at level 0")end
 		for _,f in ipairs({"caustics","bubbles","echo"})do assert(not Juice.allows(f,1,false),f.." off at level 1")end
 		assert(Juice.allows("beads",1,false)and Juice.allows("praise",1,false))

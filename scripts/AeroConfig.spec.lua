@@ -63,7 +63,7 @@ return function(server)
 		r.config.start();assert(not r.config.command("/aero on")and not r.config.command("/aero coral")and r.writes==0 and not asked)
 	end)
 	test("the live place is under no ceiling",function()
-		assert(not Aero.ceiling({flags={AeroWorld=true},place=96451847774961,studio=false}))
+		assert(not Aero.ceiling({flags={AeroWorld=true},place=1,studio=false}))
 	end)
 	return{passed=#cases,cases=cases}
 end

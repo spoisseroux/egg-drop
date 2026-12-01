@@ -24,7 +24,7 @@ return function(server,offline)
 	local DenLayout=require(Shared.DenLayout)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 	local FLOOR={CFrame=CFrame.new(V7.FloorCenterX,V7.FloorTop-.5,V7.FloorCenterZ),Size=Vector3.new(V7.Width,1,V7.Depth)}
 	local function oldTest(floor,p)
 		local at=floor.CFrame:PointToObjectSpace(p)
@@ -52,11 +52,12 @@ return function(server,offline)
 
 	test("the ceiling: the flag and the beta place or Studio; live never; a missing or malformed switch is on",function()
 		local F={Tier=true}
-		assert(Tier.ceiling({flags=F,studio=false,place=Tier.PlaceId})and Tier.ceiling({flags=F,studio=true,place=1}))
-		assert(not Tier.ceiling({flags=F,studio=false,place=LIVE})and not Tier.ceiling({flags={},studio=true}))
+		assert(Tier.ceiling({flags=F,studio=false,place=107705084891479})and Tier.ceiling({flags=F,studio=true,place=1}))
+		assert(Tier.ceiling({flags=F,studio=false,place=96451847774961})and Tier.ceiling({flags=F,studio=true,place=1})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Tier.ceiling({flags=F,studio=false,place=OTHER})and not Tier.ceiling({flags={},studio=true}))
 		assert(Tier.resolve(nil,nil,true)==true and Tier.resolve("x",nil,true)==true and Tier.resolve(true,nil,true)==true and Tier.resolve(false,nil,true)==false and Tier.resolve(nil,false,true)==false)
 		assert(Tier.resolve(true,true,false)==false and Tier.Key=="garden_tier"and Tier.Attribute=="Tier_on")
-		Tier.inject({flags=F,studio=false,place=LIVE});assert(not Tier.on())
+		Tier.inject({flags=F,studio=false,place=OTHER});assert(not Tier.on())
 		Tier.inject({flags=F,studio=true,on=false});assert(not Tier.on())
 		Tier.inject(nil)
 	end)

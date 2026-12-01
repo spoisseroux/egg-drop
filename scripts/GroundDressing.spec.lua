@@ -18,7 +18,7 @@ return function(client)
 	local Flowers=require(client.WorldDressingClient)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 
 	local function lineDistance(x,z,list)
 		local best=math.huge
@@ -110,7 +110,7 @@ return function(client)
 	end)
 
 	test("live safety: the scene ceiling is false on the live place, so WorldDressingClient builds zero plates there",function()
-		local on=Alive.ceiling("scene",nil,LIVE,false)
+		local on=Alive.ceiling("scene",nil,OTHER,false)
 		assert(on==false)
 		assert(#Flowers.groundPlates({scene=on,art=function()return "rbxassetid://1"end})==0)
 	end)

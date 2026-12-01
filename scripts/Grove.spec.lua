@@ -64,8 +64,9 @@ return function(client,offline)
 		assert(Alive.resolve("grove",true,nil,true)==true and Alive.resolve("grove",false,true,true)==true)
 		assert(Alive.resolve("grove",true,true,false)==false,"the ceiling wins")
 		assert(Alive.ceiling("grove",{AliveGrove=true},107705084891479,false),"the beta")
-		assert(Alive.ceiling("grove",{AliveGrove=true},96451847774961,true),"Studio")
-		assert(not Alive.ceiling("grove",{AliveGrove=true},96451847774961,false),"never the live place")
+		assert(Alive.ceiling("grove",{AliveGrove=true},96451847774961,false),"the live place") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(Alive.ceiling("grove",{AliveGrove=true},1,true),"Studio")
+		assert(not Alive.ceiling("grove",{AliveGrove=true},1,false),"never another place")
 		local aero,grove=true,true
 		local env={aero={on=function()return aero end},alive={on=function(f)return f=="grove"and grove end,changed=function()return "sig"end}}
 		assert(Rules.on(env)==true)

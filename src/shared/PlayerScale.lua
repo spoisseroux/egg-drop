@@ -7,7 +7,7 @@
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Scale={}
-Scale.PlaceId=107705084891479 -- Pocket Pals Beta
+local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Scale.PlaceId, the beta alone)
 Scale.Default=.8
 Scale.Min,Scale.Max=.6,1.2
 Scale.Attribute="PlayerScale"
@@ -23,7 +23,7 @@ function Scale.ceiling(env)
 	if(env.flags or Flags).PlayerScale~=true then return false end
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	return(env.place or game.PlaceId)==Scale.PlaceId or studio==true
+	return Places.on(env.place) or studio==true
 end
 -- Pure: a number in [Min, Max], or nil when `value` is not a usable number.
 function Scale.clamp(value)

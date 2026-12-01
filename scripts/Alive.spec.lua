@@ -19,8 +19,9 @@ return function(client,parent)
    local on={AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,AliveAsmr=true,AliveWobble=true,AliveBalls=true,AliveCrunch=true,AliveAir=true,AliveFruit=true,AliveKeepOut=true,AliveAeroHatch=true,AliveDeckJuice=true,AlivePet2=true,AlivePaint=true,AliveDeckFeel=true,AliveMusic2=true,AliveDeckGlass=true,AliveGrove=true,AliveInfoCard=true,AliveFreshBadge=true}
    for _,f in ipairs(Alive.Features)do
     assert(Alive.ceiling(f,on,107705084891479,false),f.." on the beta")
-    assert(Alive.ceiling(f,on,96451847774961,true),f.." in Studio")
-    assert(not Alive.ceiling(f,on,96451847774961,false),f.." on live")
+    assert(Alive.ceiling(f,on,96451847774961,false),f.." on the live place") -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+    assert(Alive.ceiling(f,on,1,true),f.." in Studio")
+    assert(not Alive.ceiling(f,on,1,false),f.." on another place")
     assert(not Alive.ceiling(f,{},107705084891479,true),f.." without its flag")
    end
    assert(not Alive.ceiling("nope",on,107705084891479,true)and not Alive.on("nope"))

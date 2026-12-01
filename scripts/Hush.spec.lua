@@ -16,7 +16,7 @@ return function(server)
 	local Nest=require(Shared.Nest)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
-	local LIVE=96451847774961
+	local OTHER=1 -- Live release (2026-11-30): live opens now (Shared.Places); another place stays closed
 	-- The v7 Floor part as LoungeWorldV7Art makes it.
 	local FLOOR={CFrame=CFrame.new(V7.FloorCenterX,V7.FloorTop-.5,V7.FloorCenterZ),Size=Vector3.new(V7.Width,1,V7.Depth)}
 	local function oldTest(floor,p)
@@ -27,13 +27,14 @@ return function(server)
 
 	test("the ceiling: the flag and the beta place or Studio; live never; a missing or malformed switch is on",function()
 		local F={Hush=true}
-		assert(Hush.ceiling({flags=F,studio=false,place=Hush.PlaceId})and Hush.ceiling({flags=F,studio=true,place=1}))
-		assert(not Hush.ceiling({flags=F,studio=false,place=LIVE})and not Hush.ceiling({flags={},studio=true}))
-		assert(not Hush.ceiling({flags={Hush=false},studio=true,place=Hush.PlaceId}))
+		assert(Hush.ceiling({flags=F,studio=false,place=107705084891479})and Hush.ceiling({flags=F,studio=true,place=1}))
+		assert(Hush.ceiling({flags=F,studio=false,place=96451847774961})and Hush.ceiling({flags=F,studio=true,place=1})) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(not Hush.ceiling({flags=F,studio=false,place=OTHER})and not Hush.ceiling({flags={},studio=true}))
+		assert(not Hush.ceiling({flags={Hush=false},studio=true,place=107705084891479}))
 		assert(Hush.resolve(nil,nil,true)==true and Hush.resolve("x",nil,true)==true and Hush.resolve(false,nil,true)==false)
 		assert(Hush.resolve(false,true,true)==true and Hush.resolve(true,false,true)==false and Hush.resolve(true,true,false)==false)
-		assert(Hush.PlaceId==107705084891479 and Hush.Key=="garden_hush"and Hush.Attribute=="Hush_on")
-		Hush.inject({flags=F,studio=false,place=LIVE});assert(not Hush.on())
+		assert(Hush.PlaceId==nil and Hush.Key=="garden_hush"and Hush.Attribute=="Hush_on")
+		Hush.inject({flags=F,studio=false,place=OTHER});assert(not Hush.on())
 		Hush.inject({flags=F,studio=true,on=false});assert(not Hush.on())
 		Hush.inject({flags=F,studio=true});assert(Hush.on())
 		Hush.inject(nil)

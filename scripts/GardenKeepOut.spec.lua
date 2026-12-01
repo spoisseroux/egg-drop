@@ -291,8 +291,9 @@ return function(_server,offline)
 	end)
 	test("the switch: Alive `keepout` (AliveKeepOut), beta and Studio only, never live",function()
 		assert(table.find(Alive.Features,KeepOut.Feature)and Flags.AliveKeepOut==true)
-		assert(Alive.ceiling("keepout",{AliveKeepOut=true},Alive.PlaceId,false)==true)
-		assert(Alive.ceiling("keepout",{AliveKeepOut=true},96451847774961,false)==false,"never on live")
+		assert(Alive.ceiling("keepout",{AliveKeepOut=true},107705084891479,false)==true)
+		assert(Alive.ceiling("keepout",{AliveKeepOut=true},96451847774961,false)==true) -- Live release (2026-11-30): the live place opens it too (Shared.Places)
+		assert(Alive.ceiling("keepout",{AliveKeepOut=true},1,false)==false,"never on another place")
 	end)
 
 	return {passed=#cases,cases=cases}
