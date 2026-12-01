@@ -1297,6 +1297,16 @@ ui.rack.toyEgg.worn,{item} is out to play!,,Menu text; e.g. Squeaky Bone is out 
 ui.rack.wings.name,Angel Wings,,Menu text; also catalog.WearableCatalog.EggBaseById.angelwings.name
 ui.rack.wings.note,Your own wings rest while these are on,,Menu text
 ui.rack.yourGift,Your gift,,Menu text
+ui.rareHatch.item.ball,{name} balls,,Chat item phrase: a set of Pocket Deck balls ({name} the set's name); e.g. Pet Park balls
+ui.rareHatch.item.charm,{name} Charm,,Chat item phrase: a floating pet charm ({name} the charm's name); e.g. Pet Park Charm
+ui.rareHatch.item.colour,{name} paint,,Chat item phrase: a pet paint colour ({name} the colour's name); e.g. Pet Park paint
+ui.rareHatch.item.item,{name},,"Menu text; e.g. Pet Park; also ui.rareHatch.item.outfit, ui.rareHatch.item.toy, ui.stats.reward.item"
+ui.rareHatch.item.mat,{name} finish,,Chat item phrase: a pet material finish ({name} the finish's name); e.g. Pet Park finish
+ui.rareHatch.item.name,“{name}” name,,Chat item phrase: a word for naming pets ({name} the word); e.g. “Pet Park” name
+ui.rareHatch.item.plate,{name} faceplate,,Chat item phrase: a Pocket Deck faceplate ({name} its name); e.g. Pet Park faceplate
+ui.rareHatch.say.epic,✨ {player} hatched an EPIC {item}! ({chance}),,"Chat message to everyone: a player hatched an epic item ({player} a display name, {item} the item, {chance} its odds, e.g. 2%); e.g. ✨ Sam hatched an EPIC Squeaky Bone! (2%)"
+ui.rareHatch.say.rare,✨ {player} hatched a RARE {item}! ({chance}),,"Chat message to everyone: a player hatched a rare item ({player} a display name, {item} the item, {chance} its odds, e.g. 1.2%); e.g. ✨ Sam hatched a RARE Squeaky Bone! (2%)"
+ui.rareHatch.say.sparkle,✨ {player} hatched a SPARKLE {item}! ({chance}),,"Chat message to everyone: a player hatched a sparkle (rarest) item ({player} a display name, {item} the item, {chance} its odds, e.g. 1%); e.g. ✨ Sam hatched a SPARKLE Squeaky Bone! (2%)"
 ui.report.about,What's it about?,,Bug report sheet
 ui.report.category.menus,Menus,,Bug report sheet
 ui.report.category.other,Other,,Bug report sheet
@@ -1411,7 +1421,6 @@ ui.stats.reward.catchHop,A happy catch hop,,Menu text
 ui.stats.reward.comet,Comet drop trail,,Menu text
 ui.stats.reward.confetti,Confetti merge pop,,Menu text
 ui.stats.reward.fizz,Fizz merge pop,,Menu text
-ui.stats.reward.item,{name},,Menu text; e.g. Pet Park
 ui.stats.reward.lightning,Lightning lid start,,Menu text
 ui.stats.reward.longThrow,Longer throw in the park,,Menu text
 ui.stats.reward.name,Name piece: {name},,Menu text; e.g. Name piece: Pet Park
