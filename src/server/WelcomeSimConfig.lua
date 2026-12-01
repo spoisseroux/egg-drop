@@ -29,6 +29,8 @@ local Places = require(Shared.Places)
 function Config.resolve(configValue, override, ceiling, beta)
 	if not ceiling then return false end
 	if configValue == nil and override == nil and beta == true then return true end
+	-- Live release (2026-11-30, plan: "testers first"): a MISSING key on the live place means testers only
+	if configValue == nil and override == nil and beta == "live" then return Config.Testers end
 	local value = if override ~= nil then override else configValue
 	if value == true or value == Config.Testers then return value end
 	return false
@@ -65,7 +67,8 @@ function Config.new(deps)
 		accept = function(_, value) return value == Config.Testers end,
 		resolve = function(_, value, override, ceiling)
 			if not self.loaded and override == nil then return false end
-			return Config.resolve(value, override, ceiling, Places.on())
+			local where = if game.PlaceId == Places.Live then "live" else Places.on()
+			return Config.resolve(value, override, ceiling, where)
 		end }
 	local set, hold = deps.set, deps.hold
 	-- The server's own value first: an attribute that cannot be written never leaves the server on.
