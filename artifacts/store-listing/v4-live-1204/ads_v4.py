@@ -1,17 +1,20 @@
-"""The three ads for live v1204, round 2 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
+"""The three ads for live v1204, round 3 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
 
-Spencer's rules for this round:
-  - three ads: A hatch a pal on your handheld (with the merge game on the left), S use Stars to get new items,
-    D dress up your handheld pal;
-  - reuse the thumbnail assets (the v2 layers: stars, eggs, jars, toys; the icon's hero);
+Spencer's rules:
+  - three ads: A hatch a pal on your handheld, S use Stars to get new items, D dress up your handheld pal;
   - each ad works alone: the handheld and its merge game visible at a glance, one hook, the game's name readable
-    at 480 x 270, the pal front and centre.
+    at 480 x 270, the pal front and centre;
+  - the deck shows a normal merge round (score, chain, goals, balls left), never the Welcome round;
+  - each ad has its own Pocket Deck skin, deck background and colour theme;
+  - pastel pals with a second, complementary colour so the two-tone shows; outfit pieces float as stickers;
+  - reuse the thumbnail assets (the v2 layers: stars, eggs, jars, toys; the icon's hero and outfit layers).
 
-New captures (Studio Play on the BETA place 107705084891479, client only, nothing saved; in raw/):
-  pets-row0/1-black|grey.jpg  six pets built with the real GardenPetVisual, each frame frozen and shot over a black
-                              and a grey Neon backdrop (alpha from the pair, as ad-v1 and v2 did)
-  deck-welcome-cracking.jpg   the live Pocket Deck in the Welcome round, frozen after the third drop:
-                              balls merged, "It's cracking!", the egg two thirds cracked
+Captures (Studio Play on the BETA place 107705084891479, nothing published; in raw/):
+  deck-honey-smileys-canopy.jpg    Honey plate, Smileys balls, Canopy background: score 400, goals 1/2, 8 balls left
+  deck-sorbet-marbles-lantern.jpg  Sorbet Sky plate, Marbles balls, Lantern background: score 120, 13 balls left
+  deck-aqua-smileys-creek.jpg      Aqua Pop plate, Smileys balls, Creek background: score 260, chain x3, 10 left
+  pets-row0/1/2-black|grey.jpg     nine pets built with the real GardenPetVisual, each frame frozen and shot over a
+                                   black and a grey Neon backdrop (alpha from the pair, as ad-v1 and v2 did)
 
 Run: python ads_v4.py
 """
@@ -27,12 +30,16 @@ L, M, bi, bs = B.L, B.M, B.bi, B.bs
 INK, WHITE, LEMON = B.INK, B.WHITE, B.LEMON
 RAW = os.path.join(HERE, "raw")
 V2L = os.path.join(HERE, "..", "v2", "layers")
+OUTFIT = os.path.join(ART, "qa-2026-11-30-beta64", "icon", "outfit-layers")
 ICON = os.path.join(ART, "qa-2026-11-30-beta64", "icon", "icon-FINAL-1024.png")
 
-# name -> (capture row, column range in the 1920 x 777 frame)
-PETS = {"bunny_sky_pearl": (0, (200, 660)), "bear_dragonfruit_gloss": (0, (770, 1160)),
-        "bear_white_beanie": (0, (1330, 1730)), "bear_grape_glitter": (1, (200, 600)),
-        "bear_lime_frosted": (1, (770, 1160)), "bear_gold_metallic": (1, (1330, 1730))}
+COLS = ((200, 660), (770, 1160), (1330, 1730))  # the three pets of a frame, left to right
+# name -> (capture row, column). What each wears is in the README.
+PETS = {"bunny_sky_lemon_pearl": (0, 0), "bear_lilac_mint_gloss": (0, 1), "bear_white_beanie": (0, 2),
+        "bear_peach_blue_metallic": (1, 0), "bear_mint_peach_glitter": (1, 1), "bear_candy_moon_frosted": (1, 2),
+        "bunny_cream_pink_velvet": (2, 0), "bear_butter_candy_frosted": (2, 1), "bear_bubblegum_lemon_satin": (2, 2)}
+DECKS = {"honey": "deck-honey-smileys-canopy.jpg", "sorbet": "deck-sorbet-marbles-lantern.jpg",
+         "aqua": "deck-aqua-smileys-creek.jpg"}
 _cache = {}
 
 
@@ -46,29 +53,47 @@ def matte(row):
     a = 1 - ((g - b) / (bg_g - bg_b)).mean(-1)
     a = np.clip((a - 0.06) / 0.88, 0, 1)
     col = (b - (1 - a[..., None]) * bg_b) / np.maximum(a[..., None], 0.05)
-    col = col * np.array([1.07, 1.03, 0.95]) * 1.06  # the high sky's fill is cold; warm it a little
+    col = col * np.array([1.06, 1.02, 0.96]) * 1.05  # the high sky's fill is cold; warm it a little
     out = np.dstack([np.clip(col, 0, 255), a * 255]).astype(np.uint8)
     _cache[row] = Image.fromarray(out, "RGBA")
     return _cache[row]
 
 
+def trim(im):
+    return im.crop(im.getchannel("A").point(lambda v: 255 if v > 110 else 0).getbbox())
+
+
 def pet(name, tall):
-    row, (x0, x1) = PETS[name]
-    im = matte(row).crop((x0, 60, x1, 760))
-    im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox())
+    row, col = PETS[name]
+    x0, x1 = COLS[col]
+    im = trim(matte(row).crop((x0, 60, x1, 760)))
     if name == "bear_white_beanie":  # the white plush reads icy under the high sky; bring it back to warm white
         r, g, b, a = im.split()
-        im = Image.merge("RGBA", (r.point(lambda v: min(255, int(v * 1.10))), g.point(lambda v: min(255, int(v * 1.04))),
-                                  b.point(lambda v: int(v * 0.93)), a))
+        im = Image.merge("RGBA", (r.point(lambda v: min(255, int(v * 1.09))), g.point(lambda v: min(255, int(v * 1.04))),
+                                  b.point(lambda v: int(v * 0.94)), a))
     k = tall / im.height
     return im.resize((round(im.width * k), tall), Image.LANCZOS)
 
 
-def real_deck(width, tilt=0.0):
-    im = Image.open(os.path.join(RAW, "deck-welcome-cracking.jpg")).convert("RGB").crop((288, 78, 1630, 762))
-    im = ImageEnhance.Color(im).enhance(1.12).convert("RGBA")
-    m = Image.new("L", (im.width * 2, im.height * 2), 0)
-    ImageDraw.Draw(m).rounded_rectangle((8, 30, im.width * 2 - 9, im.height * 2 - 9), 330, fill=255)
+def star_charm(tall):
+    """The Star charm, cut from the glitter Bear's own frame (it floats over his head)."""
+    im = trim(matte(1).crop((920, 96, 1020, 190)))
+    k = tall / im.height
+    return im.resize((round(im.width * k), tall), Image.LANCZOS)
+
+
+def real_deck(which, width, tilt=0.0):
+    """A frozen frame of the live Pocket Deck in a normal round. The mask follows the shell: corner radius 116 px
+    in the 1920-wide capture (measured against the Honey plate's rim), plus the two shoulder buttons on top."""
+    src = Image.open(os.path.join(RAW, DECKS[which])).convert("RGB")
+    x0, y0, x1, y1 = 286, 74, 1634, 764
+    im = ImageEnhance.Color(src.crop((x0, y0, x1, y1))).enhance(1.08).convert("RGBA")
+    s = 3
+    m = Image.new("L", (im.width * s, im.height * s), 0)
+    d = ImageDraw.Draw(m)
+    d.rounded_rectangle(((290 - x0) * s, (90 - y0) * s, (1629 - x0) * s, (759 - y0) * s), 116 * s, fill=255)
+    for tx0, tx1 in ((432, 616), (1302, 1486)):
+        d.rounded_rectangle(((tx0 - x0) * s, (79 - y0) * s, (tx1 - x0) * s, (100 - y0) * s), 8 * s, fill=255)
     im.putalpha(m.resize(im.size, Image.LANCZOS))
     im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
     return im.rotate(tilt, Image.BICUBIC, expand=True) if tilt else im
@@ -83,6 +108,20 @@ def layer(name, tall, rot=0.0):
     im = Image.open(os.path.join(V2L, name + ".png")).convert("RGBA")
     k = tall / im.height
     im = im.resize((max(1, round(im.width * k)), tall), Image.LANCZOS)
+    return im.rotate(rot, Image.BICUBIC, expand=True) if rot else im
+
+
+def outfit(name, wide, rot=0.0, tint=None):
+    """A wardrobe piece on its own: the icon's Blender render of the game's mesh (render_outfit_layers.py)."""
+    im = Image.open(os.path.join(OUTFIT, f"layer-{name}.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    if tint:
+        a = np.asarray(im).astype(np.float32)
+        lum = a[..., :3].mean(-1, keepdims=True) / max(1.0, a[..., :3][a[..., 3] > 128].mean())
+        a[..., :3] = np.clip(np.array(bi.rgb(tint), np.float32) * np.clip(lum, 0.55, 1.5), 0, 255)
+        im = Image.fromarray(a.astype(np.uint8))
+    k = wide / im.width
+    im = im.resize((wide, max(1, round(im.height * k))), Image.LANCZOS)
     return im.rotate(rot, Image.BICUBIC, expand=True) if rot else im
 
 
@@ -118,55 +157,62 @@ def sparkles(c, spots):
         bs.sparkle(c, x, y, r)
 
 
+# ---------------------------------------------------------------- A: sunny. Honey plate, blue checker, orange burst
 def ad_a():
-    """A: left, the real deck mid-merge with the egg cracking; right, the Bear hatching."""
     c = B.backdrop(burst=(1470, 560, 600))
-    stick(c, real_deck(1130, tilt=3), 600, 690, out=10, sh=14)
+    stick(c, real_deck("honey", 1150, tilt=3), 606, 690, out=10, sh=14)
     B.toy(c, "P-toy-bone", 1790, 150, wide=230, rot=-24)
-    B.toy(c, "P-toy-top", 1130, 300, tall=190, rot=12)
-    M.dressed_hero(c, [M.BEANIE], 1.06, cx=1480, dy=84, pal=1.0, deck=None)
+    B.toy(c, "P-toy-top", 1150, 290, tall=180, rot=12)
+    M.dressed_hero(c, [M.BEANIE], 1.06, cx=1490, dy=84, pal=1.0, deck=None)
     B.put(c, B.headline(["hatch a pal", "on your handheld"], 132, fill=[WHITE, LEMON]), 30, 14)
-    B.put(c, B.pill("merge balls · crack the egg", 44), 60, 312)
+    B.put(c, B.pill("merge balls · earn Stars · dress your pal", 44, fill=bi.rgb("#FFE9A8")), 56, 312)
     name_badge(c, 30, H - 236)
     return c
 
 
+# ---------------------------------------------------------------- S: candy. Sorbet Sky plate, grape to pink
 def ad_s():
-    """S: the deck pays Stars, Stars hatch eggs, eggs spill outfits, colours and toys."""
     c = glow_bg("#6A3BE0", "#FF6FB1", 1420, 560)
-    stick(c, real_deck(900, tilt=4), 480, 640, out=10, sh=14)
-    for nm, x, y, t, r in (("star_a", 880, 330, 150, -12), ("star_c", 1040, 250, 120, 14), ("star_b", 1190, 300, 100, -8),
-                           ("star_d", 700, 420, 110, 20), ("star_e", 380, 300, 170, 8)):
+    stick(c, real_deck("sorbet", 920, tilt=4), 490, 640, out=10, sh=14)
+    for nm, x, y, t, r in (("star_a", 900, 330, 150, -12), ("star_c", 1060, 250, 120, 14), ("star_b", 1200, 300, 100, -8),
+                           ("star_d", 720, 400, 110, 20), ("star_e", 380, 290, 170, 8)):
         stick(c, layer(nm, t, r), x, y, out=8, sh=8)
-    for nm, x, y, t, r in (("toy_top", 1300, 420, 190, -18), ("jar_tide", 1820, 520, 170, 12), ("toy_ball", 1790, 290, 150, 0),
-                           ("jar_citrus", 1340, 640, 150, -10), ("toy_carrot", 1640, 250, 190, 24),
-                           ("jar_iris", 1850, 760, 150, 8), ("toy_bone", 1480, 330, 110, -20),
-                           ("jar_charm", 1280, 850, 150, -8)):
+    for nm, x, y, t, r in (("toy_top", 1310, 430, 180, -18), ("jar_tide", 1830, 560, 160, 12), ("toy_ball", 1800, 300, 140, 0),
+                           ("jar_citrus", 1350, 650, 140, -10), ("toy_carrot", 1650, 250, 180, 24),
+                           ("jar_iris", 1850, 790, 140, 8)):
         stick(c, layer(nm, t, r), x, y, out=9, sh=9)
-    stick(c, layer("egg_look_open", 520), 1580, 640, out=12, sh=12)
-    stick(c, pet("bear_dragonfruit_gloss", 560), 1050, 770, out=12, sh=14)
-    sparkles(c, ((1250, 520, 26), (1750, 420, 22), (1480, 180, 20), (240, 420, 18)))
+    stick(c, outfit("beanie", 220, rot=-14), 1490, 300, out=9, sh=9)
+    stick(c, outfit("partyhat", 150, rot=16), 1300, 860, out=9, sh=9)
+    stick(c, outfit("specs", 250, rot=-8, tint="#E9574C"), 1760, 930, out=7, sh=8)
+    stick(c, star_charm(110), 1890, 420, out=8, sh=8)
+    stick(c, layer("egg_look_open", 520), 1590, 640, out=12, sh=12)
+    stick(c, pet("bear_lilac_mint_gloss", 570), 1060, 770, out=12, sh=14)
+    sparkles(c, ((1250, 540, 26), (1740, 440, 22), (1420, 170, 20), (240, 420, 18)))
     B.put(c, B.headline(["use Stars to", "get new items!"], 138, fill=[LEMON, WHITE]), 30, 10)
-    B.put(c, B.pill("win Stars on your handheld", 44), 1290, 984)
+    B.put(c, B.pill("win Stars on your handheld", 44, fill=bi.rgb("#FFD3EA")), 1290, 992)
     name_badge(c, 30, H - 236)
     return c
 
 
+# ---------------------------------------------------------------- D: fresh. Aqua Pop plate, mint to sky
 def ad_d():
-    """D: six pals in their colours, finishes and outfits in front of the deck."""
-    c = glow_bg("#19C6E8", "#2E62F0", 1160, 640)
-    stick(c, real_deck(900, tilt=3), 480, 560, out=10, sh=14)
-    for nm, x, y, t, r in (("jar_tide", 1300, 150, 130, -10), ("jar_citrus", 1470, 110, 130, 8),
-                           ("jar_iris", 1640, 150, 130, -6), ("jar_jelly", 1810, 110, 140, 10)):
+    c = glow_bg("#3DE3C2", "#2590EE", 1180, 640)
+    stick(c, real_deck("aqua", 900, tilt=3), 480, 560, out=10, sh=14)
+    for nm, x, y, t, r in (("jar_tide", 1250, 300, 110, -10), ("jar_citrus", 1470, 310, 110, 8), ("jar_iris", 1880, 330, 110, -6)):
         stick(c, layer(nm, t, r), x, y, out=8, sh=8)
-    for nm, x, y, t in (("bear_lime_frosted", 700, 690, 400), ("bunny_sky_pearl", 1120, 560, 520),
-                        ("bear_grape_glitter", 1570, 590, 440), ("bear_gold_metallic", 1790, 760, 420)):
+    stick(c, outfit("beanie", 210, rot=-12), 1330, 130, out=9, sh=9)
+    stick(c, outfit("specs", 250, rot=8, tint="#FF86C8"), 1590, 170, out=7, sh=8)
+    stick(c, outfit("partyhat", 150, rot=14), 1810, 130, out=9, sh=9)
+    stick(c, outfit("sunhat", 190, rot=-8), 1680, 330, out=9, sh=9)
+    stick(c, star_charm(110), 1120, 190, out=8, sh=8)
+    for nm, x, y, t in (("bear_butter_candy_frosted", 700, 700, 400), ("bunny_sky_lemon_pearl", 1090, 580, 500),
+                        ("bear_mint_peach_glitter", 1540, 620, 450), ("bear_bubblegum_lemon_satin", 1790, 770, 420)):
         stick(c, pet(nm, t), x, y, out=10, sh=12)
-    stick(c, pet("bear_dragonfruit_gloss", 480), 900, 830, out=12, sh=14)
-    stick(c, pet("bear_white_beanie", 540), 1360, 810, out=12, sh=14)
-    sparkles(c, ((1060, 330, 22), (1680, 420, 20), (1880, 520, 18), (640, 300, 18)))
+    stick(c, pet("bear_lilac_mint_gloss", 480), 900, 830, out=12, sh=14)
+    stick(c, pet("bear_white_beanie", 540), 1340, 810, out=12, sh=14)
+    sparkles(c, ((1040, 380, 22), (1700, 480, 20), (1890, 560, 18), (640, 300, 18)))
     B.put(c, B.headline(["dress up your", "handheld pal"], 138, fill=[WHITE, LEMON]), 30, 10)
-    B.put(c, B.pill("colours · finishes · hats · charms", 42), 1210, 990)
+    B.put(c, B.pill("colours · finishes · hats · charms", 42, fill=bi.rgb("#CFFFE9")), 1210, 992)
     name_badge(c, 30, H - 236)
     return c
 

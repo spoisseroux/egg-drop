@@ -1,5 +1,8 @@
 A  Hatch a pal on your handheld
+   chip: merge balls · earn Stars · dress your pal
 S  Use Stars to get new items!
+   chip: win Stars on your handheld
 D  Dress up your handheld pal
+   chip: colours · finishes · hats · charms
 
 Badge on all three: the live icon + "Hatch a Handheld Pal"
