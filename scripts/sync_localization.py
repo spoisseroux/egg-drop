@@ -167,6 +167,9 @@ def main():
             for op in batch:
                 one = request("PATCH", path, key, {"entries": [op]})
                 for f in one.get("failedEntriesAndTranslations") or []:
+                    # A delete of an entry the table no longer has (InvalidEntryId) is already done
+                    if op.get("delete") and (f.get("error") or {}).get("errorMessage") == "InvalidEntryId":
+                        continue
                     failed += 1
                     print("FAILED", json.dumps(op)[:300], json.dumps(f.get("error"))[:200], file=sys.stderr)
     if failed:

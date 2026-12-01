@@ -25,7 +25,7 @@
   "catalog.BallThemes.ById.amber.names.4": {
    "source": "Honey",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.DeckThemes.ById.honey.name, catalog.DeckThemes.Plates.honey.name"
+   "example": "Catalogue BallThemes (names); also catalog.DeckThemes.ById.honey.name, catalog.DeckThemes.Plates.honey.name, catalog.ColourCatalog.ById.honey.name"
   },
   "catalog.BallThemes.ById.amber.names.5": {
    "source": "Spark",
@@ -40,7 +40,7 @@
   "catalog.BallThemes.ById.bubblegum.name": {
    "source": "Bubblegum",
    "context": "",
-   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.10.name"
+   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.10.name, catalog.ColourCatalog.ById.bubblegum.name"
   },
   "catalog.BallThemes.ById.bubblegum.names.1": {
    "source": "Berry",
@@ -50,7 +50,7 @@
   "catalog.BallThemes.ById.bubblegum.names.2": {
    "source": "Rose",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.gumdrops.names.4, catalog.HueCatalog.ById.rose.name"
+   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.gumdrops.names.4, catalog.HueCatalog.ById.rose.name, catalog.ColourCatalog.ById.rose.name"
   },
   "catalog.BallThemes.ById.bubblegum.names.3": {
    "source": "Candy",
@@ -85,7 +85,7 @@
   "catalog.BallThemes.ById.bubbles.names.2": {
    "source": "Peach",
    "context": "",
-   "example": "Catalogue BallThemes (names)"
+   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.tangerine_pop.names.4"
   },
   "catalog.BallThemes.ById.bubbles.names.3": {
    "source": "Melon",
@@ -97,11 +97,6 @@
    "context": "",
    "example": "Catalogue BallThemes (names)"
   },
-  "catalog.BallThemes.ById.bubbles.names.5": {
-   "source": "Violet",
-   "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.marbles.names.5, catalog.BallThemes.ById.smileys.names.5"
-  },
   "catalog.BallThemes.ById.bubbles.pitch": {
    "source": "Soft and shiny. Two little eyes.",
    "context": "",
@@ -110,7 +105,7 @@
   "catalog.BallThemes.ById.deep_sea.name": {
    "source": "Deep Sea",
    "context": "",
-   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.9.name"
+   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.9.name, catalog.ColourCatalog.ById.deep_sea.name"
   },
   "catalog.BallThemes.ById.deep_sea.names.1": {
    "source": "Trench",
@@ -120,7 +115,7 @@
   "catalog.BallThemes.ById.deep_sea.names.2": {
    "source": "Tide",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.HueCatalog.ById.tide.name"
+   "example": "Catalogue BallThemes (names); also catalog.HueCatalog.ById.tide.name, catalog.ColourCatalog.ById.tide.name"
   },
   "catalog.BallThemes.ById.deep_sea.names.3": {
    "source": "Wave",
@@ -180,7 +175,7 @@
   "catalog.BallThemes.ById.gumdrops.names.1": {
    "source": "Blueberry",
    "context": "",
-   "example": "Catalogue BallThemes (names)"
+   "example": "Catalogue BallThemes (names); also catalog.ColourCatalog.ById.blueberry.name"
   },
   "catalog.BallThemes.ById.gumdrops.names.2": {
    "source": "Apricot",
@@ -195,7 +190,7 @@
   "catalog.BallThemes.ById.gumdrops.names.5": {
    "source": "Lilac",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.4"
+   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.4, catalog.ColourCatalog.ById.lilac.name"
   },
   "catalog.BallThemes.ById.gumdrops.pitch": {
    "source": "Pastel candy with a sugar skirt.",
@@ -230,7 +225,7 @@
   "catalog.BallThemes.ById.kittens.names.5": {
    "source": "Plum",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.2"
+   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.midnight.names.2, catalog.ColourCatalog.ById.plum.name"
   },
   "catalog.BallThemes.ById.kittens.pitch": {
    "source": "Pointed ears and a pink nose.",
@@ -242,26 +237,6 @@
    "context": "",
    "example": "Catalogue BallThemes (name)"
   },
-  "catalog.BallThemes.ById.marbles.names.1": {
-   "source": "Blue",
-   "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.smileys.names.1"
-  },
-  "catalog.BallThemes.ById.marbles.names.2": {
-   "source": "Orange",
-   "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.smileys.names.2"
-  },
-  "catalog.BallThemes.ById.marbles.names.3": {
-   "source": "Green",
-   "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.smileys.names.3"
-  },
-  "catalog.BallThemes.ById.marbles.names.4": {
-   "source": "Pink",
-   "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.BallThemes.ById.smileys.names.4"
-  },
   "catalog.BallThemes.ById.marbles.pitch": {
    "source": "No faces. Glossy with a pattern each.",
    "context": "",
@@ -270,7 +245,7 @@
   "catalog.BallThemes.ById.midnight.name": {
    "source": "Midnight",
    "context": "",
-   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.11.name"
+   "example": "Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.11.name, catalog.ColourCatalog.ById.midnight.name"
   },
   "catalog.BallThemes.ById.midnight.names.1": {
    "source": "Dusk",
@@ -280,7 +255,7 @@
   "catalog.BallThemes.ById.midnight.names.3": {
    "source": "Iris",
    "context": "",
-   "example": "Catalogue BallThemes (names); also catalog.HueCatalog.ById.iris.name"
+   "example": "Catalogue BallThemes (names); also catalog.HueCatalog.ById.iris.name, catalog.ColourCatalog.ById.iris.name"
   },
   "catalog.BallThemes.ById.midnight.names.5": {
    "source": "Star",
@@ -385,7 +360,7 @@
   "catalog.BallThemes.ById.pocket_grey.names.5": {
    "source": "Pearl",
    "context": "",
-   "example": "Catalogue BallThemes (names)"
+   "example": "Catalogue BallThemes (names); also catalog.ColourCatalog.MatById.pearl.name"
   },
   "catalog.BallThemes.ById.pocket_grey.pitch": {
    "source": "Grey pebbles. Size is the tell.",
@@ -399,6 +374,36 @@
   },
   "catalog.BallThemes.ById.smileys.pitch": {
    "source": "Crude little faces. The default.",
+   "context": "",
+   "example": "Catalogue BallThemes (pitch)"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.name": {
+   "source": "Tangerine Pop",
+   "context": "",
+   "example": "Catalogue BallThemes (name)"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.names.1": {
+   "source": "Pip",
+   "context": "",
+   "example": "Catalogue BallThemes (names)"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.names.2": {
+   "source": "Zest",
+   "context": "",
+   "example": "Catalogue BallThemes (names)"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.names.3": {
+   "source": "Juice",
+   "context": "",
+   "example": "Catalogue BallThemes (names)"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.names.5": {
+   "source": "Fizz",
+   "context": "",
+   "example": "Catalogue BallThemes (names); also catalog.DeckJuiceCatalog.ByKind.pop.2.name"
+  },
+  "catalog.BallThemes.ById.tangerine_pop.pitch": {
+   "source": "Juicy orange, deep to bright.",
    "context": "",
    "example": "Catalogue BallThemes (pitch)"
   },
@@ -487,6 +492,231 @@
    "context": "",
    "example": "Catalogue BookCatalog (name)"
   },
+  "catalog.ColourCatalog.ById.aurora.name": {
+   "source": "Aurora",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.baby_blue.name": {
+   "source": "Baby Blue",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.bluebell.name": {
+   "source": "Bluebell",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.buttercup.name": {
+   "source": "Buttercup",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.cantaloupe.name": {
+   "source": "Cantaloupe",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.caramel.name": {
+   "source": "Caramel",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.charcoal.name": {
+   "source": "Charcoal",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.cherry_pop.name": {
+   "source": "Cherry Pop",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.chocolate.name": {
+   "source": "Chocolate",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.cinnamon.name": {
+   "source": "Cinnamon",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.clover.name": {
+   "source": "Clover",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.cookie_dough.name": {
+   "source": "Cookie Dough",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.cotton_candy.name": {
+   "source": "Cotton Candy",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.dragonfruit.name": {
+   "source": "Dragonfruit",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.galaxy.name": {
+   "source": "Galaxy",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.glow_worm.name": {
+   "source": "Glow Worm",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.green_apple.name": {
+   "source": "Green Apple",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.lavender_milk.name": {
+   "source": "Lavender Milk",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.lemon_chiffon.name": {
+   "source": "Lemon Chiffon",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.lemon_zap.name": {
+   "source": "Lemon Zap",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.lime_fizz.name": {
+   "source": "Lime Fizz",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.liquorice.name": {
+   "source": "Liquorice",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.mermaid.name": {
+   "source": "Mermaid",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.mint_cream.name": {
+   "source": "Mint Cream",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.moonbeam.name": {
+   "source": "Moonbeam",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.ocean.name": {
+   "source": "Ocean",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.peach_fuzz.name": {
+   "source": "Peach Fuzz",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.peaches_cream.name": {
+   "source": "Peaches and Cream",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.pine_tree.name": {
+   "source": "Pine Tree",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.pixie_pink.name": {
+   "source": "Pixie Pink",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.pumpkin.name": {
+   "source": "Pumpkin",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.raspberry.name": {
+   "source": "Raspberry",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.ruby_jam.name": {
+   "source": "Ruby Jam",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.sea_glass.name": {
+   "source": "Sea Glass",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.sky_blue.name": {
+   "source": "Sky Blue",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.spring_leaf.name": {
+   "source": "Spring Leaf",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.stormcloud.name": {
+   "source": "Stormcloud",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.strawberry.name": {
+   "source": "Strawberry",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.tangerine.name": {
+   "source": "Tangerine",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.treasure_gold.name": {
+   "source": "Treasure Gold",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.ById.watermelon.name": {
+   "source": "Watermelon",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.MatById.frosted.name": {
+   "source": "Frosted",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.MatById.glitter.name": {
+   "source": "Glitter",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.MatById.metallic.name": {
+   "source": "Metallic",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
+  "catalog.ColourCatalog.MatById.velvet.name": {
+   "source": "Velvet",
+   "context": "",
+   "example": "Catalogue ColourCatalog (name)"
+  },
   "catalog.DeckBackgrounds.ById.lantern.name": {
    "source": "Lantern",
    "context": "",
@@ -496,6 +726,31 @@
    "source": "Moonpond",
    "context": "",
    "example": "Catalogue DeckBackgrounds (name)"
+  },
+  "catalog.DeckJuiceCatalog.ByKind.pop.1.name": {
+   "source": "Confetti",
+   "context": "",
+   "example": "Catalogue DeckJuiceCatalog (name)"
+  },
+  "catalog.DeckJuiceCatalog.ByKind.start.1.name": {
+   "source": "Ready, steady",
+   "context": "",
+   "example": "Catalogue DeckJuiceCatalog (name)"
+  },
+  "catalog.DeckJuiceCatalog.ByKind.start.2.name": {
+   "source": "Lightning lid",
+   "context": "",
+   "example": "Catalogue DeckJuiceCatalog (name)"
+  },
+  "catalog.DeckJuiceCatalog.ByKind.trail.1.name": {
+   "source": "Bubble trail",
+   "context": "",
+   "example": "Catalogue DeckJuiceCatalog (name)"
+  },
+  "catalog.DeckJuiceCatalog.ByKind.trail.2.name": {
+   "source": "Comet trail",
+   "context": "",
+   "example": "Catalogue DeckJuiceCatalog (name)"
   },
   "catalog.DeckStickers.ById.none.name": {
    "source": "Blank",
@@ -520,7 +775,7 @@
   "catalog.DeckThemes.ById.cloud_glass.name": {
    "source": "Cloud Glass",
    "context": "",
-   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.cloud_glass.name, catalog.BookCatalog.Pages.faceplates.items.11.name"
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.cloud_glass.name"
   },
   "catalog.DeckThemes.ById.copperleaf.name": {
    "source": "Copperleaf",
@@ -530,7 +785,7 @@
   "catalog.DeckThemes.ById.dewy_meadow.name": {
    "source": "Dewy Meadow",
    "context": "",
-   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.dewy_meadow.name, catalog.BookCatalog.Pages.faceplates.items.13.name"
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.dewy_meadow.name, catalog.BookCatalog.Pages.faceplates.items.12.name"
   },
   "catalog.DeckThemes.ById.gloaming.name": {
    "source": "Gloaming",
@@ -540,7 +795,7 @@
   "catalog.DeckThemes.ById.grape_soda.name": {
    "source": "Grape Soda",
    "context": "",
-   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.grape_soda.name, catalog.BookCatalog.Pages.faceplates.items.9.name"
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.grape_soda.name, catalog.BookCatalog.Pages.faceplates.items.9.name, catalog.ColourCatalog.ById.grape_soda.name"
   },
   "catalog.DeckThemes.ById.ice.name": {
    "source": "Creek",
@@ -550,7 +805,7 @@
   "catalog.DeckThemes.ById.lagoon.name": {
    "source": "Lagoon",
    "context": "",
-   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.lagoon.name, catalog.BookCatalog.Pages.faceplates.items.12.name"
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.lagoon.name, catalog.BookCatalog.Pages.faceplates.items.11.name, catalog.ColourCatalog.ById.lagoon.name"
   },
   "catalog.DeckThemes.ById.lime_gel.name": {
    "source": "Lime Gel",
@@ -587,6 +842,11 @@
    "context": "",
    "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.sherbet.name"
   },
+  "catalog.DeckThemes.ById.sky_fizz.name": {
+   "source": "Sky Fizz",
+   "context": "",
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.sky_fizz.name"
+  },
   "catalog.DeckThemes.ById.sorbet_sky.name": {
    "source": "Sorbet Sky",
    "context": "",
@@ -596,6 +856,11 @@
    "source": "Stargazer",
    "context": "",
    "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.stargazer.name"
+  },
+  "catalog.DeckThemes.ById.storm_glass.name": {
+   "source": "Storm Glass",
+   "context": "",
+   "example": "Catalogue DeckThemes (name); also catalog.DeckThemes.Plates.storm_glass.name"
   },
   "catalog.DeckThemes.ById.tidepool.name": {
    "source": "Tidepool",
@@ -630,7 +895,7 @@
   "catalog.HueCatalog.ById.citrus.name": {
    "source": "Citrus",
    "context": "",
-   "example": "Catalogue HueCatalog (name)"
+   "example": "Catalogue HueCatalog (name); also catalog.ColourCatalog.ById.citrus.name"
   },
   "catalog.HueCatalog.Items.citrus.name": {
    "source": "Citrus jar",
@@ -699,11 +964,6 @@
   },
   "catalog.MaterialCatalog.ById.speckle_satin.name": {
    "source": "Speckle Satin",
-   "context": "",
-   "example": "Catalogue MaterialCatalog (name)"
-  },
-  "catalog.MaterialCatalog.ById.standard.name": {
-   "source": "Standard",
    "context": "",
    "example": "Catalogue MaterialCatalog (name)"
   },
@@ -1097,11 +1357,6 @@
    "context": "",
    "example": "Catalogue StoreCatalog (name)"
   },
-  "catalog.ToyCatalog.ById.ball.name": {
-   "source": "Ball",
-   "context": "",
-   "example": "Catalogue ToyCatalog (name); also catalog.BookCatalog.Pages.toys.items.1.name"
-  },
   "catalog.ToyCatalog.ById.bone.name": {
    "source": "Bone",
    "context": "",
@@ -1167,8 +1422,113 @@
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
+  "catalog.WearableCatalog.Variants.100.name": {
+   "source": "Aurora Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.101.name": {
+   "source": "Stardust Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.11.name": {
+   "source": "Orchid Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.12.name": {
+   "source": "Rose Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.13.name": {
+   "source": "Sky Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.14.name": {
+   "source": "Lime Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.15.name": {
+   "source": "Periwinkle Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.16.name": {
+   "source": "Tangerine Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.17.name": {
+   "source": "Orchid Pearl Beads",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.18.name": {
+   "source": "Blossom Bell Collar",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.19.name": {
+   "source": "Lime Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
   "catalog.WearableCatalog.Variants.2.name": {
    "source": "Butter Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.20.name": {
+   "source": "Periwinkle Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.21.name": {
+   "source": "Peach Blush Stickers",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.22.name": {
+   "source": "Sky Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.23.name": {
+   "source": "Starbloom Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.24.name": {
+   "source": "Golden Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.25.name": {
+   "source": "Plum Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.26.name": {
+   "source": "Sherbet Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.27.name": {
+   "source": "Bluebell Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.28.name": {
+   "source": "Lantern Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.29.name": {
+   "source": "Berry Party Hat",
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
@@ -1177,8 +1537,108 @@
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
+  "catalog.WearableCatalog.Variants.30.name": {
+   "source": "Lime Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.31.name": {
+   "source": "Lilac Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.32.name": {
+   "source": "Tide Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.33.name": {
+   "source": "Sky Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.34.name": {
+   "source": "Tangerine Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.35.name": {
+   "source": "Midnight Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.36.name": {
+   "source": "Gold Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.37.name": {
+   "source": "Mint Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.38.name": {
+   "source": "Grape Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.39.name": {
+   "source": "Midnight Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
   "catalog.WearableCatalog.Variants.4.name": {
    "source": "Berry Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.40.name": {
+   "source": "Gold Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.41.name": {
+   "source": "Sky Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.42.name": {
+   "source": "Bubblegum Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.43.name": {
+   "source": "Midnight Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.44.name": {
+   "source": "Rose Gold Flower Crown",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.45.name": {
+   "source": "Cherry Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.46.name": {
+   "source": "Tangerine Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.47.name": {
+   "source": "Midnight Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.48.name": {
+   "source": "Gold Party Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.49.name": {
+   "source": "Butter Stripy Tee",
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
@@ -1187,8 +1647,108 @@
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
+  "catalog.WearableCatalog.Variants.50.name": {
+   "source": "Bubblegum Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.51.name": {
+   "source": "Snow Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.52.name": {
+   "source": "Gold Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.53.name": {
+   "source": "Cherry Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.54.name": {
+   "source": "Bubblegum Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.55.name": {
+   "source": "Snow Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.56.name": {
+   "source": "Gold Star Hoodie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.57.name": {
+   "source": "Sky Pearl Beads",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.58.name": {
+   "source": "Bubblegum Pearl Beads",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.59.name": {
+   "source": "Midnight Pearl Beads",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
   "catalog.WearableCatalog.Variants.6.name": {
    "source": "Tangerine Stripy Tee",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.60.name": {
+   "source": "Gold Pearl Beads",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.61.name": {
+   "source": "Sky Bell Collar",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.62.name": {
+   "source": "Grape Bell Collar",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.63.name": {
+   "source": "Midnight Bell Collar",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.64.name": {
+   "source": "Snow Bell Collar",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.65.name": {
+   "source": "Sky Little Hoops",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.66.name": {
+   "source": "Bubblegum Little Hoops",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.67.name": {
+   "source": "Midnight Little Hoops",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.68.name": {
+   "source": "Rose Gold Little Hoops",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.69.name": {
+   "source": "Mint Star Studs",
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
@@ -1197,13 +1757,163 @@
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
+  "catalog.WearableCatalog.Variants.70.name": {
+   "source": "Grape Star Studs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.71.name": {
+   "source": "Midnight Star Studs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.72.name": {
+   "source": "Rose Gold Star Studs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.73.name": {
+   "source": "Sky Sparkle Eyes",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.74.name": {
+   "source": "Bubblegum Sparkle Eyes",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.75.name": {
+   "source": "Midnight Sparkle Eyes",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.76.name": {
+   "source": "Gold Sparkle Eyes",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.77.name": {
+   "source": "Cherry Blush Stickers",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.78.name": {
+   "source": "Grape Blush Stickers",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.79.name": {
+   "source": "Midnight Blush Stickers",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
   "catalog.WearableCatalog.Variants.8.name": {
    "source": "Rose Bell Collar",
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
+  "catalog.WearableCatalog.Variants.80.name": {
+   "source": "Gold Blush Stickers",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.81.name": {
+   "source": "Sky Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.82.name": {
+   "source": "Tangerine Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.83.name": {
+   "source": "Midnight Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.84.name": {
+   "source": "Gold Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.85.name": {
+   "source": "Cherry Acorn Pendant",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.86.name": {
+   "source": "Grape Acorn Pendant",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.87.name": {
+   "source": "Midnight Acorn Pendant",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.88.name": {
+   "source": "Gold Acorn Pendant",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.89.name": {
+   "source": "Cherry Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
   "catalog.WearableCatalog.Variants.9.name": {
    "source": "Cocoa Sun Hat",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.90.name": {
+   "source": "Grape Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.91.name": {
+   "source": "Midnight Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.92.name": {
+   "source": "Gold Friendship Bands",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.93.name": {
+   "source": "Cherry Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.94.name": {
+   "source": "Bubblegum Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.95.name": {
+   "source": "Midnight Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.96.name": {
+   "source": "Rose Gold Round Specs",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.97.name": {
+   "source": "Rainbow Pom Beanie",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.98.name": {
+   "source": "Rainbow Bow Tail",
+   "context": "",
+   "example": "Catalogue WearableCatalog (name)"
+  },
+  "catalog.WearableCatalog.Variants.99.name": {
+   "source": "Aurora Star Hoodie",
    "context": "",
    "example": "Catalogue WearableCatalog (name)"
   },
@@ -1475,7 +2185,7 @@
   "ui.book.hint.back": {
    "source": "Back",
    "context": "",
-   "example": "Collection book; also ui.input.action.back, ui.phoneDeck.b.back, ui.r1.reveal.exit, ui.stats.hint.back"
+   "example": "Collection book; also ui.input.action.back, ui.pet.cuddle.back, ui.phoneDeck.b.back, ui.r1.reveal.exit"
   },
   "ui.book.hint.claim": {
    "source": "Claim",
@@ -1505,7 +2215,7 @@
   "ui.book.pending": {
    "source": "Saving…",
    "context": "",
-   "example": "Collection book; also ui.names.saving, ui.onboarding.welcome.saving, ui.results.saved.pending"
+   "example": "Collection book; also ui.colours.panel.saving, ui.dash.result.saving, ui.names.saving, ui.onboarding.welcome.saving"
   },
   "ui.book.promise": {
    "source": "Every page pays once. Nothing to buy.",
@@ -1622,6 +2332,46 @@
    "context": "",
    "example": "Collection book; e.g. Pet Park faceplate unlocked"
   },
+  "ui.book.where.balls": {
+   "source": "In Deck style, under Balls.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.charmEarned": {
+   "source": "Earned by playing. Check its page.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.charmEgg": {
+   "source": "Hatches from the Customization Egg.",
+   "context": "",
+   "example": "Collection book; also ui.book.where.finishJar, ui.paint.egg.where"
+  },
+  "ui.book.where.discoveries": {
+   "source": "Play a round and it will turn up.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.faceplates": {
+   "source": "In Deck style, under Faceplates.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.pets": {
+   "source": "Say hello in Companions.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.toy": {
+   "source": "Hatches from the Toy Egg.",
+   "context": "",
+   "example": "Collection book"
+  },
+  "ui.book.where.wardrobe": {
+   "source": "In Companions, under Wardrobe.",
+   "context": "",
+   "example": "Collection book"
+  },
   "ui.care.notice.busy": {
    "source": "Machine busy · keep carrying",
    "context": "",
@@ -1670,7 +2420,7 @@
   "ui.coach.companions.title": {
    "source": "Companions",
    "context": "",
-   "example": "First-round coaching; also ui.hub.tile.companions.name, ui.names.eyebrow, ui.r3.help.companions.title, ui.r5.station.Journal.name"
+   "example": "First-round coaching; also ui.hub.tile.companions.name, ui.names.eyebrow, ui.paint.eyebrow, ui.r3.help.companions.title"
   },
   "ui.coach.effortPay": {
    "source": "Good effort",
@@ -1700,7 +2450,7 @@
   "ui.coach.gotIt": {
    "source": "Got it",
    "context": "",
-   "example": "First-round coaching; also ui.r3.help.done"
+   "example": "First-round coaching; also ui.info.gotIt, ui.onb3.nest.help.button, ui.r3.help.done, ui.rack.gotIt"
   },
   "ui.coach.hatch.line": {
    "source": "Spend Stars on eggs. The odds are on every label.",
@@ -1765,7 +2515,7 @@
   "ui.coach.next": {
    "source": "Next",
    "context": "",
-   "example": "First-round coaching; also ui.names.egg.nextValue"
+   "example": "First-round coaching; also ui.names.egg.nextValue, ui.rack.next"
   },
   "ui.coach.park.line": {
    "source": "{pet} plays here. Three play dates a day pay +4 ★.",
@@ -1775,7 +2525,7 @@
   "ui.coach.park.title": {
    "source": "Pet Park",
    "context": "",
-   "example": "First-round coaching; also ui.park.name, ui.r3.help.park.title, ui.r5.station.Park.name, ui.report.category.park"
+   "example": "First-round coaching; also ui.notice.parkInvite.title, ui.park.name, ui.r3.help.park.title, ui.r5.station.Park.name"
   },
   "ui.coach.quest.line": {
    "source": "Today's quests pay Stars. Find them in the menu.",
@@ -1785,7 +2535,7 @@
   "ui.coach.quest.title": {
    "source": "Quests",
    "context": "",
-   "example": "First-round coaching; also ui.coach.quests.title, ui.hub.quests.title, ui.hub.tile.quests.name, ui.r3.help.quests.title"
+   "example": "First-round coaching; also ui.coach.quests.title, ui.deck.quests.button, ui.hub.quests.title, ui.hub.tile.quests.name"
   },
   "ui.coach.questDone.line": {
    "source": "Claim its Stars in Quests, in the menu.",
@@ -1802,10 +2552,40 @@
    "context": "",
    "example": "First-round coaching"
   },
+  "ui.coach.roundTwo.bonus": {
+   "source": "Round two: ★ {count} Welcome bonus",
+   "context": "",
+   "example": "First-round coaching; e.g. Round two: ★ 3 Welcome bonus"
+  },
+  "ui.coach.roundTwo.plain": {
+   "source": "Play round two on your Pocket Deck",
+   "context": "",
+   "example": "First-round coaching"
+  },
+  "ui.coach.roundTwo.toy": {
+   "source": "Round two: hatch a toy for {pet}",
+   "context": "",
+   "example": "First-round coaching; e.g. Round two: hatch a toy for Bear"
+  },
+  "ui.coach.sayHi.key": {
+   "source": "Press E near {pet} to say hi",
+   "context": "",
+   "example": "First-round coaching; e.g. Press E near Bear to say hi"
+  },
+  "ui.coach.sayHi.pad": {
+   "source": "Press X near {pet} to say hi",
+   "context": "",
+   "example": "First-round coaching; e.g. Press X near Bear to say hi"
+  },
+  "ui.coach.sayHi.touch": {
+   "source": "Tap {pet} to say hi",
+   "context": "",
+   "example": "First-round coaching; e.g. Tap Bear to say hi"
+  },
   "ui.coach.skip": {
    "source": "Skip",
    "context": "",
-   "example": "First-round coaching"
+   "example": "First-round coaching; also ui.onb2.stork.skip, ui.loading.skip"
   },
   "ui.coach.style.line": {
    "source": "Faceplates, backgrounds and balls. Looks only.",
@@ -1826,6 +2606,326 @@
    "source": "Hatch your first friend",
    "context": "",
    "example": "First-round coaching; also ui.r1.welcomePill.mid"
+  },
+  "ui.colours.egg.full": {
+   "source": "You have so many colours!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.egg.fullButton": {
+   "source": "All full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.egg.label": {
+   "source": "Today's customizations",
+   "context": "",
+   "example": "Menu text; also ui.colours.egg.title, ui.rack.paintTitle"
+  },
+  "ui.colours.egg.line": {
+   "source": "New colours every day",
+   "context": "",
+   "example": "Menu text; also ui.hatch.egg.paint.line, ui.hatch.egg.toycolour.line, ui.rack.toy.line"
+  },
+  "ui.colours.egg.rest": {
+   "source": "You have today's colours! New colours tomorrow.",
+   "context": "",
+   "example": "Menu text; also ui.rack.toy.rest"
+  },
+  "ui.colours.egg.restButton": {
+   "source": "New colours tomorrow",
+   "context": "",
+   "example": "Menu text; also ui.rack.toy.restButton"
+  },
+  "ui.colours.family.Blues": {
+   "source": "Blues",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Browns": {
+   "source": "Browns",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Greens": {
+   "source": "Greens",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Neutrals": {
+   "source": "Neutrals",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Oranges": {
+   "source": "Oranges",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Pastels": {
+   "source": "Pastels",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Pinks": {
+   "source": "Pinks",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Purples": {
+   "source": "Purples",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Reds": {
+   "source": "Reds",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Teals": {
+   "source": "Teals",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.family.Yellows": {
+   "source": "Yellows",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.frosted": {
+   "source": "Icy and pale, with a frosty coat.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.glassy": {
+   "source": "Mirror-bright, like a marble.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.glitter": {
+   "source": "Soft and flat, with tiny sparkles.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.gloss": {
+   "source": "A bright shine, like a candy shell.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.jelly": {
+   "source": "See-through, like a gummy.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.matte": {
+   "source": "Soft and flat, like felt.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.metallic": {
+   "source": "Shiny chrome, with bright reflections.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.pearl": {
+   "source": "A bright shine that shifts its colour.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.satin": {
+   "source": "A soft, wide shine, like a balloon.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.mat.velvet": {
+   "source": "Soft and fuzzy, with a bright edge.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.find": {
+   "source": "Find more",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.line": {
+   "source": "{family} · {tier}",
+   "context": "",
+   "example": "Menu text; e.g. {family} · {tier}"
+  },
+  "ui.colours.panel.locked": {
+   "source": "Locked",
+   "context": "",
+   "example": "Menu text; also ui.paint.lockedChip, ui.pool3.charm.locked, ui.rack.swatch.lockedTap"
+  },
+  "ui.colours.panel.lockedButton": {
+   "source": "Customization Egg",
+   "context": "",
+   "example": "Menu text; also ui.hatch.egg.look.name, ui.hatch.egg.paint.name, ui.paint.egg.look"
+  },
+  "ui.colours.panel.lockedLine": {
+   "source": "From the Customization Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.more": {
+   "source": "More colours",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.moreCount": {
+   "source": "{count} to find",
+   "context": "",
+   "example": "Menu text; e.g. 3 to find"
+  },
+  "ui.colours.panel.moreLine": {
+   "source": "{count} more colours to find in the Customization Egg.",
+   "context": "",
+   "example": "Menu text; e.g. 3 more colours to find in the Customization Egg."
+  },
+  "ui.colours.panel.moreShine": {
+   "source": "More materials",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.moreShineLine": {
+   "source": "{count} more materials to find in the Customization Egg.",
+   "context": "",
+   "example": "Menu text; e.g. 3 more materials to find in the Customization Egg."
+  },
+  "ui.colours.panel.now": {
+   "source": "Now",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.oldPaint": {
+   "source": "Your old paint",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.oldPaintLine": {
+   "source": "The paint your pet had before. Pick a colour to change it.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.oldShine": {
+   "source": "Your old material",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.oldShineLine": {
+   "source": "The material your pet had before.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.original": {
+   "source": "Original",
+   "context": "",
+   "example": "Menu text; also ui.r4.customize.finish.original, ui.r4.customize.finish.sheen.zero, ui.rack.toy.original"
+  },
+  "ui.colours.panel.originalLine": {
+   "source": "The colour your pet was born with.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.standard": {
+   "source": "Standard",
+   "context": "",
+   "example": "Menu text; also catalog.MaterialCatalog.ById.standard.name"
+  },
+  "ui.colours.panel.standardLine": {
+   "source": "The material your pet was born with.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.wear": {
+   "source": "Paint it",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.panel.wearing": {
+   "source": "Wearing",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reason.Busy": {
+   "source": "Try again in a moment.",
+   "context": "",
+   "example": "Menu text; also ui.colours.reason.Pending, ui.colours.reason.Throttled, ui.onbGift.busy, ui.rack.answer.busy"
+  },
+  "ui.colours.reason.InvalidPaint": {
+   "source": "That didn't work. Try again.",
+   "context": "",
+   "example": "Menu text; also ui.colours.reason.Oops, ui.rack.answer.oops"
+  },
+  "ui.colours.reason.NotOwned": {
+   "source": "Find that one in the Customization Egg first.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reason.NotReady": {
+   "source": "Not ready yet. Try again later.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reason.RackBroken": {
+   "source": "Your colours need a moment. Try again later.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reason.Retrying": {
+   "source": "Still saving… try again.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reason.RevealPending": {
+   "source": "Open your last egg first.",
+   "context": "",
+   "example": "Menu text; also ui.rack.answer.reveal"
+  },
+  "ui.colours.reason.Unowned": {
+   "source": "Bring your pet out first.",
+   "context": "",
+   "example": "Menu text; also ui.hatch.stat.reason.PetNotOut, ui.rack.refuse.pet"
+  },
+  "ui.colours.reveal.charm": {
+   "source": "{item} is in your Charm tab!",
+   "context": "",
+   "example": "Menu text; e.g. Squeaky Bone is in your Charm tab!"
+  },
+  "ui.colours.reveal.description": {
+   "source": "Yours to keep. Change it any time in Customize.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.colours.reveal.use": {
+   "source": "Use it!",
+   "context": "",
+   "example": "Menu text; also ui.rack.deck.use, ui.rack.toy.use"
+  },
+  "ui.colours.reveal.worn": {
+   "source": "{item} on!",
+   "context": "",
+   "example": "Menu text; e.g. Squeaky Bone on!; also ui.rack.reveal.worn"
+  },
+  "ui.colours.tier.common": {
+   "source": "Common",
+   "context": "",
+   "example": "Menu text; also ui.rack.rarity.common"
+  },
+  "ui.colours.tier.epic": {
+   "source": "Epic",
+   "context": "",
+   "example": "Menu text; also ui.rack.rarity.epic"
+  },
+  "ui.colours.tier.rare": {
+   "source": "Rare",
+   "context": "",
+   "example": "Menu text; also ui.rack.rarity.rare"
+  },
+  "ui.colours.tier.sparkle": {
+   "source": "Sparkle",
+   "context": "",
+   "example": "Menu text; also ui.rack.rarity.legendary"
   },
   "ui.companions.toys.line": {
    "source": "Something to carry and chase",
@@ -1927,6 +3027,646 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.dash.again": {
+   "source": "Race again",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ask.line": {
+   "source": "Your pet runs on, but you won't get a ribbon.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ask.no": {
+   "source": "Keep racing",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ask.title": {
+   "source": "Leave the race?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ask.yes": {
+   "source": "Leave",
+   "context": "",
+   "example": "Menu text; also ui.dash.line.yes, ui.results.leave.narrow"
+  },
+  "ui.dash.band": {
+   "source": "{band} · Dash level {level}",
+   "context": "",
+   "example": "Menu text; e.g. {band} · Dash level 10"
+  },
+  "ui.dash.bestShort": {
+   "source": "Best {best} s",
+   "context": "",
+   "example": "Menu text; e.g. Best {best} s; also ui.dash.result.best"
+  },
+  "ui.dash.clear": {
+   "source": "Nice!",
+   "context": "",
+   "example": "Menu text; also ui.onb2.deck.nice"
+  },
+  "ui.dash.clover": {
+   "source": "Lucky clover!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.dash": {
+   "source": "Dash",
+   "context": "",
+   "example": "Menu text; also ui.r3.help.dash.c.title"
+  },
+  "ui.dash.done": {
+   "source": "Done",
+   "context": "",
+   "example": "Menu text; also ui.names.reveal.done, ui.onb3.strip.tiny.done, ui.rack.swatch.done"
+  },
+  "ui.dash.equal": {
+   "source": "All pets equal in this race",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.fun": {
+   "source": "Just for Fun",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.gate.line": {
+   "source": "Your pet runs. Jump the hoops. Hold Dash to zoom!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.gate.modes": {
+   "source": "Just for Fun: all pets equal. Stats On: your pet's levels count.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.gather": {
+   "source": "{name} · {count} of 8 · {left}",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park · 3 of 8 · {left}"
+  },
+  "ui.dash.go": {
+   "source": "GO!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.hint.dash": {
+   "source": "Hold Dash!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.hint.jump": {
+   "source": "Tap Jump now!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.join": {
+   "source": "Join race",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.jump": {
+   "source": "Jump",
+   "context": "",
+   "example": "Menu text; also ui.r3.help.dash.b.title, ui.stats.name.jump"
+  },
+  "ui.dash.label.best": {
+   "source": "Best",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.label.time": {
+   "source": "Time",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.leave": {
+   "source": "Leave race",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.line.left": {
+   "source": "You left the line.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.line.line": {
+   "source": "You'll lose your spot for the next race.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.line.no": {
+   "source": "Stay in line",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.line.prompt": {
+   "source": "Leave line",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.line.title": {
+   "source": "Leave the line?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.medal.bronze": {
+   "source": "Bronze cup time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.medal.gold": {
+   "source": "Gold cup time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.medal.silver": {
+   "source": "Silver cup time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.newCup": {
+   "source": "You won a cup!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p1": {
+   "source": "1st",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p2": {
+   "source": "2nd",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p3": {
+   "source": "3rd",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p4": {
+   "source": "4th",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p5": {
+   "source": "5th",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p6": {
+   "source": "6th",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p7": {
+   "source": "7th",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.ordinal.p8": {
+   "source": "8th",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.pad.dash": {
+   "source": "DASH",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.pad.jump": {
+   "source": "JUMP",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.pad.puff": {
+   "source": "PHEW!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.perfect": {
+   "source": "Perfect!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.prompt": {
+   "source": "Race",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.puff": {
+   "source": "Phew!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.queue": {
+   "source": "You're in line. Tap to leave.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.racing": {
+   "source": "Racing",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.AlreadySeated": {
+   "source": "You're already in",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Busy": {
+   "source": "Your pet is busy",
+   "context": "",
+   "example": "Menu text; also ui.dash.reason.Petting"
+  },
+  "ui.dash.reason.Carried": {
+   "source": "Put your pet down first",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Closed": {
+   "source": "The Play Den closed",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Deck": {
+   "source": "You left the race",
+   "context": "",
+   "example": "Menu text; also ui.dash.reason.Left"
+  },
+  "ui.dash.reason.Empty": {
+   "source": "The race has stopped",
+   "context": "",
+   "example": "Menu text; also ui.dash.reason.Error, ui.dash.reason.Off"
+  },
+  "ui.dash.reason.Far": {
+   "source": "Come closer to the gate",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Full": {
+   "source": "The line is full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Hatching": {
+   "source": "Finish hatching first",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Missed": {
+   "source": "That race has started",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.NoCharacter": {
+   "source": "Try again in a moment",
+   "context": "",
+   "example": "Menu text; also ui.dash.reason.StalePet, ui.shop.reason.throttled"
+  },
+  "ui.dash.reason.NoPet": {
+   "source": "Bring your pet with you",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.PetChanged": {
+   "source": "You changed pets",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Queued": {
+   "source": "You're in line for the next race!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Saving": {
+   "source": "Saving. Try again soon",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.Throttled": {
+   "source": "One moment",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.WrongBand": {
+   "source": "That race is for other levels. You're next!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.reason.other": {
+   "source": "Can't race right now",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.result.home": {
+   "source": "Almost home!",
+   "context": "",
+   "example": "Menu text; also ui.dash.result.noTime"
+  },
+  "ui.dash.result.newBest": {
+   "source": "New best",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.result.place": {
+   "source": "You finished {place}!",
+   "context": "",
+   "example": "Menu text; e.g. You finished {place}!"
+  },
+  "ui.dash.result.stars": {
+   "source": "+{reward} Stars ({done} of {total} today)",
+   "context": "",
+   "example": "Menu text; e.g. +5 Stars ({done} of 12 today)"
+  },
+  "ui.dash.result.starsShort": {
+   "source": "+{reward} Stars",
+   "context": "",
+   "example": "Menu text; e.g. +5 Stars; also ui.stamp.landed"
+  },
+  "ui.dash.result.time": {
+   "source": "Time {time} s",
+   "context": "",
+   "example": "Menu text; e.g. Time {time} s"
+  },
+  "ui.dash.result.today": {
+   "source": "{done} of {total} today",
+   "context": "",
+   "example": "Menu text; e.g. {done} of 12 today"
+  },
+  "ui.dash.result.tomorrow": {
+   "source": "Stars again tomorrow",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.result.trial": {
+   "source": "{time} s!",
+   "context": "",
+   "example": "Menu text; e.g. {time} s!"
+  },
+  "ui.dash.result.tryAgain": {
+   "source": "Try again for a cup!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.say.soon": {
+   "source": "🏁 A Garden Dash is gathering at the gate — come race!",
+   "context": "",
+   "example": "Chat message to everyone: a pet race in the garden is gathering players at the gate (an invitation to join)"
+  },
+  "ui.dash.say.won": {
+   "source": "🏆 {player}'s {pet} won the Garden Dash!",
+   "context": "",
+   "example": "Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name); e.g. 🏆 Sam's Bear won the Garden Dash!"
+  },
+  "ui.dash.say.wonPet": {
+   "source": "🏆 {player}'s pet won the Garden Dash!",
+   "context": "",
+   "example": "Chat message to everyone: who won the pet race ({player} a display name); e.g. 🏆 Sam's pet won the Garden Dash!"
+  },
+  "ui.dash.stats": {
+   "source": "Stats On",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.stones": {
+   "source": "Take the stones",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.sub.fun": {
+   "source": "All pets equal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.sub.stats": {
+   "source": "Your levels count",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.sub.trial": {
+   "source": "Solo. Beat the clock",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.title": {
+   "source": "Garden Dash",
+   "context": "",
+   "example": "Menu text; also ui.notice.dashIntro.title, ui.r3.help.dash.title, ui.r5.station.Dash.name"
+  },
+  "ui.dash.trial": {
+   "source": "Time Trial",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.trip": {
+   "source": "Oops!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.dash.zoom": {
+   "source": "Zoomies!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.deck.chain.line": {
+   "source": "Quick merges in a row score more",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.chain.short": {
+   "source": "Quick merges score more",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.chain.tiny": {
+   "source": "Be quick: more points",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.chain.toast": {
+   "source": "Chain ×{count}! Quick merges in a row score more",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Chain ×3! Quick merges in a row score more"
+  },
+  "ui.deck.feel.best": {
+   "source": "New best!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.feel.toGo.many": {
+   "source": "{count} goals to go",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 goals to go"
+  },
+  "ui.deck.feel.toGo.one": {
+   "source": "1 goal to go",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.ball.make": {
+   "source": "{where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. on the left"
+  },
+  "ui.deck.goal.ball.makeUp": {
+   "source": "or bigger, {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. or bigger, on the left"
+  },
+  "ui.deck.goal.ball.match": {
+   "source": "Match two, {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Match two, on the left"
+  },
+  "ui.deck.goal.chain": {
+   "source": "Make {count} quick merges in a row",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3 quick merges in a row"
+  },
+  "ui.deck.goal.done": {
+   "source": "Done!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.onb3.strip.short.done"
+  },
+  "ui.deck.goal.make": {
+   "source": "Make {ball} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make a green ball on the left"
+  },
+  "ui.deck.goal.makeUp": {
+   "source": "Make {ball} or bigger {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make a green ball or bigger on the left"
+  },
+  "ui.deck.goal.match": {
+   "source": "Match two {small} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Match two blue balls on the left"
+  },
+  "ui.deck.goal.merges": {
+   "source": "Make {count} merges {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3 merges on the left"
+  },
+  "ui.deck.goal.next": {
+   "source": "Next, {goal}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Next, make 2 merges anywhere"
+  },
+  "ui.deck.goal.short.chain": {
+   "source": "{count} quick merges",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 quick merges"
+  },
+  "ui.deck.goal.short.make": {
+   "source": "{ball} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. a green ball on the left; also ui.deck.goal.tiny.make"
+  },
+  "ui.deck.goal.short.match": {
+   "source": "Two {small} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Two blue balls on the left"
+  },
+  "ui.deck.goal.short.merges": {
+   "source": "{count} merges {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 merges on the left"
+  },
+  "ui.deck.goal.tiny.chain": {
+   "source": "{count} in a row",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 in a row"
+  },
+  "ui.deck.goal.tiny.merges": {
+   "source": "{count} merges",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 merges"
+  },
+  "ui.deck.goal.where.any": {
+   "source": "anywhere",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.goal.whereTiny.any"
+  },
+  "ui.deck.goal.where.center": {
+   "source": "in the middle",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.where.left": {
+   "source": "on the left",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.where.right": {
+   "source": "on the right",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.whereTiny.center": {
+   "source": "middle",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.whereTiny.left": {
+   "source": "left",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.goal.whereTiny.right": {
+   "source": "right",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.level.hint": {
+   "source": "Level",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.praise.bubbly": {
+   "source": "Bubbly!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.praise.fizzy": {
+   "source": "Fizzy!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.praise.sky": {
+   "source": "Sky high!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.praise.sparkly": {
+   "source": "Sparkly!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.quests.open": {
+   "source": "Open",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.things.open"
+  },
+  "ui.den.board": {
+   "source": "Notice board",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.den.name": {
+   "source": "The Play Den",
+   "context": "",
+   "example": "Menu text; also ui.things.den.name"
+  },
+  "ui.den.table": {
+   "source": "Pocket Deck",
+   "context": "",
+   "example": "Menu text; also ui.report.category.deck, ui.things.deck.name, catalog.ToyCatalog.ById.pocket_deck.name, catalog.BookCatalog.Pages.toys.items.3.name"
+  },
   "ui.e2.arrived.line": {
    "source": "{pet} came to stay in your garden.",
    "context": "",
@@ -1962,6 +3702,41 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.finds.gain": {
+   "source": "+{count} Smarts",
+   "context": "",
+   "example": "Menu text; e.g. +3 Smarts"
+  },
+  "ui.finds.name": {
+   "source": "Garden find",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.fruit.guide": {
+   "source": "Shake the tree!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.fruit.popHeart": {
+   "source": "+{xp} ♥",
+   "context": "",
+   "example": "Menu text; e.g. +{xp} ♥"
+  },
+  "ui.fruit.popStat": {
+   "source": "+{xp} {stat}",
+   "context": "",
+   "example": "Menu text; e.g. +{xp} {stat}"
+  },
+  "ui.fruit.shake": {
+   "source": "Shake",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.fruit.tree": {
+   "source": "Fruit tree",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.hatch.display.charm": {
    "source": "A charm for your pet",
    "context": "",
@@ -1970,7 +3745,7 @@
   "ui.hatch.display.finish": {
    "source": "A material for your pet",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.egg.shineFor"
   },
   "ui.hatch.display.firstFriend": {
    "source": "Your first friend",
@@ -2012,6 +3787,26 @@
    "context": "",
    "example": "Hatch eggs screen"
   },
+  "ui.hatch.egg.deck.description": {
+   "source": "Hatches one of today's plates or ball themes for your Pocket Deck. Tap a pick to see it.",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.deck.line": {
+   "source": "New picks every day",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.info.egg.daily, ui.rack.closet.promise, ui.rack.deck.line, ui.rack.line"
+  },
+  "ui.hatch.egg.deck.name": {
+   "source": "Deck Egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.rack.deck.title"
+  },
+  "ui.hatch.egg.deck.per": {
+   "source": "1 deck pick per egg",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
   "ui.hatch.egg.feature.description": {
    "source": "Something pointy is growing in here. Hatches one feature item to grow on any pet.",
    "context": "",
@@ -2025,7 +3820,7 @@
   "ui.hatch.egg.feature.per": {
    "source": "1 item per egg",
    "context": "",
-   "example": "Hatch eggs screen; also ui.hatch.egg.look.per"
+   "example": "Hatch eggs screen; also ui.hatch.egg.look.per, ui.paint.egg.lookPer"
   },
   "ui.hatch.egg.hue.description": {
    "source": "Hatches one pigment jar to change your pet's colour.",
@@ -2050,12 +3845,7 @@
   "ui.hatch.egg.look.line": {
    "source": "Colours, materials and the odd charm",
    "context": "",
-   "example": "Hatch eggs screen"
-  },
-  "ui.hatch.egg.look.name": {
-   "source": "Customization Egg",
-   "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.egg.lookLine"
   },
   "ui.hatch.egg.material.description": {
    "source": "Smooth and heavy. Hatches one material that changes how your pet's body catches the light.",
@@ -2069,6 +3859,56 @@
   },
   "ui.hatch.egg.material.per": {
    "source": "1 material per egg",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.name.description": {
+   "source": "Hatches one name piece. Rarer pieces are less likely, and you can get one you have. Every piece is yours for every pet.",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.name.line": {
+   "source": "A name piece",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.name.name": {
+   "source": "Names Egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.names.egg.title, ui.names.tab.egg"
+  },
+  "ui.hatch.egg.name.per": {
+   "source": "1 name piece per egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.info.egg.name.per, ui.names.egg.per, ui.names.egg.shopPer"
+  },
+  "ui.hatch.egg.outfit.description": {
+   "source": "Hatches one of today's outfit picks for your pet. Tap a pick to see it on.",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.outfit.line": {
+   "source": "Today's picks: hats, tees and more",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.outfit.name": {
+   "source": "Outfit Egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.rack.closet.tile"
+  },
+  "ui.hatch.egg.outfit.per": {
+   "source": "1 outfit per egg",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.paint.description": {
+   "source": "Hatches one of today's colours or materials for your pet. Now and then, a charm. Tap a pick to see it on.",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.paint.per": {
+   "source": "1 colour, material or charm per egg",
    "context": "",
    "example": "Hatch eggs screen"
   },
@@ -2090,7 +3930,7 @@
   "ui.hatch.egg.stat.per": {
    "source": "1 snack per egg",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.info.egg.stat.per"
   },
   "ui.hatch.egg.toy.description": {
    "source": "Something is rattling around in here. Hatches one toy your pet can carry and play with.",
@@ -2105,7 +3945,27 @@
   "ui.hatch.egg.toy.per": {
    "source": "1 toy per egg",
    "context": "",
+   "example": "Hatch eggs screen; also ui.info.egg.toy.per"
+  },
+  "ui.hatch.egg.toyDaily.description": {
+   "source": "Hatches one of today's toys in its colour. A colour of a toy you don't have brings the toy too. Tap a pick to see it.",
+   "context": "",
    "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.toycolour.description": {
+   "source": "Hatches a new colour for a toy you own. Tap a pick to see it.",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
+  "ui.hatch.egg.toycolour.name": {
+   "source": "Toy Colour Egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.rack.toy.title"
+  },
+  "ui.hatch.egg.toycolour.per": {
+   "source": "1 colour per egg",
+   "context": "",
+   "example": "Hatch eggs screen; also ui.info.egg.toycolour.per"
   },
   "ui.hatch.footer.desktop": {
    "source": "Give one a shake. The odds are on the label.",
@@ -2165,7 +4025,7 @@
   "ui.hatch.look.later": {
    "source": "Later",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.nestReveal.later, ui.onbGift.card.later, ui.rack.reveal.later"
   },
   "ui.hatch.look.missing": {
    "source": "Charms are {each} each. Still to find: {shapes}.",
@@ -2175,7 +4035,7 @@
   "ui.hatch.look.notReady": {
    "source": "Customization Eggs are not ready yet.",
    "context": "",
-   "example": "Hatch eggs screen; also ui.hatch.look.reason.NotReady"
+   "example": "Hatch eggs screen; also ui.hatch.look.reason.NotReady, ui.paint.egg.notReady"
   },
   "ui.hatch.look.openSaved.charm": {
    "source": "Open saved charm",
@@ -2185,7 +4045,7 @@
   "ui.hatch.look.openSaved.finish": {
    "source": "Open saved material",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.shine.openSaved"
   },
   "ui.hatch.look.pity": {
    "source": "A charm within {count} eggs",
@@ -2295,7 +4155,7 @@
   "ui.hatch.next.done": {
    "source": "All collected",
    "context": "",
-   "example": "Hatch eggs screen; also ui.hatch.result.allFound"
+   "example": "Hatch eggs screen; also ui.hatch.result.allFound, ui.info.egg.name.all, ui.info.egg.toy.all"
   },
   "ui.hatch.next.label": {
    "source": "Next item",
@@ -2342,6 +4202,11 @@
    "context": "",
    "example": "Hatch eggs screen"
   },
+  "ui.hatch.result.lineJoin": {
+   "source": "{line} · {sub}",
+   "context": "",
+   "example": "Hatch eggs screen; e.g. {line} · {sub}"
+  },
   "ui.hatch.result.more": {
    "source": "+{count} more",
    "context": "",
@@ -2362,6 +4227,11 @@
    "context": "",
    "example": "Hatch eggs screen; also ui.hatch.stat.soldOut"
   },
+  "ui.hatch.result.stamp.new": {
+   "source": "NEW!",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
   "ui.hatch.result.stamp.rare": {
    "source": "RARE!",
    "context": "",
@@ -2375,7 +4245,7 @@
   "ui.hatch.result.stockToys": {
    "source": "{count} toys left to find",
    "context": "",
-   "example": "Hatch eggs screen; e.g. 3 toys left to find"
+   "example": "Hatch eggs screen; e.g. 3 toys left to find; also ui.info.egg.toy.left"
   },
   "ui.hatch.result.tapToSkip": {
    "source": "Tap to skip",
@@ -2392,10 +4262,30 @@
    "context": "",
    "example": "Hatch eggs screen; e.g. {tier} {kind}"
   },
+  "ui.hatch.reveal.chip.Common": {
+   "source": "Common · {value}",
+   "context": "",
+   "example": "Hatch eggs screen; e.g. Common · {value}"
+  },
+  "ui.hatch.reveal.chip.Neutral": {
+   "source": "Chance · {value}",
+   "context": "",
+   "example": "Hatch eggs screen; e.g. Chance · {value}"
+  },
+  "ui.hatch.reveal.chip.Rare": {
+   "source": "Rare · {value}",
+   "context": "",
+   "example": "Hatch eggs screen; e.g. Rare · {value}"
+  },
+  "ui.hatch.reveal.chip.Uncommon": {
+   "source": "Uncommon · {value}",
+   "context": "",
+   "example": "Hatch eggs screen; e.g. Uncommon · {value}"
+  },
   "ui.hatch.reveal.close": {
    "source": "Close",
    "context": "",
-   "example": "Hatch eggs screen; also ui.inspect.close, ui.names.egg.close, ui.r3.help.close, ui.stats.snacks.close"
+   "example": "Hatch eggs screen; also ui.info.close, ui.inspect.close, ui.names.egg.close, ui.names.sheet.close"
   },
   "ui.hatch.reveal.describe.charm.dot": {
    "source": "A tiny snowflake that never melts.",
@@ -2552,6 +4442,11 @@
    "context": "",
    "example": "Hatch eggs screen"
   },
+  "ui.hatch.reveal.dragSpin": {
+   "source": "Drag to spin",
+   "context": "",
+   "example": "Hatch eggs screen"
+  },
   "ui.hatch.reveal.fresh": {
    "source": "NEW {kind}",
    "context": "",
@@ -2585,12 +4480,12 @@
   "ui.hatch.reveal.kind.material": {
    "source": "MATERIAL",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.egg.kindShine"
   },
   "ui.hatch.reveal.kind.name": {
    "source": "NAME PIECE",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.names.reveal.stickerDup"
   },
   "ui.hatch.reveal.kind.stat": {
    "source": "STAT SNACK",
@@ -2650,7 +4545,7 @@
   "ui.hatch.stat.hatch": {
    "source": "★ Hatch {count}",
    "context": "",
-   "example": "Hatch eggs screen; e.g. ★ Hatch 3"
+   "example": "Hatch eggs screen; e.g. ★ Hatch 3; also ui.rack.hatch"
   },
   "ui.hatch.stat.next": {
    "source": "Next: {stat} {size}",
@@ -2670,7 +4565,7 @@
   "ui.hatch.stat.pity": {
    "source": "A Feast within {count} eggs",
    "context": "",
-   "example": "Hatch eggs screen; e.g. A Feast within 3 eggs"
+   "example": "Hatch eggs screen; e.g. A Feast within 3 eggs; also ui.info.egg.stat.feast"
   },
   "ui.hatch.stat.pityOne": {
    "source": "Next egg: a Feast",
@@ -2705,7 +4600,7 @@
   "ui.hatch.stat.reason.Busy": {
    "source": "Finishing your last save…",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.reason.Busy"
   },
   "ui.hatch.stat.reason.ClockRollback": {
    "source": "One moment, then try again.",
@@ -2720,15 +4615,10 @@
   "ui.hatch.stat.reason.NeedStars": {
    "source": "You need more Stars.",
    "context": "",
-   "example": "Hatch eggs screen"
+   "example": "Hatch eggs screen; also ui.paint.reason.NeedStars"
   },
   "ui.hatch.stat.reason.NoFreeEgg": {
    "source": "No free egg to open.",
-   "context": "",
-   "example": "Hatch eggs screen"
-  },
-  "ui.hatch.stat.reason.PetNotOut": {
-   "source": "Bring your pet out first.",
    "context": "",
    "example": "Hatch eggs screen"
   },
@@ -2750,7 +4640,7 @@
   "ui.hatch.stat.reason.Throttled": {
    "source": "One moment…",
    "context": "",
-   "example": "Hatch eggs screen; also ui.stats.snacks.reason.Busy"
+   "example": "Hatch eggs screen; also ui.paint.reason.Throttled, ui.stats.snacks.reason.Busy"
   },
   "ui.hatch.stat.reveal.boost": {
    "source": "{mult}x for your next {count} XP",
@@ -2800,7 +4690,7 @@
   "ui.hub.chip.book": {
    "source": "{percent}% found",
    "context": "",
-   "example": "Pocket menu (machine hub); e.g. {percent}% found"
+   "example": "Pocket menu (machine hub); e.g. {percent}% found; also ui.info.thing.book.found, ui.things.book.line"
   },
   "ui.hub.chip.outfits": {
    "source": "{owned}/{total} outfits",
@@ -2810,7 +4700,7 @@
   "ui.hub.chip.quests": {
    "source": "{done}/{total} today",
    "context": "",
-   "example": "Pocket menu (machine hub); e.g. {done}/12 today"
+   "example": "Pocket menu (machine hub); e.g. {done}/12 today; also ui.things.quests.line"
   },
   "ui.hub.chip.stamp": {
    "source": "Stamp {count}/{total}",
@@ -2820,7 +4710,7 @@
   "ui.hub.chip.styles": {
    "source": "{owned}/{total} styles",
    "context": "",
-   "example": "Pocket menu (machine hub); e.g. 3/12 styles"
+   "example": "Pocket menu (machine hub); e.g. 3/12 styles; also ui.things.style.line"
   },
   "ui.hub.chip.toys": {
    "source": "{owned}/{total} toys",
@@ -2885,7 +4775,377 @@
   "ui.hub.week": {
    "source": "This week",
    "context": "",
-   "example": "Pocket menu (machine hub)"
+   "example": "Pocket menu (machine hub); also ui.thisWeek.chip, ui.thisWeek.tab"
+  },
+  "ui.info.ask": {
+   "source": "What is this?",
+   "context": "",
+   "example": "Menu text; also ui.onb3.nest.helpAsk"
+  },
+  "ui.info.egg.deck.per": {
+   "source": "1 plate or ball theme",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.deck.tagline": {
+   "source": "A new look for your Pocket Deck.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.look.charm": {
+   "source": "Now and then, a rare charm",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.look.odds": {
+   "source": "Pick it to see the odds",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.look.per": {
+   "source": "1 paint pot or 1 material",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.look.tagline": {
+   "source": "Colours and materials for your pet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.name.dup": {
+   "source": "You can get one you have",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.name.every": {
+   "source": "Yours for every pet",
+   "context": "",
+   "example": "Menu text; also ui.names.reveal.line"
+  },
+  "ui.info.egg.name.left": {
+   "source": "{count} pieces left to find",
+   "context": "",
+   "example": "Menu text; e.g. 3 pieces left to find; also ui.names.egg.left"
+  },
+  "ui.info.egg.name.never": {
+   "source": "Never one you have",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.name.rarity": {
+   "source": "Common, uncommon, rare and epic pieces",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.name.tagline": {
+   "source": "New names for your pets.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.outfit.per": {
+   "source": "1 outfit from today's picks",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.outfit.see": {
+   "source": "Tap a pick to see it on",
+   "context": "",
+   "example": "Menu text; also ui.info.egg.paint.see"
+  },
+  "ui.info.egg.outfit.tagline": {
+   "source": "Hats, tees and more for your pet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.paint.per": {
+   "source": "1 colour, material or charm",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.paint.tagline": {
+   "source": "New colours and materials for your pet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.stat.tagline": {
+   "source": "A snack that speeds up training.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.stat.xp": {
+   "source": "Extra XP in one stat",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.toy.leftOne": {
+   "source": "1 toy left to find",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.toy.tagline": {
+   "source": "A toy to carry and chase.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.toyDaily.per": {
+   "source": "1 toy or toy colour per egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.toyDaily.tagline": {
+   "source": "Today's toys, each in its own colour.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.egg.toycolour.tagline": {
+   "source": "A new colour for a toy you own.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.free": {
+   "source": "Free",
+   "context": "",
+   "example": "Menu text; also ui.onbGift.card.free, ui.onbGift.shop.price, ui.paint.free, ui.r4.hue.free"
+  },
+  "ui.info.hatch": {
+   "source": "Hatch",
+   "context": "",
+   "example": "Menu text; also ui.onb3.nest.hatch, ui.onbAllSet.hatchStamp, ui.r1.hatchHints.hatch, ui.results.inPlace.hatchShort"
+  },
+  "ui.info.more": {
+   "source": "More",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.nest.free": {
+   "source": "Always free",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.nest.inside": {
+   "source": "Inside: {item} and {stars} Stars",
+   "context": "",
+   "example": "Menu text; e.g. Inside: Squeaky Bone and {stars} Stars"
+  },
+  "ui.info.nest.insideKind": {
+   "source": "Inside: {kind} and {stars} Stars",
+   "context": "",
+   "example": "Menu text; e.g. Inside: {kind} and {stars} Stars"
+  },
+  "ui.info.nest.insideStars": {
+   "source": "Inside: {stars} Stars",
+   "context": "",
+   "example": "Menu text; e.g. Inside: {stars} Stars"
+  },
+  "ui.info.nest.naps": {
+   "source": "Naps {hours} hours, even while you're away",
+   "context": "",
+   "example": "Menu text; e.g. Naps 7 hours, even while you're away"
+  },
+  "ui.info.nest.next": {
+   "source": "Hatch it and a new one naps",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.nest.tagline": {
+   "source": "A free egg, napping in the nest.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.nest.z": {
+   "source": "Z",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.price": {
+   "source": "{price} Stars",
+   "context": "",
+   "example": "Menu text; e.g. {price} Stars"
+  },
+  "ui.info.thing.book.pages": {
+   "source": "Fill pages for Stars",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.book.tagline": {
+   "source": "Every find goes in your book.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.customize.from": {
+   "source": "Pots come from the {egg}",
+   "context": "",
+   "example": "Menu text; e.g. Pots come from the Toy Egg"
+  },
+  "ui.info.thing.customize.pot": {
+   "source": "Pick a paint pot",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.customize.shine": {
+   "source": "Add a material",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.customize.tagline": {
+   "source": "Paint it. Pick a material.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dash.others": {
+   "source": "Race other players",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dash.prizes": {
+   "source": "Stars races today: {done} of {total}",
+   "context": "",
+   "example": "Menu text; e.g. Stars races today: {done} of 12; also ui.things.dash.prizes"
+  },
+  "ui.info.thing.dash.run": {
+   "source": "Run, jump and dash",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dash.tagline": {
+   "source": "Race your pet. It's free!",
+   "context": "",
+   "example": "Menu text; also ui.notice.dashIntro.what, ui.r5.station.Dash.line"
+  },
+  "ui.info.thing.deck.best": {
+   "source": "Beat your best score",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.deck.merge": {
+   "source": "Matching balls merge",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.deck.stars": {
+   "source": "Stars buy eggs",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.deck.tagline": {
+   "source": "Drop balls, win Stars.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dress.buy": {
+   "source": "Outfits cost Stars",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dress.from": {
+   "source": "Most outfits come from the {egg}",
+   "context": "",
+   "example": "Menu text; e.g. Most outfits come from the Toy Egg"
+  },
+  "ui.info.thing.dress.tagline": {
+   "source": "Try on hats, tees and more.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.dress.wear": {
+   "source": "Tap an outfit to wear it",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.finds.tagline": {
+   "source": "Little surprises hide in the garden.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.finds.trail": {
+   "source": "Follow the trail",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.gift.tagline": {
+   "source": "A free egg is waiting for you.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.gift.where": {
+   "source": "It's at the egg machine",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.park.dates": {
+   "source": "Play dates: {count} of {target}",
+   "context": "",
+   "example": "Menu text; e.g. Play dates: 3 of 3"
+  },
+  "ui.info.thing.park.meet": {
+   "source": "Meet other pets",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.park.pay": {
+   "source": "Play dates pay Stars",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.park.tagline": {
+   "source": "Pets play together here.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.quests.miss": {
+   "source": "Miss a day, lose nothing",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.quests.pay": {
+   "source": "Quests pay Stars",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.quests.tagline": {
+   "source": "Small jobs, nice rewards.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.quests.today": {
+   "source": "{done} of {total} done today",
+   "context": "",
+   "example": "Menu text; e.g. {done} of 12 done today"
+  },
+  "ui.info.thing.stats.snacks": {
+   "source": "Snacks help a stat grow faster",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.stats.tagline": {
+   "source": "See how your pet is growing.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.stats.which": {
+   "source": "Heart, speed and more",
+   "context": "",
+   "example": "Menu text; also ui.things.stats.line"
+  },
+  "ui.info.thing.style.buy": {
+   "source": "New styles cost Stars",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.info.thing.style.from": {
+   "source": "Most new styles come from the {egg}",
+   "context": "",
+   "example": "Menu text; e.g. Most new styles come from the Toy Egg"
+  },
+  "ui.info.thing.style.owned": {
+   "source": "{owned} of {total} styles",
+   "context": "",
+   "example": "Menu text; e.g. 3 of 12 styles"
+  },
+  "ui.info.thing.style.tagline": {
+   "source": "Dress up your Pocket Deck.",
+   "context": "",
+   "example": "Menu text"
   },
   "ui.input.action.browse": {
    "source": "Browse",
@@ -2952,6 +5212,11 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.inspect.marks": {
+   "source": "Marks",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.inspect.menuColours.classic": {
    "source": "Menu colours: Classic Shell",
    "context": "",
@@ -2995,12 +5260,12 @@
   "ui.inspect.slot.charm": {
    "source": "Charm",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.paint.tab.charm"
   },
   "ui.inspect.slot.finish": {
    "source": "Material",
    "context": "",
-   "example": "Menu text; also ui.r4.customize.finish.title"
+   "example": "Menu text; also ui.paint.shine.title, ui.r4.customize.finish.title"
   },
   "ui.inspect.slot.toy": {
    "source": "Toy",
@@ -3025,12 +5290,22 @@
   "ui.inspect.tab.outfit": {
    "source": "Outfit",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.paint.tab.outfit"
   },
   "ui.inspect.tab.stats": {
    "source": "Stats",
    "context": "",
    "example": "Menu text; also ui.names.tab.stat, ui.stats.open, ui.stats.results.label, ui.stats.snacks.back"
+  },
+  "ui.inspect.vibration.off": {
+   "source": "Vibration: Off",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.inspect.vibration.on": {
+   "source": "Vibration: On",
+   "context": "",
+   "example": "Menu text"
   },
   "ui.inspect.wait": {
    "source": "In a moment",
@@ -3052,6 +5327,81 @@
    "context": "",
    "example": "Round item notes"
   },
+  "ui.loading.clouds": {
+   "source": "Fluffing the clouds…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.decks": {
+   "source": "Polishing the Pocket Decks…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.flowers": {
+   "source": "Planting flowers…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.go": {
+   "source": "Here we go!",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.island": {
+   "source": "Building the island…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.stream": {
+   "source": "Filling the stream…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.title": {
+   "source": "Hatch a Handheld Pal",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.loading.waking": {
+   "source": "Waking your pals…",
+   "context": "",
+   "example": "Join loading screen"
+  },
+  "ui.medal.bloom": {
+   "source": "Bloom medal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.medal.earned": {
+   "source": "{name} medal! A free Stat Egg is yours.",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park medal! A free Stat Egg is yours."
+  },
+  "ui.medal.eggOne": {
+   "source": "1 medal egg is waiting.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.medal.eggs": {
+   "source": "{count} medal eggs are waiting.",
+   "context": "",
+   "example": "Menu text; e.g. 3 medal eggs are waiting."
+  },
+  "ui.medal.fullBloom": {
+   "source": "Full Bloom medal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.medal.sprout": {
+   "source": "Sprout medal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.medal.starbloom": {
+   "source": "Starbloom medal",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.menu.subtitle.empty": {
    "source": "Round not started",
    "context": "",
@@ -3070,7 +5420,7 @@
   "ui.names.clear": {
    "source": "Clear",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.paint.shine.clear3"
   },
   "ui.names.egg.again": {
    "source": "Hatch another · {price}",
@@ -3092,10 +5442,10 @@
    "context": "",
    "example": "Menu text; e.g. Hatch for {price} Stars"
   },
-  "ui.names.egg.each": {
-   "source": "Each piece left: 1 in {count}, {each}",
+  "ui.names.egg.dup": {
+   "source": "You can get a piece you already have.",
    "context": "",
-   "example": "Menu text; e.g. Each piece left: 1 in 3, {each}"
+   "example": "Menu text"
   },
   "ui.names.egg.fixedLine": {
    "source": "No surprises. Your next piece is shown above.",
@@ -3107,13 +5457,8 @@
    "context": "",
    "example": "Menu text; e.g. Names Egg · {price} Stars"
   },
-  "ui.names.egg.left": {
-   "source": "{count} pieces left to find",
-   "context": "",
-   "example": "Menu text; e.g. 3 pieces left to find"
-  },
   "ui.names.egg.line": {
-   "source": "One new name piece every time. Never a duplicate.",
+   "source": "One name piece every egg. Any piece can hatch.",
    "context": "",
    "example": "Menu text"
   },
@@ -3132,13 +5477,8 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.names.egg.per": {
-   "source": "1 name piece per egg",
-   "context": "",
-   "example": "Menu text"
-  },
   "ui.names.egg.randomLine": {
-   "source": "Every piece still to find is equally likely.",
+   "source": "Rarer pieces are less likely. Odds are for each piece.",
    "context": "",
    "example": "Menu text"
   },
@@ -3147,10 +5487,15 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.names.egg.title": {
-   "source": "Names Egg",
+  "ui.names.egg.tier": {
+   "source": "×{count}",
    "context": "",
-   "example": "Menu text; also ui.names.tab.egg"
+   "example": "Menu text; e.g. ×3"
+  },
+  "ui.names.egg.tierLabel": {
+   "source": "{rarity}: {count} pieces, {each} each",
+   "context": "",
+   "example": "Menu text; e.g. {rarity}: 3 pieces, {each} each"
   },
   "ui.names.footer.account": {
    "source": "A piece you unlock is yours for every pet.",
@@ -3165,7 +5510,7 @@
   "ui.names.hint.anyLevel": {
    "source": "Reach level {level} in any stat to unlock it.",
    "context": "",
-   "example": "Menu text; e.g. Reach level {level} in any stat to unlock it."
+   "example": "Menu text; e.g. Reach level 10 in any stat to unlock it."
   },
   "ui.names.hint.book": {
    "source": "Claim {count} collection book rewards to unlock it.",
@@ -3180,7 +5525,7 @@
   "ui.names.hint.stat": {
    "source": "Reach {stat} {level} on any pet to unlock it.",
    "context": "",
-   "example": "Menu text; e.g. Reach {stat} {level} on any pet to unlock it."
+   "example": "Menu text; e.g. Reach {stat} 10 on any pet to unlock it."
   },
   "ui.names.hint.total": {
    "source": "Reach a total level of {count} on one pet to unlock it.",
@@ -3190,7 +5535,7 @@
   "ui.names.lock.anyLevel": {
    "source": "ANY STAT {level}",
    "context": "",
-   "example": "Menu text; e.g. ANY STAT {level}"
+   "example": "Menu text; e.g. ANY STAT 10"
   },
   "ui.names.lock.book": {
    "source": "BOOK {count}",
@@ -3205,7 +5550,7 @@
   "ui.names.lock.stat": {
    "source": "{stat} {level}",
    "context": "",
-   "example": "Menu text; e.g. {stat} {level}"
+   "example": "Menu text; e.g. {stat} 10"
   },
   "ui.names.lock.total": {
    "source": "TOTAL {count}",
@@ -3257,18 +5602,33 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.names.reveal.done": {
-   "source": "Done",
-   "context": "",
-   "example": "Menu text"
-  },
-  "ui.names.reveal.line": {
-   "source": "Yours for every pet",
+  "ui.names.reveal.dup": {
+   "source": "Already yours!",
    "context": "",
    "example": "Menu text"
   },
   "ui.names.reveal.sticker": {
    "source": "NEW NAME PIECE",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.reveal.stickerTier.common": {
+   "source": "COMMON NAME PIECE",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.reveal.stickerTier.epic": {
+   "source": "EPIC NAME PIECE",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.reveal.stickerTier.rare": {
+   "source": "RARE NAME PIECE",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.reveal.stickerTier.uncommon": {
+   "source": "UNCOMMON NAME PIECE",
    "context": "",
    "example": "Menu text"
   },
@@ -3296,6 +5656,26 @@
    "source": "Name saved",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.names.sheet.count": {
+   "source": "{found} of {total} found",
+   "context": "",
+   "example": "Menu text; e.g. {found} of 12 found"
+  },
+  "ui.names.sheet.see": {
+   "source": "See every piece",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.sheet.title": {
+   "source": "Every name piece",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.names.sheet.yours": {
+   "source": "Yours",
+   "context": "",
+   "example": "Menu text; also ui.rack.yours"
   },
   "ui.names.shows.own": {
    "source": "Each pet has its own name.",
@@ -3352,6 +5732,81 @@
    "context": "",
    "example": "Menu text; e.g. New name piece: {piece}"
   },
+  "ui.nestReveal.charm.description": {
+   "source": "A whole week of Bonus Eggs! It's yours to keep.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.charm.ok": {
+   "source": "Lovely!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.keep": {
+   "source": "Yours to keep",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.plusStars": {
+   "source": "+{count} Stars too",
+   "context": "",
+   "example": "Menu text; e.g. +3 Stars too"
+  },
+  "ui.nestReveal.stars.description": {
+   "source": "Your Bonus Egg was full of Stars!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.stars.detail": {
+   "source": "From the Bonus Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.stars.name": {
+   "source": "+{count} Stars",
+   "context": "",
+   "example": "Menu text; e.g. +3 Stars; also ui.store.banner.stars"
+  },
+  "ui.nestReveal.stars.ok": {
+   "source": "Yay!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.sticker.gift": {
+   "source": "From the Bonus Egg!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.sticker.stars": {
+   "source": "Stars!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.nestReveal.toy.description": {
+   "source": "A new toy for {pet}!",
+   "context": "",
+   "example": "Menu text; e.g. A new toy for Bear!"
+  },
+  "ui.nestReveal.toy.play": {
+   "source": "Play!",
+   "context": "",
+   "example": "Menu text; also ui.onbGift.card.play, ui.teach.deck"
+  },
+  "ui.nestReveal.wear.description": {
+   "source": "{pet} is wearing it now!",
+   "context": "",
+   "example": "Menu text; e.g. Bear is wearing it now!"
+  },
+  "ui.nestReveal.wear.ok": {
+   "source": "So cute!",
+   "context": "",
+   "example": "Menu text; also ui.rack.gift.cute"
+  },
+  "ui.nestReveal.yourPet": {
+   "source": "your pet",
+   "context": "",
+   "example": "Menu text; also ui.pet.cuddle.friend"
+  },
   "ui.notice.bond.next": {
    "source": "Keep petting, playing rounds and going on Play dates. The hearts are in Companions.",
    "context": "",
@@ -3375,17 +5830,52 @@
   "ui.notice.customize.title": {
    "source": "Customize your pet",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.paint.notice.title, ui.things.customize.name"
   },
   "ui.notice.customize.what": {
    "source": "Colour jars, charms, toys and outfits change how {pet} looks. Looks only.",
    "context": "",
    "example": "Menu text; e.g. Colour jars, charms, toys and outfits change how Bear looks. Looks only."
   },
-  "ui.notice.fillLine.next": {
-   "source": "Merge to make room, and drop each egg next to its match.",
+  "ui.notice.dashIntro.next": {
+   "source": "Tap Show me and follow the trail to the race.",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.notice.dashNew.next": {
+   "source": "Race your pet. It's free! Tap Show me to find it.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.dashNew.title": {
+   "source": "New in the garden",
+   "context": "",
+   "example": "Menu text; also ui.onb3.new.title"
+  },
+  "ui.notice.dashNew.what": {
+   "source": "Garden Dash is open.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.fillLine.next": {
+   "source": "Merge to make room, and drop each ball next to its match.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.findsIntro.next": {
+   "source": "Tap Show me and follow the trail to it.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.findsIntro.title": {
+   "source": "Something sparkles",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.findsIntro.what": {
+   "source": "Walk {pet} over to sniff it.",
+   "context": "",
+   "example": "Menu text; e.g. Walk Bear over to sniff it."
   },
   "ui.notice.firstSpend.next": {
    "source": "Open Hatch eggs and choose the Toy Egg. The odds are on every label.",
@@ -3417,6 +5907,16 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.notice.firstToy.title": {
+   "source": "A toy for {pet}",
+   "context": "",
+   "example": "Menu text; e.g. A toy for Bear; also ui.onboarding.spend.ready"
+  },
+  "ui.notice.firstToy.what": {
+   "source": "You have enough Stars for a Toy Egg. It hatches a toy for {pet} to carry and play with.",
+   "context": "",
+   "example": "Menu text; e.g. You have enough Stars for a Toy Egg. It hatches a toy for Bear to carry and play with."
+  },
   "ui.notice.go.companions": {
    "source": "Open Companions",
    "context": "",
@@ -3436,6 +5936,11 @@
    "source": "Open Quests",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.notice.go.show": {
+   "source": "Show me",
+   "context": "",
+   "example": "Menu text; also ui.things.show"
   },
   "ui.notice.hub.next": {
    "source": "Open it any time: tap Menu, press M, or press Y on a gamepad.",
@@ -3487,10 +5992,25 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.notice.parkInvite.next": {
+   "source": "Tap Show me and follow the trail to the park.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.parkInvite.what": {
+   "source": "{pet} wants to play.",
+   "context": "",
+   "example": "Menu text; e.g. Bear wants to play."
+  },
   "ui.notice.pill.firstSpend": {
    "source": "Hatch your first egg",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.notice.pill.firstToy": {
+   "source": "Hatch a toy for {pet}",
+   "context": "",
+   "example": "Menu text; e.g. Hatch a toy for Bear"
   },
   "ui.notice.pill.tip": {
    "source": "Tip: {title}",
@@ -3542,6 +6062,21 @@
    "context": "",
    "example": "Menu text; e.g. {quest} is finished. It pays ★ 5 when you claim it."
   },
+  "ui.notice.tomorrow.next": {
+   "source": "No streaks. Miss a day, lose nothing.",
+   "context": "",
+   "example": "Menu text; also ui.stamp.promise"
+  },
+  "ui.notice.tomorrow.title": {
+   "source": "See you tomorrow",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.notice.tomorrow.what": {
+   "source": "A new stamp, three new quests and three Stat Eggs arrive every day.",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.notice.welcome.next": {
    "source": "Keep merging to crack the mystery egg. Your first friend hatches from it, with Stars.",
    "context": "",
@@ -3553,9 +6088,849 @@
    "example": "Menu text"
   },
   "ui.notice.welcome.what": {
-   "source": "Drop eggs into the deck. Two of the same kind merge into a bigger one.",
+   "source": "Drop balls into the deck. Two of the same kind merge into a bigger one.",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.onb2.card.meet": {
+   "source": "Meet {pet}",
+   "context": "",
+   "example": "Menu text; e.g. Meet Bear"
+  },
+  "ui.onb2.crack.click": {
+   "source": "Click the egg!",
+   "context": "",
+   "example": "Menu text; also ui.onboarding.crack.click"
+  },
+  "ui.onb2.crack.pad": {
+   "source": "Crack it!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.crack.tap": {
+   "source": "Tap the egg!",
+   "context": "",
+   "example": "Menu text; also ui.onboarding.crack.tap"
+  },
+  "ui.onb2.deck.click": {
+   "source": "Click to drop",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.close": {
+   "source": "So close!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.cracking": {
+   "source": "It's cracking!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.drop": {
+   "source": "Drop a ball!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.hatching": {
+   "source": "It's hatching!",
+   "context": "",
+   "example": "Menu text; also ui.onbGift.nest"
+  },
+  "ui.onb2.deck.match": {
+   "source": "Match two!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.moved": {
+   "source": "It moved!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.numOne": {
+   "source": "1",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.numTwo": {
+   "source": "2",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.one": {
+   "source": "1 more!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.deck.two": {
+   "source": "2 more!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.guide.allSet": {
+   "source": "You're all set!",
+   "context": "",
+   "example": "Menu text; also ui.onbAllSet.title"
+  },
+  "ui.onb2.guide.ballIcon": {
+   "source": "Ball",
+   "context": "",
+   "example": "Menu text; also catalog.ToyCatalog.ById.ball.name, catalog.BookCatalog.Pages.toys.items.1.name"
+  },
+  "ui.onb2.guide.deck": {
+   "source": "Play for Stars!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.guide.deckIcon": {
+   "source": "Deck",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.guide.eggsIcon": {
+   "source": "Eggs",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.guide.nest": {
+   "source": "Tuck the egg in!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.guide.pet": {
+   "source": "Pet {pet}!",
+   "context": "",
+   "example": "Menu text; e.g. Pet Bear!"
+  },
+  "ui.onb2.replay": {
+   "source": "Watch the first hatch again",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb2.stork.delivery": {
+   "source": "A delivery!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onb3.charm.name": {
+   "source": "Nest Charm",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.need.deck": {
+   "source": "{pet} wants to watch you play.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear wants to watch you play."
+  },
+  "ui.onb3.need.egg": {
+   "source": "{pet}'s egg is ready to hatch!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg is ready to hatch!; also ui.onb3.notify"
+  },
+  "ui.onb3.need.hi": {
+   "source": "Say hi to {pet}.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Say hi to Bear."
+  },
+  "ui.onb3.need.nest": {
+   "source": "Tuck in {pet}'s egg.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tuck in Bear's egg."
+  },
+  "ui.onb3.need.park": {
+   "source": "{pet} wants to meet friends.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear wants to meet friends."
+  },
+  "ui.onb3.need.toy": {
+   "source": "{pet} wants a toy.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear wants a toy."
+  },
+  "ui.onb3.nest.chipHours": {
+   "source": "{hours} h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7 h; also ui.onb3.strip.short.h"
+  },
+  "ui.onb3.nest.chipMinutes": {
+   "source": "{minutes} min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 40 min; also ui.onb3.strip.short.m"
+  },
+  "ui.onb3.nest.chipReady": {
+   "source": "Hatch egg!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.count": {
+   "source": "Egg {count} of 7",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg 3 of 7"
+  },
+  "ui.onb3.nest.got": {
+   "source": "{item} from the Bonus Egg!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Squeaky Bone from the Bonus Egg!"
+  },
+  "ui.onb3.nest.help.free": {
+   "source": "It's always free. You never need Stars for it.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.help.gift": {
+   "source": "When it wakes up, come back and hatch it for a gift.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.help.next": {
+   "source": "Hatch it, and a new egg starts its nap.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.help.time": {
+   "source": "It naps for {hours} hours, even when you're not playing.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. It naps for 7 hours, even when you're not playing."
+  },
+  "ui.onb3.nest.help.title": {
+   "source": "Bonus Egg",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.nest.title"
+  },
+  "ui.onb3.nest.help.wait": {
+   "source": "Naps can't be hurried. Go play, it will be here.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.help.what": {
+   "source": "A free bonus egg, asleep in the nest. It's not one of the eggs at the machine.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.hours": {
+   "source": "Hatches in {hours} h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 7 h"
+  },
+  "ui.onb3.nest.how": {
+   "source": "{pet}'s egg naps for {hours} hours. Come back to hatch a gift.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg naps for 7 hours. Come back to hatch a gift."
+  },
+  "ui.onb3.nest.howPlain": {
+   "source": "This egg naps for {hours} hours. Come back to hatch a gift.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. This egg naps for 7 hours. Come back to hatch a gift."
+  },
+  "ui.onb3.nest.inside": {
+   "source": "Inside: {item} and {stars} Stars.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: Squeaky Bone and {stars} Stars."
+  },
+  "ui.onb3.nest.insideKind": {
+   "source": "Inside: {kind} and {stars} Stars.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: {kind} and {stars} Stars."
+  },
+  "ui.onb3.nest.insideStars": {
+   "source": "Inside: {stars} Stars.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: {stars} Stars."
+  },
+  "ui.onb3.nest.kind.charm": {
+   "source": "a charm",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.kind.hat": {
+   "source": "a hat",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.kind.neck": {
+   "source": "a neck piece",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.kind.toy": {
+   "source": "a toy",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.minutes": {
+   "source": "Hatches in {minutes} min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 40 min"
+  },
+  "ui.onb3.nest.next": {
+   "source": "A new egg is napping. Come back in {hours} hours.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. A new egg is napping. Come back in 7 hours."
+  },
+  "ui.onb3.nest.peek": {
+   "source": "Peek",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.pinReady": {
+   "source": "Hatch!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.ready": {
+   "source": "Hatch me!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.sign": {
+   "source": "{pet}'s egg",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg"
+  },
+  "ui.onb3.nest.signPlain": {
+   "source": "Your egg",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.sweet": {
+   "source": "Sweet dreams!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.tomorrow": {
+   "source": "Hatches tomorrow",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.tuck": {
+   "source": "Tuck in",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.tucked": {
+   "source": "Sleep tight. It naps while you're away.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.nest.tuckedFirst": {
+   "source": "Tucked in! Come back in {hours} hours to hatch a gift.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! Come back in 7 hours to hatch a gift."
+  },
+  "ui.onb3.nest.tuckedNow": {
+   "source": "Tucked in! {clock}",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! {clock}"
+  },
+  "ui.onb3.nest.tuckedVerb": {
+   "source": "Tucked in",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.new.line": {
+   "source": "{pet} has a nest now.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear has a nest now."
+  },
+  "ui.onb3.notifyPlain": {
+   "source": "Your egg is ready to hatch!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.eggH": {
+   "source": "Egg in {hours} h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg in 7 h"
+  },
+  "ui.onb3.strip.eggHM": {
+   "source": "Egg in {hours} h {minutes} m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg in 7 h 40 m"
+  },
+  "ui.onb3.strip.eggM": {
+   "source": "Egg in {minutes} min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Egg in 40 min"
+  },
+  "ui.onb3.strip.eggReady": {
+   "source": "Egg ready!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.eggSoon": {
+   "source": "Egg in under 1 min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.go.nest": {
+   "source": "Go to the nest",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.go.quests": {
+   "source": "Open quests",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.go.stamp": {
+   "source": "Open the stamp card",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.questsDone": {
+   "source": "Quests done!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.questsIn": {
+   "source": "New quests in {hours} h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. New quests in 7 h"
+  },
+  "ui.onb3.strip.questsInHM": {
+   "source": "New quests in {hours} h {minutes} m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. New quests in 7 h 40 m"
+  },
+  "ui.onb3.strip.questsInM": {
+   "source": "New quests in {minutes} min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. New quests in 40 min"
+  },
+  "ui.onb3.strip.questsLeft": {
+   "source": "{left} quests to go",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. {left} quests to go"
+  },
+  "ui.onb3.strip.questsOne": {
+   "source": "1 quest to go",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.questsReady": {
+   "source": "{count} ready to claim",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 3 ready to claim"
+  },
+  "ui.onb3.strip.short.hm": {
+   "source": "{hours} h {minutes} m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7 h 40 m"
+  },
+  "ui.onb3.strip.short.left": {
+   "source": "{left} left",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. {left} left"
+  },
+  "ui.onb3.strip.short.ready": {
+   "source": "Ready!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; also ui.onb3.strip.tiny.ready, ui.loading.ready"
+  },
+  "ui.onb3.strip.short.soon": {
+   "source": "<1 min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.stampIn": {
+   "source": "Stamp {count} in {hours} h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Stamp 3 in 7 h"
+  },
+  "ui.onb3.strip.stampInHM": {
+   "source": "Stamp {count} in {hours} h {minutes} m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Stamp 3 in 7 h 40 m"
+  },
+  "ui.onb3.strip.stampInM": {
+   "source": "Stamp {count} in {minutes} min",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Stamp 3 in 40 min"
+  },
+  "ui.onb3.strip.stampNext": {
+   "source": "Next stamp: +{stars}",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Next stamp: +{stars}"
+  },
+  "ui.onb3.strip.stampReady": {
+   "source": "Stamp {count} ready: +{stars}",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Stamp 3 ready: +{stars}"
+  },
+  "ui.onb3.strip.tiny.h": {
+   "source": "{hours}h",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7h"
+  },
+  "ui.onb3.strip.tiny.hm": {
+   "source": "{hours}h {minutes}m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 7h 40m"
+  },
+  "ui.onb3.strip.tiny.m": {
+   "source": "{minutes}m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. 40m"
+  },
+  "ui.onb3.strip.tiny.soon": {
+   "source": "<1m",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.title": {
+   "source": "Coming up",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.strip.wait": {
+   "source": "Miss a day, lose nothing.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.tip.companions": {
+   "source": "Care for {pet} here.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Care for Bear here."
+  },
+  "ui.onb3.tip.hatch": {
+   "source": "{pet} found the egg machine!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear found the egg machine!"
+  },
+  "ui.onb3.tip.nest": {
+   "source": "{pet}'s Bonus Egg is napping. Hatch it later for a free gift.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's Bonus Egg is napping. Hatch it later for a free gift."
+  },
+  "ui.onb3.tip.park": {
+   "source": "Pets play together in here.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.tip.style": {
+   "source": "Dress up your Pocket Deck here.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onb3.week.line": {
+   "source": "{pet} loves the garden. A new egg naps in the nest after every hatch.",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear loves the garden. A new egg naps in the nest after every hatch."
+  },
+  "ui.onb3.week.title": {
+   "source": "Welcome week done!",
+   "context": "",
+   "example": "First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+  },
+  "ui.onbAllSet.done": {
+   "source": "Tutorial complete!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbAllSet.gift": {
+   "source": "+{count} ★ Welcome gift!",
+   "context": "",
+   "example": "Menu text; e.g. +3 ★ Welcome gift!"
+  },
+  "ui.onbAllSet.giftSub": {
+   "source": "A welcome gift from {pet}.",
+   "context": "",
+   "example": "Menu text; e.g. A welcome gift from Bear."
+  },
+  "ui.onbAllSet.hatch": {
+   "source": "Hatch one!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbAllSet.nest": {
+   "source": "Nest",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbAllSet.next": {
+   "source": "What's next?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbAllSet.pet": {
+   "source": "Pet",
+   "context": "",
+   "example": "Menu text; also ui.pet.unnamed"
+  },
+  "ui.onbAllSet.play": {
+   "source": "Play",
+   "context": "",
+   "example": "Menu text; also ui.things.play"
+  },
+  "ui.onbAllSet.stamp": {
+   "source": "Stamp",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbAllSet.stars": {
+   "source": "Stars",
+   "context": "",
+   "example": "Menu text; also ui.r3.help.dash.d.title, ui.report.category.stars, ui.store.starsRow"
+  },
+  "ui.onbAllSet.sub": {
+   "source": "{pet} loves it here.",
+   "context": "",
+   "example": "Menu text; e.g. Bear loves it here."
+  },
+  "ui.onbAllSet.things": {
+   "source": "More to try in Things to do!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.atMachine": {
+   "source": "Open the egg machine!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.atMachineSub": {
+   "source": "Your free egg is inside",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.bring": {
+   "source": "Bring {pet} out first.",
+   "context": "",
+   "example": "Menu text; e.g. Bring Bear out first."
+  },
+  "ui.onbGift.card.deeper": {
+   "source": "Deeper {name}!",
+   "context": "",
+   "example": "Menu text; e.g. Deeper Pet Park!"
+  },
+  "ui.onbGift.card.from": {
+   "source": "A gift from {pet}!",
+   "context": "",
+   "example": "Menu text; e.g. A gift from Bear!; also ui.onbGift.shop.from"
+  },
+  "ui.onbGift.card.keep": {
+   "source": "Keep it",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.card.paint": {
+   "source": "Paint {pet}!",
+   "context": "",
+   "example": "Menu text; e.g. Paint Bear!"
+  },
+  "ui.onbGift.card.pot": {
+   "source": "{name} paint pot",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park paint pot"
+  },
+  "ui.onbGift.card.potOdds": {
+   "source": "Each colour: 1 in 4",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.card.snack": {
+   "source": "A snack for the racer!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.card.title": {
+   "source": "A gift for you!",
+   "context": "",
+   "example": "Menu text; also ui.onbGift.paint"
+  },
+  "ui.onbGift.card.toyOdds": {
+   "source": "Each toy you don't have: 1 in {count}",
+   "context": "",
+   "example": "Menu text; e.g. Each toy you don't have: 1 in 3"
+  },
+  "ui.onbGift.dash": {
+   "source": "Race time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.dashSub": {
+   "source": "Try the Garden Dash",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.fetch": {
+   "source": "{pet} learned Fetch!",
+   "context": "",
+   "example": "Menu text; e.g. Bear learned Fetch!"
+  },
+  "ui.onbGift.fetchSub": {
+   "source": "Throw the ball any time",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.freeEgg": {
+   "source": "Free egg!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.nestSub": {
+   "source": "Come and see",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.nudge": {
+   "source": "For you!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.paintSub": {
+   "source": "Free egg at the machine!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.park": {
+   "source": "Let's go play!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.parkSub": {
+   "source": "The Pet Park is open",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.pull": {
+   "source": "You can hatch an egg!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.pullSub": {
+   "source": "Go to the egg machine",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.room": {
+   "source": "Make room in the pouch first.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.row.line": {
+   "source": "A free egg at the egg machine",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.row.lineSnack": {
+   "source": "A free Snack Egg at the machine",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.row.name": {
+   "source": "Gift waiting",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.shop.free": {
+   "source": "FREE",
+   "context": "",
+   "example": "Menu text; also ui.v2.adopt.freeStatus"
+  },
+  "ui.onbGift.shop.hatch": {
+   "source": "Hatch free!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.snack": {
+   "source": "A snack for me?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.snackSub": {
+   "source": "Snack Egg at the machine!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.throw": {
+   "source": "Throw it!",
+   "context": "",
+   "example": "Menu text; also ui.teach.throw"
+  },
+  "ui.onbGift.toy": {
+   "source": "A toy for me?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.toySub": {
+   "source": "Toy Egg at the machine!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.waiting": {
+   "source": "Gift waiting!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.waitingSub": {
+   "source": "At the egg machine",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.wipe": {
+   "source": "{pet} is {colour}!",
+   "context": "",
+   "example": "Menu text; e.g. Bear is {colour}!"
+  },
+  "ui.onbLead.deck": {
+   "source": "Let's win Stars!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.deckSub": {
+   "source": "Stars turn the crank!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.follow": {
+   "source": "This way!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.followSub": {
+   "source": "A new egg is waiting",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.pet": {
+   "source": "Pet me!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.thisWay": {
+   "source": "Come on!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.toast": {
+   "source": "Sweet dreams! It hatches in {hours} h.",
+   "context": "",
+   "example": "Menu text; e.g. Sweet dreams! It hatches in 7 h."
+  },
+  "ui.onbLead.toastMin": {
+   "source": "Sweet dreams! It hatches in {minutes} min.",
+   "context": "",
+   "example": "Menu text; e.g. Sweet dreams! It hatches in 40 min."
+  },
+  "ui.onbLead.tuck": {
+   "source": "Tuck it in!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbLead.tuckSub": {
+   "source": "It hatches in {hours} h",
+   "context": "",
+   "example": "Menu text; e.g. It hatches in 7 h"
+  },
+  "ui.onbLead.tuckSubMin": {
+   "source": "It hatches in {minutes} min",
+   "context": "",
+   "example": "Menu text; e.g. It hatches in 40 min"
+  },
+  "ui.onboarding.crack.pad": {
+   "source": "Press A!",
+   "context": "",
+   "example": "First-round coaching"
   },
   "ui.onboarding.spend.give": {
    "source": "Give to {pet}",
@@ -3566,11 +6941,6 @@
    "source": "Choose a Toy Egg when you're ready.",
    "context": "",
    "example": "First-round coaching"
-  },
-  "ui.onboarding.spend.ready": {
-   "source": "A toy for {pet}",
-   "context": "",
-   "example": "First-round coaching; e.g. A toy for Bear"
   },
   "ui.onboarding.spend.store": {
    "source": "Store",
@@ -3598,7 +6968,7 @@
    "example": "First-round coaching"
   },
   "ui.onboarding.welcome.match": {
-   "source": "Match",
+   "source": "Merge",
    "context": "",
    "example": "First-round coaching"
   },
@@ -3617,6 +6987,436 @@
    "context": "",
    "example": "First-round coaching"
   },
+  "ui.paint.charmOwned": {
+   "source": "Yours to keep. It floats in your pet's tummy-and-ears colour.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.charmTip": {
+   "source": "Charms take {pet}'s tummy-and-ears colour.\nChange it on the Colour tab.",
+   "context": "",
+   "example": "Menu text; e.g. Charms take Bear's tummy-and-ears colour."
+  },
+  "ui.paint.coach": {
+   "source": "Customize {pet}, try on outfits and swap pets.",
+   "context": "",
+   "example": "Menu text; e.g. Customize Bear, try on outfits and swap pets."
+  },
+  "ui.paint.current": {
+   "source": "Current",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.describe.iris": {
+   "source": "Dusk in a pot. Smells faintly of plums.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.describe.tide": {
+   "source": "A pot of sea, caught on a calm day.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.door": {
+   "source": "Customize",
+   "context": "",
+   "example": "Menu text; also ui.paint.help.title, ui.paint.title, ui.r3.help.companions.c.title, ui.r3.help.garden.c.title"
+  },
+  "ui.paint.egg.charm": {
+   "source": "Rare in the Customization Egg",
+   "context": "",
+   "example": "Menu text; also ui.pool3.charm.dot.rule, ui.pool3.charm.egg.rule, ui.pool3.charm.pebble.rule, ui.pool3.charm.ring.rule"
+  },
+  "ui.paint.egg.charmNone": {
+   "source": "No charm yet. Charms are rare in the Customization Egg, or earned.",
+   "context": "",
+   "example": "Menu text; also ui.pool3.charm.none"
+  },
+  "ui.paint.egg.kindPot": {
+   "source": "PAINT POT",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.egg.lookDescription": {
+   "source": "Hatches one paint pot or one material. Now and then, a rare charm.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.egg.medal": {
+   "source": "{name} medal! A free Snack Egg is yours.",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park medal! A free Snack Egg is yours."
+  },
+  "ui.paint.egg.snacksEmpty": {
+   "source": "No snacks yet. Hatch a Snack Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.egg.stat": {
+   "source": "Snack Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.egg.statDescription": {
+   "source": "Hatches one training snack. Feed it to your pet: the next XP it earns in that stat counts extra.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.egg.statEggs": {
+   "source": "{count} Snack Eggs",
+   "context": "",
+   "example": "Menu text; e.g. 3 Snack Eggs"
+  },
+  "ui.paint.egg.statNotReady": {
+   "source": "Snack Eggs are not ready yet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.full": {
+   "source": "Full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.fullLine": {
+   "source": "{target} is as {colour} as it gets.",
+   "context": "",
+   "example": "Menu text; e.g. 3 is as {colour} as it gets."
+  },
+  "ui.paint.hatch": {
+   "source": "Hatch a Customization Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.help.line": {
+   "source": "Colours, materials and charms in Customize. Outfits in the Wardrobe.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.hub.line": {
+   "source": "Colours, materials and charms",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.hub.tile": {
+   "source": "Pets, wardrobe, customize and toys",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.legacy": {
+   "source": "Your carried egg: choose its free pot once.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.line": {
+   "source": "{target} {count} of 5 → {next} of 5",
+   "context": "",
+   "example": "Menu text; e.g. 3 3 of 5 → {next} of 5"
+  },
+  "ui.paint.lineMix": {
+   "source": "{colour} mixes {a} and {b}. Next: one {pot}.",
+   "context": "",
+   "example": "Menu text; e.g. {colour} mixes {a} and {b}. Next: one {pot}."
+  },
+  "ui.paint.lockedLine": {
+   "source": "Win it from a Customization Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.lockedMix": {
+   "source": "Needs a {pot}. Win it from a Customization Egg.",
+   "context": "",
+   "example": "Menu text; e.g. Needs a {pot}. Win it from a Customization Egg."
+  },
+  "ui.paint.mix.citrus_iris": {
+   "source": "Coral",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.mix.citrus_rose": {
+   "source": "Orange",
+   "context": "",
+   "example": "Menu text; also catalog.BallThemes.ById.marbles.names.2, catalog.BallThemes.ById.smileys.names.2"
+  },
+  "ui.paint.mix.citrus_tide": {
+   "source": "Green",
+   "context": "",
+   "example": "Menu text; also catalog.BallThemes.ById.marbles.names.3, catalog.BallThemes.ById.smileys.names.3"
+  },
+  "ui.paint.mix.iris_rose": {
+   "source": "Magenta",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.mix.iris_tide": {
+   "source": "Indigo",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.mix.rose_tide": {
+   "source": "Violet",
+   "context": "",
+   "example": "Menu text; also catalog.BallThemes.ById.bubbles.names.5, catalog.BallThemes.ById.marbles.names.5, catalog.BallThemes.ById.smileys.names.5"
+  },
+  "ui.paint.more.hues": {
+   "source": "Win more pots from the Customization Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.none": {
+   "source": "No pots yet. Win them from the Customization Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.notice.next": {
+   "source": "Tap Customize on your pet. New pieces hatch from eggs.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.notice.what": {
+   "source": "Paint, charms, toys and outfits change how {pet} looks. Looks only.",
+   "context": "",
+   "example": "Menu text; e.g. Paint, charms, toys and outfits change how Bear looks. Looks only."
+  },
+  "ui.paint.paint": {
+   "source": "Paint",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.painting": {
+   "source": "Painting…",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.pot.citrus": {
+   "source": "Yellow",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.pot.iris": {
+   "source": "Purple",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.pot.rose": {
+   "source": "Pink",
+   "context": "",
+   "example": "Menu text; also catalog.BallThemes.ById.marbles.names.4, catalog.BallThemes.ById.smileys.names.4"
+  },
+  "ui.paint.pot.tide": {
+   "source": "Blue",
+   "context": "",
+   "example": "Menu text; also catalog.BallThemes.ById.marbles.names.1, catalog.BallThemes.ById.smileys.names.1"
+  },
+  "ui.paint.potName": {
+   "source": "{colour} pot",
+   "context": "",
+   "example": "Menu text; e.g. {colour} pot"
+  },
+  "ui.paint.promise.finish": {
+   "source": "One step of material. Normal is free.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.promise.hue": {
+   "source": "One pot, one step of colour. Back to white is free.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.InvalidPot": {
+   "source": "That was not saved. Try again.",
+   "context": "",
+   "example": "Menu text; also ui.paint.reason.OperationConflict"
+  },
+  "ui.paint.reason.MeetPipFirst": {
+   "source": "Hatch a pet first.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.NotReady": {
+   "source": "Paint pots are not ready yet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.NotSold": {
+   "source": "Pots come from the Customization Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.PriceChanged": {
+   "source": "The price changed. Check it and tap again.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.Retrying": {
+   "source": "Still saving… your pot will show here.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.RevealPending": {
+   "source": "Open your new item first.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.RevisionChanged": {
+   "source": "Your pots changed. Check them and tap again.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.reason.StackLimit": {
+   "source": "You have all the pots you can hold.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.retry": {
+   "source": "Try again",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.already": {
+   "source": "Already normal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.clear": {
+   "source": "See-through",
+   "context": "",
+   "example": "Menu text; also ui.paint.shine.clear2"
+  },
+  "ui.paint.shine.clear1": {
+   "source": "A bit see-through",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.clearLine": {
+   "source": "Back to normal from {look}. Free.",
+   "context": "",
+   "example": "Menu text; e.g. Back to normal from {look}. Free."
+  },
+  "ui.paint.shine.eggLink": {
+   "source": "Find more in the Customization Egg ›",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.empty": {
+   "source": "Find materials in the Customization Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.helper": {
+   "source": "Shiny and Soft move one step. See-through has three.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.max": {
+   "source": "As far as it goes.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.more": {
+   "source": "More materials hatch from Customization Eggs.",
+   "context": "",
+   "example": "Menu text; also ui.r4.customize.moreMaterials"
+  },
+  "ui.paint.shine.none": {
+   "source": "None yet",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.normal": {
+   "source": "Normal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.reset": {
+   "source": "Back to normal",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.shiny": {
+   "source": "Shiny",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shine.soft": {
+   "source": "Soft",
+   "context": "",
+   "example": "Menu text; also ui.r4.customize.finish.sheen.m1"
+  },
+  "ui.paint.shine.use": {
+   "source": "Use {item}",
+   "context": "",
+   "example": "Menu text; e.g. Use Squeaky Bone"
+  },
+  "ui.paint.shop.looks": {
+   "source": "Looks",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.shop.snacks": {
+   "source": "Snacks",
+   "context": "",
+   "example": "Menu text; also ui.stats.snacks.open"
+  },
+  "ui.paint.status": {
+   "source": "{count}/5 · ×{stock}",
+   "context": "",
+   "example": "Menu text; e.g. 3/5 · ×{stock}"
+  },
+  "ui.paint.statusLocked": {
+   "source": "{count}/5 · Locked",
+   "context": "",
+   "example": "Menu text; e.g. 3/5 · Locked"
+  },
+  "ui.paint.statusMix": {
+   "source": "{count}/5",
+   "context": "",
+   "example": "Menu text; e.g. 3/5"
+  },
+  "ui.paint.tab.colour": {
+   "source": "Colour",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.tab.shine": {
+   "source": "Materials",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.target.main": {
+   "source": "Body",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.target.secondary": {
+   "source": "Tummy & ears",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.white": {
+   "source": "Back to white",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.whiteConfirm": {
+   "source": "Tap again: back to white",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.whiteConfirmLine": {
+   "source": "The paint here comes off. Pots used stay used.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.whiteCurrent": {
+   "source": "White now",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.paint.whiteLine": {
+   "source": "Free, any time. {pet} goes back to white here. Pots used stay used.",
+   "context": "",
+   "example": "Menu text; e.g. Free, any time. Bear goes back to white here. Pots used stay used."
+  },
   "ui.park.ballOut": {
    "source": "Ball is out",
    "context": "",
@@ -3626,6 +7426,26 @@
    "source": "Pets playing {count}/{capacity}",
    "context": "",
    "example": "Pet Park chip; e.g. Pets playing 3/{capacity}"
+  },
+  "ui.park.date.done": {
+   "source": "Play date done · +{reward} ★",
+   "context": "",
+   "example": "Pet Park chip; e.g. Play date done · +5 ★"
+  },
+  "ui.park.date.games": {
+   "source": "Play date {count}/{target} · +{reward} ★",
+   "context": "",
+   "example": "Pet Park chip; e.g. Play date 3/3 · +5 ★"
+  },
+  "ui.park.date.playing": {
+   "source": "Play date {count}/{target} · playing",
+   "context": "",
+   "example": "Pet Park chip; e.g. Play date 3/3 · playing"
+  },
+  "ui.park.date.saving": {
+   "source": "Play date {count}/{target} · saving",
+   "context": "",
+   "example": "Pet Park chip; e.g. Play date 3/3 · saving"
   },
   "ui.park.done": {
    "source": "+{reward} ★ today",
@@ -3697,6 +7517,21 @@
    "context": "",
    "example": "Petting reward"
   },
+  "ui.pet.cuddle.loves": {
+   "source": "{pet} loves this!",
+   "context": "",
+   "example": "Petting reward; e.g. Bear loves this!"
+  },
+  "ui.pet.cuddle.rub": {
+   "source": "Rub {pet}!",
+   "context": "",
+   "example": "Petting reward; e.g. Rub Bear!"
+  },
+  "ui.pet.hello": {
+   "source": "First hello! +{count} ★",
+   "context": "",
+   "example": "Petting reward; e.g. First hello! +3 ★"
+  },
   "ui.pet.star": {
    "source": "+1 ★",
    "context": "",
@@ -3706,11 +7541,6 @@
    "source": "Items",
    "context": "",
    "example": "Menu text"
-  },
-  "ui.pool3.charm.dot.rule": {
-   "source": "Rare in the Customization Egg",
-   "context": "",
-   "example": "Menu text; also ui.pool3.charm.egg.rule, ui.pool3.charm.pebble.rule, ui.pool3.charm.ring.rule"
   },
   "ui.pool3.charm.earned": {
    "source": "Earned",
@@ -3737,16 +7567,6 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.pool3.charm.locked": {
-   "source": "Locked",
-   "context": "",
-   "example": "Menu text"
-  },
-  "ui.pool3.charm.none": {
-   "source": "No charm yet. Charms are rare in the Customization Egg, or earned.",
-   "context": "",
-   "example": "Menu text"
-  },
   "ui.pool3.charm.star.rule": {
    "source": "Claim 4 weekly bonuses",
    "context": "",
@@ -3758,7 +7578,7 @@
    "example": "Menu text; e.g. Say hi to Bear"
   },
   "ui.qa.coach.welcome": {
-   "source": "Match eggs. Hatch a friend.",
+   "source": "Merge balls. Hatch a friend.",
    "context": "",
    "example": "Menu text"
   },
@@ -3786,11 +7606,6 @@
    "source": "All done for today.",
    "context": "",
    "example": "Quest log"
-  },
-  "ui.r1.hatchHints.hatch": {
-   "source": "Hatch",
-   "context": "",
-   "example": "Menu text"
   },
   "ui.r1.welcomePill.wide": {
    "source": "Merge to hatch your first friend",
@@ -3852,13 +7667,33 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.r3.help.companions.c.title": {
-   "source": "Customize",
-   "context": "",
-   "example": "Menu text; also ui.r3.help.garden.c.title"
-  },
   "ui.r3.help.companions.d.line": {
    "source": "Toys and colour jars hatch from eggs. Spend Stars at Hatch eggs.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.dash.a.line": {
+   "source": "Your pet runs. You help.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.dash.a.title": {
+   "source": "Run",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.dash.b.line": {
+   "source": "Tap Jump at each hoop.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.dash.c.line": {
+   "source": "Hold Dash to zoom. Let go to rest.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.dash.d.line": {
+   "source": "Finish for 2 Stars, win for up to 5. Five races a day.",
    "context": "",
    "example": "Menu text"
   },
@@ -3896,6 +7731,16 @@
    "source": "Say hi to your pet",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.r3.help.garden.f.line": {
+   "source": "Find every game in Things to do.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.r3.help.garden.f.title": {
+   "source": "Things to do",
+   "context": "",
+   "example": "Menu text; also ui.things.title"
   },
   "ui.r3.help.garden.title": {
    "source": "Your garden",
@@ -4015,7 +7860,7 @@
   "ui.r3.help.style.c.title": {
    "source": "Balls",
    "context": "",
-   "example": "Menu text; also catalog.BookCatalog.Pages.balls.name"
+   "example": "Menu text; also ui.rack.deck.ball, catalog.BookCatalog.Pages.balls.name"
   },
   "ui.r3.hub.hatchLine": {
    "source": "Eggs and their odds",
@@ -4115,12 +7960,12 @@
   "ui.r4.customize.finish.jar.jelly": {
    "source": "Jelly",
    "context": "",
-   "example": "Menu text; also ui.r4.customize.finish.jelly.s2, ui.r4.customize.finish.jellyAxis, catalog.MaterialCatalog.ById.jelly.name"
+   "example": "Menu text; also ui.r4.customize.finish.jelly.s2, ui.r4.customize.finish.jellyAxis, catalog.MaterialCatalog.ById.jelly.name, catalog.ColourCatalog.MatById.jelly.name"
   },
   "ui.r4.customize.finish.jar.matte": {
    "source": "Matte",
    "context": "",
-   "example": "Menu text; also ui.r4.customize.finish.sheen.m2, catalog.MaterialCatalog.ById.matte.name"
+   "example": "Menu text; also ui.r4.customize.finish.sheen.m2, catalog.MaterialCatalog.ById.matte.name, catalog.ColourCatalog.MatById.matte.name"
   },
   "ui.r4.customize.finish.jelly.s1": {
    "source": "Misty",
@@ -4157,11 +8002,6 @@
    "context": "",
    "example": "Menu text; e.g. No Squeaky Bone jars"
   },
-  "ui.r4.customize.finish.original": {
-   "source": "Original",
-   "context": "",
-   "example": "Menu text; also ui.r4.customize.finish.sheen.zero"
-  },
   "ui.r4.customize.finish.pill.max": {
    "source": "Max",
    "context": "",
@@ -4182,11 +8022,6 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.r4.customize.finish.sheen.m1": {
-   "source": "Soft",
-   "context": "",
-   "example": "Menu text"
-  },
   "ui.r4.customize.finish.sheen.m3": {
    "source": "Chalky",
    "context": "",
@@ -4195,17 +8030,17 @@
   "ui.r4.customize.finish.sheen.p1": {
    "source": "Satin",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also catalog.ColourCatalog.MatById.satin.name"
   },
   "ui.r4.customize.finish.sheen.p2": {
    "source": "Glossy",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also catalog.ColourCatalog.MatById.gloss.name"
   },
   "ui.r4.customize.finish.sheen.p3": {
    "source": "Glassy",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also catalog.ColourCatalog.MatById.glassy.name"
   },
   "ui.r4.customize.finish.sheenAxis": {
    "source": "Shine",
@@ -4229,11 +8064,6 @@
   },
   "ui.r4.customize.moreHues": {
    "source": "More colour jars hatch from Customization Eggs.",
-   "context": "",
-   "example": "Menu text"
-  },
-  "ui.r4.customize.moreMaterials": {
-   "source": "More materials hatch from Customization Eggs.",
    "context": "",
    "example": "Menu text"
   },
@@ -4289,11 +8119,6 @@
   },
   "ui.r4.hue.currentChip": {
    "source": "CURRENT",
-   "context": "",
-   "example": "Menu text"
-  },
-  "ui.r4.hue.free": {
-   "source": "Free",
    "context": "",
    "example": "Menu text"
   },
@@ -4357,6 +8182,16 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.r5.station.Eggs.machine": {
+   "source": "Egg machine",
+   "context": "",
+   "example": "Garden prompt: the name of the egg machine (a toy capsule machine full of eggs)"
+  },
+  "ui.r5.station.EggsV3.line": {
+   "source": "Toys, looks and snacks for your pet",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.r5.station.Journal.line": {
    "source": "Dress up and care for your pets",
    "context": "",
@@ -4367,15 +8202,410 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.rack.answer.changed": {
+   "source": "Today's picks changed. Take a look!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.answer.day": {
+   "source": "New picks are here!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.answer.done": {
+   "source": "All picked for today — new picks tomorrow",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.answer.full": {
+   "source": "Your closet is full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.back": {
+   "source": "Missed one? They come back.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.book": {
+   "source": "Hats and bits to wear, from the Outfit Egg. Looks only.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.fromEgg": {
+   "source": "From the Outfit Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.go": {
+   "source": "Hatch one",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.hub": {
+   "source": "Hats, shirts and more from the Outfit Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.more": {
+   "source": "More colours in the egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.closet.reason": {
+   "source": "This comes from the Outfit Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.description": {
+   "source": "Yours to keep. Change it any time in Deck style.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.fromEgg": {
+   "source": "From the Deck Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.full": {
+   "source": "Your shelf is full.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.fullButton": {
+   "source": "Shelf full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.help": {
+   "source": "Dress up your Pocket Deck. New plates come from the Deck Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.label": {
+   "source": "Today's picks",
+   "context": "",
+   "example": "Menu text; also ui.rack.label, ui.rack.title"
+  },
+  "ui.rack.deck.more": {
+   "source": "More at the Deck Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.plate": {
+   "source": "Plate",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.promise": {
+   "source": "Plates you own stay yours.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.reason": {
+   "source": "Plates and balls come from the Deck Egg now.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.deck.rest": {
+   "source": "You have today's picks! New picks tomorrow.",
+   "context": "",
+   "example": "Menu text; also ui.rack.rest"
+  },
+  "ui.rack.deck.restButton": {
+   "source": "New picks tomorrow",
+   "context": "",
+   "example": "Menu text; also ui.rack.restButton, ui.rack.toyEgg.restButton"
+  },
+  "ui.rack.deck.worn": {
+   "source": "{item} in use!",
+   "context": "",
+   "example": "Menu text; e.g. Squeaky Bone in use!; also ui.rack.toy.worn"
+  },
+  "ui.rack.full": {
+   "source": "Closet full",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.gift.description": {
+   "source": "It's on! More picks come from the Outfit Egg.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.gift.later": {
+   "source": "Your gift is free! The other picks unlock after the tutorial.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.gift.laterAll": {
+   "source": "These unlock after the tutorial.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.gift.note": {
+   "source": "New picks every day!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.gift.per": {
+   "source": "A gift: 100%",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.look.noPity": {
+   "source": "Every egg has a chance at a charm.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.look.noPityShort": {
+   "source": "Charms: a chance every egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.notReady": {
+   "source": "Not ready",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.paintBack": {
+   "source": "Every colour comes back.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.paintDaily": {
+   "source": "One colour splashes extra each day",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.paintLine": {
+   "source": "Every colour comes back",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.rarity.uncommon": {
+   "source": "Uncommon",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.refuse.broken": {
+   "source": "Your picks need a moment. Try again later.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.refuse.skin": {
+   "source": "That colour is not yours yet.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.reveal.description": {
+   "source": "Yours to keep. Wear it any time in the Wardrobe.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.reveal.detail": {
+   "source": "{rarity} · {percent}",
+   "context": "",
+   "example": "Menu text; e.g. {rarity} · {percent}"
+  },
+  "ui.rack.reveal.wear": {
+   "source": "Wear it!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.splash": {
+   "source": "Today's splash",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.sticker.common": {
+   "source": "Common!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.sticker.epic": {
+   "source": "Epic!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.sticker.legendary": {
+   "source": "Sparkle!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.sticker.rare": {
+   "source": "Rare!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.sticker.uncommon": {
+   "source": "Uncommon!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.swatch.chip": {
+   "source": "+{count}",
+   "context": "",
+   "example": "Menu text; e.g. +3"
+  },
+  "ui.rack.swatch.locked": {
+   "source": "{name}, needs {stat} {level}",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park, needs {stat} 10"
+  },
+  "ui.rack.swatch.lockedTotal": {
+   "source": "{name}, needs total level {count}",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park, needs total level 3"
+  },
+  "ui.rack.swatch.more": {
+   "source": "{count} more colours",
+   "context": "",
+   "example": "Menu text; e.g. 3 more colours"
+  },
+  "ui.rack.swatch.new": {
+   "source": "{name}, new",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park, new"
+  },
+  "ui.rack.swatch.sheetCount": {
+   "source": "{count} colours",
+   "context": "",
+   "example": "Menu text; e.g. 3 colours"
+  },
+  "ui.rack.swatch.wearing": {
+   "source": "{name}, wearing",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park, wearing"
+  },
+  "ui.rack.teach.odds": {
+   "source": "Tap to see today's picks!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.description": {
+   "source": "Yours to keep. Change toy colours any time in Customize.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.fromEgg": {
+   "source": "From the Toy Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.go": {
+   "source": "Toy Egg",
+   "context": "",
+   "example": "Menu text; also ui.rack.toy.tile, ui.rack.toyEgg.name"
+  },
+  "ui.rack.toy.label": {
+   "source": "Today's toy colours",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.locked": {
+   "source": "Get this toy from the Toy Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.lockedTag": {
+   "source": "Get toy",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toy.more": {
+   "source": "More colours in the Toy Egg",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toyEgg.label": {
+   "source": "Today's toys",
+   "context": "",
+   "example": "Menu text; also ui.rack.toyEgg.title"
+  },
+  "ui.rack.toyEgg.original": {
+   "source": "{toy}",
+   "context": "",
+   "example": "Menu text; e.g. {toy}"
+  },
+  "ui.rack.toyEgg.rest": {
+   "source": "You have today's toys! New picks tomorrow.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.toyEgg.worn": {
+   "source": "{item} is out to play!",
+   "context": "",
+   "example": "Menu text; e.g. Squeaky Bone is out to play!"
+  },
+  "ui.rack.wings.name": {
+   "source": "Angel Wings",
+   "context": "",
+   "example": "Menu text; also catalog.WearableCatalog.EggBaseById.angelwings.name"
+  },
+  "ui.rack.wings.note": {
+   "source": "Your own wings rest while these are on",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rack.yourGift": {
+   "source": "Your gift",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.rareHatch.item.ball": {
+   "source": "{name} balls",
+   "context": "",
+   "example": "Chat item phrase: a set of Pocket Deck balls ({name} the set's name); e.g. Pet Park balls"
+  },
+  "ui.rareHatch.item.charm": {
+   "source": "{name} Charm",
+   "context": "",
+   "example": "Chat item phrase: a floating pet charm ({name} the charm's name); e.g. Pet Park Charm"
+  },
+  "ui.rareHatch.item.colour": {
+   "source": "{name} paint",
+   "context": "",
+   "example": "Chat item phrase: a pet paint colour ({name} the colour's name); e.g. Pet Park paint"
+  },
+  "ui.rareHatch.item.item": {
+   "source": "{name}",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park; also ui.rareHatch.item.outfit, ui.rareHatch.item.toy, ui.stats.reward.item"
+  },
+  "ui.rareHatch.item.mat": {
+   "source": "{name} finish",
+   "context": "",
+   "example": "Chat item phrase: a pet material finish ({name} the finish's name); e.g. Pet Park finish"
+  },
+  "ui.rareHatch.item.name": {
+   "source": "“{name}” name",
+   "context": "",
+   "example": "Chat item phrase: a word for naming pets ({name} the word); e.g. “Pet Park” name"
+  },
+  "ui.rareHatch.item.plate": {
+   "source": "{name} faceplate",
+   "context": "",
+   "example": "Chat item phrase: a Pocket Deck faceplate ({name} its name); e.g. Pet Park faceplate"
+  },
+  "ui.rareHatch.say.epic": {
+   "source": "✨ {player} hatched an EPIC {item}! ({chance})",
+   "context": "",
+   "example": "Chat message to everyone: a player hatched an epic item ({player} a display name, {item} the item, {chance} its odds, e.g. 2%); e.g. ✨ Sam hatched an EPIC Squeaky Bone! (2%)"
+  },
+  "ui.rareHatch.say.rare": {
+   "source": "✨ {player} hatched a RARE {item}! ({chance})",
+   "context": "",
+   "example": "Chat message to everyone: a player hatched a rare item ({player} a display name, {item} the item, {chance} its odds, e.g. 1.2%); e.g. ✨ Sam hatched a RARE Squeaky Bone! (2%)"
+  },
+  "ui.rareHatch.say.sparkle": {
+   "source": "✨ {player} hatched a SPARKLE {item}! ({chance})",
+   "context": "",
+   "example": "Chat message to everyone: a player hatched a sparkle (rarest) item ({player} a display name, {item} the item, {chance} its odds, e.g. 1%); e.g. ✨ Sam hatched a SPARKLE Squeaky Bone! (2%)"
+  },
   "ui.report.about": {
    "source": "What's it about?",
    "context": "",
    "example": "Bug report sheet"
-  },
-  "ui.report.category.deck": {
-   "source": "Pocket Deck",
-   "context": "",
-   "example": "Bug report sheet; also catalog.ToyCatalog.ById.pocket_deck.name, catalog.BookCatalog.Pages.toys.items.3.name"
   },
   "ui.report.category.menus": {
    "source": "Menus",
@@ -4391,11 +8621,6 @@
    "source": "Pets",
    "context": "",
    "example": "Bug report sheet; also catalog.BookCatalog.Pages.pets.name"
-  },
-  "ui.report.category.stars": {
-   "source": "Stars",
-   "context": "",
-   "example": "Bug report sheet; also ui.store.starsRow"
   },
   "ui.report.entry": {
    "source": "Report a bug / Suggest something",
@@ -4522,15 +8747,25 @@
    "context": "",
    "example": "Round results screen"
   },
-  "ui.results.leave.narrow": {
-   "source": "Leave",
-   "context": "",
-   "example": "Round results screen"
-  },
   "ui.results.leave.wide": {
    "source": "Back to the garden",
    "context": "",
    "example": "Round results screen"
+  },
+  "ui.results.next.ready": {
+   "source": "{egg}: you have enough!",
+   "context": "",
+   "example": "Round results screen; e.g. Toy Egg: you have enough!"
+  },
+  "ui.results.next.short": {
+   "source": "{egg}: {count} more Stars",
+   "context": "",
+   "example": "Round results screen; e.g. Toy Egg: 3 more Stars"
+  },
+  "ui.results.next.shortOne": {
+   "source": "{egg}: 1 more Star",
+   "context": "",
+   "example": "Round results screen; e.g. Toy Egg: 1 more Star"
   },
   "ui.results.nudge.again": {
    "source": "A win on {heat} pays {low} to {high}",
@@ -4544,6 +8779,11 @@
   },
   "ui.results.saved.done": {
    "source": "Tucked into your wallet",
+   "context": "",
+   "example": "Round results screen"
+  },
+  "ui.results.starter.row": {
+   "source": "Welcome bonus",
    "context": "",
    "example": "Round results screen"
   },
@@ -4563,7 +8803,7 @@
    "example": "Round results screen; e.g. Today: ★ 3"
   },
   "ui.shelf.chip": {
-   "source": "This week −20%",
+   "source": "Deal −20%",
    "context": "",
    "example": "Menu text"
   },
@@ -4578,12 +8818,12 @@
    "example": "Menu text"
   },
   "ui.shelf.line": {
-   "source": "This week: {item}",
+   "source": "Deal: {item}",
    "context": "",
-   "example": "Menu text; e.g. This week: Squeaky Bone"
+   "example": "Menu text; e.g. Deal: Squeaky Bone"
   },
   "ui.shelf.short": {
-   "source": "20% off this week",
+   "source": "20% off",
    "context": "",
    "example": "Menu text"
   },
@@ -4607,6 +8847,16 @@
    "context": "",
    "example": "Shop status and errors"
   },
+  "ui.shop.needs.stat": {
+   "source": "Needs {name} {level}",
+   "context": "",
+   "example": "Shop status and errors; e.g. Needs Pet Park 10; also ui.style.effects.locked"
+  },
+  "ui.shop.needs.total": {
+   "source": "Needs total level {count}",
+   "context": "",
+   "example": "Shop status and errors; e.g. Needs total level 3"
+  },
   "ui.shop.reason.busy": {
    "source": "Busy, try again",
    "context": "",
@@ -4617,6 +8867,11 @@
    "context": "",
    "example": "Shop status and errors"
   },
+  "ui.shop.reason.needsLevel": {
+   "source": "Your pet needs a higher level first",
+   "context": "",
+   "example": "Shop status and errors"
+  },
   "ui.shop.reason.notOwned": {
    "source": "Buy it first",
    "context": "",
@@ -4624,11 +8879,6 @@
   },
   "ui.shop.reason.priceChanged": {
    "source": "Price changed",
-   "context": "",
-   "example": "Shop status and errors"
-  },
-  "ui.shop.reason.throttled": {
-   "source": "Try again in a moment",
    "context": "",
    "example": "Shop status and errors"
   },
@@ -4662,6 +8912,11 @@
    "context": "",
    "example": "Shop status and errors"
   },
+  "ui.shop.train": {
+   "source": "Train {name}",
+   "context": "",
+   "example": "Shop status and errors; e.g. Train Pet Park"
+  },
   "ui.stamp.button": {
    "source": "Stamp today +{reward}",
    "context": "",
@@ -4677,20 +8932,10 @@
    "context": "",
    "example": "Stamp card"
   },
-  "ui.stamp.landed": {
-   "source": "+{reward} Stars",
-   "context": "",
-   "example": "Stamp card; e.g. +5 Stars"
-  },
   "ui.stamp.next": {
    "source": "Today's stamp: ★ {reward}",
    "context": "",
    "example": "Stamp card; e.g. Today's stamp: ★ 5"
-  },
-  "ui.stamp.promise": {
-   "source": "No streaks. Miss a day, lose nothing.",
-   "context": "",
-   "example": "Stamp card"
   },
   "ui.stamp.tomorrow": {
    "source": "Next stamp tomorrow: ★ {reward}",
@@ -4715,7 +8960,7 @@
   "ui.starsShort.earn": {
    "source": "Play a round",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.things.deck.line"
   },
   "ui.starsShort.line": {
    "source": "{item} is ★ {price}. Get Stars, or earn them on the Pocket Deck.",
@@ -4777,6 +9022,36 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.stats.guide.at": {
+   "source": "Level {level}",
+   "context": "",
+   "example": "Menu text; e.g. Level 10"
+  },
+  "ui.stats.guide.jobs": {
+   "source": "Also good for",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.guide.none": {
+   "source": "More rewards soon",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.guide.open": {
+   "source": "All {name} rewards",
+   "context": "",
+   "example": "Menu text; e.g. All Pet Park rewards"
+  },
+  "ui.stats.guide.shop": {
+   "source": "Go to shop",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.guide.title": {
+   "source": "{name} guide",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park guide"
+  },
   "ui.stats.keeper": {
    "source": "{name} Keeper",
    "context": "",
@@ -4792,10 +9067,15 @@
    "context": "",
    "example": "Menu text; e.g. Pet Park 3 +3"
   },
+  "ui.stats.levelUpReward": {
+   "source": "{name} {count} · {reward}",
+   "context": "",
+   "example": "Menu text; e.g. Pet Park 3 · 5"
+  },
   "ui.stats.max": {
    "source": "Top level",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.stats.next.top"
   },
   "ui.stats.name.energy": {
    "source": "Energy",
@@ -4806,11 +9086,6 @@
    "source": "Heart",
    "context": "",
    "example": "Menu text; also catalog.PetCharmCatalog.ById.heart.name, catalog.BookCatalog.Pages.charms.items.4.name"
-  },
-  "ui.stats.name.jump": {
-   "source": "Jump",
-   "context": "",
-   "example": "Menu text"
   },
   "ui.stats.name.power": {
    "source": "Power",
@@ -4826,6 +9101,21 @@
    "source": "Speed",
    "context": "",
    "example": "Menu text"
+  },
+  "ui.stats.next.free": {
+   "source": "Next at {level}: {name} · free",
+   "context": "",
+   "example": "Menu text; e.g. Next at 10: Pet Park · free"
+  },
+  "ui.stats.next.gate": {
+   "source": "Next at {level}: {name} · shop",
+   "context": "",
+   "example": "Menu text; e.g. Next at 10: Pet Park · shop"
+  },
+  "ui.stats.next.short": {
+   "source": "At {level}: {name}",
+   "context": "",
+   "example": "Menu text; e.g. At 10: Pet Park"
   },
   "ui.stats.nextKeeper": {
    "source": "{name} at {count}",
@@ -4851,6 +9141,81 @@
    "source": "{name} +{count} (Lv {target}!)",
    "context": "",
    "example": "Menu text; e.g. Pet Park +3 (Lv 3!)"
+  },
+  "ui.stats.reward.bookHints": {
+   "source": "Where-to-find hints in the Book",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.bubble": {
+   "source": "Bubble drop trail",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.catchHop": {
+   "source": "A happy catch hop",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.comet": {
+   "source": "Comet drop trail",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.confetti": {
+   "source": "Confetti merge pop",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.fizz": {
+   "source": "Fizz merge pop",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.lightning": {
+   "source": "Lightning lid start",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.longThrow": {
+   "source": "Longer throw in the park",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.name": {
+   "source": "Name piece: {name}",
+   "context": "",
+   "example": "Menu text; e.g. Name piece: Pet Park"
+  },
+  "ui.stats.reward.ready": {
+   "source": "Ready, steady start",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.seesawHop": {
+   "source": "A hop on the see-saw",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.slideSpin": {
+   "source": "A spin on the slide",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.swingCheer": {
+   "source": "A wave on the swing",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.swingHigh": {
+   "source": "Swings higher",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.stats.reward.trick": {
+   "source": "New trick: {name}",
+   "context": "",
+   "example": "Menu text; e.g. New trick: Pet Park"
   },
   "ui.stats.row": {
    "source": "Levels, Bonus XP and snacks",
@@ -4891,11 +9256,6 @@
    "source": "{name} boost: {mult}x for your next {count} XP",
    "context": "",
    "example": "Menu text; e.g. Pet Park boost: {mult}x for your next 3 XP"
-  },
-  "ui.stats.snacks.open": {
-   "source": "Snacks",
-   "context": "",
-   "example": "Menu text"
   },
   "ui.stats.snacks.reason.InRound": {
    "source": "{pet} can't eat during a round",
@@ -5062,11 +9422,6 @@
    "context": "",
    "example": "Menu text"
   },
-  "ui.store.banner.stars": {
-   "source": "+{count} Stars",
-   "context": "",
-   "example": "Menu text; e.g. +3 Stars"
-  },
   "ui.store.best": {
    "source": "BEST VALUE",
    "context": "",
@@ -5217,13 +9572,38 @@
    "context": "",
    "example": "Deck style screen"
   },
-  "ui.style.promise.backgrounds": {
-   "source": "Backgrounds are earned, not bought.",
+  "ui.style.effects.classic": {
+   "source": "Classic",
    "context": "",
    "example": "Deck style screen"
   },
-  "ui.style.promise.balls": {
+  "ui.style.effects.pop": {
+   "source": "Merge pop",
+   "context": "",
+   "example": "Deck style screen"
+  },
+  "ui.style.effects.promise": {
    "source": "Just for looks. Never an advantage.",
+   "context": "",
+   "example": "Deck style screen; also ui.style.promise.balls"
+  },
+  "ui.style.effects.start": {
+   "source": "Start",
+   "context": "",
+   "example": "Deck style screen"
+  },
+  "ui.style.effects.title": {
+   "source": "Effects",
+   "context": "",
+   "example": "Deck style screen"
+  },
+  "ui.style.effects.trail": {
+   "source": "Drop trail",
+   "context": "",
+   "example": "Deck style screen"
+  },
+  "ui.style.promise.backgrounds": {
+   "source": "Backgrounds are earned, not bought.",
    "context": "",
    "example": "Deck style screen"
   },
@@ -5231,6 +9611,336 @@
    "source": "Fixed prices. No random plates.",
    "context": "",
    "example": "Deck style screen"
+  },
+  "ui.teach.colour": {
+   "source": "Pick a colour!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.count": {
+   "source": "{n}/{of}",
+   "context": "",
+   "example": "Menu text; e.g. {n}/{of}"
+  },
+  "ui.teach.deckInvite": {
+   "source": "Let's try playing a game!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.deckLearn": {
+   "source": "Let's learn to play!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.dress": {
+   "source": "Customize!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.feed": {
+   "source": "Feed {pet}!",
+   "context": "",
+   "example": "Menu text; e.g. Feed Bear!"
+  },
+  "ui.teach.go": {
+   "source": "Go!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.level": {
+   "source": "Tap to change level!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.levelSub": {
+   "source": "Harder pays more ★",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.menu": {
+   "source": "Open the Menu!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.more": {
+   "source": "One more thing!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.outfits": {
+   "source": "Outfits!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.paint": {
+   "source": "Tap Paint!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.quests": {
+   "source": "Quests pay extra ★",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.reset": {
+   "source": "Change your mind? It's free!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.skipAll": {
+   "source": "Skip the tips",
+   "context": "",
+   "example": "Menu text; also ui.teach.skipYes"
+  },
+  "ui.teach.skipDone": {
+   "source": "Tips are off",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.skipLine": {
+   "source": "You can still find everything in the Menu.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.skipTitle": {
+   "source": "No more tips?",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.snack": {
+   "source": "Snack time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.stampDaily": {
+   "source": "Fill the card for a big ★ prize!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.stampQuests": {
+   "source": "Stamps! Get one every day you visit.",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.stampTap": {
+   "source": "Tap to stamp!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.stats": {
+   "source": "See {pet} grow!",
+   "context": "",
+   "example": "Menu text; e.g. See Bear grow!"
+  },
+  "ui.teach.things": {
+   "source": "All the games!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tipChain": {
+   "source": "Chain! Quick merges score more",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tipGoal": {
+   "source": "One down! Tick them all to win",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tipNext": {
+   "source": "This one's next!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tour1": {
+   "source": "Do these to win!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tour2": {
+   "source": "Win before they run out!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tourChain": {
+   "source": "Merge fast for a chain!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tourHarder": {
+   "source": "Harder pays more",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tourPays": {
+   "source": "A win pays Stars ★",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tourQuests": {
+   "source": "Tap here for quests ★",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.teach.tourScore": {
+   "source": "Your high score. Goals win Stars!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.things.book.name": {
+   "source": "Fill your collection book",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.customize.line": {
+   "source": "Colours and materials",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.dash.gather": {
+   "source": "Race: {count} of 8",
+   "context": "",
+   "example": "Things to do page; e.g. Race: 3 of 8"
+  },
+  "ui.things.dash.idle": {
+   "source": "Start a race",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.dash.live": {
+   "source": "A race is on",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.den.line": {
+   "source": "Games inside the cave",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.dress.line": {
+   "source": "Try on outfits",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.dress.name": {
+   "source": "Dress up your pet",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.finds.done": {
+   "source": "All found today",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.finds.later": {
+   "source": "Come back later",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.finds.name": {
+   "source": "Garden finds",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.finds.one": {
+   "source": "1 find waiting",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.finds.waiting": {
+   "source": "{count} finds waiting",
+   "context": "",
+   "example": "Things to do page; e.g. 3 finds waiting"
+  },
+  "ui.things.new": {
+   "source": "New",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.quests.name": {
+   "source": "Finish quests",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.stats.name": {
+   "source": "See your pet's stats",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.style.name": {
+   "source": "Change your deck style",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.tile.line": {
+   "source": "Every game in the garden",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.things.tile.short": {
+   "source": "Things",
+   "context": "",
+   "example": "Things to do page"
+  },
+  "ui.thisWeek.status": {
+   "source": "This week's pick. Back every {weeks} weeks.",
+   "context": "",
+   "example": "Menu text; e.g. This week's pick. Back every {weeks} weeks."
+  },
+  "ui.thisWeek.statusShort": {
+   "source": "Back every {weeks} weeks",
+   "context": "",
+   "example": "Menu text; e.g. Back every {weeks} weeks"
+  },
+  "ui.tomorrow.claim": {
+   "source": "{count} to claim",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. 3 to claim"
+  },
+  "ui.tomorrow.claimOne": {
+   "source": "1 to claim",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line"
+  },
+  "ui.tomorrow.label": {
+   "source": "TOMORROW",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line"
+  },
+  "ui.tomorrow.quests": {
+   "source": "{count} new quests",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. 3 new quests"
+  },
+  "ui.tomorrow.rail": {
+   "source": "Tomorrow: Stamp {count} ★ {reward} · {quests} new quests",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. Tomorrow: Stamp 3 ★ 5 · 3 new quests"
+  },
+  "ui.tomorrow.railToday": {
+   "source": "Today's stamp is waiting  ★ {reward}",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. Today's stamp is waiting  ★ 5"
+  },
+  "ui.tomorrow.stamp": {
+   "source": "Stamp {count}  ★ {reward}",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. Stamp 3  ★ 5"
+  },
+  "ui.tomorrow.stampPet": {
+   "source": "Stamp 7  {pet} + ★ {reward}",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. Stamp 7  Bear + ★ 5"
+  },
+  "ui.tomorrow.stampToday": {
+   "source": "Today's stamp  ★ {reward}",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. Today's stamp  ★ 5"
+  },
+  "ui.tomorrow.statEggs": {
+   "source": "{count} Stat Eggs",
+   "context": "",
+   "example": "Results TOMORROW strip and garden line; e.g. 3 Stat Eggs"
   },
   "ui.v2.adopt.button": {
    "source": "Adopt for ★ {price}",
@@ -5261,11 +9971,6 @@
    "source": "{need} stamps: yours for free",
    "context": "",
    "example": "Menu text; e.g. {need} stamps: yours for free"
-  },
-  "ui.v2.adopt.freeStatus": {
-   "source": "FREE",
-   "context": "",
-   "example": "Menu text"
   },
   "ui.v2.adopt.line": {
    "source": "Free at {need} stamps ({stamps}/{need}), or adopt now",
