@@ -60,6 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
+- [x] **LIVE v1204 (2026-11-30): the beta build is live** (plan `artifacts/live-release-2026-11-30/LIVE-RELEASE-PLAN.md`). Next: store description + thumbnails drafts, ad creatives + $5/day campaign for Spencer's go after a stable day; watch the first live joins (existing saves graduate, no errors).
 - [x] **Beta (67), v229 on the beta — Beta (66) notes:** gift bubble right after petting · Garden Dash Stars (2 + 3/2/1 by place, 5 a day).
 - [ ] **Beta (66) notes: the gift bubble's delay after petting** (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): built on a worktree branch (the client's own hello makes the Outfit gift ready, 0.3 s beat instead of 1.5 s, the server's snapshot counts the queued needHi bit and publishes it), offline specs pass (Beta66GiftHello). Not run in Studio, not on the beta.
 - [x] **Beta (66), v227 on the beta — Beta (65) notes (4 rows):** centred petting pet · gift bubble Bear → machine at the plaza · nest chip opens the Bonus Egg card · snugger chip.
