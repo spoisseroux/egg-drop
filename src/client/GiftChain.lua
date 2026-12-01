@@ -312,7 +312,10 @@ end
 -- bubble hangs over the egg machine: a locked gift's).
 function Chain.bubbleOptions(active)
 	local locked=type(active)=="table"and active.locked==true
-	return{locked=locked,machine=locked and active.gift~=nil}
+	-- Beta (67) (Spencer: "lets learn how to play over the bears head in the onboarding should have a graphic of a pokcet
+	-- deck, not a wrapped egg"): the deck invite's icon is the Pocket Deck
+	local icon=if type(active)=="table"and active.step=="deck"then "deck"else nil
+	return{locked=locked,machine=locked and active.gift~=nil,icon=icon}
 end
 -- Pure (beta (64) row 2): does the Bear run to the machine for this active step (GiftBearRun)? A locked gift's, from its
 -- invite until it cranks (its card's reveal lets the Bear go).

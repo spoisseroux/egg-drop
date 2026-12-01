@@ -101,6 +101,10 @@ function Bubble.new(options)
 		BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=GiftArt.GlassTransparency,BorderSizePixel=0,ZIndex=2})
 	round(icon);node("UIStroke",icon,{Color=GiftArt.color("pink"),Thickness=2})
 	Draw.egg(icon,Bubble.Icon-8,nil,3)
+	-- Beta (67): a Pocket Deck picture for the deck invite (NeedBubble's flat deck icon), shown in place of the egg
+	self.deckIcon=node("ImageLabel",icon,{Name="DeckIcon",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+		Size=UDim2.fromScale(.78,.78),Image="rbxassetid://83400081676425",ScaleType=Enum.ScaleType.Fit,ZIndex=4,Visible=false})
+	self.iconFrame=icon
 	self.head=node("TextLabel",pill,{Name="Head",BackgroundTransparency=1,Position=UDim2.fromOffset(Bubble.TextX,Bubble.HeadY),
 		Size=UDim2.new(1,-(Bubble.TextX+Bubble.ClearX),0,Bubble.HeadH),Font=Bubble.HeadFont,TextSize=Bubble.HeadSize,TextColor3=Bubble.Ink,
 		TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,Text=""})
@@ -138,6 +142,14 @@ function Bubble:set(visible,head,sub,look)
 	if self.shown then
 		-- beta (64) rows 2 and 3: no "x" on a locked bubble; a machine bubble hangs over the machine (snapped on a change)
 		self.close.Visible=Bubble.closable(look)
+		-- beta (67): the deck invite's picture is the Pocket Deck; every other bubble keeps the wrapped egg
+		local deck=type(look)=="table"and look.icon=="deck"
+		if self.deckIcon then
+			self.deckIcon.Visible=deck
+			for _,child in ipairs(self.iconFrame:GetChildren())do
+				if child~=self.deckIcon and child:IsA("GuiObject")then child.Visible=not deck end
+			end
+		end
 		local where=if type(look)=="table"and look.machine==true then "machine"else nil
 		if where~=self.where then self.where=where;self.y=nil end
 		local text=self.options.text or function(k)return k end
