@@ -1,4 +1,4 @@
-"""The three ads for live v1204, round 4 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
+"""The three ads for live v1204, round 5 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
 
 Spencer's rules:
   - three ads: A hatch a pal on your handheld, S use Stars to get new items, D dress up your handheld pal;
@@ -12,9 +12,9 @@ Spencer's rules:
   - reuse the thumbnail assets (the v2 layers: stars, eggs, jars, toys; the icon's hero and outfit layers).
 
 Captures (Studio Play on the BETA place 107705084891479, nothing published; in raw/):
-  deck-honey-smileys-canopy.jpg    Honey plate, Smileys balls, Canopy background: score 400, goals 1/2, 8 balls left
-  deck-sorbet-marbles-lantern.jpg  Sorbet Sky plate, Marbles balls, Lantern background: score 120, 13 balls left
-  deck-aqua-smileys-creek.jpg      Aqua Pop plate, Smileys balls, Creek background: score 260, chain x3, 10 left
+  deck-honey-gumdrops-canopy.jpg    Honey plate, Gumdrops balls, Canopy background: score 140, chain x2, 15 balls left
+  deck-sorbet-gems-lantern.jpg  Sorbet Sky plate, Gems balls, Lantern background: score 140, chain x2, 14 balls left
+  deck-aqua-kittens-creek.jpg      Aqua Pop plate, Kittens balls, Creek background: score 280, 9 balls left
   pets-row0/1/2-black|grey.jpg     nine pets built with the real GardenPetVisual, each frame frozen and shot over a
                                    black and a grey Neon backdrop (alpha from the pair, as ad-v1 and v2 did)
 
@@ -40,8 +40,8 @@ COLS = ((200, 660), (770, 1160), (1330, 1730))  # the three pets of a frame, lef
 PETS = {"bunny_sky_lemon_pearl": (0, 0), "bear_lilac_mint_gloss": (0, 1), "bear_white_beanie": (0, 2),
         "bear_peach_blue_metallic": (1, 0), "bear_mint_peach_glitter": (1, 1), "bear_candy_moon_frosted": (1, 2),
         "bunny_cream_pink_velvet": (2, 0), "bear_butter_candy_frosted": (2, 1), "bear_bubblegum_lemon_satin": (2, 2)}
-DECKS = {"honey": "deck-honey-smileys-canopy.jpg", "sorbet": "deck-sorbet-marbles-lantern.jpg",
-         "aqua": "deck-aqua-smileys-creek.jpg"}
+DECKS = {"honey": "deck-honey-gumdrops-canopy.jpg", "sorbet": "deck-sorbet-gems-lantern.jpg",
+         "aqua": "deck-aqua-kittens-creek.jpg"}
 _cache = {}
 
 

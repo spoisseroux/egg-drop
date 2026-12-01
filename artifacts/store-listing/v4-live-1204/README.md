@@ -65,11 +65,14 @@ Round 4 (Spencer): ad A leaves the icon's blue checker and orange burst for the 
 two-colour ground, rays, sparkles, floating stickers) in its own coral and butter, matched to the Honey deck. In
 all three the chip now floats bottom right, 72 px clear of both edges.
 
+Round 5 (Spencer: "Those look great, remember this direction for future ads", then "wait for the new balls,
+rebuild them, show me"): each deck now shows its own ball theme. Nothing else changed.
+
 | | File | Headline and chip | Deck in the picture | Ad colour theme | Picture |
 |---|---|---|---|---|---|
-| A | `ad-A-hatch-handheld.png` | **hatch a pal on your handheld** / merge balls · earn Stars · dress your pal | Honey plate, Smileys balls, Canopy background. Score 400, goals 1/2, 8 balls left. | Sunny: coral to butter, cream chip. | The deck on the left, the Bear in his Pom Beanie bursting out of the egg on the right, with the egg's cap, Stars and three toys flying. |
-| S | `ad-S-stars-new-items.png` | **use Stars to get new items!** / win Stars on your handheld | Sorbet Sky plate, Marbles balls, Lantern background. Score 120, 13 balls left, one goal ticked. | Candy: grape to pink, pink chip. | Stars fly from the deck to an open egg that spills toys, colour jars, a Pom Beanie, a Party Hat, Round Specs and a Star charm. A Lilac and Mint Cream Glossy Bear stands in the middle. |
-| D | `ad-D-dress-up.png` | **dress up your handheld pal** / colours · finishes · hats · charms | Aqua Pop plate, Smileys balls, Creek background. Score 260, chain ×3, 10 balls left. | Fresh: mint to sky blue, mint chip. | Six pals in front of the deck, with jars, a Pom Beanie, Round Specs, a Party Hat, a Sun Hat and a Star charm floating above. |
+| A | `ad-A-hatch-handheld.png` | **hatch a pal on your handheld** / merge balls · earn Stars · dress your pal | Honey plate, **Gumdrops** balls, Canopy background. Score 140, chain ×2, 15 balls left. | Sunny: coral to butter, cream chip. | The deck on the left, the Bear in his Pom Beanie bursting out of the egg on the right, with the egg's cap, Stars and three toys flying. |
+| S | `ad-S-stars-new-items.png` | **use Stars to get new items!** / win Stars on your handheld | Sorbet Sky plate, **Gems** balls, Lantern background. Score 140, chain ×2, 14 balls left. | Candy: grape to pink, pink chip. | Stars fly from the deck to an open egg that spills toys, colour jars, a Pom Beanie, a Party Hat, Round Specs and a Star charm. A Lilac and Mint Cream Glossy Bear stands in the middle. |
+| D | `ad-D-dress-up.png` | **dress up your handheld pal** / colours · finishes · hats · charms | Aqua Pop plate, **Kittens** balls, Creek background. Score 280, 9 balls left. | Fresh: mint to sky blue, mint chip. | Six pals in front of the deck, with jars, a Pom Beanie, Round Specs, a Party Hat, a Sun Hat and a Star charm floating above. |
 
 All three carry the same badge bottom left: the live icon and "Hatch a Handheld Pal".
 
@@ -94,7 +97,7 @@ Roblox shows one image per impression, so nothing may lean on another ad.
 
 | Check at 480 x 270 | A | S | D |
 |---|---|---|---|
-| Handheld and its merge game visible at a glance | Yes. The deck fills the left half; the board, two big balls and the panel stack read. | Yes. Deck on the left; board and balls read; smaller than in A. | Yes. Deck on the left; board and balls read left of the first pal. |
+| Handheld and its merge game visible at a glance | Yes. The deck fills the left half; the board, the balls and the panel stack read. | Yes. Deck on the left; board and balls read; smaller than in A. | Yes. Deck on the left; board and balls read left of the first pal. |
 | One clear hook | Yes: hatch a pal. | Yes: Stars → new items. | Yes: dress up. |
 | Game name readable | Yes: badge, and the headline nearly spells it. | Yes: badge. | Yes: badge, and "handheld pal" in the headline. |
 | The pal front and centre | Yes: the Bear is the biggest thing, right of centre. | Yes: the lilac Bear stands in the middle, in front. | Yes: the white Bear and the lilac Bear in front, four more behind. |
@@ -127,21 +130,20 @@ At 150 px wide only shapes survive in all three (deck, pal, headline block); the
 - **Decks** (`raw/deck-*.jpg`): the Studio test save, played past the Welcome round and the deck tour into a
   normal Easy round. Drops went through the Studio test hook (`EggDropClientSim`), frozen on a chain. The plate and
   the deck background were changed for the shot by setting the board's `DeckThemeId` and `DeckBackgroundId` on
-  the client only (the server and the save never saw them). All three frames are one round at 11, 14 and 17 drops.
-- **Ball themes: only two were possible.** Smileys and Marbles are the free themes. Every other theme (Gumdrops,
-  Gems, Planets, Kittens, Bubbles...) comes only from the Deck Egg: the server refuses a direct buy even with
-  `/stars` ("FromDeckEgg"), and there is no client-side switch. So A and D show Smileys and S shows Marbles. For a
-  third theme, either someone hatches Deck Eggs on a test save until one drops, or Opus adds a Studio-only preview
-  switch (like `StudioPetWearables`). Marbles was equipped on the test save for the shot and Smileys put back.
+  the client only (the server and the save never saw them). All three frames are one round at 9, 11 and 15 drops.
+- **Ball themes (round 5).** The beta's owner command `/unlockall` (place v232) granted every ball theme on the
+  Studio test save, and each was equipped through the game's own equip request before its shot, so the balls
+  are the real themes: Gumdrops in A, Gems in S, Kittens in D. Smileys was put back afterwards. The earlier
+  Smileys and Marbles frames are in `raw/round3/`.
 - **Pals** (`raw/pets-row0..2-*.jpg`): nine pets built with the game's own `GardenPetVisual`
   (`PetCatalog.byId.pip` and `.blip`), dressed through `ColourCatalog.dress{mainColour, secondaryColour, paintMat}`
   and `appearance.wearables` (slot → item id), "cheer" face, frozen, then shot over a black and a grey Neon
   backdrop at the garden's 10:30 light (`/hour at 900`, cleared afterwards). Alpha comes from the pair.
 - `raw/round1/` holds the earlier Welcome-round deck and the first six pets. `raw/pets-at-dash-start-unused.jpg`
   is four pets on the Garden Dash start, from before the race ad was dropped.
-- What the session changed on the Studio test save: it is now past the Welcome round (Bear hatched, deck tour
-  seen), `/stars 2000` was set, and one unfinished round was left. Nothing else. Studio was left in Edit with no
-  test folders; the live place window was not touched.
+- What the sessions changed on the Studio test save: it is past the Welcome round (Bear hatched, deck tour
+  seen), `/unlockall` and `/stars 5000` were run (so it owns every item and the Bunny), and one unfinished round
+  was left. Studio was left in Edit with no test folders; the live place window was not touched.
 
 ### What is stylised or borrowed (so you can judge the honesty)
 
@@ -210,7 +212,7 @@ GUIs hidden unless the shot is of a GUI. No Roblox top-bar, no avatar in frame u
 | N6 | T6 | Garden Dash mid-race from the front, dressed pets in the air over a jump. `raw/pets-at-dash-start-unused.jpg` shows the set-up works. |
 | N7 | T-decks | Three decks fanned: the default plate and two Deck Egg plates, each with a different ball theme on screen. |
 | N8 | T-daily | The Bonus Egg asleep in the nest, plus the stamp card with a few stamps filled. |
-| N9 | Ads, later | A third and fourth ball theme on the deck (needs a Deck Egg drop or a Studio preview switch), and the Metallic Bear in the garden by day, where its mirror finish shows. |
+| N9 | Ads, later | The Metallic Bear in the garden by day, where its mirror finish shows. |
 
 (N4, the dress-up line-up, is done: it is the six pals in `raw/`.)
 
