@@ -337,7 +337,10 @@ local function build(name)
 	return{server=folders.server,shared=folders.shared,client=folders.client,game=game,require=requireModule}
 end
 local new,base,live=build("new"),build("base"),build("live")
-local offline={base=base,live=live,new=new,encode=encode,Instance=Instance,signal=signal,heartbeat=heartbeat,services=services,warnings=quiet,
+-- Live release (2026-11-30): hotfix/v1203, the build live runs today (rollback and existing-save specs); nil when the
+-- runner did not bundle it.
+local v1203=if trees.v1203 then build("v1203")else nil
+local offline={base=base,live=live,new=new,v1203=v1203,encode=encode,Instance=Instance,signal=signal,heartbeat=heartbeat,services=services,warnings=quiet,
 	-- A second copy of a tree with its own module cache (a spec that needs a module loaded under other conditions).
 	fresh=build}
 local failed=0

@@ -1,6 +1,6 @@
 """Run the Garden Dash server and client specs (slices S6, S7) in the Luau command line tool, with Roblox mocks (no Studio).
 
-    python scripts/run_dash_server_specs.py [path to luau.exe] [base commit] [live commit]
+    python scripts/run_dash_server_specs.py [path to luau.exe] [base commit] [live commit] [v1203 commit]
     DASH_SPECS="ParkDirector MedalEggs" ...   other specs by name (some need engine parts the mocks do not have)
 
 Bundles src/shared and src/server of this tree, plus the same folders of two commits read with git: `base` (the
@@ -8,6 +8,8 @@ commit this slice starts from, for the off-parity JSON) and `live` (the publishe
 save check). Each tree has its own module cache and its own `game`; the mocks (offline_roblox.luau) are shared.
 The specs are the same files Studio runs from ZZSpecs; DashCrossVersion.spec needs the two old trees, so it is
 offline only.
+Live release (2026-11-30): a fourth tree, `v1203` (default hotfix/v1203, what live runs today), for RollbackV1203 and
+ExistingSaves.
 """
 import os
 import re
@@ -20,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LUAU = str(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else str(ROOT / "build/luau-cli/luau.exe")
 BASE = sys.argv[2] if len(sys.argv) > 2 else "46ab954"
 LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
+# Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
+V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
 SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
          "DashOffParity", "DashCrossVersion", "CloseProgress", "GardenHour", "GardenHourBook",
@@ -135,7 +139,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # Beta 61 row 15: the pet names catalogue and the Names Egg (40 pieces in its pool, PoolVersion 2).
          "PetNames",
          # Live release (2026-11-30): Shared.Places and every feature gate on it (beta and live on, a third place off).
-         "Places"]
+         "Places",
+         # Live release (2026-11-30): v1203 saves load graduated on this build (config loaded or not), against the hotfix/v1203
+         # tree.
+         "ExistingSaves"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -575,7 +582,7 @@ for name in specs:
     assert (ROOT / f"scripts/{name}.spec.lua").exists(), name
 bundle = "\n".join([
     "local trees={}",
-    tree("new", None), tree("base", BASE), tree("live", LIVE),
+    tree("new", None), tree("base", BASE), tree("live", LIVE), tree("v1203", V1203),
     "local specs={}",
     "\n".join(f"specs.{name}=function(game,require)\n{(ROOT / f'scripts/{name}.spec.lua').read_text(encoding='utf-8')}\nend"
               for name in specs),

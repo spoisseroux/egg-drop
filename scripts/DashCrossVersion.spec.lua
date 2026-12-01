@@ -26,15 +26,28 @@ return function(_,offline)
 		-- (remaining, poolSize, poolVersion, quoteKey) are left out of the snapshot on both trees; PetNames spec covers them.
 		-- Beta 62 row 8: so is `refund` (a duplicate's Stars back, PoolVersion 3). Beta (63) row 8: and `poolWeight` (the
 		-- rarity weights' total, PoolVersion 4; refund is gone).
+		-- Live release (2026-11-30): this fixture is an existing save (a legacy rank 1 profile: the Bear, no gifts, no
+		-- welcomeGift), so this build graduates it at load on every switch (TeachMarks.existingSave). That teachMask is
+		-- left out of the new tree's snapshots and saves; ExistingSaves spec covers it.
+		local Teach=if tree==new then new.require(new.shared.TeachMarks)else nil
+		local function graduation(m)
+			return Teach~=nil and m~=nil and(m==Teach.doneBits()or m==Teach.with(Teach.doneBits(),"deckTour"))
+		end
 		local function public()
 			local p=copy(H.public(h))
+			if graduation(p.teachMask)then p.teachMask=nil end
 			if type(p)=="table"and type(p.names)=="table"then
 				p.names.remaining=nil;p.names.poolSize=nil;p.names.poolVersion=nil;p.names.quoteKey=nil;p.names.next=nil;p.names.refund=nil
 				p.names.poolWeight=nil
 			end
 			return p
 		end
-		local function note(...)table.insert(out,encode({...}));table.insert(out,encode(public()));table.insert(out,encode(db))end
+		local function saves()
+			local s=copy(db)
+			if s.player_1 and s.player_1.hatching and graduation(s.player_1.hatching.teachMask)then s.player_1.hatching.teachMask=nil end
+			return s
+		end
+		local function note(...)table.insert(out,encode({...}));table.insert(out,encode(public()));table.insert(out,encode(saves()))end
 		note(h.status)
 		for day=1,3 do
 			note(H.award(h,h.nextRunSeq,8,{family="pip",day=tostring(19680+day),success=true,clean=false,score=900,chain=4,clears=2,drops=24}))

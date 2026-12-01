@@ -274,6 +274,21 @@ function Teach.backfill(state,opts)
 	state.teachMask=m
 	return m-before
 end
+-- Live release (2026-11-30, LIVE-RELEASE-PLAN step 4): a save that owned a pet before the gift chain and the welcome gift
+-- were written (every v1203 live save: the Bear, no `gifts`, no `welcomeGift`) has graduated, on every switch. -> the
+-- teachMask bits it must hold: `done` and `needs`, plus `deckTour` once a field round is saved; 0 for any other save (a
+-- brand-new save, or one owed the chain or the +5 card, keeps its course). Pure; reads the save only, writes nothing.
+-- HatchProgress's acquire ORs the result in at every load, NOT behind Onboard `teach` (backfill waits for OnboardConfig's
+-- first ConfigService load, and a mass rejoin after a restart lands in that window).
+function Teach.existingSave(state)
+	if type(state)~="table"then return 0 end
+	local owned=state.inventoryMask
+	if type(owned)~="number"or owned~=owned or owned<=0 then return 0 end
+	if state.gifts~=nil or state.welcomeGift~=nil then return 0 end
+	local bits=Teach.doneBits()
+	if Teach.rounds(state)>=1 then bits=Teach.with(bits,"deckTour")end
+	return bits
+end
 -- Why a save is graduated now (for the TeachGraduated event), or nil.
 function Teach.graduated(mask)return Teach.has(mask,"done")end
 
