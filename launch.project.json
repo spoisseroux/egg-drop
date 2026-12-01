@@ -69,8 +69,29 @@
       "WorldAssets": {
         "$path": "assets/world/WorldAssetsNative.rbxm"
       },
+      "WorldBeta": {
+        "$path": "assets/world/WorldBeta.rbxm"
+      },
+      "WorldFinish": {
+        "$path": "assets/world/WorldFinish.rbxmx"
+      },
       "PocketDeckSlim": {
         "$path": "assets/deck/PocketDeckSlim.rbxmx"
+      },
+      "AeroKit": {
+        "$path": "assets/world/AeroKit.rbxmx"
+      },
+      "AeroTrunks": {
+        "$path": "assets/world/AeroTrunks.rbxmx"
+      },
+      "GroveKit": {
+        "$path": "assets/world/GroveKit.rbxmx"
+      },
+      "EggMachine": {
+        "$path": "assets/world/EggMachine.rbxmx"
+      },
+      "NestLandmark": {
+        "$path": "assets/world/NestLandmark.rbxmx"
       }
     },
     "ServerScriptService": {
