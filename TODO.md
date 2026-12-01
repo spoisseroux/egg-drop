@@ -60,6 +60,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
+- [ ] **Test unlock (2026-11-30, Spencer: "we should always have access to everything in testing"):** the owner's `/unlockall` on the beta or in Studio (TestUnlock, HatchProgress.betaUnlockAll). Built on a worktree branch, offline specs pass (TestUnlock, the full server suite). Not run in Studio, not on the beta. `/unlockall reset` not built (use `/freshsave`).
 - [x] **LIVE v1204 (2026-11-30): the beta build is live** (plan `artifacts/live-release-2026-11-30/LIVE-RELEASE-PLAN.md`). Next: store description + thumbnails drafts, ad creatives + $5/day campaign for Spencer's go after a stable day; watch the first live joins (existing saves graduate, no errors).
 - [x] **Beta (67), v229 on the beta — Beta (66) notes:** gift bubble right after petting · Garden Dash Stars (2 + 3/2/1 by place, 5 a day).
 - [ ] **Beta (66) notes: the gift bubble's delay after petting** (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): built on a worktree branch (the client's own hello makes the Outfit gift ready, 0.3 s beat instead of 1.5 s, the server's snapshot counts the queued needHi bit and publishes it), offline specs pass (Beta66GiftHello). Not run in Studio, not on the beta.

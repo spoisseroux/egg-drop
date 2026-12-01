@@ -1225,6 +1225,32 @@ local function addPlayer(player)
 			if boards[player] ~= board then return end
 			if ok then publishNursery(board); publishState(board) end
 		end)
+		-- "/unlockall": Test unlock (2026-11-30). Spencer: "we should always have access to everything in testing".
+		-- Every collectible in this build onto the test save in one HatchProgress write (TestUnlock), plus the club
+		-- Pocket Trials on the profile for the trial backgrounds. "/unlockall reset" only points at /freshsave (not built).
+		-- This block is the beta place or Studio and the owner; TestUnlock.command and Nursery.betaUnlockAll check again.
+		player.Chatted:Connect(function(message)
+			local TestUnlock = require(script.TestUnlock)
+			if not TestUnlock.parse(message) then return end
+			TestUnlock.command(player, message, {
+				unlock = function()
+					if boards[player] ~= board or board.closing then return false, "Closing" end
+					if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then return false, "Busy" end
+					board.nurseryBusy = true
+					local done, ok, why = pcall(Nursery.betaUnlockAll, board.nursery)
+					board.nurseryBusy = false
+					if not done then return false, tostring(ok) end
+					return ok, why
+				end,
+				after = function()
+					if boards[player] ~= board or board.closing then return end
+					local t = TestUnlock.Trials
+					Progress.recordTrials(board.profile, t.chain, t.score, t.clears)
+					publishNursery(board); publishState(board)
+				end,
+				state = function() return board.nursery.state end,
+			})
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.

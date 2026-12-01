@@ -145,7 +145,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "Places",
          # Live release (2026-11-30): v1203 saves load graduated on this build (config loaded or not), and v1203 keeps this
          # build's fields on a rollback (both against the hotfix/v1203 tree).
-         "ExistingSaves", "RollbackV1203"]
+         "ExistingSaves", "RollbackV1203",
+         # Test unlock (2026-11-30, Spencer: "we should always have access to everything in testing"): the owner's /unlockall
+         # refuses on live and for a non-owner, grants everything on the beta and in Studio, and v1203 keeps it on a rollback.
+         "TestUnlock"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
