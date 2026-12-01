@@ -1,3 +1,5 @@
 A  Hatch a pal on your handheld
-B  Your handheld. Your pal. Your style.
-C  Race your handheld pal
+S  Use Stars to get new items!
+D  Dress up your handheld pal
+
+Badge on all three: the live icon + "Hatch a Handheld Pal"

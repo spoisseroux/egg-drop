@@ -1,19 +1,25 @@
 # Store listing for live v1204 (drafts)
 
 Fable, 30 November 2026. **Nothing here is uploaded, posted or spent.** Spencer approves each piece first.
-Rebuild the art with `python build_v4.py`. Every image is our own Studio cut-outs and phone captures of this
-build, plus code-drawn type, chips and frames. No AI imagery, no outside assets, no repainted game footage.
+Rebuild with `python build_v4.py` (thumbnails) and `python ads_v4.py` (the three ads). Every image is our own
+Studio captures and cut-outs plus code-drawn type, chips and frames. No AI imagery, no outside assets, no
+repainted game footage.
 
 **The rule for this set: the handheld leads.** The Pocket Deck is what no other pet or hatching game has, so it
-is big and in front in every ad and in thumbnail 1, and the description's first line and every ad headline name it.
+is in front in every ad and in thumbnail 1, and the description's first line and every ad headline name it.
+
+Round 2 (Spencer, same day): "I like those ads but we need ... an ad showing customization, look at the
+thumbnails and reuse assets from those, I love those thumbnails". Then the set became three ads: A with the merge
+game on the left, a Stars ad in place of the race, and D for dress-up. Each must work alone.
 
 ## Top recommendation
 
-1. Post `DESCRIPTION.txt` and `T1-hatch-a-pal-on-your-handheld.png` (carousel slot 1 and the Home tile) now.
-   T1 is the live icon opened out to 16:9, so the icon, the tile and the first line all make the same promise.
-2. Take down old T2, T3, T5 and T7 (they show things live no longer has, see below). Run a short carousel
-   (T1 plus the three DRAFT frames) until the Studio captures in the shot list are done.
-3. Ad test: **A against C**, $5 a day split evenly, 7 days. Decide on plays ÷ impressions.
+1. Post `DESCRIPTION.txt` now.
+2. Make `ad-A-hatch-handheld.png` carousel slot 1 and the Home tile. It now shows the real deck mid-merge beside
+   the hatching Bear, so it beats the first T1 (whose deck screen was drawn). `T1-...png` stays as the alternate.
+3. Take down old T2, T3, T5 and T7 (they show things live no longer has, see below). Run a short carousel
+   until the Studio captures in the shot list are done.
+4. Ad test: **A against D**, $5 a day split evenly, 7 days. Decide on plays ÷ impressions. S runs in week two.
 
 ## Files
 
@@ -21,16 +27,18 @@ is big and in front in every ad and in thumbnail 1, and the description's first 
 |---|---|
 | `DESCRIPTION.txt` | The description. 889 characters, first line 148. |
 | `AD-LINES.txt` | The three ad headlines. |
-| `T1-hatch-a-pal-on-your-handheld.png` | Thumbnail 1 and the Home tile. Ready. |
-| `T3-daily-eggs-DRAFT.png` | "new eggs every day". Real Hatch eggs panel (phone capture). Usable now, recapture later. |
-| `T4-rare-hatch-DRAFT.png` | "hatch a rare". Real Rare reveal card (Dragonfruit, 6%). Usable now, recapture later. |
-| `T6-garden-dash-DRAFT.png` | "race in Garden Dash". Real line-up at the countdown. Usable now, recapture later. |
-| `ad-A-hatch-handheld.png` | Ad A. T1 without the chips. |
-| `ad-B-your-style.png` | Ad B. The deck with a dressed Bear, two real reveal cards behind it. |
-| `ad-C-race.png` | Ad C. The deck beside the real Dash line-up. |
+| `ad-A-hatch-handheld.png` | Ad A: hatch a pal on your handheld. |
+| `ad-S-stars-new-items.png` | Ad S: use Stars to get new items! |
+| `ad-D-dress-up.png` | Ad D: dress up your handheld pal. |
+| `ads-at-size.png` | The three ads at 728, 480, 256 and 150 px wide. |
+| `T1-hatch-a-pal-on-your-handheld.png` | Round 1's thumbnail 1 (the icon at 16:9, drawn deck screen). Alternate now. |
+| `T3-daily-eggs-DRAFT.png` | "new eggs every day". Real Hatch eggs panel (phone capture). |
+| `T4-rare-hatch-DRAFT.png` | "hatch a rare". Real Rare reveal card (Dragonfruit, 6%). |
+| `T6-garden-dash-DRAFT.png` | "race in Garden Dash". Real line-up at the countdown. A thumbnail only; there is no race ad. |
+| `thumbs-at-size.png` | The four thumbnails at 728, 480 and 256 px wide. |
 | `*-480.png` | Each frame at 480 x 270 for the small-size check. |
-| `ads-at-size.png`, `thumbs-at-size.png` | Every frame at 728, 480, 256 (and 150) px wide. |
-| `build_v4.py` | Builds everything above. |
+| `raw/` | The new Studio captures (see "New captures"). |
+| `build_v4.py`, `ads_v4.py` | The builders. |
 
 ## 1. Description
 
@@ -44,117 +52,143 @@ players to post or share anywhere else. It is 61 characters under the limit so t
 To confirm before posting (Opus): the Bunny is still earnable on live (free at the stamp count, or for Stars);
 passes still only add Stars; no trading.
 
-## 2. Thumbnails
+## 2. Ads
+
+Format follows `../ad-v1`: 1920 x 1080 PNG, 16:9, each checked at 480 x 270. I did not find Ads Manager's
+current tile sizes in the repo; look at the preview on a phone before any spend.
+
+| | File | Headline | Picture | The one hook |
+|---|---|---|---|---|
+| A | `ad-A-hatch-handheld.png` | hatch a pal on your handheld | Left: the real Pocket Deck in the Welcome round, balls merged, "It's cracking!", the egg two thirds cracked. Right: the Bear in his Pom Beanie bursting out of the egg (the icon's hero) on the orange burst. Chip: "merge balls · crack the egg". | Play the merge game on your handheld, hatch a pal. |
+| S | `ad-S-stars-new-items.png` | use Stars to get new items! | The same real deck, Stars flying from it to an open Customization Egg that spills toys and colour jars; a Dragonfruit Glossy Bear in a Gold Pom Beanie and Midnight Round Specs in the middle. Chip: "win Stars on your handheld". | Stars become new items. |
+| D | `ad-D-dress-up.png` | dress up your handheld pal | The real deck, and six pals in front of it: the white Bear in the Pom Beanie, Dragonfruit Glossy, a Sky Blue Pearl Bunny in a Party Hat, Lime Fizz Frosted in a Star Hoodie, Grape Soda Glitter with a Star charm, Treasure Gold Metallic in a Flower Crown. Four colour jars. Chip: "colours · finishes · hats · charms". | Dress up your pal. |
+
+All three carry the same badge bottom left: the live icon and "Hatch a Handheld Pal".
+
+### Each ad on its own (checked at 480 x 270)
+
+Roblox shows one image per impression, so nothing may lean on another ad.
+
+| Check at 480 x 270 | A | S | D |
+|---|---|---|---|
+| Handheld and its merge game visible at a glance | Yes. The deck fills the left half; three balls and the egg panel read. | Yes. Deck on the left, balls visible; smaller than in A. | Yes. Deck on the left, balls visible left of the first pal. |
+| One clear hook | Yes: hatch a pal. | Yes: Stars → new items. | Yes: dress up. |
+| Game name readable | Yes: badge, and the headline nearly spells it. | Yes: badge. | Yes: badge, and "handheld pal" in the headline. |
+| The pal front and centre | Yes: the Bear is the biggest thing, right of centre. | Yes: the pink Bear stands in the middle, in front. | Yes: the white Bear and the pink Bear in front, four more behind. |
+| Weak spot | The deck's own text ("It's cracking!") is too small to read; the chip says it instead. | Busiest of the three. At 256 px the items turn to confetti; Stars, egg, Bear and deck still read. | The deck's right third is behind the pals; "POCKET DECK", the D-pad and the balls stay clear. |
+
+At 150 px wide only shapes survive in all three (deck, pal, headline block); the name is not readable there.
+
+### Which two to test first: A against D
+
+- **Why.** $5 a day feeds two creatives at most. A is the name's promise and the first minute of play. D is the
+  other reason people pick a pet game: making the pal theirs. They pull on different motives, so the result says
+  something about who the game is for. S explains the economy, which matters more to someone already curious than
+  to a cold viewer, so it runs in week two against the winner.
+- **Setup.** One campaign, two creatives, $2.50 a day each, 7 days, same audience and placements. Start no
+  sooner than a day after the publish has been stable, on Spencer's explicit go.
+- **Deciding metric: play rate = plays ÷ impressions.** It counts both the click and the person carrying on into
+  the game. Click-through (clicks ÷ impressions) is the tie-breaker and the diagnosis: high click-through with a
+  low play rate means the ad promised something the page did not.
+- **Baseline** (v3 review): play rate about 0.2%, click-through 0.8 to 1.3%.
+- **Rule.** A creative wins if its play rate is at least 1.3 times the other's and it has at least 15 plays. If
+  neither clears that, call it a tie and keep A, because A matches the icon. $35 buys a small sample, so treat a
+  win as a lean, not a proof.
+- **Watch D for one thing.** Dress-up comes after the first hatch. If D wins on play rate, check its cohort's
+  first-session funnel and D1 before giving it the budget.
+- **After.** The winner's picture becomes thumbnail 1 and the Home tile.
+
+### New captures (Studio Play on the BETA place, client only, nothing saved or published)
+
+- `raw/pets-row0-*.jpg`, `raw/pets-row1-*.jpg`: six pets built with the game's own `GardenPetVisual`
+  (`PetCatalog.byId.pip` and `.blip`), dressed through `ColourCatalog.dress{mainColour, secondaryColour, paintMat}`
+  and `appearance.wearables` (slot → item id, e.g. `Hat="beanie_gold"`, `Eyewear="specs_midnight"`), "cheer"
+  face, frozen, then shot over a black and a grey Neon backdrop. Alpha comes from the pair, as in ad-v1 and v2.
+- `raw/deck-welcome-cracking.jpg`: the live Pocket Deck in the Welcome round on a fresh save, three drops through
+  the Studio test hook, frozen after the third.
+- `raw/pets-at-dash-start-unused.jpg`: four of the pets on the Garden Dash start, from before the race ad was
+  dropped. Kept for a later Dash thumbnail.
+- Studio was left in Edit with no test folders; the live place window was not touched.
+
+### What is stylised or borrowed (so you can judge the honesty)
+
+- **The deck in all three ads is a real frame of the live deck.** It is the Welcome round, so it shows the egg
+  panel and "It's cracking!" rather than the goals and chain panels of a normal round. Capture N1 below adds
+  a normal-round frame with a ×3 chain and the goals.
+- The pals are real renders of real items. Their colour is warmed a little in the build because the capture
+  spot's sky fill is cold; the white Bear most. Metallic is drawn by the game from sky reflections, so on a plain
+  backdrop it reads as dark gold rather than chrome.
+- The Bear hatching in ad A is the icon's hero: Studio cut-outs of the Bear, the Pom Beanie and the Toy Egg.
+- Stars, the open egg, toys and colour jars are the v2 thumbnail layers (Studio captures from November). The
+  jar shapes are the older dye jars; check they still match the Customization Egg's jars.
+- Stars flying from the deck to the egg, sparkles, bursts, headlines, chips and sticker edges are drawn.
+
+## 3. Thumbnails
 
 ### What happens to v3's T1 to T7
 
 | v3 frame | Verdict | Why |
 |---|---|---|
-| T1 hatch-a-handheld-pal | Replace | Bare Bear and the old icon; shows a Stat Egg and dye jars. New T1 matches icon M2a. |
+| T1 hatch-a-handheld-pal | Replace | Bare Bear and the old icon; shows a Stat Egg and dye jars. |
 | T2 merge big chains | **Take down** | The deck's screen is the old HUD (dark panels, "EGGS LEFT"). Live has the blue Aero deck. |
 | T3 hatch surprise eggs | **Take down** | Prints "Stat Egg ★15"; that egg is the Snack Egg now, and there are five daily eggs. |
 | T4 level up your pal | Keep for now | Stats still exist. Check the panel still looks like this; recapture when convenient. |
-| T5 dress up your pal | **Take down** | Prints Star prices on hats ("Flower Crown ★250"). Outfits hatch from the Outfit Egg now. |
+| T5 dress up your pal | **Take down** | Prints Star prices on hats ("Flower Crown ★250"). Outfits hatch from the Outfit Egg now. `ad-D-dress-up.png` replaces it. |
 | T6 play with friends | Keep for now | Park, names and play are live. The backdrop is the old park drawing, so replace after N5. |
 | T7 customize your deck | **Take down** | Old HUD again, and plate prices ("Cloud Glass ★40"). Plates come from the Deck Egg now. |
 
 ### Experience Detail carousel (order)
 
-| # | Frame | Headline | Chip | Status |
-|---|---|---|---|---|
-| 1 | `T1-hatch-a-pal-on-your-handheld` | hatch a pal on your handheld | merge balls on your Pocket Deck / win Stars · hatch eggs / dress up your pal | **Built, ready** |
-| 2 | T2 merge (new) | merge on your Pocket Deck | win Stars | **Needs capture N1** |
-| 3 | `T3-daily-eggs-DRAFT` | new eggs every day | every egg shows its odds | Built from a phone capture; N2 replaces it |
-| 4 | `T4-rare-hatch-DRAFT` | hatch a rare | rare hatches light up the server | Built from a phone capture; N3 adds the shout-out line |
-| 5 | T5 dress up (new) | dress up your pal | hats · colours · shine · charms | **Needs capture N4** |
-| 6 | `T6-garden-dash-DRAFT` | race in Garden Dash | win Stars | Built from a phone capture; N6 replaces it |
-| 7 | T7 garden (new) | pet, play, explore | play dates · the park · the Play Den | **Needs capture N5** (old T6 holds the slot until then) |
-| 8 | T8 deck styles (new) | restyle your handheld | faceplates · ball themes | **Needs capture N7** |
-| 9 | T9 come back (new) | a free egg every day | Bonus Egg · daily stamps · This Week | **Needs capture N8** |
-| 10 | old T4 level up | level up your pal | | Optional; drop it if nine reads better |
+| # | Frame | Headline | Status |
+|---|---|---|---|
+| 1 | `ad-A-hatch-handheld` | hatch a pal on your handheld | **Built, ready** |
+| 2 | `ad-D-dress-up` | dress up your handheld pal | **Built, ready** |
+| 3 | `ad-S-stars-new-items` | use Stars to get new items! | **Built, ready** |
+| 4 | `T3-daily-eggs-DRAFT` | new eggs every day | Built from a phone capture; N2 replaces it |
+| 5 | `T4-rare-hatch-DRAFT` | hatch a rare | Built from a phone capture; N3 adds the shout-out line |
+| 6 | `T6-garden-dash-DRAFT` | race in Garden Dash | Built from a phone capture; N6 replaces it |
+| 7 | T-merge (new) | merge on your Pocket Deck | **Needs capture N1** |
+| 8 | T-garden (new) | pet, play, explore | **Needs capture N5** (old T6 holds the slot until then) |
+| 9 | T-decks (new) | restyle your handheld | **Needs capture N7** |
+| 10 | T-daily (new) | a free egg every day | **Needs capture N8** |
 
-Order logic: the hook, then the loop in the order a new player meets it (deck, eggs, the rare moment, dress up),
-then the wider world (Dash, garden), then reasons to return. The first three carry the page; most people never
-swipe past them.
+The three ads double as the first three thumbnails: they were built to stand alone, which is what a carousel
+tile has to do too. If the name badge looks redundant on the game's own page, `ads_v4.py` can drop it for the
+carousel copies.
 
 ### Home Page set
 
-- **Now:** one active tile, `T1-hatch-a-pal-on-your-handheld.png`, personalization off. The v3 review found Home
-  impressions at 0, so there is nothing to personalize against yet.
-- **Once Home impressions pass about 1,000 a week:** add `ad-C-race.png` and `ad-B-your-style.png` as two more
-  Home tiles and turn personalization on. All three have the deck in front, so the tile stays recognisable
-  whichever one Roblox serves.
+- **Now:** one active tile, `ad-A-hatch-handheld.png`, personalization off. The v3 review found Home impressions
+  at 0, so there is nothing to personalize against yet.
+- **Once Home impressions pass about 1,000 a week:** add `ad-D-dress-up.png` and `ad-S-stars-new-items.png` and
+  turn personalization on. All three have the deck and the badge, so the tile stays recognisable.
 
-### Captures needed (Studio, live or beta place, nothing saved or published)
+### Captures still needed (Studio, beta place, nothing saved or published)
 
 GUIs hidden unless the shot is of a GUI. No Roblox top-bar, no avatar in frame unless listed. 1920 x 1080 or larger.
 
 | Shot | For | What |
 |---|---|---|
-| N1 | T2, and the deck's screen in T1 and the ads | The Aero Pocket Deck straight-on, mid-round, a merge popping with the chain counter at ×3 or more, 10+ balls on the board. Black and white matte pair, as ad-v1 did. |
+| N1 | T-merge, and a second deck frame for the ads | The Pocket Deck in a normal round, a merge popping with the chain counter at ×3 or more, goals showing, 10+ balls on the board. |
 | N2 | T3 | Hatch eggs with the Outfit Egg selected and today's picks and odds showing. A second frame of the egg machine mid-crank with the egg emerging. |
-| N3 | T4, ad B | The 2D hatch at its brightest beat, then the turning 3D reveal of a Rare or Epic. Separately, the chat line "✨ ... hatched an EPIC ...!" on a test account. |
-| N4 | T5, ad B | Four Bears and one Bunny side by side: Pom Beanie; a Glitter finish; a Metallic finish by day; a bright colour with a charm; the Bunny dressed. Grey backdrop pair for cut-outs. |
-| N5 | T7 | The Aero garden by day, Bear at eye height being petted (hearts up), another pet and the egg machine behind. One wide plate of the park with two pets on a play date. |
-| N6 | T6, ad C | Garden Dash mid-race, pets in the air over a jump, the cave walls of the Play Den visible. One frame of the results card showing Stars won. |
-| N7 | T8 | Three decks fanned: the default plate and two Deck Egg plates, each with a different ball theme on screen. |
-| N8 | T9 | The Bonus Egg asleep in the nest, plus the stamp card with a few stamps filled. |
+| N3 | T4 | The 2D hatch at its brightest beat, then the turning 3D reveal of a Rare or Epic. Separately, the chat line "✨ ... hatched an EPIC ...!" on a test account. |
+| N5 | T-garden | The garden by day, Bear at eye height being petted (hearts up), another pet and the egg machine behind. One wide plate of the park with two pets on a play date. |
+| N6 | T6 | Garden Dash mid-race from the front, dressed pets in the air over a jump. `raw/pets-at-dash-start-unused.jpg` shows the set-up works. |
+| N7 | T-decks | Three decks fanned: the default plate and two Deck Egg plates, each with a different ball theme on screen. |
+| N8 | T-daily | The Bonus Egg asleep in the nest, plus the stamp card with a few stamps filled. |
+| N9 | Ad D, later | The Metallic Bear in the garden by day, where its mirror finish shows. |
 
-### What is stylised or borrowed (so you can judge the honesty)
-
-- The hero in T1 and the three ads is the live icon's: real Studio cut-outs of the Bear, the Pom Beanie, the egg
-  and the deck shell. **The deck's screen is drawn** (pastel balls), as it is on the live icon. N1 replaces it.
-- The deck shell is the Cloud Glass plate from the v2 captures. It is close to the live Aero deck, not identical.
-- T3, T4, T6 and the cards in ads B and C are crops of Spencer's phone captures from beta (60) and (62), the same
-  build that is now live. Cropped only. Prices, odds and names are the ones on screen that day; daily picks rotate.
-- Ad B's Bear wears the Party Hat and Cherry Round Specs (both real items, fitted from the icon's outfit layers).
-- "RARE!" bursts, headlines, chips and card frames are drawn.
-- Ads B and C put the deck beside things that do not happen on the deck (the reveal card, the race). The deck is
-  there as the game's mark, and the headlines say "handheld pal", not "race on your handheld".
-
-## 3. Ads
-
-Format follows `../ad-v1`: 1920 x 1080 PNG, 16:9, each checked at 480 x 270. I did not find Ads Manager's
-current tile sizes in the repo; look at the preview on a phone before any spend.
-
-| | File | Headline | Picture | What it tests |
-|---|---|---|---|---|
-| A | `ad-A-hatch-handheld.png` | Hatch a pal on your handheld | The Bear in his Pom Beanie hatching on the Pocket Deck, blue checker, orange burst. The icon at 16:9. | The name's promise, stated once. Same picture as the icon and T1. |
-| B | `ad-B-your-style.png` | Your handheld. Your pal. Your style. | The deck with a Bear in a Party Hat and specs, the Pom Beanie card and a Rare card behind, "RARE!" burst. | Dress-up and the rare hatch. |
-| C | `ad-C-race.png` | Race your handheld pal | The deck and Bear in front, the real Garden Dash line-up at the countdown beside it. | Action and competition. |
-
-At 256 px wide A and C still read. B's headline is the smallest and its two cards turn to texture below 480 px;
-it is the weakest of the three as built and would gain most from capture N4.
-
-### Recommended test: A against C
-
-- **Why this pair.** $5 a day feeds two creatives at most. A and B pull on the same motive (a cute pal to
-  collect and dress). C pulls on a different one (racing, winning), so A against C tells us more about who the
-  game is for. B waits for week two against the winner, rebuilt with N4.
-- **Setup.** One campaign, two creatives, $2.50 a day each, 7 days, same audience and placements. Start no
-  sooner than a day after the publish has been stable, on Spencer's explicit go.
-- **Deciding metric: play rate = plays ÷ impressions.** It is the only number that counts both the click and
-  the person carrying on into the game. Click-through (clicks ÷ impressions) is the tie-breaker and the
-  diagnosis: high click-through with low play rate means the ad promised something the page did not.
-- **Baseline** (v3 review): play rate about 0.2%, click-through 0.8 to 1.3%.
-- **Rule.** A creative wins if its play rate is at least 1.3 times the other's and it has at least 15 plays. If
-  neither clears that, call it a tie and keep A, because A matches the icon. $35 buys a small sample, so treat a
-  win as a lean, not a proof.
-- **Watch C for one thing.** Garden Dash comes after onboarding. If C wins on play rate, check its cohort's
-  first-session funnel and D1 before giving it the budget: an ad that brings players who leave before the race
-  has not won.
-- **After.** The winner's picture stays or becomes thumbnail 1 and the Home tile.
+(N4, the dress-up line-up, is done: it is the six pals in `raw/`.)
 
 ## What Spencer needs to approve
 
 1. `DESCRIPTION.txt` as written (889 characters), to post in Basic Settings.
-2. `T1-hatch-a-pal-on-your-handheld.png` as carousel slot 1 and the Home Page tile.
-3. Taking down old T2, T3, T5 and T7, and whether old T4 and T6 stay for now.
-4. Whether the three DRAFT frames (T3, T4, T6) go up now from phone captures, or wait for the Studio captures.
-5. The capture list N1 to N8 (who shoots, and when).
-6. The ad pairing A against C, the headlines in `AD-LINES.txt`, and the $5 a day, 7 day spend. Spend needs its
-   own explicit go.
-7. The handheld-first rule as applied: the deck appears in the Dash and dress-up ads as the game's mark.
+2. The three ads, A, S and D, and their headlines in `AD-LINES.txt`.
+3. `ad-A-hatch-handheld.png` as carousel slot 1 and the Home Page tile (or the first `T1-...png` if he prefers it).
+4. Taking down old T2, T3, T5 and T7, and whether old T4 and T6 stay for now.
+5. Whether D and S also go in the carousel as slots 2 and 3, and whether the three DRAFT frames go up now.
+6. The test pairing A against D and the $5 a day, 7 day spend. Spend needs its own explicit go.
+7. The remaining capture list (N1 to N9): who shoots, and when.
 
 Record in PLAY-BUILD after posting: "listing audited: description, thumbnails and Home tile replaced; icon
 already M2a; ads drafted, not running".

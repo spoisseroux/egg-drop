@@ -14,7 +14,7 @@ Sources, all our own:
   code-drawn type, chips, checker, burst and card frames.
 No AI imagery, no outside assets.
 
-Run: python build_v4.py
+Run: python build_v4.py   (thumbnails)   and   python ads_v4.py   (the three ads)
 """
 import os
 import sys
@@ -177,31 +177,6 @@ def frame_a(chips=True):
     return c
 
 
-def frame_b():
-    """B: your handheld, your pal, your style. Deck in front, two real reveal cards behind it."""
-    c = backdrop(burst=(960, 560, 600))
-    put(c, card(shot("beanie"), 760, tilt=5), 14, 350)
-    put(c, card(shot("rare"), 760, tilt=-5), 1130, 350)
-    hero(c, 960, parts=[dict(name="specs", tint=M.CHERRY, clip=True), dict(name="partyhat", grow=1.35, nudge=(0, -8))],
-         k=0.80, dy=70, deck_w=1300, deck_y=492)
-    put(c, burst_tag("RARE!", 58, 112), 1650, 300)
-    hl = headline(["your handheld.", "your pal. your style."], 124, fill=[LEMON, WHITE], tilt=-1.5, align="center")
-    put(c, hl, (W - hl.width) // 2, 8)
-    p = pill("hats · colours · shine · charms · deck plates, all from eggs", 36)
-    put(c, p, 30, H - p.height - 16)
-    return c
-
-
-def frame_c():
-    """C: race your handheld pal. Deck in front, the real Garden Dash line-up beside it."""
-    c = backdrop(burst=(1330, 520, 600))
-    put(c, card(shot("dash"), 1010, tilt=3), 18, 396)
-    hero(c, 1370, k=0.92, dy=52, deck_w=1160, deck_y=452)
-    put(c, headline(["race your", "handheld pal"], 160, fill=[WHITE, LEMON]), 36, 20)
-    put(c, pill("Garden Dash · win Stars", 48, fill=GREEN), 60, 330)
-    return c
-
-
 def thumb(key, lines, chip, width=1500, tilt=-1.5, tag=None, chip_fill=CREAM, size=120):
     """Carousel frame from one real capture: the capture as a card, a headline and one chip."""
     c = backdrop()
@@ -222,9 +197,6 @@ FRAMES = (
                                           tag=("RARE!", 58, 112), size=140)),
     ("T6-garden-dash-DRAFT", lambda: thumb("dash", ["race in", "Garden Dash"], "win Stars", 1330, tilt=2,
                                            chip_fill=GREEN)),
-    ("ad-A-hatch-handheld", lambda: frame_a(chips=False)),
-    ("ad-B-your-style", frame_b),
-    ("ad-C-race", frame_c),
 )
 
 
@@ -252,5 +224,4 @@ if __name__ == "__main__":
         im.save(os.path.join(HERE, name + ".png"))
         im.resize((480, 270), Image.LANCZOS).save(os.path.join(HERE, name + "-480.png"))
         print("wrote", name)
-    sheet([n for n, _ in FRAMES if n.startswith("ad-")], "ads-at-size.png")
     sheet([n for n, _ in FRAMES if n.startswith("T")], "thumbs-at-size.png", widths=(728, 480, 256))
