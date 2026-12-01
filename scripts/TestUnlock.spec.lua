@@ -68,6 +68,7 @@ return function(server,offline)
 		assert(Unlock.placeAllowed(BETA)and Unlock.placeAllowed(STUDIO))
 		assert(not Unlock.placeAllowed(LIVE),"never the live place")
 		assert(not Unlock.placeAllowed({place=12345,studio=false}),"never another place")
+		assert(not Unlock.placeAllowed({place=Places.Live,studio=true}),"never the live place, not even in Studio")
 		local calls,said=0,{}
 		local function deps(env)
 			return {env=env,unlock=function()calls+=1;return true end,after=function()calls+=1 end,warn=function(t)table.insert(said,t)end}

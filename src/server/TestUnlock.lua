@@ -90,6 +90,8 @@ function Unlock.placeAllowed(env)
 	env=env or {}
 	local place=if env.place~=nil then env.place else game.PlaceId
 	local studio=if env.studio~=nil then env.studio==true else RunService:IsStudio()
+	-- Never the live place, not even in Studio (a Studio session on the live place writes real live saves)
+	if place==Places.Live then return false end
 	return place==Places.Beta or studio
 end
 -- The whole gate: the place and the owner. env.owner (specs) stands in for SimCheck.isOwner(player).
