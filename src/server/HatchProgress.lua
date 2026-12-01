@@ -85,6 +85,8 @@ local Names=require(script.Parent.NameState)
 local PaintPots=require(script.Parent.PaintPotState)
 local PaintPotCatalog=require(ReplicatedStorage.Shared.PaintPotCatalog)
 local NameCatalog=require(ReplicatedStorage.Shared.NameCatalog)
+-- Test unlock (2026-11-30): the owner's /unlockall on the beta or in Studio (Hatching.betaUnlockAll).
+local TestUnlock=require(script.Parent.TestUnlock)
 -- v2 S2: the pet that earns XP for actions with no pet of their own (quests, the daily stamp,
 -- book milestones). The host sets handle.statPetOf; read once per call, so retries are stable.
 local function statPet(handle)
@@ -694,8 +696,10 @@ function Hatching.mergeFresh(state, seen)
 end
 -- What one write's grant made new (`before`, a Fresh.snapshot), pushed oldest-first and capped. Direct Star purchases
 -- (`wearable:`) and the starter are not new finds: bought on purpose, seen at the till.
+-- Test unlock (2026-11-30): the owner's /unlockall grants everything at once (TestUnlock); a test grant, not a find.
 local function freshTracked(signature)
 	return type(signature) == "string" and signature ~= "starter" and string.sub(signature, 1, 9) ~= "wearable:"
+		and string.sub(signature, 1, 10) ~= "unlockall:"
 end
 local function pushFresh(state, before)
 	local new = Fresh.diff(before, state)
@@ -1705,6 +1709,21 @@ function Hatching.betaSetStars(handle, stars)
 		state.nectar = c.stars
 		return true
 	end, table.freeze({ stars = stars }))
+end
+
+-- Test unlock (2026-11-30). Spencer: "we should always have access to everything in testing". The owner's `/unlockall`
+-- chat command grants the save every collectible this build knows (TestUnlock.apply: ball themes, faceplates, every
+-- owned pet's wardrobe, colours and finishes, charms, toys and toy colours, name pieces, the Bunny), in one write.
+-- Gated like betaSetStars: never on the live place; this refuses unless the place is the beta or the session is Studio
+-- (`env`, specs only: {place, studio}). The owner half of the gate is the caller's (init's owner chat block, TestUnlock).
+-- Not a purchase and not a grant: no ledger entry, no Economy event, no NEW marks (freshTracked).
+function Hatching.betaUnlockAll(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	return transact(handle, "unlockall:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		local ok, why = TestUnlock.apply(state)
+		return ok, why
+	end, table.freeze({}))
 end
 
 -- Robux purchase grant. The purchase id is the durable idempotency key, so a
