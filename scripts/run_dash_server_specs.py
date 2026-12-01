@@ -140,9 +140,9 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          "PetNames",
          # Live release (2026-11-30): Shared.Places and every feature gate on it (beta and live on, a third place off).
          "Places",
-         # Live release (2026-11-30): v1203 saves load graduated on this build (config loaded or not), against the hotfix/v1203
-         # tree.
-         "ExistingSaves"]
+         # Live release (2026-11-30): v1203 saves load graduated on this build (config loaded or not), and v1203 keeps this
+         # build's fields on a rollback (both against the hotfix/v1203 tree).
+         "ExistingSaves", "RollbackV1203"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
