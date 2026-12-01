@@ -61,9 +61,13 @@ Round 3 (Spencer): the deck shows a normal merge round, not the Welcome round; t
 its corners; each ad has its own deck skin, deck background and colour theme; the pals are pastel with a second
 colour; outfit pieces float as stickers; ad A's chip reads "merge balls · earn Stars · dress your pal".
 
+Round 4 (Spencer): ad A leaves the icon's blue checker and orange burst for the same look as S and D (soft
+two-colour ground, rays, sparkles, floating stickers) in its own coral and butter, matched to the Honey deck. In
+all three the chip now floats bottom right, 72 px clear of both edges.
+
 | | File | Headline and chip | Deck in the picture | Ad colour theme | Picture |
 |---|---|---|---|---|---|
-| A | `ad-A-hatch-handheld.png` | **hatch a pal on your handheld** / merge balls · earn Stars · dress your pal | Honey plate, Smileys balls, Canopy background. Score 400, goals 1/2, 8 balls left. | Sunny: blue checker, orange burst, lemon disc, butter chip. | The deck on the left, the Bear in his Pom Beanie bursting out of the egg on the right. |
+| A | `ad-A-hatch-handheld.png` | **hatch a pal on your handheld** / merge balls · earn Stars · dress your pal | Honey plate, Smileys balls, Canopy background. Score 400, goals 1/2, 8 balls left. | Sunny: coral to butter, cream chip. | The deck on the left, the Bear in his Pom Beanie bursting out of the egg on the right, with the egg's cap, Stars and three toys flying. |
 | S | `ad-S-stars-new-items.png` | **use Stars to get new items!** / win Stars on your handheld | Sorbet Sky plate, Marbles balls, Lantern background. Score 120, 13 balls left, one goal ticked. | Candy: grape to pink, pink chip. | Stars fly from the deck to an open egg that spills toys, colour jars, a Pom Beanie, a Party Hat, Round Specs and a Star charm. A Lilac and Mint Cream Glossy Bear stands in the middle. |
 | D | `ad-D-dress-up.png` | **dress up your handheld pal** / colours · finishes · hats · charms | Aqua Pop plate, Smileys balls, Creek background. Score 260, chain ×3, 10 balls left. | Fresh: mint to sky blue, mint chip. | Six pals in front of the deck, with jars, a Pom Beanie, Round Specs, a Party Hat, a Sun Hat and a Star charm floating above. |
 
@@ -94,7 +98,7 @@ Roblox shows one image per impression, so nothing may lean on another ad.
 | One clear hook | Yes: hatch a pal. | Yes: Stars → new items. | Yes: dress up. |
 | Game name readable | Yes: badge, and the headline nearly spells it. | Yes: badge. | Yes: badge, and "handheld pal" in the headline. |
 | The pal front and centre | Yes: the Bear is the biggest thing, right of centre. | Yes: the lilac Bear stands in the middle, in front. | Yes: the white Bear and the lilac Bear in front, four more behind. |
-| Looks different from the other two | Orange deck on blue. | Pink deck on purple and pink. | Aqua deck on mint and blue. |
+| Looks different from the other two | Orange deck on coral and butter. | Pink deck on purple and pink. | Aqua deck on mint and blue. |
 | Weak spot | The score and goal text on the deck is too small to read; it reads as "a game screen", which is the job. | Busiest of the three. At 256 px the items turn to confetti; Stars, egg, Bear and deck still read. | Pastel pals on a pastel ground: softer contrast than A or S. The deck's right third is behind the pals. |
 
 At 150 px wide only shapes survive in all three (deck, pal, headline block); the name is not readable there.
@@ -145,6 +149,7 @@ At 150 px wide only shapes survive in all three (deck, pal, headline block); the
 - The pals are real renders of real items. Their colour is warmed a little in the build because the capture
   spot's sky fill is cold; the white Bear most.
 - The Bear hatching in ad A is the icon's hero: Studio cut-outs of the Bear, the Pom Beanie and the Toy Egg.
+  The egg's cap flying off is the same Toy Egg capture.
 - The floating outfit pieces are the icon's Blender renders of the game's wardrobe meshes
   (`../../qa-2026-11-30-beta64/icon/outfit-layers/`). The Round Specs are tinted to real variant colours (Cherry,
   Bubblegum). The Star charm is cut from the Glitter Bear's own capture.

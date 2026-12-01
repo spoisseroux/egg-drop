@@ -1,4 +1,4 @@
-"""The three ads for live v1204, round 3 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
+"""The three ads for live v1204, round 4 (Fable, 2026-11-30). Drafts only; nothing is uploaded.
 
 Spencer's rules:
   - three ads: A hatch a pal on your handheld, S use Stars to get new items, D dress up your handheld pal;
@@ -7,6 +7,8 @@ Spencer's rules:
   - the deck shows a normal merge round (score, chain, goals, balls left), never the Welcome round;
   - each ad has its own Pocket Deck skin, deck background and colour theme;
   - pastel pals with a second, complementary colour so the two-tone shows; outfit pieces float as stickers;
+  - all three share one look (soft two-colour ground, rays, sparkles, floating stickers), each in its own colours;
+    the chip floats bottom right with a clear margin;
   - reuse the thumbnail assets (the v2 layers: stars, eggs, jars, toys; the icon's hero and outfit layers).
 
 Captures (Studio Play on the BETA place 107705084891479, nothing published; in raw/):
@@ -157,15 +159,34 @@ def sparkles(c, spots):
         bs.sparkle(c, x, y, r)
 
 
-# ---------------------------------------------------------------- A: sunny. Honey plate, blue checker, orange burst
+def chip_br(c, text, fill, size=44, margin=72):
+    """The capsule chip, floating clear of the bottom-right corner."""
+    p = B.pill(text, size, fill=fill)
+    B.put(c, p, W - margin - p.width, H - margin - p.height)
+
+
+def hatch_hero(k, parts=None):
+    """The icon's Bear bursting out of his egg, on his own (no deck), as one cut-out."""
+    lay = Image.new("RGBA", (1400, 1300), (0, 0, 0, 0))
+    M.dressed_hero(lay, parts or [M.BEANIE], k, cx=700, dy=120, pal=1.0, deck=None)
+    return lay.crop(lay.getbbox())
+
+
+# ---------------------------------------------------------------- A: sunny. Honey plate, coral to butter
 def ad_a():
-    c = B.backdrop(burst=(1470, 560, 600))
-    stick(c, real_deck("honey", 1150, tilt=3), 606, 690, out=10, sh=14)
-    B.toy(c, "P-toy-bone", 1790, 150, wide=230, rot=-24)
-    B.toy(c, "P-toy-top", 1150, 290, tall=180, rot=12)
-    M.dressed_hero(c, [M.BEANIE], 1.06, cx=1490, dy=84, pal=1.0, deck=None)
+    c = glow_bg("#FF7F6E", "#FFD35E", 1470, 560, ray=0.16)
+    stick(c, real_deck("honey", 1080, tilt=3), 580, 640, out=10, sh=14)
+    for nm, x, y, t, r in (("star_a", 1090, 250, 150, -12), ("star_c", 1840, 560, 120, 14), ("star_b", 1180, 900, 100, -8),
+                           ("toy_ball", 1810, 800, 150, 0), ("toy_top", 1120, 480, 170, 14), ("toy_bone", 1800, 330, 110, -22)):
+        stick(c, layer(nm, t, r), x, y, out=9, sh=9)
+    cap = L.cap_im()
+    cap = cap.resize((230, round(cap.height * 230 / cap.width)), Image.LANCZOS).rotate(-28, Image.BICUBIC, expand=True)
+    stick(c, cap, 1800, 130, out=10, sh=10)
+    hero = hatch_hero(0.98)
+    stick(c, hero, 1470, 520, out=14, sh=16)
+    sparkles(c, ((1240, 150, 26), (1900, 450, 22), (1250, 720, 20), (300, 330, 18), (1660, 60, 18)))
     B.put(c, B.headline(["hatch a pal", "on your handheld"], 132, fill=[WHITE, LEMON]), 30, 14)
-    B.put(c, B.pill("merge balls · earn Stars · dress your pal", 44, fill=bi.rgb("#FFE9A8")), 56, 312)
+    chip_br(c, "merge balls · earn Stars · dress your pal", bi.rgb("#FFF0C2"))
     name_badge(c, 30, H - 236)
     return c
 
@@ -178,18 +199,17 @@ def ad_s():
                            ("star_d", 720, 400, 110, 20), ("star_e", 380, 290, 170, 8)):
         stick(c, layer(nm, t, r), x, y, out=8, sh=8)
     for nm, x, y, t, r in (("toy_top", 1310, 430, 180, -18), ("jar_tide", 1830, 560, 160, 12), ("toy_ball", 1800, 300, 140, 0),
-                           ("jar_citrus", 1350, 650, 140, -10), ("toy_carrot", 1650, 250, 180, 24),
-                           ("jar_iris", 1850, 790, 140, 8)):
+                           ("jar_citrus", 1350, 650, 140, -10), ("toy_carrot", 1650, 250, 180, 24)):
         stick(c, layer(nm, t, r), x, y, out=9, sh=9)
     stick(c, outfit("beanie", 220, rot=-14), 1490, 300, out=9, sh=9)
     stick(c, outfit("partyhat", 150, rot=16), 1300, 860, out=9, sh=9)
-    stick(c, outfit("specs", 250, rot=-8, tint="#E9574C"), 1760, 930, out=7, sh=8)
+    stick(c, outfit("specs", 230, rot=-8, tint="#E9574C"), 1800, 810, out=7, sh=8)
     stick(c, star_charm(110), 1890, 420, out=8, sh=8)
     stick(c, layer("egg_look_open", 520), 1590, 640, out=12, sh=12)
     stick(c, pet("bear_lilac_mint_gloss", 570), 1060, 770, out=12, sh=14)
     sparkles(c, ((1250, 540, 26), (1740, 440, 22), (1420, 170, 20), (240, 420, 18)))
     B.put(c, B.headline(["use Stars to", "get new items!"], 138, fill=[LEMON, WHITE]), 30, 10)
-    B.put(c, B.pill("win Stars on your handheld", 44, fill=bi.rgb("#FFD3EA")), 1290, 992)
+    chip_br(c, "win Stars on your handheld", bi.rgb("#FFD3EA"))
     name_badge(c, 30, H - 236)
     return c
 
@@ -212,7 +232,7 @@ def ad_d():
     stick(c, pet("bear_white_beanie", 540), 1340, 810, out=12, sh=14)
     sparkles(c, ((1040, 380, 22), (1700, 480, 20), (1890, 560, 18), (640, 300, 18)))
     B.put(c, B.headline(["dress up your", "handheld pal"], 138, fill=[WHITE, LEMON]), 30, 10)
-    B.put(c, B.pill("colours · finishes · hats · charms", 42, fill=bi.rgb("#CFFFE9")), 1210, 992)
+    chip_br(c, "colours · finishes · hats · charms", bi.rgb("#CFFFE9"))
     name_badge(c, 30, H - 236)
     return c
 
