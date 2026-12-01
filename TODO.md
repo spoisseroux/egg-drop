@@ -47,7 +47,7 @@ Recommended order: bug fixes, then level rewards + gated items + medals, then Ga
 Why: kids clip a moment they'd want to show a friend, and the game doesn't have one yet. Checked 2026-11-25: nothing calls CaptureService, `SocialService:PromptGameInvite` or SocialService at all; nothing announces to the server; egg odds are even (1/3 each), so no hatch is rare enough to scream about. If only one thing ships: the rare tier with a big reveal and a server announcement, then daily clips of it. Comes after the round 6 cave fixes, before the level rewards work.
 
 - [ ] **Rare tier with stated odds**: e.g. a "Glimmer" variant at 1 in 500, with its own hatch: screen shake, a sound sting, a beat of slow motion. Builds on the rarity cues, HatchAsmr and the Pop-Out Stage reveal (one more tier). Odds shown in the game.
-- [ ] **Server-wide announcement**: a chat line ("Spencer hatched a GLIMMER Bunny! (1 in 500)") and a visible effect in the garden, so everyone nearby sees it.
+- [x] **Server-wide announcement** (built 2026-11-30 on a worktree branch, HatchAnnounce; live and beta, not published yet; threshold Epic/Sparkle at 5% or less, any tier at 2% or less): a chat line ("Spencer hatched a GLIMMER Bunny! (1 in 500)") and a visible effect in the garden, so everyone nearby sees it.
 - [ ] **Chaos on the merge board**: big chain combos make the screen explode; an overflowing board looks dramatic and funny.
 - [ ] **Rare pets look rare from across the garden**: glow, trail or a size bump.
 - [ ] **Reads on a phone**: every one of these moments works in a vertical phone frame (clips are watched on phones).

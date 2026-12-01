@@ -163,6 +163,14 @@ remotes:SetAttribute("PetCharmVersion",require(ReplicatedStorage.Shared.PetCharm
 local gardenShared = child("Folder", "GardenState", ReplicatedStorage)
 local trays = child("Folder", "EggDropBoards", ReplicatedStorage)
 local boards = {}
+-- Server-wide rare hatch (2026-11-30, Spencer: "something quick to build and push to live is server wide rare hatch
+-- notifications etc"): the chat line and star burst go to every player whose paid random items are not restricted
+-- (they see egg odds and roll). Live and beta; FeatureFlags.RareHatchAnnounce and ConfigService rare_hatch_say.
+task.spawn(function()local ok,problem=pcall(function()require(script.HatchAnnounceHost).start({audience=function()
+	local out={}
+	for player,board in pairs(boards)do if board.nursery and board.nursery.restricted==false and player.Parent then table.insert(out,player)end end
+	return out
+end})end);if not ok then warn("[RareHatch] not started: "..tostring(problem))end end)
 -- The side effects of a saved Stat Egg or feed (also for one the background retry settled).
 local function snackEffects(player,board,action,receipt,walletBefore)
 	if type(receipt)~="table"then return end
@@ -192,6 +200,8 @@ local function settleSnack(player,board,pending,ok,reason)
 			-- beta (63) row 8: no refund any more, so the wallet before is the cost higher
 			Economy.nameEgg(player,board.nursery.state.nectar+(tonumber(saved.cost)or 0),board.nursery.state.nectar)
 			nameResult:FireClient(player,{id=c.op,action="nameEggBuy",status="Saved",reason="Saved",receipt=NameState.publicReceipt(saved),revision=revision})
+			-- Server-wide rare hatch (2026-11-30): the background retry's saved piece counts too.
+			require(script.HatchAnnounceHost).names(player,NameState.publicReceipt(saved))
 		elseif not ok and reason~="Retrying"and board.nursery.pending~=pending then
 			nameResult:FireClient(player,{id=c.op,action="nameEggBuy",status="Rejected",reason=reason,revision=revision})
 		end
@@ -1179,6 +1189,8 @@ local function addPlayer(player)
 		player.Chatted:Connect(function(message) pcall(function() require(script.GardenHourConfig).command(message) end) end)
 		-- "/catchup <on|off|clear>": pets hop to their owner when far or stuck (beta (12) QA G1), this server only.
 		player.Chatted:Connect(function(message) pcall(function() require(script.CatchupConfig).command(message) end) end)
+		-- "/rarehatch <on|off|clear>": the server-wide rare hatch line and burst (2026-11-30), this server only.
+		player.Chatted:Connect(function(message) pcall(function() require(script.HatchAnnounceConfig).command(message) end) end)
 		-- "/hush <on|off|clear>": the Hush switch; "/hush go" and "/hush home": the owner's own passage. This server only.
 		player.Chatted:Connect(function(message) pcall(function() if not require(script.HushConfig).command(message) and garden.hushHost then garden.hushHost:command(board, message) end end) end)
 		-- "/tier <on|off|clear>": the upper tier switch, this server only.
@@ -2339,6 +2351,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		board.nurseryBusy=true;publishNursery(board)
 		local walletBefore=board.nursery.state.nectar
 		local toysBefore=if egg=="toy"then table.clone(board.nursery.state.toyUnlocks or {})else nil
+		-- Server-wide rare hatch (2026-11-30, Spencer: "server wide rare hatch notifications"): the egg's odds before the
+		-- roll, so a saved Epic or Sparkle pick can be announced with its exact chance (HatchAnnounceHost; read-only).
+		local rareBefore=require(script.HatchAnnounceHost).rackBefore(board.nursery.state,egg,request)
 		local called,ok,reason,record=pcall(Nursery.rackEgg,board.nursery,egg,request)
 		if not called then warn("[DailyRack] "..tostring(ok));ok,reason,record=false,"Unavailable",nil end
 		if ok and reason=="Saved"and type(record)=="table"then
@@ -2356,6 +2371,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 			else
 				Economy.event(player,"EggOpened_"..egg,1,{tostring(record.item),tostring(record.rarity)})
 			end
+			-- Server-wide rare hatch (2026-11-30): a fresh save only (never a replay), held for the chat line and burst.
+			require(script.HatchAnnounceHost).rack(player,rareBefore,egg,record)
 		end
 		board.nurseryBusy=false;if boards[player]~=board then return end
 		publishNursery(board);publishState(board)
@@ -2525,6 +2542,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 				-- beta (63) row 8: the third field carries the rarity with new / dup ("rare_dup")
 				Economy.event(player,"EggOpened_name",1,{tostring(receipt.piece),tostring(receipt.mode),
 					tostring(receipt.rarity or "none").."_"..(if receipt.dup==true then "dup"else "new")})
+				-- Server-wide rare hatch (2026-11-30): a new Epic (0.4%) or Rare (1.2%) piece, held for the chat line.
+				require(script.HatchAnnounceHost).names(player,receipt)
 			end
 		else
 			local petId=if type(v.petId)=="string"and #v.petId<=32 then v.petId else nil

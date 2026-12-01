@@ -25,7 +25,9 @@ return function(client,parent)
   -- Dash level band.
   band="Full Bloom",
   -- Growth cuts (2026-11-25): the Tomorrow rail and the next-egg nudge.
-  quests=3,egg="Toy Egg"}
+  quests=3,egg="Toy Egg",
+  -- Server-wide rare hatch (2026-11-30): the chat line's name and chance.
+  player="Sky",chance="0.4%"}
  local function width(text,role,size)
   local params=Instance.new("GetTextBoundsParams")
   params.Text=text;params.Font=Kit.faceFor(role,size);params.Size=size;params.Width=10000

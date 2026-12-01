@@ -1,0 +1,186 @@
+-- Server-wide rare hatch (2026-11-30). Spencer: "something quick to build and push to live is server wide rare hatch
+-- notifications etc". When a player hatches something rare from an egg, every player in the server who may see random
+-- egg odds reads one coloured chat line, e.g. "✨ Sky hatched an EPIC Pebble Charm! (1.961%)", and a short star burst
+-- pops over the hatcher's character. Live and beta alike (never gated to a place id).
+-- Pure and shared: the rule, the words, the queue and the switch's values. The server (HatchAnnounceHost) decides and
+-- sends; the client (HatchAnnounceClient) only formats what the server sent and draws the burst.
+--
+--   what announces  a random roll (never a restricted player's fixed pick, never a replay, never a duplicate Names
+--                   piece) whose exact chance, read from the odds the egg showed before the roll, is
+--                     <= TopMaxPercent (5%) at the Epic or Sparkle tier, or
+--                     <= AnyMaxPercent (2%) at any tier (the Names Egg's Rare at 1.2%).
+--                   Rack Rares (about 4.5 to 11%), Toy and Deck Rares, and the Snack Egg's Feast (10%, with pity) stay
+--                   quiet. Epic and Sparkle on a pool the player has nearly emptied (a 30% "Epic") stay quiet too.
+--   the line        UICopy rareHatch.say.<word> with {player} (the server's DisplayName), {item} (rareHatch.item.<kind>
+--                   over the catalogue name) and {chance} (OddsText.precise: "1%", "0.4%", "2.152%").
+--   the limits      per player: one line every PlayerGap (20 s), the rarest held one winning; each line waits Hold
+--                   (7 s) after its hatch so the hatcher's own reveal comes first. Per server: one line every
+--                   ServerGap (4 s) and at most ServerMax (6) a ServerWindow (60 s). A held line older than Stale is
+--                   dropped.
+--   the switches    FeatureFlags.RareHatchAnnounce (the build kill switch, default on) and ConfigService
+--                   `rare_hatch_say` = false (HatchAnnounceConfig, no publish needed). Missing or malformed = on.
+local RunService=game:GetService("RunService")
+local Flags=require(script.Parent.FeatureFlags)
+local Odds=require(script.Parent.OddsText)
+local Announce={}
+
+Announce.Remote="HatchAnnounce" -- ReplicatedStorage.Remotes, S->C: the packet below
+Announce.Attribute="RareHatch_on"
+Announce.Key="rare_hatch_say"
+Announce.TopMaxPercent=5
+Announce.AnyMaxPercent=2
+Announce.Hold=7
+Announce.PlayerGap=20
+Announce.ServerGap=4
+Announce.ServerMax=6
+Announce.ServerWindow=60
+Announce.Stale=45
+Announce.MaxName=40   -- a DisplayName's length (DashAnnounce.MaxName)
+Announce.MaxItem=60   -- a catalogue name's length
+-- The rarity words the game's tiers map to (UICopy rarity.legendary is "Sparkle"; PaintRack's sparkle tier is "legendary").
+Announce.Words=table.freeze({common="common",uncommon="uncommon",rare="rare",epic="epic",legendary="sparkle",sparkle="sparkle"})
+Announce.Top=table.freeze({epic=true,sparkle=true})
+Announce.Said=table.freeze({rare=true,epic=true,sparkle=true}) -- the words rareHatch.say has a line for
+-- The item phrases (rareHatch.item.<kind>); anything else reads rareHatch.item.item ("{name}").
+Announce.Kinds=table.freeze({outfit=true,toy=true,plate=true,ball=true,colour=true,mat=true,charm=true,name=true,item=true})
+-- The burst's colour per word (the reveal's Rare violet, the garden gold for Sparkle).
+Announce.Colours=table.freeze({rare=Color3.fromHex("#8E7CFF"),epic=Color3.fromHex("#E845C8"),sparkle=Color3.fromHex("#FFD66B")})
+Announce.ChatColours=table.freeze({rare="#B9A9FF",epic="#FF8FE0",sparkle="#FFD166"})
+
+local function finite(x)return type(x)=="number"and x==x and x>-math.huge and x<math.huge end
+local function text(value,limit)return type(value)=="string"and value~=""and #value<=limit end
+
+-- The word for a tier ("epic", "sparkle", ...), or nil for anything unknown.
+function Announce.word(rarity)return if type(rarity)=="string"then Announce.Words[string.lower(rarity)]else nil end
+-- Pure: whether a hatch at this tier and exact chance (percent, 0-100) announces.
+function Announce.eligible(rarity,percent)
+	local word=Announce.word(rarity)
+	if not word or not finite(percent)or percent<=0 or percent>=100 then return false end
+	if Announce.Top[word]and percent<=Announce.TopMaxPercent+1e-9 then return true end
+	return percent<=Announce.AnyMaxPercent+1e-9 and Announce.Said[word]==true
+end
+-- The chance as the odds sheets write an exact value (OddsText.precise).
+function Announce.chance(percent)
+	if not finite(percent)or percent<=0 then return nil end
+	return(Odds.precise(percent))
+end
+
+-- A rack egg's hit (DailyRack.view shape: items + optional sparkle, units / total) for the id it gave, or nil when the
+-- id is not on the view, the view is fixed (a restricted player's next pick) or it had no odds. `kind`: the item phrase
+-- (the row's own kind when it has one: Deck plate / ball, Paint colour / mat / charm), else `default`.
+function Announce.fromView(view,id,default)
+	if type(view)~="table"or type(id)~="string"or view.mode~="random"then return nil end
+	local total=tonumber(view.total)
+	if not finite(total)or total<=0 then return nil end
+	local function hit(row,rarity)
+		local units=tonumber(row.units)
+		if not finite(units)or units<=0 then return nil end
+		local kind=if type(row.kind)=="string"and Announce.Kinds[row.kind]then row.kind else default
+		return {rarity=rarity,percent=units/total*100,item=row.name,kind=if Announce.Kinds[kind]then kind else "item"}
+	end
+	for _,row in ipairs(type(view.items)=="table"and view.items or {})do
+		if type(row)=="table"and row.id==id then return hit(row,row.rarity)end
+	end
+	local s=view.sparkle
+	if type(s)=="table"and s.id==id then return hit(s,"legendary")end
+	return nil
+end
+
+-- The packet the server sends (nil for anything that must not announce). `name` is the player's DisplayName.
+function Announce.packet(userId,name,hit)
+	if type(hit)~="table"or not Announce.eligible(hit.rarity,hit.percent)then return nil end
+	if type(userId)~="number"or not text(name,Announce.MaxName)or not text(hit.item,Announce.MaxItem)then return nil end
+	return {kind="hatch",userId=userId,name=name,item=hit.item,itemKind=if Announce.Kinds[hit.kind]then hit.kind else "item",
+		word=Announce.word(hit.rarity),percent=hit.percent}
+end
+-- The client's read of a packet: the UICopy key and its vars ({player, name, kind, chance}), or nil for anything
+-- malformed or not rare enough (a packet is re-checked on the client too).
+function Announce.words(packet)
+	if type(packet)~="table"or packet.kind~="hatch"then return nil end
+	local word=Announce.word(packet.word)
+	if not word or not Announce.Said[word]or not Announce.eligible(word,packet.percent)then return nil end
+	if not text(packet.name,Announce.MaxName)or not text(packet.item,Announce.MaxItem)then return nil end
+	local kind=if type(packet.itemKind)=="string"and Announce.Kinds[packet.itemKind]then packet.itemKind else "item"
+	return "rareHatch.say."..word,{player=packet.name,name=packet.item,kind="rareHatch.item."..kind,chance=Announce.chance(packet.percent)},word
+end
+-- The line in words: format(key, vars) is the client's translator-aware formatter (DashAnnounce.format), UICopy.get by
+-- default. The item phrase first ("{name} Charm"), then the line. -> text, key, word (or nil).
+function Announce.text(packet,format)
+	local key,vars,word=Announce.words(packet)
+	if not key then return nil end
+	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
+	local item=format(vars.kind,{name=vars.name})
+	return format(key,{player=vars.player,item=item,chance=vars.chance}),key,word
+end
+
+-- The queue (server): one per server. offer(userId, hit, now) holds a hit (the rarest per player wins); take(now)
+-- answers the one {userId, hit} that may go now, or nil; forget(userId) on leave. Every rule is a number above.
+local Queue={}
+Queue.__index=Queue
+Announce.Queue=Queue
+function Queue.new(config)
+	return setmetatable({c=config or Announce,held={},sent={},recent={},last=-math.huge},Queue)
+end
+function Queue:offer(userId,hit,now)
+	if type(userId)~="number"or type(hit)~="table"or not Announce.eligible(hit.rarity,hit.percent)then return false end
+	local c=self.c
+	local held=self.held[userId]
+	if held then
+		-- the rarest wins; a later rarer one waits for its own reveal
+		if hit.percent<held.hit.percent then self.held[userId]={hit=hit,at=now,ready=math.max(held.ready,now+c.Hold)}end
+		return true
+	end
+	self.held[userId]={hit=hit,at=now,ready=now+c.Hold}
+	return true
+end
+function Queue:forget(userId)self.held[userId]=nil;self.sent[userId]=nil end
+function Queue:pending()return next(self.held)~=nil end
+function Queue:take(now)
+	local c=self.c
+	-- the server window: drop sends older than it
+	local kept={}
+	for _,at in ipairs(self.recent)do if now-at<c.ServerWindow then table.insert(kept,at)end end
+	self.recent=kept
+	for userId,held in pairs(self.held)do if now-held.at>c.Stale then self.held[userId]=nil end end
+	if now-self.last<c.ServerGap or #self.recent>=c.ServerMax then return nil end
+	local best,bestId=nil,nil
+	for userId,held in pairs(self.held)do
+		local free=now>=held.ready and now-(self.sent[userId]or-math.huge)>=c.PlayerGap
+		-- across players the rarest goes first; a tie: the one held longest
+		if free and(best==nil or held.hit.percent<best.hit.percent or(held.hit.percent==best.hit.percent and held.at<best.at))then
+			best,bestId=held,userId
+		end
+	end
+	if not best then return nil end
+	self.held[bestId]=nil
+	self.sent[bestId]=now
+	self.last=now
+	table.insert(self.recent,now)
+	return {userId=bestId,hit=best.hit}
+end
+
+-- The switch (the CatchupConfig pattern). The build ceiling: FeatureFlags.RareHatchAnnounce (no place gate: this
+-- ships live). env = {flags} for specs.
+function Announce.ceiling(env)
+	env=env or {}
+	return(env.flags or Flags).RareHatchAnnounce==true
+end
+-- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
+function Announce.resolve(configValue,override,ceiling)
+	if ceiling==nil then ceiling=Announce.ceiling()end
+	if not ceiling then return false end
+	if type(override)=="boolean"then return override end
+	if type(configValue)=="boolean"then return configValue end
+	return true
+end
+-- Server only (HatchAnnounceConfig): the resolved value. On (with the ceiling) until the config says otherwise, so a
+-- ConfigService outage never silences it; `rare_hatch_say` = false turns it off within the config's refresh.
+local switch=true
+function Announce.setSwitch(value)
+	if not RunService:IsServer()then return false end
+	switch=value==true
+	return true
+end
+function Announce.on()return Announce.ceiling()and switch end
+
+return table.freeze(Announce)

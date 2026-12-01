@@ -69,12 +69,22 @@ KEY_NOTES = {
     "dash.say.soon": "Chat message to everyone: a pet race in the garden is gathering players at the gate (an invitation to join)",
     "dash.say.won": "Chat message to everyone: who won the pet race ({player} a display name, {pet} the pet's name)",
     "dash.say.wonPet": "Chat message to everyone: who won the pet race ({player} a display name)",
+    # Server-wide rare hatch (2026-11-30): posted in chat to the whole server.
+    "rareHatch.say.rare": "Chat message to everyone: a player hatched a rare item ({player} a display name, {item} the item, {chance} its odds, e.g. 1.2%)",
+    "rareHatch.say.epic": "Chat message to everyone: a player hatched an epic item ({player} a display name, {item} the item, {chance} its odds, e.g. 2%)",
+    "rareHatch.say.sparkle": "Chat message to everyone: a player hatched a sparkle (rarest) item ({player} a display name, {item} the item, {chance} its odds, e.g. 1%)",
+    "rareHatch.item.plate": "Chat item phrase: a Pocket Deck faceplate ({name} its name)",
+    "rareHatch.item.ball": "Chat item phrase: a set of Pocket Deck balls ({name} the set's name)",
+    "rareHatch.item.colour": "Chat item phrase: a pet paint colour ({name} the colour's name)",
+    "rareHatch.item.mat": "Chat item phrase: a pet material finish ({name} the finish's name)",
+    "rareHatch.item.charm": "Chat item phrase: a floating pet charm ({name} the charm's name)",
+    "rareHatch.item.name": "Chat item phrase: a word for naming pets ({name} the word)",
 }
 SAMPLE = {"count": 3, "heat": "Medium", "low": 6, "high": 8, "pet": "Bear", "reward": 5, "item": "Squeaky Bone",
           "owned": 3, "total": 12, "target": 3, "name": "Pet Park", "level": 10,
           "hours": 7, "minutes": 40, "quests": 3, "egg": "Toy Egg",
           "ball": "a green ball", "where": "on the left", "small": "blue balls", "goal": "make 2 merges anywhere",
-          "player": "Sam"}
+          "player": "Sam", "chance": "2%"}
 
 HARNESS = r'''
 local Sources = SOURCES

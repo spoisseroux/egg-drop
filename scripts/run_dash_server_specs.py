@@ -133,7 +133,10 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
          # Beta 61 row 12: hatching away from the machine brings the player there first (the rules, the spot, the host).
          "MachineSummon",
          # Beta 61 row 15: the pet names catalogue and the Names Egg (40 pieces in its pool, PoolVersion 2).
-         "PetNames"]
+         "PetNames",
+         # Server-wide rare hatch (2026-11-30, Spencer: "server wide rare hatch notifications"): the threshold, words, queue,
+         # the hits from the eggs' odds and records, the host's sends and the switch.
+         "RareHatch"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -309,7 +312,9 @@ CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "Da
           "Beta65Onboard",
           # Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): the
           # hello's gift ready on the client's own hello only where GiftEggs.due agrees, its 0.3 s beat, the early ask.
-          "Beta66GiftHello"]
+          "Beta66GiftHello",
+          # Server-wide rare hatch (2026-11-30): the chat line's colour, translator, rail fallback, escaping, burst gate.
+          "RareHatchClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -457,7 +462,9 @@ def client_modules():
                     # Beta (62) row 19: the hatch art warmup and the asset tables its spec reads.
                     "HatchWarmup.lua", "EggArtAssets.lua", "HatchDisplayAssets.lua", "SnackModel.lua",
                     # Beta (64) row 1: the petting view's framing (pure; PetIdleMotion is bundled above).
-                    "PetGreetingShot.lua"):
+                    "PetGreetingShot.lua",
+                    # Server-wide rare hatch (2026-11-30): the chat line and burst (pure parts; the burst needs the engine).
+                    "HatchAnnounceClient.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")

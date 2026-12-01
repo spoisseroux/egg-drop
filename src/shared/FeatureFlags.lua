@@ -155,4 +155,9 @@ return table.freeze({PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPi
  -- dots); beta and Studio only. Off: no badge or dot anywhere (the server still records rack.fresh).
  AliveFreshBadge=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,
+ -- RareHatchAnnounce (server-wide rare hatch, 2026-11-30; Spencer: "something quick to build and push to live is server
+ -- wide rare hatch notifications etc"): the kill switch for the chat line and star burst when anyone hatches an Epic or
+ -- Sparkle item (HatchAnnounce). No place gate: live and beta. Also the server's switch (HatchAnnounceConfig:
+ -- rare_hatch_say). Missing = on. false: no line, no burst, nothing sent.
+ RareHatchAnnounce=true,
  PetCatchup=true,FreshSaveCommand=true,Hush=false,WorldFeel=true,PlayerScale=true,Tier=true,PlayDen=true,ParkHollow=true,CliffDen=true,TierPets=true,ParkTopLawn=true,ThisWeek=true,DailyRack=true})

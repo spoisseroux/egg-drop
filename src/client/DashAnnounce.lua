@@ -45,8 +45,9 @@ function Announce.text(packet,translator)
 	return Announce.format(key,vars,translator),key
 end
 
--- The chat window's system line; false where there is no TextChatService chat to post in.
-function Announce.chat(text)
+-- The chat window's system line; false where there is no TextChatService chat to post in. `colour` (optional "#RRGGBB",
+-- server-wide rare hatch 2026-11-30: HatchAnnounceClient's tier colour), else the Dash gold.
+function Announce.chat(text,colour)
 	local TextChatService=game:GetService("TextChatService")
 	if TextChatService.ChatVersion~=Enum.ChatVersion.TextChatService then return false end
 	local window=TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
@@ -54,7 +55,8 @@ function Announce.chat(text)
 	local channels=TextChatService:FindFirstChild("TextChannels")
 	local general=channels and channels:FindFirstChild("RBXGeneral")
 	if not general or not general:IsA("TextChannel")then return false end
-	general:DisplaySystemMessage('<font color="'..Announce.Colour..'">'..Announce.escape(text).."</font>")
+	local hex=if type(colour)=="string"and string.match(colour,"^#%x%x%x%x%x%x$")then colour else Announce.Colour
+	general:DisplaySystemMessage('<font color="'..hex..'">'..Announce.escape(text).."</font>")
 	return true
 end
 

@@ -255,6 +255,14 @@ local Table={
   -- opening (a gathering, an invitation), won the race's end.
   say={soon="🏁 A Garden Dash is gathering at the gate — come race!",won="🏆 {player}'s {pet} won the Garden Dash!",
    wonPet="🏆 {player}'s pet won the Garden Dash!"}},
+ -- Server-wide rare hatch (2026-11-30; Spencer: "server wide rare hatch notifications"): one chat line to everyone when
+ -- a player hatches an Epic or Sparkle item (or a Names Egg Rare). {player} is a Roblox display name, {item} one of the
+ -- item phrases below, {chance} the exact chance the egg showed ("1%", "0.4%", "2.152%"). HatchAnnounce.
+ rareHatch={say={rare="✨ {player} hatched a RARE {item}! ({chance})",epic="✨ {player} hatched an EPIC {item}! ({chance})",
+   sparkle="✨ {player} hatched a SPARKLE {item}! ({chance})"},
+  -- {name} is the item's catalogue name ("Pebble", "Mint Pom Beanie", "Thunderbun").
+  item={outfit="{name}",toy="{name}",item="{name}",plate="{name} faceplate",ball="{name} balls",colour="{name} paint",
+   mat="{name} finish",charm="{name} Charm",name="“{name}” name"}},
  -- The Play Den (PLAY-DEN-BUILD-PLAN, step A): the sign over the cave mouth and the prompts' object names.
  den={name="The Play Den",board="Notice board",table="Pocket Deck"},
  -- Things to do (V3-THINGS-TO-DO-PLAN-2026-11-22): the Pocket menu tile, its page and the trail's marker.
