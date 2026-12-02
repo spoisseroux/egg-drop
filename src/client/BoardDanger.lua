@@ -91,7 +91,8 @@ end
 function Danger.new(parent,options)
  options=options or {}
  local self=setmetatable({audio=options.audio,state="calm",shown={},published=0,anchorLeft=0,anchorTime=0,
-  grace=0,left=0,hazeAlpha=0,safeUntil=0,flashUntil=0,lastNow=nil,width=0,lineY=0,stats={writes=0,entered=0,cleared=0}},Danger)
+  grace=0,left=0,hazeAlpha=0,safeUntil=0,flashUntil=0,lastNow=nil,width=0,lineY=0,stats={writes=0,entered=0,cleared=0},
+  onSave=options.onSave},Danger)
  -- Haze: amber (or red) from 0% at the top of the well to the full alpha at the line.
  local haze=frame(parent,"DangerHaze",5,Danger.Amber);haze.BackgroundTransparency=1;haze.Visible=false
  local fade=Instance.new("UIGradient");fade.Rotation=90
@@ -167,6 +168,7 @@ function Danger:update(pressure,published,now,reduced,audible,roundOver)
   elseif previous=="over"and not roundOver then
    self.stats.cleared+=1;self.safeUntil=now+Danger.SafeHold;self.flashUntil=now+Danger.FlashTime
    if audible and self.audio then self.audio:play(Danger.ClearCue,1,.6)end
+   if audible and self.onSave then pcall(self.onSave)end -- deck v2: the "Phew!" save
   end
   self.state=state
   -- A new state starts a fresh beat, so the first tick lands one full beat after entry.

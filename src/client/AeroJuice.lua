@@ -364,6 +364,21 @@ end
 -- the tier's light colour punched, plus a bright chain ping (a stand-in cue until Fable picks its own). ctx: tier,
 -- streak, now. Shown over a chain's praise (it is the rarer, earned moment).
 Juice.DirectPitch,Juice.DirectGain=1.42,.42
+-- Deck v2 tension: a short callout on the praise word ("Phew!", "Big one!", "JACKPOT!"). key: a UICopy key; o: tier,
+-- big (a bigger punch, gold), cue / pitch / volume (an optional sound, a stand-in until Fable picks one), vars.
+function Juice:callout(key,o)
+ if not self.isOn or not self.root or not self.word then return end
+ o=o or {}
+ local now=os.clock()
+ put(self,self.word,"Text",UICopy.get(key,o.vars),true)
+ put(self,self.word,"TextColor3",if o.big then Color3.fromHex("#FFE27A")else Themes.lightColor(o.tier or 2):Lerp(Color3.new(1,1,1),.4),true)
+ self.wordSize=math.clamp(math.floor(self.root.AbsoluteSize.X*(if o.big then .15 else .1)),18,if o.big then 44 else 32)
+ self.wordPunch=self:can("punch")
+ put(self,self.word,"TextSize",if self.wordPunch then math.floor(self.wordSize*Juice.PunchScale+.5)else self.wordSize,true)
+ put(self,self.word,"TextTransparency",0,true);put(self,self.word,"TextStrokeTransparency",.15,true);put(self,self.word,"Visible",true,true)
+ self.wordAt,self.wordUntil=now,now+Juice.PraiseFor*(if o.big then 1.6 else 1)
+ if o.cue and self.audio then pcall(function()self.audio:play(o.cue,o.pitch or 1,o.volume or .4)end)end
+end
 function Juice:directHit(ctx)
  if not self.isOn or not self.root then return end
  local now=ctx.now or os.clock()

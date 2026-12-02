@@ -467,7 +467,8 @@ end
 -- Deck v2: a settled round's score and stamps against this layout's best (DeckBests.compare); saves an improvement.
 -- Returns the comparison (first / beatScore / beatStars / previous), or nil for an invalid key.
 function Progress.recordDeckBest(profile, key, score, stars)
-	if type(key) ~= "string" then return nil end
+	-- code review: a profile that failed to load saves nothing, so it never claims "Best saved"
+	if type(key) ~= "string" or profile.loadFailed then return nil end
 	profile.deckBests = profile.deckBests or {}
 	local result = DeckBests.compare(profile.deckBests[key], score, stars)
 	local prev = profile.deckBests[key]

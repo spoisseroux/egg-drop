@@ -131,6 +131,8 @@ local Table={
    ball={make="{where}",makeUp="or bigger, {where}",match="Match two, {where}",makeMany="Make {count}, {where}"}},
   -- 2026-12-02 "Aim pays": the dropped ball merged with its match on first contact (AeroJuice:directHit)
   direct={hit="Direct hit!",streak="Direct hit x{count}!"},
+  -- Deck v2 tension (Fable DECK-V2-DESIGN D): a save under the line, the round's first V, two Vs merging
+  tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!"},
   -- Deck v2 personal bests (DeckBests; Fable DECK-V2-DESIGN B): per layout and difficulty
   best={headline="NEW BEST!",beat="Best {old} → {new}",stars="New best: {stars}",first="Best saved: {score}",toBeat="Best to beat: {score}",
    chip="BEST {score}",chipNew="NEW BEST",none="No best yet"},

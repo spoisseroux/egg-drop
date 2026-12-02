@@ -475,7 +475,11 @@ eggGoalText.TextXAlignment = Enum.TextXAlignment.Left
 Art.fitText(eggGoalText, 13, 9, 0, true)
 -- Round danger state (UI-SPEC-REDESIGN-MENUS 6.3): calm / near / over fill line,
 -- haze and chip in BoardDanger; one entry cue and a cleared chime, no blip.
-clientUI.danger=require(script.BoardDanger).new(overlay,{audio=audio})
+clientUI.danger=require(script.BoardDanger).new(overlay,{audio=audio,
+ -- Deck v2 tension: pulling the pile back under the line is a save: "Phew!" (Fable DECK-V2-DESIGN D)
+ onSave=function()if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then pcall(function()clientUI.aero:callout("deck.tension.phew",{tier=2})end)end end})
+-- Deck v2 tension (Fable DECK-V2-DESIGN D): the Tidy stamp's line on the board (TidyLine), dimmed while the pile is over it.
+clientUI.tidyLine=require(script.TidyLine).new(overlay,{audio=audio})
 -- Match hint without a ring (6.2): the LCD gives the matching egg a stronger
 -- bloom; two small white sparkles twinkle beside it (steady under Reduced Motion).
 clientUI.matchSparkles={}
@@ -2489,6 +2493,10 @@ local function drawAim()
 	end
 	local overflow = project(Vector2.new(0, board:GetAttribute("DangerY") or Config.OverflowY))
 	clientUI.danger:place(scale * 0.4, scale * Config.Width, overflow.Y)
+	if clientUI.tidyLine then
+		local tidy = project(Vector2.new(0, Config.heat(board:GetAttribute("Heat")).bonusHeight))
+		clientUI.tidyLine:place(scale * 0.4, scale * Config.Width, tidy.Y)
+	end
 end
 
 local lastTrialMask = board:GetAttribute("TrialMask") or 0
@@ -2622,6 +2630,7 @@ end
 -- Deck v2 personal bests: the card's line about this layout's best ("Best 480 → 560", "New best: ★★★", "Best saved: 480").
 function clientUI.deckBestNote(score)
  if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests~=true then return nil end
+ if board:GetAttribute("RewardStatus")=="Refused"then return nil end -- code review: no best line over a refused save
  local kind=board:GetAttribute("DeckNewBest")
  local Bests=require(ReplicatedStorage.Shared.DeckBests)
  local before=Bests.decodeAttr(board:GetAttribute("DeckBest"))
@@ -2788,10 +2797,13 @@ updateHud = function()
 	local bestText = nil
 	if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests == true then
 		local layoutBest = require(ReplicatedStorage.Shared.DeckBests).decodeAttr(board:GetAttribute("DeckBest"))
+		local UICopy = require(ReplicatedStorage.Shared.UICopy)
 		if layoutBest then
 			best = layoutBest.s
-			local UICopy = require(ReplicatedStorage.Shared.UICopy)
-			bestText = if (board:GetAttribute("Score") or 0) > layoutBest.s then UICopy.get("deck.best.chipNew") else UICopy.get("deck.best.chip", { score = layoutBest.s })
+			-- code review: the score on screen (the mirror's / the drawn one), never the raw attribute
+			bestText = if score > layoutBest.s then UICopy.get("deck.best.chipNew") else UICopy.get("deck.best.chip", { score = layoutBest.s })
+		elseif board:GetAttribute("HatchActive") == true then
+			bestText = UICopy.get("deck.best.none")
 		end
 	end
 	local charge = board:GetAttribute("HatchCharge") or 0
@@ -4875,6 +4887,18 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  if not reduced and not cleared and not lcdEnabled()and viewsById[id]then viewsById[id]:impact(Vector2.yAxis,6+2*tier)end
  -- Big moments reach the resting pet behind the see-through deck.
  if tier>=3 or chain>=3 then roomView:cheerPet("cheer")end
+ -- Deck v2 tension (Fable DECK-V2-DESIGN D, revised on the bench): two V balls merging is the JACKPOT (its +100 is the
+ -- sim's own clear bonus); the round's first V is a smaller "Big one!". Presentation only.
+ if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then
+  if cleared then
+   pcall(function()clientUI.aero:callout("deck.tension.jackpot",{tier=5,big=true,cue="new_best",pitch=.9,volume=.55})end)
+   pcall(function()clientUI.haptics.merge(5,5,true)end)
+   if not reduced then rendererPresentation.jolt:emit(serial,id,5,5,true,now)end
+  elseif tier==5 and clientUI.bigOneSerial~=serial then
+   clientUI.bigOneSerial=serial
+   pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5})end)
+  end
+ end
 end
 table.insert(rendererPresentation.connections,feedback.OnClientEvent:Connect(function(position,tier,chain,first,second,id,cleared,serial,tick,firstId,secondId)
  -- B3: a round the mirror draws played this merge locally; the server's copy is only compared.
@@ -5138,6 +5162,15 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
  end
  -- The danger cues only play on a presented board, never under a menu, modal or hidden deck.
  clientUI.danger:update(pressure, graceLeft, now, reduced, presented, clientUI.roundOver())
+ -- Deck v2: the Tidy line follows the client-run round's pile (the mirror's host); hidden elsewhere.
+ if clientUI.tidyLine then
+  local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
+  local show=presented and host~=nil and not host.welcome and not clientUI.roundOver()
+   and require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and board:GetAttribute("HatchActive")==true
+  local top=0
+  if show then for _,egg in ipairs(host.board.eggs)do if egg.hasContact then local t=egg.y+egg.radius;if t>top then top=t end end end end -- resting balls only (a falling one would dim it every drop)
+  clientUI.tidyLine:update(show,top,if host then host.bonusHeight else nil,presented and not reduced)
+ end
  if not presented then rendererPresentation.visible=false;lcdElapsed=lcdStep;clientUI.freshHide();clientUI.feelBoard:stepWedge(0,false,now);return end
  rendererPresentation.fx:update(now)
  clientUI.aero:step(now,clientUI.faceList)

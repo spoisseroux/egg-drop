@@ -2972,6 +2972,7 @@ settleReward = function(player, board)
 	if board.deckBestKey and summary.success then
 		local stars = board.folder:GetAttribute("FieldStars") or 1
 		local compared = Progress.recordDeckBest(board.profile, board.deckBestKey, summary.score, stars)
+		board.deckBestKey = nil -- code review: once per round (a second settle never wipes the card's NEW BEST)
 		if compared then
 			board.folder:SetAttribute("DeckNewBest", if compared.beatScore then "score" elseif compared.beatStars then "stars"
 				elseif compared.first then "first" else "")
