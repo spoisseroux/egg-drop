@@ -10,14 +10,14 @@ Board.__index=Board
 Board.WriteGap,Board.TopGap,Board.HereSize=30,60,10
 
 function Board.new(deps)
-	return setmetatable({deps=deps,day=nil,best={},names={},pending={},lastWrite={},top={},topAt=-math.huge,loaded={}},Board)
+	return setmetatable({deps=deps,day=nil,best={},names={},pending={},lastWrite={},top={},topAt=-math.huge,loaded={},peeked={}},Board)
 end
 local function score(n)return if type(n)=="number"and n==n and n>=0 and n<1e9 then math.floor(n)else 0 end
 -- A new game day starts every list fresh.
 function Board:roll(now)
 	local day=DeckDaily.day(now)
 	if day~=self.day then
-		self.day=day;self.best={};self.pending={};self.lastWrite={};self.top={};self.topAt=-math.huge;self.loaded={}
+		self.day=day;self.best={};self.pending={};self.lastWrite={};self.top={};self.topAt=-math.huge;self.loaded={};self.peeked={}
 	end
 	return day
 end
@@ -52,6 +52,26 @@ function Board:record(userId,name,value,day)
 	return true
 end
 function Board:bestOf(userId)return self.best[userId]or 0 end
+Board.PeekGap,Board.PeekBudget=300,40
+-- Friends board: someone's best today (this server's, else the day's store), store reads cached server-wide for PeekGap
+-- (a miss caches 0) and skipped while the GetAsync budget is under PeekBudget (deps.budget() -> number | nil).
+function Board:peek(userId,now)
+	if self.best[userId]then return self.best[userId]end
+	local cached=self.peeked[userId]
+	if cached and now-cached.at<Board.PeekGap then return cached.s end
+	local store=self:store()
+	if not store then return 0 end
+	if self.deps.budget then
+		local ok,left=pcall(self.deps.budget)
+		if ok and type(left)=="number"and left<Board.PeekBudget then return if cached then cached.s else 0 end
+	end
+	local day=self.day
+	local ok,value=pcall(function()return store:GetAsync(tostring(userId))end)
+	if self.day~=day then return 0 end -- code review: the day rolled during the read (yesterday's best never caches as today's)
+	if not ok then return if cached then cached.s else 0 end
+	self.peeked[userId]={s=score(value),at=now}
+	return score(value)
+end
 -- Writes the queued bests (at most once per WriteGap a player), as a max.
 -- `sync` writes everything now, in order (server close). A failed write is queued again (code review).
 function Board:flush(now,sync)
@@ -77,6 +97,20 @@ function Board.hereList(best,present,size)
 		local s=best[userId]
 		if s and s>0 then table.insert(list,{u=userId,n=name,s=s})end
 	end
+	table.sort(list,function(a,b)if a.s~=b.s then return a.s>b.s end;return a.u<b.u end)
+	while #list>(size or Board.HereSize)do table.remove(list)end
+	return list
+end
+-- Pure: the Friends list: the viewer and their friends (userId -> name) with a best today, best first, at most `size`.
+-- `bests` (userId -> score) holds every best known (this server's and the store's).
+function Board.friendsList(bests,me,meName,friends,size)
+	local list={}
+	local function add(userId,name)
+		local s=bests[userId]
+		if s and s>0 then table.insert(list,{u=userId,n=name,s=s})end
+	end
+	add(me,meName)
+	for userId,name in pairs(friends)do if userId~=me then add(userId,name)end end
 	table.sort(list,function(a,b)if a.s~=b.s then return a.s>b.s end;return a.u<b.u end)
 	while #list>(size or Board.HereSize)do table.remove(list)end
 	return list

@@ -133,7 +133,7 @@ local Table={
   direct={hit="Direct hit!",streak="Direct hit x{count}!"},
   -- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): today's shared round and its boards
   daily={name="Daily",button="★ Daily: {title}",chosen="★ Daily (on)",locked="Daily in {count} rounds",boardButton="Today's board",
-   boardTitle="Today's board",boardSub="{title} · new Daily in {left}",here="HERE",top="TOP TODAY",empty="No scores yet. Win the Daily to post one!",
+   boardTitle="Today's board",boardSub="{title} · new Daily in {left}",here="HERE",top="TOP TODAY",friends="FRIENDS",empty="No scores yet. Win the Daily to post one!",
    today="Today: {best}",place="{place} here"},
   -- Deck v2 tension (Fable DECK-V2-DESIGN D): a save under the line, the round's first V, two Vs merging
   tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!"},

@@ -64,6 +64,7 @@ local dailyBoard = require(script.DeckDailyBoard).new({
 	-- Studio has no DataStore access: the boards are this server only there (no warning spam every minute)
 	store = function(name) if game:GetService("RunService"):IsStudio() then return nil end return game:GetService("DataStoreService"):GetOrderedDataStore(name) end,
 	now = os.time,
+	budget = function() return game:GetService("DataStoreService"):GetRequestBudgetForRequestType(Enum.DataStoreRequestType.GetAsync) end,
 	names = function(ids)
 		local out = {}
 		local infos = game:GetService("UserService"):GetUserInfosByUserIdsAsync(ids)
@@ -71,6 +72,7 @@ local dailyBoard = require(script.DeckDailyBoard).new({
 		return out
 	end,
 })
+local dailyFriendsBusy = 0 -- friends-board fetches running now (server-wide cap)
 local function sendDeckEvents(player, list, now)
 	for _, e in ipairs(list) do
 		pcall(if now then Economy.eventNow else Economy.event, player, e.name, e.value, e.fields)
@@ -2050,6 +2052,46 @@ local function onBoardRequest(player, action, value, sticker)
 	end
 	-- Deck v2 Daily: `value` true plays today's shared Daily, false goes back to the picked difficulty. Same gate as a
 	-- heat change (a fresh field round, no payout pending), plus the unlock; applied by rebuilding the fresh round.
+	-- Deck v2 Daily friends board (Fable DECK-V2-DESIGN C slice 6): opening Today's board asks for the viewer's Roblox
+	-- friends' bests today (up to 25 friends; this server's bests, else the day's store), at most once a minute a player,
+	-- published as the board's DailyFriends attribute (JSON {n, s, u}).
+	if action == "dailyFriends" then
+		if FeatureFlags.DeckDaily ~= true then return end
+		if now - (board.dailyFriendsAt or -math.huge) < 60 then return end
+		board.dailyFriendsAt = now
+		board.dailyFriendsSeq = (board.dailyFriendsSeq or 0) + 1
+		local seq = board.dailyFriendsSeq
+		task.spawn(function()
+			-- code review: at most 4 fetches at once server-wide, so a full server never drains the read budget a save load needs
+			local waited = 0
+			while dailyFriendsBusy >= 4 and waited < 20 do waited += task.wait(.5) end
+			dailyFriendsBusy += 1
+			local friends, count = {}, 0
+			pcall(function()
+				local pages = Players:GetFriendsAsync(player.UserId)
+				while count < 25 do
+					for _, f in ipairs(pages:GetCurrentPage()) do
+						if count >= 25 then break end
+						friends[f.Id] = f.DisplayName or f.Username or "Friend"; count += 1
+					end
+					if pages.IsFinished or count >= 25 then break end
+					pages:AdvanceToNextPageAsync()
+				end
+			end)
+			local at = os.time()
+			local day = dailyBoard:roll(at)
+			local bests = { [player.UserId] = dailyBoard:bestOf(player.UserId) }
+			pcall(function() for userId in pairs(friends) do bests[userId] = dailyBoard:peek(userId, at) end end)
+			dailyFriendsBusy -= 1
+			local list = require(script.DeckDailyBoard).friendsList(bests, player.UserId, player.DisplayName, friends)
+			-- code review: a newer request's answer, a day roll mid-fetch, or a player who left: drop this one
+			if boards[player] == board and board.dailyFriendsSeq == seq and dailyBoard.day == day then
+				board.folder:SetAttribute("DailyFriendsDay", day)
+				board.folder:SetAttribute("DailyFriends", HttpService:JSONEncode(list))
+			end
+		end)
+		return
+	end
 	if action == "daily" then
 		if FeatureFlags.DeckDaily ~= true or typeof(value) ~= "boolean" then return end
 		if now - (board.lastHeatRequest or -math.huge) < .2 then return end

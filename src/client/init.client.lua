@@ -4260,7 +4260,7 @@ function clientUI.dailyInfo()
  return if ok and type(info)=="table"then info else nil
 end
 function clientUI.openDailyBoard(info)
- clientUI.dailyBoard=clientUI.dailyBoard or require(script.DailyBoardView).new(gui)
+ clientUI.dailyBoard=clientUI.dailyBoard or require(script.DailyBoardView).new(gui,board,function()request:FireServer("dailyFriends",true)end)
  clientUI.dailyBoard:show(info or clientUI.dailyInfo())
  clientUI.accepted("tab")
 end

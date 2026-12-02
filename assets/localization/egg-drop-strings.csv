@@ -305,6 +305,7 @@ ui.deck.daily.boardSub,{title} · new Daily in {left},,"Pocket Deck round screen
 ui.deck.daily.button,★ Daily: {title},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. ★ Daily: {title}"
 ui.deck.daily.chosen,★ Daily (on),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.empty,No scores yet. Win the Daily to post one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.friends,FRIENDS,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.here,HERE,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.locked,Daily in {count} rounds,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Daily in 3 rounds"
 ui.deck.daily.name,Daily,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"

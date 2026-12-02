@@ -47,6 +47,29 @@ return function(server)
 		now+=86400;b:roll(now);assert(b:bestOf(7)==0,"a new day")
 	end)
 
+	test("the friends list: me and friends with a best today, best first",function()
+		local bests={[1]=500,[2]=900,[3]=0,[4]=700,[99]=2000}
+		local list=Board.friendsList(bests,1,"Me",{[2]="Ren",[3]="Ash",[4]="Kai",[1]="Dup"})
+		assert(#list==3 and list[1].n=="Ren"and list[2].n=="Kai"and list[3].n=="Me","sorted, zero and strangers left out")
+		assert(#Board.friendsList(bests,5,"New",{})==0,"no best today, no friends: empty")
+		local many={};local names={}
+		for i=10,40 do many[i]=i;names[i]="F"..i end
+		assert(#Board.friendsList(many,1,"Me",names)==Board.HereSize,"capped")
+	end)
+
+	test("a friend's best is read from the store once per 5 minutes, never under budget",function()
+		local reads,left=0,100
+		local store={GetAsync=function(_,key)reads+=1;return if key=="42"then 1500 else nil end}
+		local now=D.Epoch or 1_800_000_000
+		local b=Board.new({store=function()return store end,now=function()return now end,budget=function()return left end})
+		b:roll(now)
+		assert(b:peek(42,now)==1500 and b:peek(43,now)==0 and reads==2)
+		assert(b:peek(42,now+60)==1500 and b:peek(43,now+60)==0 and reads==2,"cached, a miss too")
+		left=5;assert(b:peek(42,now+400)==1500 and reads==2,"low budget keeps the cached best")
+		assert(b:peek(44,now+400)==0 and reads==2,"low budget: no read")
+		left=100;b:record(42,"Kai",1800);assert(b:peek(42,now+400)==1800,"this server's best wins")
+	end)
+
 	test("the award takes a 36-drop Daily and pays the day's +3 once",function()
 		local db,c={}, {now=1700000000,serial=0}
 		local adapter={now=function()return c.now end,guid=function()c.serial+=1;return "op"..c.serial end,random=function()return .1 end,

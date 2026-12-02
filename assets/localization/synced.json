@@ -3562,6 +3562,11 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
+  "ui.deck.daily.friends": {
+   "source": "FRIENDS",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
   "ui.deck.daily.here": {
    "source": "HERE",
    "context": "",
