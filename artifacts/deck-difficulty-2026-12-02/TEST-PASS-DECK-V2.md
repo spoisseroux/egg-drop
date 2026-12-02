@@ -1,6 +1,6 @@
 # Deck v2 test pass (built overnight 2026-12-02 → 12-03)
 
-Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only (v250). Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
+Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only (v255). Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
 
 Design: Fable's `DECK-V2-DESIGN.md` (revised against the bot bench). Bench numbers: `bench-2026-12-02.txt`. Real-player gap: `../deck-live-data-2026-12-02/FINDINGS.md`.
 
@@ -19,7 +19,7 @@ A won round earns **Goals** (you won), **Tidy** (pile under the gold line at the
 | Score 1100+ or merge two V balls on Medium | Sharp lights up. 3 stamps reads "PERFECT ROUND!" |
 | Watch the payout rows | "Round win 6", "Tidy stack +2" and "Sharp +2" each on their own row. The total matches. |
 | Miss a stamp | The payout card's last line says how to get it, e.g. "Sharp: 1100 pts or two V's". |
-| Listen | One rising stamp thunk per stamp; three stamps add Fable's chord (beta v250: Fable's own sounds, were stand-ins). |
+| Listen | One rising stamp thunk per stamp; three stamps add Fable's chord (beta v255: Fable's own sounds, were stand-ins). |
 | Open the difficulty picker | Medium reads "Win pays 6 to 10" and "Perfect round pays 10". |
 
 Bench, Sharp as a share of all rounds:
@@ -52,7 +52,7 @@ Your best score and most stamps, kept per layout, difficulty and goal set.
 | Make the first V of the round | "Big one!" |
 | Merge two V balls | "JACKPOT!", big and gold, with a deck jolt and a long buzz. The +100 is the game's existing clear bonus. |
 
-| Watch the Difficulty card (beta v250) | Six little balls: I to V light as you make each size, then a gold ✦ on Medium, Hard and the Daily. With one V on the board the ✦ pulses and the card says "One more!" (phone) or "Make another!". Two V's merged: the ✦ lights for the rest of the round. Easy: five balls, no ✦. |
+| Watch the Difficulty card (beta v255) | Six little balls: I to V light as you make each size, then a gold ✦ on Medium, Hard and the Daily. With one V on the board the ✦ pulses and the card says "One more!" (phone) or "Make another!". Two V's merged: the ✦ lights for the rest of the round. Easy: five balls, no ✦. |
 
 Note: a V happens in nearly every round, so the first V is only a small beat. The clear is the real jackpot (rare on Medium: careful 11%, spam 2%).
 
@@ -80,7 +80,7 @@ Differs from Fable's design: the Daily is a button beside Start, not a fourth di
 
 Every round now logs DeckRoundStart, DeckRoundEnd, DeckRoundStats, DeckRoundQuit, DeckStars and DeckSessionEnd. Once this reaches live, Creator Hub > Analytics > Custom events shows win rate per difficulty and layout, why rounds end, scores, tier V, and where players quit. We can then tune on real players instead of bots.
 
-## 6. On a phone (`DeckPhoneText`, beta v250)
+## 6. On a phone (`DeckPhoneText`, beta v255)
 
 Spencer: "make sure everything is readable on mobile, especially the results screen, something may have to be tightened or culled." Fable's spec: `PHONE-READABILITY.md`; before / after shots in `phone-audit/`.
 
