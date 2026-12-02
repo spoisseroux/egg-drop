@@ -69,7 +69,10 @@ function Objectives.create(id,seed,heat,options)
   dynamics={id="classic",label="Classic banks",kick=6,bounceScale=1}
 	end
 	local variant=nil
-	if heat=="medium"and type(options)=="table"and options.aim==true and Objectives.AimGoals[id]then
+	-- 2026-12-03 (Spencer "yes" to the Hard spam fix): Hard deals the aim goals too when options.aimHard (FeatureFlags.DeckHardAim),
+	-- plus its third goal, so wall-tapping cannot clear Hard either.
+	local aimHeat=heat=="medium"or(heat=="hard"and type(options)=="table"and options.aimHard==true)
+	if aimHeat and type(options)=="table"and options.aim==true and Objectives.AimGoals[id]then
 		goals=Objectives.AimGoals[id](if seed%2==0 then -1 else 1)
 		variant="aim"
 	end
@@ -104,10 +107,11 @@ function Objectives.validatePublic(value,sequence)
  -- payload says so; FieldRun:public), checked against that one form only.
  if value.variant~=nil and value.variant~="aim"then return false end
  local aim=value.variant=="aim"
- if aim and(#value.goals~=2 or not Objectives.AimGoals[value.templateId])then return false end
- local heat=if aim then "medium"elseif #value.goals==3 then "hard"else nil
+ if aim and((#value.goals~=2 and #value.goals~=3)or not Objectives.AimGoals[value.templateId])then return false end
+ -- aim with three goals: Hard's aim goals (DeckHardAim)
+ local heat=if aim then(if #value.goals==3 then "hard"else "medium")elseif #value.goals==3 then "hard"else nil
  for seed=1,2 do
-  local descriptor=Objectives.create(value.templateId,seed,heat,{aim=aim})
+  local descriptor=Objectives.create(value.templateId,seed,heat,{aim=aim,aimHard=aim})
   if same(value.goals,descriptor.goals)and value.dynamics.id==descriptor.dynamics.id and value.dynamics.label==descriptor.dynamics.label then canonical=true;break end
  end
  if not canonical then return false end

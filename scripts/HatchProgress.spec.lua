@@ -555,7 +555,8 @@ return function(Hatching, Catalog)
 	end)
 
 	test("heat multiplier sits inside award before the pass and Supporter", function()
-		local expect = { easy = { 5, 6 }, medium = { 6, 8 }, hard = { 9, 12 } }
+		-- Hard x2 with DeckHardAim (2026-12-03), else x1.5
+		local expect = { easy = { 5, 6 }, medium = { 6, 8 }, hard = (if require(game:GetService("ReplicatedStorage").Shared.FeatureFlags).DeckHardAim == true then { 12, 16 } else { 9, 12 }) }
 		for heat, pair in pairs(expect) do
 			for index, amount in ipairs({ 6, 8 }) do
 				for _, boost in ipairs({ { multiplier = 1, bonus = 0 }, { multiplier = 2, bonus = 1 } }) do
@@ -574,7 +575,7 @@ return function(Hatching, Catalog)
 		local _, _, adapter = fixture()
 		local h = Hatching.load(1, { rank = 1 }, adapter("a"))
 		assert(Hatching.award(h, 1, 8, runSummary(h, { heat = "hard", chain = 1, score = 0 }), { multiplier = 2, bonus = 1 }))
-		assert(h.state.lastRunReward.total == 25)
+		assert(h.state.lastRunReward.total == require(game:GetService("ReplicatedStorage").Shared.HeatPayout).roundStars(8, "hard") * 2 + 1)
 		-- No summary pays Medium; an unknown heat is refused before any write.
 		assert(not Hatching.award(h, 2, 8, runSummary(h, { heat = "insane" })))
 		assert(Hatching.award(h, 2, 6) and h.state.lastRunReward.total == 6 and h.state.lastRunReward.heat == "medium")

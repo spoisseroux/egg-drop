@@ -102,8 +102,10 @@ return function(server)
 		local w=h.state.nectar
 		assert(H.award(h,1,8,summary(h,{success=true,clean=true,goalsMet=2,heat="hard"}),{multiplier=2,bonus=1}))
 		local r=h.state.lastRunReward
-		assert(r.starter==12 and r.roundStars==12,"Hard tidy is 12")
-		assert(r.total==12*2+1+12 and h.state.nectar==w+r.total,"(12 x 2 + 1) + 12 flat")
+		-- Hard tidy is 12 at ×1.5, 16 at ×2 (DeckHardAim, 2026-12-03): read from HeatPayout so the switch decides
+		local rs=require(game:GetService("ReplicatedStorage").Shared.HeatPayout).roundStars(8,"hard")
+		assert(r.starter==12 and r.roundStars==rs,"Hard tidy pays HeatPayout's Hard")
+		assert(r.total==rs*2+1+12 and h.state.nectar==w+r.total,"(Hard tidy x 2 + 1) + 12 flat")
 		assert(r.bonus==r.total-r.roundStars-r.starter,"bonus = the pass and Supporter share only")
 	end)
 

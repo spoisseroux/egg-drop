@@ -129,7 +129,9 @@
 -- week, win or miss, and one free Paint Egg is banked (0 to 3, never expires), hatched through the rack's Paint Egg in its
 -- free mode. Save: optional `deckDailyWeek` / `deckDailyEggs`, never part of HatchProgress.valid. false = exactly today:
 -- no pips, no counting, nothing saved, a free pull refused NotReady.
-return table.freeze({DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
+-- DeckHardAim (2026-12-03, Spencer "yes" to the Hard spam fix; Fable's pick): Hard deals Medium's aim goals (+ its third)
+-- and pays ×2 (HeatPayout.tenths), so wall-tapping stops out-earning Medium and careful play is worth more on Hard.
+return table.freeze({DeckHardAim=true,DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
  DeckNetTicks=true,DeckNetStream=true,DeckNetRender=true,DeckNetDrop=true,DeckNetGhost=true,
  AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,
  -- AliveAsmr (ASMR-AND-SCALE-LOOK 1, 2): the ASMR hatch sounds and the vibration (HatchAsmr, Haptics); beta and Studio only.

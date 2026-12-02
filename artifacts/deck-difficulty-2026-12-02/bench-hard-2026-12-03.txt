@@ -1,0 +1,11 @@
+Hard tuning bench, 2026-12-03 (DeckAimBench, real BoardRoundSim, 180 rounds a bot, 36 expert). Stars/round with the
+v2 stamps (6 +2 +2) at each heat's pay. "Hard today" = old goals at x1.5 (run before the change); "Hard after" =
+Medium's aim goals + Hard's third, x2 (FeatureFlags.DeckHardAim). Fable's gates: random < Medium's 4.0, expert <= 12.8.
+
+                 sides (wall tap)   random          careful         expert
+Medium today     20%  1.6           53%  4.2        91%  7.6        72%  6.4
+Hard today       40%  4.6*          32%  3.7*       54%  6.2*       86% 10.2*     (* old pay, before stamps)
+Hard after       12%  1.9           18%  3.1        40%  6.7        61% 11.7
+
+Tried and not shipped: an eased line (overflowY 8.0 -> careful 46%, 8.2 -> 49%; expert 64%), dropping the 3rd goal
+(+2-6 points). Fable's fallback rule: aim goals + x2 at today's line.

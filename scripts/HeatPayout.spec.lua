@@ -20,7 +20,8 @@ return function()
 		assert(Config.Heat.hard.goals == 3 and Config.Heat.easy.goals == 2)
 	end)
 	test("win and tidy win per heat", function()
-		local expect = { easy = { 5, 6 }, medium = { 6, 8 }, hard = { 9, 12 } }
+		-- Hard x2 with DeckHardAim (2026-12-03), else x1.5
+		local expect = { easy = { 5, 6 }, medium = { 6, 8 }, hard = (if require(game:GetService("ReplicatedStorage").Shared.FeatureFlags).DeckHardAim == true then { 12, 16 } else { 9, 12 }) }
 		for key, pair in pairs(expect) do
 			assert(Payout.roundStars(6, key) == pair[1] and Payout.roundStars(8, key) == pair[2], key)
 			assert(Payout.roundStars(0, key) == 0)
@@ -51,15 +52,17 @@ return function()
 				end
 			end
 		end
-		assert(Payout.total(8, "hard", { multiplier = 2, bonus = 1 }) == 25)
+		local hardTidy = Payout.roundStars(8, "hard")
+		assert(Payout.total(8, "hard", { multiplier = 2, bonus = 1 }) == hardTidy * 2 + 1)
 		assert(Payout.total(6, "easy", { multiplier = 2, bonus = 1 }) == 11)
 		-- Malformed boosts never inflate.
-		assert(Payout.total(8, "hard", { multiplier = 9, bonus = 7 }) == 12)
+		assert(Payout.total(8, "hard", { multiplier = 9, bonus = 7 }) == hardTidy)
 		local _ = order
 	end)
 	test("labels", function()
-		assert(Payout.label("easy") == "×0.8" and Payout.label("medium") == "×1" and Payout.label("hard") == "×1.5")
-		assert(Payout.rangeText("hard") == "9–12" and Payout.rangeText("easy", { multiplier = 2 }) == "10–12")
+		local hardAim = require(game:GetService("ReplicatedStorage").Shared.FeatureFlags).DeckHardAim == true
+		assert(Payout.label("easy") == "×0.8" and Payout.label("medium") == "×1" and Payout.label("hard") == (if hardAim then "×2" else "×1.5"))
+		assert(Payout.rangeText("hard") == (if hardAim then "12–16" else "9–12") and Payout.rangeText("easy", { multiplier = 2 }) == "10–12")
 		assert(not pcall(Payout.roundStars, 6, "nope"))
 	end)
 	test("qualified loss effort is one, a goal stays two, wins receive no consolation",function()

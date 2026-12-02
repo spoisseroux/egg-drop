@@ -77,5 +77,25 @@ return function(server)
 		assert(not string.find(Words.lines(one,false)[1],"2 ",1,true))
 	end)
 
+	test("Hard (DeckHardAim, 2026-12-03): the aim goals plus its third, a valid public payload, pays x2; off: as before",function()
+		local Payout=require(Shared.HeatPayout)
+		local Flags=require(Shared.FeatureFlags)
+		for _,id in ipairs(Objectives.Order)do
+			local hard=Objectives.create(id,40001,"hard",{aim=true,aimHard=true})
+			local plain=Objectives.create(id,40001,"hard",{aim=true})
+			assert(#hard.goals==3 and #plain.goals==3,id)
+			if Objectives.AimGoals[id]then
+				assert(hard.variant=="aim"and plain.variant==nil,id.." aim only with aimHard")
+				local p=public(hard,9)
+				assert(Objectives.validatePublic(p,9),id.." hard aim payload")
+			end
+			assert(hard.goals[3].id==plain.goals[3].id,id.." the third goal stays")
+		end
+		local tidyHard=Payout.roundStars(8,"hard")
+		if Flags.DeckHardAim==true then assert(tidyHard==16 and Payout.roundStars(6,"hard")==12 and Payout.label("hard")=="×2")
+		else assert(tidyHard==12 and Payout.label("hard")=="×1.5")end
+		assert(Payout.roundStars(8,"medium")==8 and Payout.roundStars(6,"easy")==5,"Easy and Medium unchanged")
+	end)
+
 	return {passed=#cases,cases=cases}
 end

@@ -3,7 +3,7 @@
 -- before the 2x pass; Supporter stays a flat +1 after it. Integer, half-up:
 --   roundStars = (amount * tenths + 5) // 10
 --   total      = roundStars * passMultiplier + supporterBonus
--- Easy 5/6, Medium 6/8, Hard 9/12; with both passes Hard tidy pays 25.
+-- Easy 5/6, Medium 6/8, Hard 9/12 (12/16 at x2 with FeatureFlags.DeckHardAim); with both passes Hard tidy pays 25 (33).
 local Config = require(script.Parent.BoardConfig)
 local Payout = {}
 
@@ -27,11 +27,23 @@ function Payout.missStars(success, goalsMet, summary)
 	return Payout.Effort.stars
 end
 
-function Payout.roundStars(amount, heat)
+-- 2026-12-03 Hard tuning (Spencer: yes to fixing Hard's spam earnings; Fable's pick on the bench): with
+-- FeatureFlags.DeckHardAim, Hard deals the aim goals and pays ×2 (was ×1.5), so a careful player earns about what Medium pays
+-- while wall-tapping earns less than Medium spam. Bench (180 rounds a bot): sides 12% wins, random 18%, careful 40%, expert 61%.
+Payout.HardAimTenths = 20
+function Payout.tenths(heat)
 	local spec = Config.Heat[heat]
 	assert(spec, "Unknown heat")
+	if heat == "hard" then
+		-- code review: a plain require (a broken FeatureFlags fails loudly, never a silent x1.5)
+		if require(script.Parent.FeatureFlags).DeckHardAim == true then return Payout.HardAimTenths end
+	end
+	return spec.tenths
+end
+function Payout.roundStars(amount, heat)
+	local tenths = Payout.tenths(heat)
 	assert(type(amount) == "number" and amount >= 0 and amount % 1 == 0, "Invalid round amount")
-	return (amount * spec.tenths + 5) // 10
+	return (amount * tenths + 5) // 10
 end
 
 -- boost = { multiplier = 1|2, bonus = 0|1 } (StoreCatalog.boost).
@@ -49,9 +61,9 @@ function Payout.range(heat, boost, stars)
 	return Payout.total(Payout.Win, heat, boost), Payout.total(if stars then Payout.StarsTop else Payout.TidyWin, heat, boost)
 end
 
--- "×0.8", "×1", "×1.5"
+-- "×0.8", "×1", "×1.5" (Hard "×2" with DeckHardAim)
 function Payout.label(heat)
-	local tenths = Config.heat(heat).tenths
+	local tenths = Payout.tenths(Config.heat(heat).key)
 	if tenths % 10 == 0 then return "×" .. (tenths // 10) end
 	return string.format("×%d.%d", tenths // 10, tenths % 10)
 end
