@@ -477,7 +477,10 @@ Art.fitText(eggGoalText, 13, 9, 0, true)
 -- haze and chip in BoardDanger; one entry cue and a cleared chime, no blip.
 clientUI.danger=require(script.BoardDanger).new(overlay,{audio=audio,
  -- Deck v2 tension: pulling the pile back under the line is a save: "Phew!" (Fable DECK-V2-DESIGN D)
- onSave=function()if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then pcall(function()clientUI.aero:callout("deck.tension.phew",{tier=2})end)end end})
+ onSave=function()
+  local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
+  if host and host.welcome then return end -- code review: not on the Welcome round
+  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then pcall(function()clientUI.aero:callout("deck.tension.phew",{tier=2})end)end end})
 -- Deck v2 tension (Fable DECK-V2-DESIGN D): the Tidy stamp's line on the board (TidyLine), dimmed while the pile is over it.
 clientUI.tidyLine=require(script.TidyLine).new(overlay,{audio=audio})
 -- Match hint without a ring (6.2): the LCD gives the matching egg a stronger
@@ -2494,7 +2497,8 @@ local function drawAim()
 	local overflow = project(Vector2.new(0, board:GetAttribute("DangerY") or Config.OverflowY))
 	clientUI.danger:place(scale * 0.4, scale * Config.Width, overflow.Y)
 	if clientUI.tidyLine then
-		local tidy = project(Vector2.new(0, Config.heat(board:GetAttribute("Heat")).bonusHeight))
+		local host = clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
+		local tidy = project(Vector2.new(0, if host and host.bonusHeight then host.bonusHeight else Config.heat(board:GetAttribute("Heat")).bonusHeight))
 		clientUI.tidyLine:place(scale * 0.4, scale * Config.Width, tidy.Y)
 	end
 end
@@ -4892,9 +4896,10 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then
   if cleared then
    pcall(function()clientUI.aero:callout("deck.tension.jackpot",{tier=5,big=true,cue="new_best",pitch=.9,volume=.55})end)
-   pcall(function()clientUI.haptics.merge(5,5,true)end)
-   if not reduced then rendererPresentation.jolt:emit(serial,id,5,5,true,now)end
-  elseif tier==5 and clientUI.bigOneSerial~=serial then
+   -- code review: the jackpot's own haptic pattern, and its own jolt key (the merge's id already jolted once)
+   pcall(function()clientUI.haptics.play("jackpot")end)
+   if not reduced then pcall(function()rendererPresentation.jolt:emit(serial,"jackpot:"..tostring(id),5,5,true,now)end)end
+  elseif tier==5 and clientUI.bigOneSerial~=serial and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)then
    clientUI.bigOneSerial=serial
    pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5})end)
   end

@@ -36,16 +36,20 @@ end
 -- show: the line is wanted (a field round on, stars on, not over); top / lineY: the pile's top and the line, in studs.
 function Line:update(show,top,lineY,audible)
 	if self.root.Visible~=show then self.root.Visible=show end
-	if not show then self.lit=true;return end
+	-- code review: hidden, the line goes back to its lit look (a round that ended over it never starts the next one dim)
+	if not show then if not self.lit then self:paint(true)end;return end
 	local lit=Line.lit(top,lineY)
 	if lit==self.lit then return end
+	self:paint(lit)
+	if lit and audible and self.audio then pcall(function()self.audio:play("goal_tick",1.25,.18)end)end
+end
+function Line:paint(lit)
 	self.lit=lit
 	for _,dash in ipairs(self.root:GetChildren())do
 		if dash:IsA("Frame")then dash.BackgroundTransparency=if lit then Line.LitAlpha else Line.DimAlpha end
 	end
 	self.tag.TextTransparency=if lit then 0 else .45
 	self.tag.Text=(if lit then "★ "else "☆ ")..UICopy.get("deck.stars.tidy")
-	if lit and audible and self.audio then pcall(function()self.audio:play("goal_tick",1.25,.18)end)end
 end
 function Line:destroy()self.root:Destroy()end
 return Line
