@@ -152,7 +152,7 @@ SPECS = ["DeckAimGoals", "DeckEvents", "DeckStars", "DeckStarsAward", "DeckBests
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
-CLIENT = ["DeckPhone", "DeckDirectHit", "DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "DashHud", "DashClient", "DashAnnounce", "DashSheets", "DeckResultsLayout", "FocusRow", "TipChime",
+CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "DashHud", "DashClient", "DashAnnounce", "DashSheets", "DeckResultsLayout", "FocusRow", "TipChime",
           "FindsClient", "ThingsTrail", "ThingsTips", "LifeSim", "GardenLife", "Wind", "AliveBudget", "AmbientAudio",
           "BearNeeds", "FollowBear", "NestClient", "TomorrowStrip", "GardenHourPets", "AeroKit",
           "HushClient", "DenClient", "DashLine", "WorldFeel", "LifeSceneSim", "LifeScene", "WorldMotion",
@@ -356,6 +356,8 @@ def client_modules():
                     "JournalPromptPriority.lua", "FirstSpendGuide.lua",
                     # Onboarding v3 D+E: the nest in the garden and the See you tomorrow strip.
                     "NestClient.lua", "TomorrowStrip.lua", "DeckResultsLayout.lua", "TierLadder.lua", "FocusRow.lua", "TipChime.lua",
+                    # Deck v2 learn moments (Fable DECK-V2-LEARN): the rules.
+                    "DeckLearn.lua",
                     # Garden hour E: the pet mood rules and the face that feeds them.
                     "PetFace.lua", "PetExpression.lua", "PetIdleBeats.lua", "PetCoo*.lua", "CareFeedbackData.lua",
                     "PetNightSurfaces.lua", "PetMaterial*.lua",

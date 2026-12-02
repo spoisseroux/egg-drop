@@ -360,6 +360,18 @@ ui.deck.goal.where.right,on the right,,"Pocket Deck round screen: goal instructi
 ui.deck.goal.whereTiny.center,middle,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.goal.whereTiny.left,left,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.goal.whereTiny.right,right,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.aim.card,New: goals have a spot!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.aim.go,Aim your drops!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.aim.miss,Goals have a spot now. Aim for it!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.daily.line,One board for everyone today. Your best try counts!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.daily.open,New: the Daily is open!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.daily.sticker,NEW!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.hatch.result.stamp.new"
+ui.deck.learn.jackpot.two,Two = JACKPOT!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.stars.all,All 3 pay {amount} ★,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. All 3 pay {amount} ★"
+ui.deck.learn.stars.goals,Goals: all done,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.stars.sharp,Sharp: a big score,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.stars.sharpHard,Sharp: a JACKPOT,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.learn.stars.tidy,Tidy: a low pile,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.level.hint,Level,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.pickerGoal,Goal: {goal},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Goal: make 2 merges anywhere"
 ui.deck.praise.bubbly,Bubbly!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
@@ -500,7 +512,6 @@ ui.hatch.result.more,+{count} more,,Hatch eggs screen; e.g. +3 more
 ui.hatch.result.need,{count} more Stars needed,,Hatch eggs screen; e.g. 3 more Stars needed; also ui.qa.shortfall
 ui.hatch.result.pouchFull,Pouch is full. Feed a snack first.,,Hatch eggs screen
 ui.hatch.result.soldOut,Back tomorrow,,Hatch eggs screen; also ui.hatch.stat.soldOut
-ui.hatch.result.stamp.new,NEW!,,Hatch eggs screen
 ui.hatch.result.stamp.rare,RARE!,,Hatch eggs screen
 ui.hatch.result.stockNest,{count} left in today's nest,,Hatch eggs screen; e.g. 3 left in today's nest
 ui.hatch.result.stockToys,{count} toys left to find,,Hatch eggs screen; e.g. 3 toys left to find; also ui.info.egg.toy.left

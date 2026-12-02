@@ -1718,7 +1718,7 @@ end
 function Screen:buildGoals2(goals,col)
  local h=self.hud
  local G=Screen.GoalRows2
- h.goals2=true;h.goalCol=col
+ h.goals2=true;h.goalCol=col;h.goals2Frame=goals
  h.dividers={}
  for index=1,2 do
   local line=Kit.frame(goals,"Divider"..index,nil,UDim2.fromOffset(G.checkX,0),UDim2.fromOffset(col-2*G.checkX,1))
@@ -1778,6 +1778,8 @@ function Screen:paintGoals2(goals,hidden)
   self:popGoal(index,goal,slot.count or slot.text)
  end
  local placed,dividers=Screen.goalRows2(lines)
+ local last=placed[#placed]
+ h.goals2Bottom=if last then last.y+last.h else nil -- deck v2 learn: where a line under the rows may start
  local at=0
  for index,slot in ipairs(h.goals)do
   local s=specs[index]
@@ -1878,6 +1880,26 @@ function Screen:bindQuestTarget()
  hit:SetAttribute("AccessibleLabel",UICopy.get("hub.quests.title"))
  hit.Activated:Connect(function()if not self:menuActive()and self.callbacks.quests then self.callbacks.quests()end end)
 end
+-- Deck v2 learn 2 (DeckLearn, Fable DECK-V2-LEARN 2): one gold line under the goals (14 Medium; 13 when a translation
+-- runs long, then truncated) on a save's first aim round on Easy. Callers draw it only where it fits under the rows,
+-- never over another card; nil text hides it.
+Screen.LearnGold=Color3.fromHex("#FFD86B")
+local LEARN_FONT=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Medium)
+function Screen:learnLine(parent,text,x,y,w,lineH)
+ local h=self.hud
+ local label=h.learnLine
+ if text==nil or parent==nil then if label then label.Visible=false end;return end
+ if not label or label.Parent~=parent then
+  if label then label:Destroy()end
+  label=Instance.new("TextLabel");label.Name="LearnLine";label.BackgroundTransparency=1;label.BorderSizePixel=0
+  label.FontFace=LEARN_FONT;label.TextColor3=Screen.LearnGold;label.TextXAlignment=Enum.TextXAlignment.Left
+  label.TextYAlignment=Enum.TextYAlignment.Center;label.TextTruncate=Enum.TextTruncate.AtEnd;label.ZIndex=parent.ZIndex+3
+  label.Parent=parent;h.learnLine=label
+ end
+ label.Text=text
+ label.TextSize=if Kit.measure(text,"BodyMedium",14).X>w then 13 else 14
+ label.Position=UDim2.fromOffset(x,y);label.Size=UDim2.fromOffset(w,lineH);label.Visible=true
+end
 function Screen:setHud(data)
  self:bindQuestTarget()
  local h=self.hud;if not h.score then return end
@@ -1901,6 +1923,13 @@ function Screen:setHud(data)
   -- beta 44 note 7 (Alive deckfeel): the restyled Goals card
   for _,goal in ipairs(goals)do if goal.done then done+=1 end end
   self:paintGoals2(goals,h.status.Visible)
+  -- deck v2 learn 2: the line 8 under the rows, only while it stays inside the card's block
+  local G=Screen.GoalRows2
+  local ly=(h.goals2Bottom or G.bottom)+8
+  local fits=not h.status.Visible and ly+20<=G.bottom+10
+  self:learnLine(h.goals2Frame,if fits then data.learnLine else nil,G.checkX,ly,(h.goalCol or 200)-2*G.checkX,20)
+ else
+  self:learnLine(nil,nil)
  end
  for index,slot in ipairs(if h.goals2 and not compact then {}else h.goals)do
   local goal=goals[index]
@@ -2103,8 +2132,12 @@ function Screen:setCompactHud(data)
  if statusOn then h.goalsEyebrow.Text=string.upper(data.statusLabel)
  else h.goalsEyebrow.Text=if #goals>0 and not h.status.Visible then string.format("GOALS %d/%d",done,#goals)else "GOALS"end
  Screen.paintEyebrow(h,statusOn,h.tint)
+ -- Deck v2 learn 2: one more row for the aim line, only when the card still fits its rect (else the callout alone)
+ local learn=if data.welcome or h.status.Visible or h.calm or #goals==0 then nil else data.learnLine
+ if learn and 24+(#goals+1)*rowPitch+6>(g.goals and g.goals.h or 0)then learn=nil end
+ self:learnLine(h.goalsCard,learn,10,24+#goals*rowPitch,h.goalsCard.Size.X.Offset-20,rowPitch)
  -- Card height follows the goal count (a status message gets two rows, three in a narrow column).
- local n=if data.welcome then 3 elseif h.status.Visible then(if h.layout=="narrow"then 3 else 2)else math.max(1,#goals)
+ local n=if data.welcome then 3 elseif h.status.Visible then(if h.layout=="narrow"then 3 else 2)else math.max(1,#goals)+(if learn then 1 else 0)
  local cardH=24+n*(if data.welcome or h.status.Visible then h.goalPitch else rowPitch)+6
  -- G2 (CalmFirstDeck): the calm Welcome screen owns the coach card's size; restoring it clears h.cardH.
  if h.cardH~=cardH and not h.calm then

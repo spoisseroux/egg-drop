@@ -628,6 +628,11 @@ function Hatching.public(handle)
 	if DailyRack.on("rack") then public.rack = Hatching.rackPublic(handle) end
 	-- Weekly Daily egg (FeatureFlags.DeckDailyEgg; off: no key): {days, need, granted, banked} for this quest week.
 	if DailyEgg.on() then public.dailyEgg = DailyEgg.public(state, dayOf(handle.adapter.now())) end
+	-- Deck v2 learn moments (FeatureFlags.DeckLearn; off: no key): has this save ever finished a Daily? The Daily's +3 day
+	-- (`deckDailyDay`) or a weekly Daily egg week (`deckDailyWeek`) says so. The picker's NEW! sticker shows while false.
+	if FeatureFlags.DeckLearn == true and FeatureFlags.DeckDaily == true then
+		public.dailyPlayed = state.deckDailyDay ~= nil or type(state.deckDailyWeek) == "table"
+	end
 	-- The Paint Egg's daily splash and no pity (their switches; off: no keys). The client shows LookEggCatalog.odds with
 	-- `lookDay` and sends it back beside the lookBuy quote; `lookNoPity` hides the "charm in N" line.
 	if DailyRack.on("lookdaily") then public.lookDay = DailyRack.today(handle.adapter.now()) end

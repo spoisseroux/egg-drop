@@ -21,6 +21,9 @@ local Chips=require(script.Parent.TomorrowChips)
 local DeckText=require(script.Parent.DeckText)
 local GoalWords=require(Shared.GoalWords)
 local Pips=require(script.Parent.DailyEggPips)
+-- Deck v2 learn moments (DeckLearn, Fable DECK-V2-LEARN 1-3): the results card's one learn note (data.learn, built by
+-- init.client; nil while FeatureFlags.DeckLearn is off): the Stars explainer's beats, "the Daily is open", the aim miss.
+local Learn=require(script.Parent.DeckLearn)
 local View={};View.__index=View
 local ORDER={1,3,5,2} -- Replay, difficulty, Hatch eggs, Back to garden.
 local function text(parent,name,value,size,color)
@@ -273,6 +276,13 @@ function View:buildPhoneStar(m)
   local scale=Instance.new("UIScale");scale.Parent=g
   self.stampGlyphs[i]={label=g,stroke=stroke,scale=scale}
  end
+ -- Deck v2 learn 1: the ring the Stars explainer walks over the three slots (white, 2 px, 30 x 30)
+ local ring=Instance.new("Frame");ring.Name="LearnRing";ring.BackgroundTransparency=1;ring.BorderSizePixel=0;ring.Size=UDim2.fromOffset(30,30)
+ ring.AnchorPoint=Vector2.new(.5,.5);ring.ZIndex=row.ZIndex+4;ring.Visible=false;ring.Parent=row
+ local rc=Instance.new("UICorner");rc.CornerRadius=UDim.new(.5,0);rc.Parent=ring
+ local rs=Instance.new("UIStroke");rs.Color=Color3.new(1,1,1);rs.Thickness=2;rs.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;rs.Parent=ring
+ local rsc=Instance.new("UIScale");rsc.Parent=ring
+ self.learnRing,self.learnRingScale,self.stampGap=ring,rsc,gap
  self.footNote=plainLabel(self.middle,"FootNote",13,Color3.new(1,1,1),8,m.h-PH.footUp,m.w-16,PH.footH);self.footNote.TextWrapped=true
  self.footNote.TextTruncate=Enum.TextTruncate.AtEnd
  local chip=Instance.new("Frame");chip.Name="DailyBoardChip";chip.BackgroundColor3=Color3.fromHex("#2B2F45");chip.BorderSizePixel=0
@@ -379,10 +389,19 @@ function View:paintPhoneStar(data)
   end
   for i,g in ipairs(self.stampGlyphs)do paintGlyph(g,on[i]==true and self.stampShown[i]==true)end
  end
- -- A3: the foot, first match wins: saving, the Daily chip, the best note, the missed stamp, the saved / next-egg line
+ self:paintPhoneFoot(data,rated)
+end
+-- A3: the foot, first match wins: saving, a learn note (Deck v2 learn: top priority on its card), the Daily chip, the best
+-- note, the missed stamp, the saved / next-egg line.
+local MEDIUM=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Medium)
+function View:paintPhoneFoot(data,rated)
+ local PH=View.Phone
+ local m=self.regions.middle
  local chip=nil
  local note,gold=nil,false
+ local learnText,learnGold,learnSize=self:learnFoot(data)
  if data.pending then note=Copy.get("results.saved.pending")
+ elseif learnText then note,gold=learnText,learnGold
  elseif data.dailyRound and type(data.dailyChip)=="table"and self.owner.options.onDailyBoard then chip=data.dailyChip
  elseif data.newBest and data.bestNote then note,gold=data.bestNote,true
  else
@@ -398,13 +417,109 @@ function View:paintPhoneStar(data)
  end
  self.footNote.Visible=chip==nil and note~=nil and note~=""
  self.footNote.Text=note or "";self.footNote.TextColor3=if gold then PH.gold else Color3.new(1,1,1)
+ -- Deck v2 learn: Medium at its size (13 when a translation runs past one line at 14; the box wraps two at 13)
+ if learnText and not data.pending then
+  self.footNote.FontFace=MEDIUM
+  self.footNote.TextSize=if learnSize>13 and Kit.measure(learnText,"BodyMedium",learnSize).X>m.w-16 then 13 else learnSize
+ else self.footNote.FontFace=BOLD;self.footNote.TextSize=13 end
  self.count.TextSize=24
  self.count.Position=UDim2.fromOffset(6,m.h-(if chip then PH.countUpChip else PH.countUp));self.count.Size=UDim2.fromOffset(m.w-12,28)
+end
+-- ── Deck v2 learn (DeckLearn, Fable DECK-V2-LEARN 1-3) ────────────────────────────────────────────────────────────
+-- The Stars explainer latches for its card (its result sequence) once saved: beat 4's bit changes data.learn, and the
+-- line stays until the card closes. Closed before beat 4: no bit, so it plays on the next rated win.
+function View:learnLatch(data)
+ local seq=data.result and data.result.sequence or 0
+ if self.learnStars and self.learnStars.seq~=seq then self.learnStars=nil;if self.learnRing then self.learnRing.Visible=false end end
+ local l=data.learn
+ if self.learnStars==nil and type(l)=="table"and l.kind=="stars"and not data.pending then
+  self.learnStars={seq=seq,heat=l.heat,amount=l.amount,done=l.done,beat=0,savedAt=os.clock()}
+ end
+end
+-- The learn note on the foot now: text, gold, size; nil when none (or the explainer has not started).
+function View:learnFoot(data)
+ if data.pending then return nil end
+ local st=self.learnStars
+ if st then
+  if st.beat<=0 then return nil end
+  return Copy.get(Learn.starsKey(st.beat,st.heat),{amount=st.amount or "…"}),st.beat==4,14
+ end
+ local l=data.learn
+ if type(l)=="table"and l.kind=="daily"and l.text then return l.text,true,14 end
+ if type(l)=="table"and l.kind=="aim"and l.text then return l.text,false,13 end
+ return nil
+end
+-- Desktop: the Star pane's saved line carries the note instead (13, up to two lines), no ring.
+function View:paintLearnDesktop(data)
+ local text,gold=self:learnFoot(data)
+ if not text then
+  if self.learnDesk then self.learnDesk=false;self.saved.TextSize=12;self.saved.TextWrapped=true end
+  return
+ end
+ local m=self.regions.middle
+ self.learnDesk=true
+ self.saved.Visible=true;self.saved.Text=text;self.saved.TextSize=13;self.saved.TextWrapped=true
+ Kit.paint(self.saved,"TextColor3",if gold then "stars"else "text")
+ local two=Kit.measure(text,"BodyMedium",13).X>m.w-16
+ self.saved.Position=UDim2.fromOffset(8,if two then m.h-34 else m.h-26);self.saved.Size=UDim2.fromOffset(m.w-16,if two then 32 else 18)
+end
+-- One beat of the Stars explainer: the ring to slot 1-3 (a single pulse, deck_tidy_relight), or beat 4 (the ring goes,
+-- the earned glyphs pop once together, the bit). The line fades in 0.12 s. Reduced Motion: no pulse or pop.
+function View:learnBeat(st)
+ local reduced=self:reduced()
+ local Tween=game:GetService("TweenService")
+ local ring=self.learnRing
+ if st.beat<=3 then
+  if ring and self.stampRow and self.stampRow.Visible then
+   local PH=View.Phone
+   ring.Position=UDim2.fromOffset((st.beat-1)*(PH.slot+(self.stampGap or 10))+PH.slot/2,PH.slot/2);ring.Visible=true
+   self.learnRingScale.Scale=1
+   if not reduced then Tween:Create(self.learnRingScale,TweenInfo.new(.15,Enum.EasingStyle.Sine,Enum.EasingDirection.Out,0,true),{Scale=1.15}):Play()end
+  end
+  local audio=self.owner.options.audio
+  if audio and audio.play then pcall(function()audio:play(Learn.StarsRingCue,1,Learn.StarsRingVolume)end)end
+ else
+  if ring then ring.Visible=false end
+  if not reduced and self.stampGlyphs and self.stampShown then
+   for i,g in ipairs(self.stampGlyphs)do
+    if self.stampShown[i]then g.scale.Scale=1.2;Tween:Create(g.scale,TweenInfo.new(.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=1}):Play()end
+   end
+  end
+  if st.done and not st.marked then st.marked=true;pcall(st.done)end
+ end
+ local data=self.data
+ if not data then return end
+ local label
+ if self.phoneText then
+  local st2=data.stamps
+  self:paintPhoneFoot(data,data.outcome=="clear"and type(st2)=="table"and st2.goals==true)
+  label=self.footNote
+ else self:paintLearnDesktop(data);label=self.saved end
+ if label and not reduced then
+  label.TextTransparency=1
+  Tween:Create(label,TweenInfo.new(.12),{TextTransparency=0}):Play()
+ end
+end
+-- Each frame: the explainer starts 0.6 s after the count "+N ★" lands (saved, the stamps' thunks done, the count-up over).
+function View:learnStep(t)
+ local st=self.learnStars
+ local data=self.data
+ if not st or not data or data.pending then return end
+ if not st.landed then
+  local fb=self.owner.feedback
+  st.sawCount=st.sawCount or(fb and fb.active==true)
+  local stampsDone=t>=(self.owner.StampAt or .55)+2*(self.owner.StampGap or .35)+.2
+  if stampsDone and not(fb and fb.active)and(st.sawCount or os.clock()-st.savedAt>=3)then st.landed=os.clock()end
+  if not st.landed then return end
+ end
+ local beat=Learn.starsBeat(os.clock()-st.landed)
+ if beat~=st.beat then st.beat=beat;self:learnBeat(st)end
 end
 -- A new results screen in a reused view: the strip waits for this round's count-up, the focus rule runs again.
 function View:reset()
  self.countEnded=nil;self.hatchFocused=nil;self.stampSeq=nil -- code review: a reused view never keeps the last round's stamps
  self.eggSeq=nil
+ self.learnStars=nil;if self.learnRing then self.learnRing.Visible=false end -- deck v2 learn: never the last card's beats
 end
 -- ── The weekly Daily egg (Fable WEEKLY-DAILY-EGG "Where it shows", "Revised 12-03") ──────────────────────────────────
 -- Only on the Daily round that counted today (data.dailyEgg = DailyEggPips.result: the saved receipt's dailyEgg), once
@@ -870,7 +985,8 @@ function View:paint(data)
  else
   self.saved.Text=Copy.get(if data.pending then "results.saved.pending"else "results.saved.done")
  end
- if self.phoneText then self:paintPhoneStar(data);self:paintPhoneGoals(data)end
+ self:learnLatch(data) -- deck v2 learn
+ if self.phoneText then self:paintPhoneStar(data);self:paintPhoneGoals(data)else self:paintLearnDesktop(data)end
  self:paintDailyEgg(data)
  self.star.setMode(if self.owner.zeroPayout(data)then "glass"else "gold")
  self:paintFocus();self:paintCount(if self.owner.feedback.active then {counted=self.owner.feedback.counted} else nil)
@@ -984,6 +1100,7 @@ function View:step()
  -- DECK-FEEL-BRIEF 8 (Alive deckfeel): the results sequence (DeckFeelResults) owns the headline, goals, rows, Star,
  -- count, burst, confetti, new best and buttons until it lands.
  if self.feelFx and not self.feelFx.done then self.feelFx:step(t,self.data)end
+ self:learnStep(t) -- deck v2 learn 1: the Stars explainer's beats
  -- Growth cuts (TomorrowStrip): the strip arrives last, 1 s after the count-up ends (fade, and an 8 px rise
  -- unless Reduced Motion); its today-chip hits take input only once it is in.
  if self.strip then

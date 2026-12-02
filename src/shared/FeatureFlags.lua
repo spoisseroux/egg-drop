@@ -133,7 +133,13 @@
 -- and pays ×2 (HeatPayout.tenths), so wall-tapping stops out-earning Medium and careful play is worth more on Hard.
 -- DeckEasyAim (2026-12-03, Spencer "Go" on the Easy fix): after a save's first 5 rounds, Easy deals its own gentler aim
 -- goals (FieldObjectives.AimGoalsEasy), so wall-tapping Easy (84% wins, 5.1 Stars a round) stops out-earning Medium.
-return table.freeze({DeckEasyAim=true,DeckHardAim=true,DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
+-- DeckLearn (Fable DECK-V2-LEARN, artifacts/qa-2026-12-03-beta77; Spencer "Yes" to teaching each deck v2 feature once):
+-- four one-time moments, presentation only (DeckLearn.lua): the results card walks the three stars once (coach bit
+-- starsLearn), Easy's aim goals get a goal-card line and an "Aim your drops!" callout on a save's first three aim rounds
+-- (stats.rounds 5 to 7) and a miss note, the Daily gets an opening note on round 5's card and a NEW! sticker and line on
+-- the picker until the first Daily is finished (snapshot dailyPlayed), and the first V's "Big one!" grows into three
+-- beats once (coach bit jackpotLearn). Nothing blocks input. false = exactly today: no moment, no bit sent.
+return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
  DeckNetTicks=true,DeckNetStream=true,DeckNetRender=true,DeckNetDrop=true,DeckNetGhost=true,
  AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,
  -- AliveAsmr (ASMR-AND-SCALE-LOOK 1, 2): the ASMR hatch sounds and the vibration (HatchAsmr, Haptics); beta and Studio only.

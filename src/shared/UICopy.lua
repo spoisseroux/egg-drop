@@ -143,6 +143,13 @@ local Table={
     earned="5 Dailies! Free egg ready!",go="Hatch it",from="For 5 Dailies this week!",more="{count} free eggs waiting",
     row="A free egg for your Dailies",help="Finish the Daily on 5 days in a week for a free colour egg. Win or miss, it counts.",
     wait="Your free egg waits for new colours.",saved="Your free egg is saved for later."}},
+  -- Deck v2 learn moments (Fable DECK-V2-LEARN, FeatureFlags.DeckLearn): each shown once. The star names are the
+  -- deck.stars words; "Daily" stays "Daily". Max lengths: stars 18, aim.card 26, aim.go 16, aim.miss 38, daily.open 24,
+  -- daily.sticker 5, daily.line 56, jackpot.two 14.
+  learn={stars={goals="Goals: all done",tidy="Tidy: a low pile",sharp="Sharp: a big score",sharpHard="Sharp: a JACKPOT",all="All 3 pay {amount} ★"},
+   aim={card="New: goals have a spot!",go="Aim your drops!",miss="Goals have a spot now. Aim for it!"},
+   daily={open="New: the Daily is open!",sticker="NEW!",line="One board for everyone today. Your best try counts!"},
+   jackpot={two="Two = JACKPOT!"}},
   -- Deck v2 tension (Fable DECK-V2-DESIGN D): a save under the line, the round's first V, two Vs merging
   tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!",another="Make another!",anotherShort="One more!"},
   -- Deck v2 personal bests (DeckBests; Fable DECK-V2-DESIGN B): per layout and difficulty

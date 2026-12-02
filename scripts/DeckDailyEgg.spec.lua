@@ -112,6 +112,24 @@ return function(server)
 		E.override=nil
 	end)
 
+	-- Deck v2 learn 3 (Fable DECK-V2-LEARN, FeatureFlags.DeckLearn): the picker's NEW! sticker reads `dailyPlayed`.
+	test("deck v2 learn: dailyPlayed is false until a Daily is finished (win or miss), then true for good; a plain round leaves it",function()
+		on();E.override=true
+		local Flags=require(Shared.FeatureFlags)
+		assert(Flags.DeckLearn==true and Flags.DeckDaily==true,"both switches on in this build")
+		local h,db,c=fresh()
+		assert(H.public(h).dailyPlayed==false,"a fresh save: never played")
+		assert(H.award(h,h.state.lastAwardSeq+1,6,summary(c,{daily=false,drops=24}),{}))
+		assert(H.public(h).dailyPlayed==false,"a plain round is not a Daily")
+		finish(h,c,nil,true)
+		assert(H.public(h).dailyPlayed==true,"a missed Daily counts: it was played to its end")
+		h=later(h,db,c,9)
+		assert(H.public(h).dailyPlayed==true,"remembered across a rejoin and a new week")
+		local week=fresh({deckDailyWeek={week="1",days=1,granted=false}})
+		assert(H.public(week).dailyPlayed==true,"an egg week alone says so too")
+		E.override=nil
+	end)
+
 	test("a quit does not count (no payout); a plain round does not count",function()
 		on();E.override=true
 		local h,db,c=fresh()

@@ -279,6 +279,7 @@ function Juice:hideAll()
  for _,b in ipairs(self.bubbles)do b.active=false;put(self,b.node,"Visible",false,true)end
  put(self,self.tint,"Visible",false,true);put(self,self.word,"Visible",false,true);put(self,self.scan,"Visible",false,true)
  self.tintUntil,self.wordUntil=nil,nil
+ self.wordFor,self.wordKey,self.hushUntil=nil,nil,nil -- deck v2 learn
 end
 function Juice:clear()
  table.clear(self.born);table.clear(self.landed)
@@ -345,14 +346,14 @@ function Juice:playCombo(ctx)
    end
   end
  end
- if c.praise and self:can("praise")then
+ if c.praise and self:can("praise")and not self:quiet(now)then
   local text=UICopy.get(c.praise)
   put(self,self.word,"Text",text,true);put(self,self.word,"TextColor3",Themes.lightColor(ctx.tier):Lerp(Color3.new(1,1,1),.55),true)
   self.wordSize=math.clamp(math.floor(self.root.AbsoluteSize.X*.11),20,34) -- PHONE-READABILITY D: floor 20
   self.wordPunch=self:can("punch")
   put(self,self.word,"TextSize",if self.wordPunch then math.floor(self.wordSize*Juice.PunchScale+.5)else self.wordSize,true)
   put(self,self.word,"TextTransparency",0,true);put(self,self.word,"TextStrokeTransparency",.15,true);put(self,self.word,"Visible",true,true)
-  self.wordAt,self.wordUntil=now,now+Juice.PraiseFor
+  self.wordAt,self.wordUntil=now,now+Juice.PraiseFor;self.wordFor,self.wordKey=nil,nil
  end
  if c.sweep and self:can("sweep")then
   local deck=self.deckOf()
@@ -366,6 +367,7 @@ end
 Juice.DirectPitch,Juice.DirectGain=1.42,.42
 -- Deck v2 tension: a short callout on the praise word ("Phew!", "Big one!", "JACKPOT!"). key: a UICopy key; o: tier,
 -- big (a bigger punch, gold), cue / pitch / volume (an optional sound, a stand-in until Fable picks one), vars.
+-- Deck v2 learn (DeckLearn, FeatureFlags.DeckLearn): hold (seconds on screen, fading in its last 0.25; nil = today's).
 function Juice:callout(key,o)
  if not self.isOn or not self.root or not self.word then return end
  o=o or {}
@@ -377,14 +379,24 @@ function Juice:callout(key,o)
  self.wordPunch=self:can("punch")
  put(self,self.word,"TextSize",if self.wordPunch then math.floor(self.wordSize*Juice.PunchScale+.5)else self.wordSize,true)
  put(self,self.word,"TextTransparency",0,true);put(self,self.word,"TextStrokeTransparency",.15,true);put(self,self.word,"Visible",true,true)
- self.wordAt,self.wordUntil=now,now+Juice.PraiseFor*(if o.big then 1.6 else 1)
+ self.wordAt,self.wordUntil=now,now+(if type(o.hold)=="number"then o.hold else Juice.PraiseFor*(if o.big then 1.6 else 1))
+ self.wordFor=if type(o.hold)=="number"then o.hold else nil
+ self.wordKey=key
  if o.cue and self.audio then pcall(function()self.audio:play(o.cue,o.pitch or 1,o.volume or .4)end)end
+end
+-- Deck v2 learn: while a learn callout runs (the JACKPOT teach's three beats), the praise word and the direct hit's
+-- word stay quiet (their sounds still play); `untilTime` nil ends it. A real jackpot's callout always shows.
+function Juice:hush(untilTime)self.hushUntil=untilTime end
+function Juice:quiet(now)return self.hushUntil~=nil and(now or os.clock())<self.hushUntil end
+-- Deck v2 learn: the callout `key` (when it is the word on screen) goes now; "Aim your drops!" at the first drop.
+function Juice:clearCallout(key)
+ if self.wordUntil and self.wordKey==key then self.wordUntil=os.clock();self.wordKey=nil end
 end
 function Juice:directHit(ctx)
  if not self.isOn or not self.root then return end
  local now=ctx.now or os.clock()
  local streak=math.max(1,ctx.streak or 1)
- if self.word and self:can("praise")then
+ if self.word and self:can("praise")and not self:quiet(now)then
   local text=if streak>1 then UICopy.get("deck.direct.streak",{count=streak})else UICopy.get("deck.direct.hit")
   put(self,self.word,"Text",text,true)
   put(self,self.word,"TextColor3",Themes.lightColor(ctx.tier or 2):Lerp(Color3.fromHex("#FFE27A"),.6),true)
@@ -392,7 +404,7 @@ function Juice:directHit(ctx)
   self.wordPunch=self:can("punch")
   put(self,self.word,"TextSize",if self.wordPunch then math.floor(self.wordSize*Juice.PunchScale+.5)else self.wordSize,true)
   put(self,self.word,"TextTransparency",0,true);put(self,self.word,"TextStrokeTransparency",.15,true);put(self,self.word,"Visible",true,true)
-  self.wordAt,self.wordUntil=now,now+Juice.PraiseFor
+  self.wordAt,self.wordUntil=now,now+Juice.PraiseFor;self.wordFor,self.wordKey=nil,nil
  end
  if self.audio then
   pcall(function()self.audio:play("merge_chain",Juice.DirectPitch+.06*math.min(streak-1,4),Juice.DirectGain)end)
@@ -542,7 +554,7 @@ function Juice:step(now,list)
   if now>=self.wordUntil then put(self,self.word,"Visible",false,true);self.wordUntil=nil
   else
    local age=now-self.wordAt
-   local fade=math.clamp((age-(Juice.PraiseFor-.25))/.25,0,1)
+   local fade=math.clamp((age-((self.wordFor or Juice.PraiseFor)-.25))/.25,0,1)
    put(self,self.word,"TextTransparency",fade);put(self,self.word,"TextStrokeTransparency",.15+.85*fade)
    if self.wordPunch then
     local u=math.clamp(age/.1,0,1);u=1-(1-u)*(1-u)

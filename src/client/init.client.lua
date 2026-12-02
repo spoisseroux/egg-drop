@@ -2796,7 +2796,11 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   quest=quest,nudge=nudge,petName=(Pets.byId[board:GetAttribute("CompanionId")or ""]or Pets.active[1]or Pets[1]).name,
   -- Growth cuts: the TOMORROW strip (live snapshot only; nil hides it) and the next-egg nudge under the Star.
   tomorrow=growth.tomorrow,nextLine=growth.line,nextEgg=growth.egg,hatchPrimary=growth.hatchPrimary,
-  result={status=status,receiptPending=status=="Saved"and runReceipt==nil,reward=runReceipt,sequence=board:GetAttribute("RunSequence")}}
+  result={status=status,receiptPending=status=="Saved"and runReceipt==nil,reward=runReceipt,sequence=board:GetAttribute("RunSequence")},
+  -- Deck v2 learn (DeckLearn): the card's one learn note (the Stars explainer, the Daily opening, the aim miss), else nil
+  learn=if clientUI.learnResults then clientUI.learnResults({pending=pending,outcome=if success==true then "clear"else "missed",
+   stamps=if status=="Refused"then nil else require(ReplicatedStorage.Shared.DeckStars).decode(board:GetAttribute("FieldStamps")),
+   dailyRound=board:GetAttribute("DailyRun")~=nil,objective=objective,stage=stage or 0,heatKey=heat.key})else nil}
 end
 -- The view's back arrow: shown on every deck screen, hidden under sheets and the
 -- hatch card (they own their own close), disabled until the first pet exists.
@@ -3054,7 +3058,9 @@ updateHud = function()
 		-- Deck v2 tier ladder: during a field round (not the Welcome round, not once it is over); Easy has no burst pip
 		ladder=if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and fieldActive and not final
 			and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)
-			then{state=clientUI.ladderState or require(script.TierLadder).fresh(),burst=board:GetAttribute("Heat")~="easy",reduced=reduceEffects()}else nil})
+			then{state=clientUI.ladderState or require(script.TierLadder).fresh(),burst=board:GetAttribute("Heat")~="easy",reduced=reduceEffects()}else nil,
+		-- Deck v2 learn 2 (DeckLearn): a save's first aim round on Easy says so under the goals
+		learnLine=if fieldActive and not final and clientUI.learnAimCard then clientUI.learnAimCard()else nil})
 	if clientUI.refreshDeckOverlays then clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)end
 	if clientUI.pocketMenu.visible and clientUI.pocketShouldClose()then clientUI.closePocketMenu(true)end
 	clientUI.refreshBack()
@@ -4284,6 +4290,8 @@ function clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)
   picker:show({selected=clientUI.pickedHeat or board:GetAttribute("NextHeat"),pays=if ok then pays else nil,daily=clientUI.dailyInfo(),
    -- Weekly Daily egg: this week's days and the bank (the snapshot's dailyEgg; nil while FeatureFlags.DeckDailyEgg is off)
    dailyEgg=nurseryState and nurseryState.dailyEgg,
+   -- Deck v2 learn 3: has this save ever finished a Daily (nil while FeatureFlags.DeckLearn is off: no sticker)
+   dailyPlayed=nurseryState and nurseryState.dailyPlayed,
    wallet=nurseryState and nurseryState.nectar or 0,goal=clientUI.fieldView and not clientUI.fieldView.empty and clientUI.fieldView.title or nil,
    quest=clientUI.questLine(),questCount=clientUI.questCount(),questReady=clientUI.anyQuestReady()})
   -- An open quest log covers the picker (both are translucent LCD layers).
@@ -4928,6 +4936,108 @@ table.insert(rendererPresentation.connections,impacts.OnClientEvent:Connect(func
 end))
 -- B3: the merge juice (blob, burst, score popup, jolt, merge and chain sounds, faces, pet cheer),
 -- shared by the server's BoardMerge events on the snapshot clock and the mirror's local merges.
+clientUI.DeckLearn=require(script.DeckLearn) -- deck v2 learn moments: the rules (FeatureFlags.DeckLearn)
+-- Deck v2 learn moments 2 and 3 (DeckLearn): stats.rounds when this round started and its goal variant, cached per
+-- RunSequence the first time the round is seen before it ends (its own save is what adds one to the snapshot's rounds).
+function clientUI.learnRound()
+ local seq=board:GetAttribute("RunSequence")
+ local cache=clientUI.learnRoundCache
+ if cache and cache.seq==seq then return cache end
+ local stats=nurseryState and nurseryState.stats
+ local view=clientUI.fieldView
+ if seq==nil or type(stats)~="table"or type(view)~="table"or view.empty or view.sequence~=seq or clientUI.roundOver()then return nil end
+ cache={seq=seq,rounds=tonumber(stats.rounds)or 0,variant=view.variant}
+ clientUI.learnRoundCache=cache
+ return cache
+end
+-- The results card's learn note (DECK-V2-LEARN 1-3; DeckLearn.resultsPick), else nil. r: pending, outcome, stamps,
+-- dailyRound, objective (the round's public goals and variant), stage, heatKey.
+function clientUI.learnResults(r)
+ local Learn=clientUI.DeckLearn
+ if not Learn.on()then return nil end
+ local seq=board:GetAttribute("RunSequence")
+ local info=clientUI.learnRoundCache
+ if info and info.seq~=seq then info=nil end
+ local stats=nurseryState and nurseryState.stats
+ local objective=type(r.objective)=="table"and not r.objective.empty and r.objective or nil
+ local st=r.stamps
+ local coach=clientUI.coach
+ local kind=Learn.resultsPick({on=true,mask=coach and coach.mask,pending=r.pending,dailyRound=r.dailyRound,
+  rated=r.outcome=="clear"and type(st)=="table"and st.goals==true,
+  daily=require(ReplicatedStorage.Shared.FeatureFlags).DeckDaily==true,
+  roundsNow=type(stats)=="table"and tonumber(stats.rounds)or nil,roundsStart=info and info.rounds,
+  variant=if info then info.variant elseif objective then objective.variant else nil,
+  outcome=r.outcome,goals=objective and objective.goals,stage=r.stage})
+ if kind==nil then return nil end
+ local UICopy=require(ReplicatedStorage.Shared.UICopy)
+ if kind=="stars"then
+  local ok,pays=pcall(function()return HttpService:JSONDecode(board:GetAttribute("HeatPays")or "{}")end)
+  local amount=Learn.topPay(if ok then pays else nil,r.heatKey)
+  if amount==nil then pcall(function()amount=select(2,require(ReplicatedStorage.Shared.HeatPayout).range(r.heatKey,nil,true))end)end
+  return{kind=kind,heat=r.heatKey,amount=amount,done=function()if clientUI.coach then clientUI.coach:mark("starsLearn")end end}
+ end
+ return{kind=kind,text=UICopy.get(if kind=="daily"then "deck.learn.daily.open"else "deck.learn.aim.miss")}
+end
+-- The Goals card's line on a save's first aim round on Easy (DECK-V2-LEARN 2), else nil.
+function clientUI.learnAimCard()
+ local Learn=clientUI.DeckLearn
+ if not Learn.on()then return nil end
+ local info=clientUI.learnRound()
+ return if info and Learn.aimCard(true,info.rounds,info.variant)then require(ReplicatedStorage.Shared.UICopy).get("deck.learn.aim.card")else nil
+end
+-- Each frame while the deck shows: "Aim your drops!" once when the first ball is ready on those rounds; the first drop
+-- clears it (AeroJuice:clearCallout).
+function clientUI.learnAimStep(live,drops)
+ local Learn=clientUI.DeckLearn
+ if not Learn.on()or not clientUI.aero then return end
+ if(drops or 0)>0 then
+  if clientUI.learnAimShown then clientUI.aero:clearCallout("deck.learn.aim.go");clientUI.learnAimShown=nil end
+  return
+ end
+ if not live then return end
+ local info=clientUI.learnRound()
+ if info and Learn.aimCallout(true,info.rounds,info.variant,drops,clientUI.learnAimFor,info.seq)then
+  clientUI.learnAimFor=info.seq;clientUI.learnAimShown=true
+  pcall(function()clientUI.aero:callout("deck.learn.aim.go",{tier=2})end)
+ end
+end
+-- Deck v2 learn moment 4 (DeckLearn, Fable DECK-V2-LEARN 4; FeatureFlags.DeckLearn): the first V in a round where a jackpot
+-- can happen grows "Big one!" into three beats, once ever (coach bit jackpotLearn, sent as beat 3 shows). The praise word
+-- stays quiet meanwhile; a real jackpot, the round's reset or its end cancels the rest. -> true when it took the moment.
+do
+ local Learn=require(script.DeckLearn)
+ local Coach=require(ReplicatedStorage.Shared.CoachMarks)
+ local token=0
+ function clientUI.learnJackpot(serial)
+  local coach=clientUI.coach
+  local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
+  -- code review: only while the juice can actually show the words (off: no lesson, no bit)
+  if not clientUI.aero or not clientUI.aero.isOn or not coach or not Learn.jackpotWanted({on=Learn.on(),mask=coach.mask,heat=board:GetAttribute("Heat"),
+   welcome=host~=nil and host.welcome==true,seen=type(coach.seen)=="table"and coach.seen.jackpotLearn==true})then return false end
+  token+=1
+  local mine,juice=token,clientUI.aero
+  juice:hush(os.clock()+Learn.jackpotLength())
+  local function beat(i)
+   if token~=mine then return end
+   -- code review: a reset, the round's end, a menu over the deck or the juice off cancels it without the bit
+   if board:GetAttribute("ResetId")~=serial or clientUI.roundOver()or not juice.isOn
+    or not rendererPresentation.canPresent(serial)then token+=1;juice:hush(nil);return end
+   local b=Learn.JackpotBeats[i]
+   pcall(function()juice:callout(b.key,{tier=b.tier,big=b.big,cue=b.cue,pitch=b.pitch,volume=b.volume,hold=b.hold})end)
+   if i>=#Learn.JackpotBeats then token+=1;coach:mark("jackpotLearn")
+   else task.delay(b.hold,function()beat(i+1)end)end
+  end
+  beat(1)
+  return true
+ end
+ -- A real jackpot: the teach stops at once (the jackpot plays as normal) and the lesson counts as learned.
+ function clientUI.learnJackpotDone()
+  token+=1
+  if clientUI.aero then clientUI.aero:hush(nil)end
+  local coach=clientUI.coach
+  if Learn.on()and coach and not Coach.has(coach.mask,"jackpotLearn")then coach:mark("jackpotLearn")end
+ end
+end
 function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  -- Deck v2 tier ladder (TierLadder): the biggest ball made, the V balls on the board, the jackpot
  clientUI.ladderState=require(script.TierLadder).step(clientUI.ladderState,tier,cleared)
@@ -4967,13 +5077,16 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  -- sim's own clear bonus); the round's first V is a smaller "Big one!". Presentation only.
  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then
   if cleared then
+   pcall(clientUI.learnJackpotDone) -- deck v2 learn: a running JACKPOT teach stops; the bit is learned the best way
    pcall(function()clientUI.aero:callout("deck.tension.jackpot",{tier=5,big=true,cue="deck_jackpot",volume=.6})end)
    -- code review: the jackpot's own haptic pattern, and its own jolt key (the merge's id already jolted once)
    pcall(function()clientUI.haptics.play("jackpot")end)
    if not reduced then pcall(function()rendererPresentation.jolt:emit(serial,"jackpot:"..tostring(id),5,5,true,now)end)end
   elseif tier==5 and clientUI.bigOneSerial~=serial and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)then
    clientUI.bigOneSerial=serial
-   pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5,cue="deck_big_one",volume=.38})end)
+   -- deck v2 learn: the first V ever (where a jackpot can happen) plays the three-beat teach instead
+   local ok,taught=pcall(clientUI.learnJackpot,serial)
+   if not(ok and taught)then pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5,cue="deck_big_one",volume=.38})end)end
   end
  end
 end
@@ -5237,6 +5350,8 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
   hintState.live,hintState.firstRun=canPlay()and not isPickerOpen(),clientUI.boardHints.firstRun(phase,clientUI.attr("Drops"))
   hintState.input,hintState.reduced=clientUI.inputKind(),reduced
   clientUI.boardHints:step(now,hintState)
+  if clientUI.learnAimStep then clientUI.learnAimStep(hintState.live and presented,clientUI.attr("Drops"))end -- deck v2 learn 2
+
  end
  -- The danger cues only play on a presented board, never under a menu, modal or hidden deck.
  clientUI.danger:update(pressure, graceLeft, now, reduced, presented, clientUI.roundOver())

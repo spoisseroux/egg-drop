@@ -181,9 +181,9 @@ return function(server)
 		-- Onboarding v3: 15 to 26, station tips on their own bits (never hatch/style/companions/park), within 31 bits.
 		local v3={"tipHatch","tipStyle","tipCompanions","tipPark","tipNest","needHi","needToy","needDeck","needNest","needPark","nestIntro","weekDone"}
 		for i,id in ipairs(v3)do assert(Coach.Bits[id]==14+i and Coach.Order[15+i]==id and Coach.validId(id),id)end
-		assert(#Coach.Order==29 and Coach.Bits.nestHelp==27 and Coach.Bits.menuSeen==28 and Coach.Order[29]=="menuSeen"and Coach.Bits.weekDone<=30 and Coach.bit("weekDone")<=Coach.Max)
+		assert(#Coach.Order==31 and Coach.Bits.nestHelp==27 and Coach.Bits.menuSeen==28 and Coach.Order[29]=="menuSeen"and Coach.Bits.starsLearn==29 and Coach.Bits.jackpotLearn==30 and Coach.Order[31]=="jackpotLearn"and Coach.Bits.weekDone<=30 and Coach.bit("weekDone")<=Coach.Max)
 		assert(Coach.Bits.hatch==2 and Coach.Bits.style==3 and Coach.Bits.companions==4 and Coach.Bits.park==7,"the station bits are untouched")
-		local all=0;for _,id in ipairs(Coach.Order)do all=Coach.with(all,id)end;assert(all==2^29-1 and Coach.valid({coachMask=all}))
+		local all=0;for _,id in ipairs(Coach.Order)do all=Coach.with(all,id)end;assert(all==2^31-1 and all==Coach.Max and Coach.valid({coachMask=all}),"deck v2 learn: bits 29 and 30 fill the mask")
 		local kept=Coach.merge(Coach.bit("dashSeen"),Coach.bit("fillLine"));assert(Coach.valid({coachMask=kept})and Coach.sanitize(kept)==kept)
 		local h,db=fixture()
 		local quests=Coach.bit("questDone")

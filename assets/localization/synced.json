@@ -3832,6 +3832,66 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
+  "ui.deck.learn.aim.card": {
+   "source": "New: goals have a spot!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.aim.go": {
+   "source": "Aim your drops!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.aim.miss": {
+   "source": "Goals have a spot now. Aim for it!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.daily.line": {
+   "source": "One board for everyone today. Your best try counts!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.daily.open": {
+   "source": "New: the Daily is open!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.daily.sticker": {
+   "source": "NEW!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.hatch.result.stamp.new"
+  },
+  "ui.deck.learn.jackpot.two": {
+   "source": "Two = JACKPOT!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.stars.all": {
+   "source": "All 3 pay {amount} ★",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. All 3 pay {amount} ★"
+  },
+  "ui.deck.learn.stars.goals": {
+   "source": "Goals: all done",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.stars.sharp": {
+   "source": "Sharp: a big score",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.stars.sharpHard": {
+   "source": "Sharp: a JACKPOT",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.learn.stars.tidy": {
+   "source": "Tidy: a low pile",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
   "ui.deck.level.hint": {
    "source": "Level",
    "context": "",
@@ -4531,11 +4591,6 @@
    "source": "Back tomorrow",
    "context": "",
    "example": "Hatch eggs screen; also ui.hatch.stat.soldOut"
-  },
-  "ui.hatch.result.stamp.new": {
-   "source": "NEW!",
-   "context": "",
-   "example": "Hatch eggs screen"
   },
   "ui.hatch.result.stamp.rare": {
    "source": "RARE!",

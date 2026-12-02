@@ -9,6 +9,7 @@ local Config=require(Shared.BoardConfig)
 local Payout=require(Shared.HeatPayout)
 local Kit=require(script.Parent.DeckKit)
 local DailyEggPips=require(script.Parent.DailyEggPips)
+local Learn=require(script.Parent.DeckLearn)
 local Picker={}
 -- A line's width at `size` (the weekly Daily egg's pips line; DailyEggPips.fit).
 function Picker.measure(text,size)
@@ -47,6 +48,7 @@ function Picker.compactCard(cw,ch)
 end
 
 function Picker:clear()
+ self.dailySticker=nil
  if self.ring then self.ring.hide();self.ring.root:Destroy()end
  for _,child in ipairs(self.overlay.content:GetChildren())do if not(child:IsA("UIScale")or child:IsA("UIPadding"))then child:Destroy()end end
  self.cards={};self.questButton=nil;self.dailyEggRow=nil
@@ -99,7 +101,7 @@ function Picker:buildCompact(v)
   local tidy=txt(card,if phoneText then "BodyMedium"else "Counter","",if phoneText then "text"else "soft",12,hairY+32,cw-24,20,{TextSize=if phoneText then 13 else 12,Visible=showTidy,AutoLocalize=true})
   self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone}
   card.Activated:Connect(function()
-   if self.index==index then self:confirm()else self:focus(index);if self.callbacks.select then self.callbacks.select(key)end end
+   if self.index==index then self:confirm()else self:focus(index);self:heatTapped();if self.callbacks.select then self.callbacks.select(key)end end
   end)
  end
  -- Action row: Quests (left thumb, only while the caller routes it; QA Q5 moved the
@@ -132,6 +134,8 @@ function Picker:buildCompact(v)
  -- F2: 15 white (a direct colour: the role's paint read soft on the sheet)
  if phoneGoal then self.goalText.TextColor3=Color3.new(1,1,1) end -- the icon is built white above
  self.goalShort=phoneGoal
+ self.goalLook={size=self.goalText.TextSize,color=if phoneGoal then Color3.new(1,1,1)else "soft",font=self.goalText.FontFace,
+  wrapped=self.goalText.TextWrapped,truncate=self.goalText.TextTruncate}
  -- Studio check (beta 75): under the action row the egg pips sat on the sheet's foot and were cut; on the phone sheet
  -- they share the goal's column (the goal one line on top, the pips under it) whenever they show (show() sizes it)
  if self.dailyEggRow then self.dailyEggRow:place(gx+26,ay+30,math.max(20,gw-26));self.goalBox={h=48,short=26}end
@@ -177,13 +181,14 @@ function Picker:build(view)
   table.insert(inkExtra,{label=toneLabel,role=tone})
   self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone,inkExtra=inkExtra}
   card.Activated:Connect(function()
-   if self.index==index then self:confirm()else self:focus(index);if self.callbacks.select then self.callbacks.select(key)end end
+   if self.index==index then self:confirm()else self:focus(index);self:heatTapped();if self.callbacks.select then self.callbacks.select(key)end end
   end)
  end
  -- Info strip.
  local strip=Kit.frame(root,"InfoStrip","well",UDim2.fromOffset(24,468),UDim2.fromOffset(800,48),12);Kit.stroke(strip)
  local target=Kit.icon(strip,"target",20,"soft");target.Position=UDim2.fromOffset(14,14)
  self.goalText=txt(strip,"Small","","soft",44,0,380,48,{TextSize=15})
+ self.goalLook={size=15,color="soft",font=self.goalText.FontFace,wrapped=self.goalText.TextWrapped,truncate=self.goalText.TextTruncate}
  self.questText=txt(strip,"Small","","soft",420,0,366,48,{TextSize=15,TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd})
  -- Hints and Start (QA Q5: MENU pauses; the quest log opens from the garden hub).
  local hints=Kit.frame(root,"Hints",nil,UDim2.fromOffset(24,548),UDim2.fromOffset(560,24))
@@ -212,6 +217,22 @@ function Picker:buildDaily(parent,x,y,h,w,textSize,compact,eggW,eggH)
  board.Position=UDim2.fromOffset(x+w+8,y);board.Visible=false
  board.Activated:Connect(function()if self.callbacks.dailyBoard then self.callbacks.dailyBoard(self.dailyInfo)end end)
  self.dailyButton,self.dailyBoardButton=daily,board
+ -- Deck v2 learn 3 (DeckLearn, Fable DECK-V2-LEARN 3): a NEW! sticker on the button's top-right corner until the first
+ -- Daily is finished: gold, ink words and stroke, tilted; on the button, 6 past its right edge and 10 over its top
+ -- (clear of the Board button and the goal column). 13 pt words (the phone floor; the spec's 11 is under it).
+ if Learn.on()then
+  local L=Learn.Sticker
+  local pill=Instance.new("Frame");pill.Name="DailyNew";pill.BackgroundColor3=Color3.fromHex("#FFD86B");pill.BorderSizePixel=0
+  pill.Size=UDim2.fromOffset(L.w,L.h);pill.Position=UDim2.fromOffset(x+w+L.overlap-L.w,y-(L.h-8));pill.Rotation=L.rotation
+  pill.ZIndex=daily.ZIndex+8;pill.Visible=false;pill.Active=false;pill.Parent=parent
+  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(.5,0);corner.Parent=pill
+  local stroke=Instance.new("UIStroke");stroke.Color=Color3.fromHex("#15143A");stroke.Thickness=1.5;stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;stroke.Parent=pill
+  local words=Instance.new("TextLabel");words.Name="Words";words.BackgroundTransparency=1;words.Size=UDim2.fromScale(1,1)
+  words.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold);words.TextSize=L.text
+  words.TextColor3=Color3.fromHex("#15143A");words.Text=require(Shared.UICopy).get("deck.learn.daily.sticker");words.ZIndex=pill.ZIndex+1;words.Parent=pill
+  local scale=Instance.new("UIScale");scale.Parent=pill
+  self.dailySticker={root=pill,scale=scale}
+ end
  if eggW and eggW>=DailyEggPips.width(5)then
   self.dailyEggRow=DailyEggPips.new(parent,x,y+h+(if compact then 1 else 2),eggW,{name="DailyEggPips"})
   self.dailyEggRow.root.Size=UDim2.fromOffset(eggW,eggH or DailyEggPips.Height)
@@ -266,7 +287,7 @@ function Picker:show(data)
   -- deck v2 stars: the top of the range is a three-stamp round, not the tidy one
   card.tidy.Text=if not pair then ""elseif require(Shared.FeatureFlags).DeckStars==true then require(Shared.UICopy).get("deck.stars.pickerTop",{amount=pair[2]})else "Tidy stack pays "..pair[2]
  end
- self.goalText.Text=if self.goalShort and self.phone then require(Shared.UICopy).get("deck.pickerGoal",{goal=data.goal or "…"})else "Goal this round: "..(data.goal or "…")
+ if opening then self.heatTouched=false end
  -- Deck v2 Daily
  self.dailyInfo=data.daily
  if self.dailyButton then
@@ -280,9 +301,23 @@ function Picker:show(data)
   end
   if text then Kit.setText(self.dailyButton,text);Kit.setEnabled(self.dailyButton,enabled)end
  end
+ -- Deck v2 learn 3: the NEW! sticker (pulsing three times as the picker opens) and the goal box's line
+ local unlocked=type(data.daily)=="table"and data.daily.unlocked==true and self.dailyButton~=nil and self.dailyButton.Visible
+ local sticker=Learn.dailySticker(Learn.on(),unlocked,data.dailyPlayed)
+ if self.dailySticker then
+  local st=self.dailySticker
+  st.root.Visible=sticker
+  if sticker and opening and not Kit.reduced()then
+   st.scale.Scale=1
+   game:GetService("TweenService"):Create(st.scale,TweenInfo.new(.22,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,Learn.Sticker.pulses-1,true),{Scale=Learn.Sticker.pulse}):Play()
+  end
+ end
+ local learnLine=self:paintGoal()
  -- Weekly Daily egg: the pips once the Daily is unlocked (the snapshot's dailyEgg; nil = the switch off)
  if self.dailyEggRow then
-  local model=if type(data.daily)=="table"and data.daily.unlocked==true and self.dailyButton and self.dailyButton.Visible then DailyEggPips.model(data.dailyEgg)else nil
+  local model=if unlocked then DailyEggPips.model(data.dailyEgg)else nil
+  -- phone: the learn line wants the goal column's two lines; while it shows and cannot fit one, the pips step aside
+  if model and learnLine and self.phone and Kit.measure(learnLine,"BodyMedium",14).X>self.goalText.Size.X.Offset then model=nil end
   self.dailyEggRow.root.Visible=model~=nil
   if self.goalBox then
    local w=self.goalText.Size.X.Offset
@@ -307,6 +342,35 @@ function Picker:show(data)
  end
  Kit.setGlyphVisible(self.start,not(self.phone and Kit.lastInputTouch()))
 end
+-- The goal box: today's goal preview, or (Deck v2 learn 3) the Daily's one-line explainer while the NEW! sticker shows
+-- and no heat card was tapped this visit (14 Medium white, two lines at most). -> the learn line, or nil.
+function Picker:paintGoal()
+ local data=self.data or {}
+ local unlocked=type(data.daily)=="table"and data.daily.unlocked==true and self.dailyButton~=nil and self.dailyButton.Visible
+ local learn=Learn.dailyLine(Learn.on(),unlocked,data.dailyPlayed,self.heatTouched)
+ local label,look=self.goalText,self.goalLook
+ if learn then
+  local line=require(Shared.UICopy).get("deck.learn.daily.line")
+  label.Text=line;label.TextSize=14;label.TextWrapped=true;label.TextTruncate=Enum.TextTruncate.AtEnd
+  label.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Medium)
+  Kit.paint(label,"TextColor3",Color3.new(1,1,1))
+  self.learnShown=true
+  return line
+ end
+ if self.learnShown and look then
+  self.learnShown=false
+  label.TextSize=look.size;label.FontFace=look.font;Kit.paint(label,"TextColor3",look.color)
+  label.TextWrapped=look.wrapped;label.TextTruncate=look.truncate
+ end
+ label.Text=if self.goalShort and self.phone then require(Shared.UICopy).get("deck.pickerGoal",{goal=data.goal or "…"})else "Goal this round: "..(data.goal or "…")
+ return nil
+end
+-- A heat card tapped (or chosen with the keys) this visit: the goal preview comes back.
+function Picker:heatTapped()
+ if self.heatTouched then return end
+ self.heatTouched=true
+ if self.visible and self.learnShown then self:show(self.data)end
+end
 function Picker:hide()
  self.dailyFocus=false
  if not self.visible then return end
@@ -326,7 +390,7 @@ function Picker:move(direction)
  end
  local nextIndex=Picker.step(self.index,direction)
  if nextIndex~=self.index then
-  self:focus(nextIndex)
+  self:focus(nextIndex);self:heatTapped()
   if self.callbacks.select then self.callbacks.select(self.cards[nextIndex].key)end
  end
  return true
