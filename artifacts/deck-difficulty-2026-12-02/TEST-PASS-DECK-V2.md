@@ -1,6 +1,6 @@
 # Deck v2 test pass (built overnight 2026-12-02 → 12-03)
 
-Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only. Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
+Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only (v249). Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
 
 Design: Fable's `DECK-V2-DESIGN.md` (revised against the bot bench). Bench numbers: `bench-2026-12-02.txt`. Real-player gap: `../deck-live-data-2026-12-02/FINDINGS.md`.
 
@@ -66,13 +66,13 @@ One shared round each game day (it changes at 05:00 UTC, like quests).
 | Open the difficulty picker | Beside Start: "★ Daily: <layout>" and "Board" (on a phone, Daily only). With fewer than 5 finished rounds it reads "Daily in N rounds" and is disabled. On a gamepad, move right past Hard to reach Daily, then press A. |
 | Press Daily | The round starts with today's layout and 36 drops. The card says "Daily" as the difficulty. |
 | Finish it | +3 on the first finish today (once). The card shows "Today: <best> · 1st here" and a "Today's board" button. Sharp on the Daily needs 2200 points, because its 36 drops make Medium's 1100 too easy. Daily rounds count for quests. |
-| Open Today's board | **Here** lists this server's players (you in gold); **Top today** shows the top 20 across the game, refreshed every minute. B, Escape or the × closes it. |
+| Open Today's board | **Here** lists this server's players (you in gold); **Top today** shows the top 20 across the game, refreshed every minute. **Friends** (beta v249) lists you and your Roblox friends who played today's Daily, best first; it fills a second or two after opening, and a friend on another server can take up to 5 minutes to appear. B, Escape or the × closes it. |
 | Play again | Unlimited tries. Only your best counts. |
 | Pick a difficulty card | You leave the Daily. |
 
 To check the boards with a second account: both play the Daily in the same server and each sees the other on Here. Top today needs a live DataStore; it works on the published beta, not in Studio.
 
-Differs from Fable's design: the Daily is a button beside Start, not a fourth difficulty card (the picker's layout is fixed at three cards). There is no friends board yet (Fable's slice 6).
+Differs from Fable's design: the Daily is a button beside Start, not a fourth difficulty card (the picker's layout is fixed at three cards). The friends board (Fable's slice 6) is a third column on Today's board, added in beta v249.
 
 ## 5. Analytics (invisible)
 
@@ -80,7 +80,7 @@ Every round now logs DeckRoundStart, DeckRoundEnd, DeckRoundStats, DeckRoundQuit
 
 ## Not done / next
 
-- **Friends board** (Fable slice 6) and a weekly Daily egg.
+- **Weekly Daily egg** (the rest of Fable's slice 6). The friends board is done (v249).
 - **Hard:** wall-tapping now earns slightly more than spamming Medium (4.6 vs 4.0 Stars a round, before stars). Watch it in the live data.
 - **Stamp / jackpot / Phew sounds** are stand-ins. Fable owns audio.
 - **The tier ladder** (five pips I–V by the board) was left out of this pass.
