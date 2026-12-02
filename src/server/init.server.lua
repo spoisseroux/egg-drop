@@ -61,7 +61,8 @@ local DeckBests = require(ReplicatedStorage.Shared.DeckBests)
 local DeckDaily = require(ReplicatedStorage.Shared.DeckDaily)
 -- Deck v2 Daily boards (DeckDailyBoard): today's bests in the day's OrderedDataStore, "Here" and "Top today" lists.
 local dailyBoard = require(script.DeckDailyBoard).new({
-	store = function(name) return game:GetService("DataStoreService"):GetOrderedDataStore(name) end,
+	-- Studio has no DataStore access: the boards are this server only there (no warning spam every minute)
+	store = function(name) if game:GetService("RunService"):IsStudio() then return nil end return game:GetService("DataStoreService"):GetOrderedDataStore(name) end,
 	now = os.time,
 	names = function(ids)
 		local out = {}
@@ -1566,6 +1567,8 @@ StoreService.start({
 	end,
 })
 Players.PlayerAdded:Connect(addPlayer)
+-- code review: queued Daily bests are written before the server closes
+game:BindToClose(function() pcall(function() if FeatureFlags.DeckDaily == true then dailyBoard:flush(math.huge, true) end end) end)
 -- Deck v2 Daily boards: every 5 s write queued bests and publish Here; every 60 s refresh Top today (ReplicatedStorage
 -- attributes DailyHere / DailyTop, JSON lists {n, s, u}).
 if FeatureFlags.DeckDaily == true then
@@ -2030,6 +2033,9 @@ local function onBoardRequest(player, action, value, sticker)
 		local decision = HeatRequest.decide({ mode = board.mode, ready = canProgress(board), payoutPending = board.payoutPending,
 			over = board.round.over, drops = board.sim.drops, field = board.field ~= nil, guided = board.heatGuided,
 			runHeat = board.runHeat, cooling = now - board.lastReset < Config.ResetInterval }, value)
+		-- deck v2 Daily (code review): a fresh Daily round is rebuilt as the picked difficulty even at the same heat
+		if decision == "Store" and board.runDaily and board.field and not board.round.over and board.sim.drops == 0
+			and now - board.lastReset >= Config.ResetInterval then decision = "Rebuild" end
 		if decision == "Store" or decision == "Rebuild" then
 			board.nextHeat = value
 			board.nextDaily = nil -- deck v2: picking a difficulty leaves the Daily
@@ -3059,7 +3065,7 @@ settleReward = function(player, board)
 	-- stamps go out with FieldSuccess so the card shows them in the same update.
 	if FeatureFlags.DeckStars == true and not board.welcome then
 		local tidy = summary.clean
-		local rated = DeckStars.evaluate({ heat = summary.heat, success = summary.success, tidy = tidy, score = summary.score, clears = summary.clears })
+		local rated = DeckStars.evaluate({ heat = summary.heat, success = summary.success, tidy = tidy, score = summary.score, clears = summary.clears, daily = summary.daily })
 		amount = rated.reward
 		summary.sharp = rated.sharp
 		board.folder:SetAttribute("FieldStamps", DeckStars.encode(rated))
@@ -3068,8 +3074,11 @@ settleReward = function(player, board)
 	-- Deck v2 Daily: a won Daily's score against today's best (DeckDailyBoard); the card reads DailyResult.
 	if board.runDaily and summary.success and FeatureFlags.DeckDaily == true then
 		local improved = dailyBoard:record(player.UserId, player.DisplayName, summary.score, board.runDaily)
-		board.dailyBest, board.dailyBestDay = dailyBoard:bestOf(player.UserId), dailyBoard.day
-		board.folder:SetAttribute("DailyResult", HttpService:JSONEncode({ best = board.dailyBest, improved = improved, score = summary.score }))
+		-- code review: a Daily won after the day rolled is not today's (no "Today: 0" on the card)
+		if dailyBoard.day == board.runDaily then
+			board.dailyBest, board.dailyBestDay = dailyBoard:bestOf(player.UserId), dailyBoard.day
+			board.folder:SetAttribute("DailyResult", HttpService:JSONEncode({ best = board.dailyBest, improved = improved, score = summary.score }))
+		end
 		pcall(publishHeat, board)
 	end
 	-- Deck v2 personal bests: a won round's score and stamps against this layout's best (the server's own values).

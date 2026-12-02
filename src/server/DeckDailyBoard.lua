@@ -53,16 +53,19 @@ function Board:record(userId,name,value,day)
 end
 function Board:bestOf(userId)return self.best[userId]or 0 end
 -- Writes the queued bests (at most once per WriteGap a player), as a max.
-function Board:flush(now)
+-- `sync` writes everything now, in order (server close). A failed write is queued again (code review).
+function Board:flush(now,sync)
 	local store=nil
 	for userId,value in pairs(self.pending)do
-		if now-(self.lastWrite[userId]or -math.huge)>=Board.WriteGap then
+		if sync or now-(self.lastWrite[userId]or -math.huge)>=Board.WriteGap then
 			store=store or self:store()
-			self.pending[userId]=nil;self.lastWrite[userId]=now
+			self.pending[userId]=nil;self.lastWrite[userId]=if sync then 0 else now
 			if store then
-				task.spawn(function()
-					pcall(function()store:UpdateAsync(tostring(userId),function(old)return math.max(score(old),value)end)end)
-				end)
+				local function write()
+					local ok=pcall(function()store:UpdateAsync(tostring(userId),function(old)return math.max(score(old),value)end)end)
+					if not ok and(self.pending[userId]or 0)<value then self.pending[userId]=value end
+				end
+				if sync then write()else task.spawn(write)end
 			end
 		end
 	end
@@ -94,9 +97,14 @@ function Board:refreshTop(now)
 		local userId=tonumber(entry.key)
 		if userId then table.insert(ids,userId);table.insert(list,{u=userId,s=score(entry.value)})end
 	end
-	local names={}
-	if self.deps.names and #ids>0 then local okN,found=pcall(self.deps.names,ids);if okN and type(found)=="table"then names=found end end
-	for _,e in ipairs(list)do e.n=names[e.u]or self.names[e.u]or "Player"end
+	-- code review: only ask for names not seen yet (cached across refreshes)
+	local unknown={}
+	for _,userId in ipairs(ids)do if not self.names[userId]then table.insert(unknown,userId)end end
+	if self.deps.names and #unknown>0 then
+		local okN,found=pcall(self.deps.names,unknown)
+		if okN and type(found)=="table"then for userId,name in pairs(found)do self.names[userId]=name end end
+	end
+	for _,e in ipairs(list)do e.n=self.names[e.u]or "Player"end
 	self.top=list
 	return true
 end

@@ -141,11 +141,12 @@ local Table={
   best={headline="NEW BEST!",beat="Best {old} → {new}",stars="New best: {stars}",first="Best saved: {score}",toBeat="Best to beat: {score}",
    chip="BEST {score}",chipNew="NEW BEST",none="No best yet"},
   -- Deck v2 stars (DeckStars; Fable DECK-V2-DESIGN A): the three stamps, the rated headlines, the missed-stamp hint
-  stars={goals="Goals",tidy="Tidy",sharp="Sharp",sharpRow="Sharp",
+  stars={goals="Goals",tidy="Tidy",sharp="Sharp",sharpRow="Sharp",pickerTop="Perfect round pays {amount}",
    headline={one="ROUND WON!",two="GREAT ROUND!",three="PERFECT ROUND!"},
-   hint={tidy="Tidy: keep the pile under the dotted line",sharpScore="Sharp: {score} points. You got {got}.",
-    sharpEither="Sharp: {score} points, or merge two V balls. You got {got}.",
-    sharpBoth="Sharp: merge two V balls and score {score}. You got {got}."}},
+   -- short: they sit in the payout card's last line
+   hint={tidy="Tidy: end under the gold line",sharpScore="Sharp: {score} pts (you got {got})",
+    sharpEither="Sharp: {score} pts or two V's",
+    sharpBoth="Sharp: two V's and {score} pts"}},
   chain={line="Quick merges in a row score more",short="Quick merges score more",tiny="Be quick: more points",
    toast="Chain ×{count}! Quick merges in a row score more"},
   quests={open="Open",button="Quests"},

@@ -245,7 +245,7 @@ ui.dash.pad.jump,JUMP,,Menu text
 ui.dash.pad.puff,PHEW!,,Menu text
 ui.dash.perfect,Perfect!,,Menu text
 ui.dash.prompt,Race,,Menu text
-ui.dash.puff,Phew!,,Menu text
+ui.dash.puff,Phew!,,Menu text; also ui.deck.tension.phew
 ui.dash.queue,You're in line. Tap to leave.,,Menu text
 ui.dash.racing,Racing,,Menu text
 ui.dash.reason.AlreadySeated,You're already in,,Menu text
@@ -288,10 +288,29 @@ ui.dash.title,Garden Dash,,"Menu text; also ui.notice.dashIntro.title, ui.r3.hel
 ui.dash.trial,Time Trial,,Menu text
 ui.dash.trip,Oops!,,Menu text
 ui.dash.zoom,Zoomies!,,Menu text
+ui.deck.best.beat,Best {old} → {new},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best {old} → {new}"
+ui.deck.best.chip,BEST {score},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. BEST {score}"
+ui.deck.best.chipNew,NEW BEST,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.best.first,Best saved: {score},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best saved: {score}"
+ui.deck.best.headline,NEW BEST!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.best.none,No best yet,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.best.stars,New best: {stars},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. New best: {stars}"
+ui.deck.best.toBeat,Best to beat: {score},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best to beat: {score}"
 ui.deck.chain.line,Quick merges in a row score more,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.chain.short,Quick merges score more,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.chain.tiny,Be quick: more points,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.chain.toast,Chain ×{count}! Quick merges in a row score more,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Chain ×3! Quick merges in a row score more"
+ui.deck.daily.boardButton,Today's board,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.daily.boardTitle"
+ui.deck.daily.boardSub,{title} · new Daily in {left},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {title} · new Daily in {left}"
+ui.deck.daily.button,★ Daily: {title},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. ★ Daily: {title}"
+ui.deck.daily.chosen,★ Daily (on),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.empty,No scores yet. Win the Daily to post one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.here,HERE,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.locked,Daily in {count} rounds,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Daily in 3 rounds"
+ui.deck.daily.name,Daily,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.place,{place} here,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {place} here"
+ui.deck.daily.today,Today: {best},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Today: {best}"
+ui.deck.daily.top,TOP TODAY,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.direct.hit,Direct hit!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.direct.streak,Direct hit x{count}!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Direct hit x3!"
 ui.deck.feel.best,New best!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
@@ -330,6 +349,19 @@ ui.deck.praise.fizzy,Fizzy!,,"Pocket Deck round screen: goal instructions ({ball
 ui.deck.praise.sky,Sky high!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.praise.sparkly,Sparkly!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.quests.open,Open,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.things.open"
+ui.deck.stars.goals,Goals,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headline.one,ROUND WON!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headline.three,PERFECT ROUND!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headline.two,GREAT ROUND!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.hint.sharpBoth,Sharp: two V's and {score} pts,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: two V's and {score} pts"
+ui.deck.stars.hint.sharpEither,Sharp: {score} pts or two V's,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts or two V's"
+ui.deck.stars.hint.sharpScore,Sharp: {score} pts (you got {got}),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts (you got {got})"
+ui.deck.stars.hint.tidy,Tidy: end under the gold line,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.pickerTop,Perfect round pays {amount},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Perfect round pays {amount}"
+ui.deck.stars.sharp,Sharp,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow"
+ui.deck.stars.tidy,Tidy,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.tension.bigOne,Big one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.tension.jackpot,JACKPOT!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.den.board,Notice board,,Menu text
 ui.den.name,The Play Den,,Menu text; also ui.things.den.name
 ui.den.table,Pocket Deck,,"Menu text; also ui.report.category.deck, ui.things.deck.name, catalog.ToyCatalog.ById.pocket_deck.name, catalog.BookCatalog.Pages.toys.items.3.name"

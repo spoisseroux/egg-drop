@@ -12,9 +12,21 @@ A round earns 0-3 stamps. Stamps only count on a win.
 |---|---|---|
 | **Goals** | all goals met, no overflow (today's win) | Easy spam still gets this 75-85% of the time. Unchanged rules. |
 | **Tidy** | pile at or under the tidy line at the end (today's `bonusHeight`) | Unchanged rule, now visible during play (section D). |
-| **Sharp** | final score >= the heat's target, **or** a tier V was made | The skill star. Score finally matters. |
+| **Sharp** | per heat, below | The skill star. Score finally matters. |
 
-Sharp targets *(bench)*: Easy 250, Medium 400, Hard 600, Daily 800. Setting rule: round to 50, at the careful kid's 55-65th percentile of winning rounds and above spam's 90th percentile.
+**Sharp rule per heat** (revised after `bench-2026-12-02.txt`; a "clear" is two Vs merging, already `cleared` and +100 in the sim):
+
+| Heat | Sharp is earned by | Bench says (of winning rounds) |
+|---|---|---|
+| Easy | score >= **1200** | random about 8%, careful about 33%. No clears happen on Easy. |
+| Medium | score >= **1150**, or a clear | score alone: random about 10%, careful about 25-30%, expert about 35%; clears add 2 / 11 / 14%. |
+| Hard | a **clear** | random 54%, careful 49%, expert 86% of rounds, but spam rarely wins Hard, and stamps need a win. Scores do not separate on Hard at all. |
+| Daily | score >= **2100** *(bench: needs Daily percentiles; careful p50 is 1950)* | clears are too common in 36 drops (74-100%) to be the rule. |
+
+What the bench overturned:
+- A tier V is made in 91-100% of rounds on every heat, so it cannot earn anything.
+- Score separates skill only at the top end (Medium random p90 1160 against careful p65 1060), so the first draft's setting rule cannot be met. Sharp will be a modest separator on bots; the win itself (aim goals on Medium, the line on Hard) still does most of the work.
+- Direct hits (p50 0 for every bot) and peak chain do not separate. No stamp depends on them. Still count direct hits and log them: real players aim better than these bots, and live data may make them a rule later.
 
 **Pay** (inside the sim: `reward = 6 + 2 tidy + 2 sharp`; heat multiplier, pass and Supporter as today):
 
@@ -24,9 +36,9 @@ Sharp targets *(bench)*: Easy 250, Medium 400, Hard 600, Daily 800. Setting rule
 | 2 | 6 | 8 | 12 |
 | 3 | 8 | 10 | 15 |
 
-- Ceiling rises from 8 to 10: **+25% for a perfect round**, the safe cap. Expected average: careful kid about +10-15%, spammer about 0.
+- Ceiling rises from 8 to 10: **+25% for a perfect round**, the safe cap. Expected average on Medium: careful kid about +8-12%, spammer about +3% (one win in ten).
 - Miss pay stays +2 (flat, as now). No pay cut anywhere.
-- New in the v2 result: `stars`, `sharp`, `jackpot` (tier V made), `directHits`, `peakDanger`, `saves`, `sharpTarget`. Direct hits must be counted in the sim if they are client-only today (they do not pay; they are for the card and analytics).
+- New in the v2 result: `stars`, `sharp`, `jackpot` (a clear happened), `directHits`, `peakDanger`, `saves`, `sharpTarget`. Direct hits must be counted in the sim if they are client-only today (they do not pay; they are for the card and analytics).
 
 **Result card** (DeckResults, above the Star centrepiece): three stamp slots in a row, labelled Goals / Tidy / Sharp.
 
@@ -34,7 +46,7 @@ Sharp targets *(bench)*: Easy 250, Medium 400, Hard 600, Daily 800. Setting rule
 2. Stamps thunk in one at a time, 0.35 s apart: rubber-stamp thunk with a paper crunch, each a step higher in pitch, one haptic tick each. A missed stamp shows hollow and silent.
 3. Payout counts into the Star as "6 +2 +2", one tick per part.
 4. Three of three: sparkle sweep across the stamps, a chord, the pet peek cheers.
-5. One line under the stamps names the nearest missed stamp: "Sharp: 400 points. You got 360." / "Tidy: keep the pile under the dotted line."
+5. One line under the stamps names the nearest missed stamp: "Sharp: 1150 points. You got 1080." / "Sharp: merge two of the biggest ball." (Hard) / "Tidy: keep the pile under the dotted line."
 
 Headlines: 3 "Perfect round!", 2 "Great round!", 1 "Round won!", 0 as today. Hard's picker bullet "3 goals" stays; picker pay text becomes "6-10".
 
@@ -77,20 +89,24 @@ All presentation reads `host.danger` and the board; pace, drop speed and physics
 - Loss card says why: "The pile stayed over the line."
 
 **The big one**
-- **Tier ladder:** five pips (I-V) beside the board, lit to the biggest ball made this round. With a IV on the board, the V pip pulses and reads "One more!".
-- **Jackpot** on the first tier V: white flash, zoom punch (no sim pause), a deep layered crunch with a bass drop and coin shimmer, long haptic, "JACKPOT!" callout, **+150 score** (in the sim), and the Sharp stamp locks in on the spot.
+Revised after the bench: a V is made in almost every round, so the first V is a small beat and the **jackpot is the clear** (two Vs merging).
+
+- **Tier ladder:** five pips (I-V) beside the board, lit to the biggest ball made this round, with a sixth "burst" pip on Medium, Hard and Daily. With one V on the board that pip pulses and reads "Make another!".
+- **"Big one!"** on the first V of a round: a short callout, a heavier crunch, one haptic thump. No bonus. It fires nearly every round, so it stays small.
+- **Jackpot** on a clear: white flash, zoom punch (no sim pause), a deep layered crunch with a bass drop and coin shimmer, long haptic, "JACKPOT!" callout, the two Vs burst into a shower. Score: today's +100, **no new bonus** (one less rule change). The Sharp stamp locks in on the spot on Medium and Hard.
+- How often (bench, all rounds): Easy never; Medium careful 11%, expert 14%; Hard about half, expert 86%; Daily 74-100%. So it is a rare treat on Medium, the thing to chase on Hard, and expected on the Daily, where a second clear in one round gets "DOUBLE JACKPOT!".
 
 **Per heat**
 
 | | Rules change | Presentation |
 |---|---|---|
 | Welcome round | none (v1) | none of this |
-| Easy | none; Sharp target only | tidy line, ladder, jackpot; danger FX rarely fire |
-| Medium | Sharp target, jackpot bonus | all |
-| Hard | same, plus the line arms earlier (`armAfter` 10 → 6) *(bench)* | all |
-| Daily | 36 drops | all |
+| Easy | none; Sharp score only | tidy line, ladder to V, "Big one!"; no jackpot, danger FX rarely fire |
+| Medium | Sharp (score or clear) | all |
+| Hard | Sharp (clear). **Line unchanged:** it already bites (overflow random 37%, careful 41%, expert 8%), so the earlier `armAfter` idea is dropped | all |
+| Daily | 36 drops; Sharp score | all. Overflow is only 4-9% on Medium's line: bench the Daily on Hard's line and keep it if spam overflows 15-30% and careful stays at or under 10% |
 
-Fallback if the bench shows a careful kid makes a V on Medium under 8% of rounds: v2 Medium and Hard start with one tier III at rest (the spec's `starter`). Do not touch the Medium bag.
+The seeded tier III fallback from the first draft is dropped: nobody needs help reaching a V. Do not touch the Medium bag.
 
 **Must not change for new players:** the Welcome round; Easy's rules and win rate (same seeds must give the same wins as today); a new save's first three rounds show stamps and pay, but no best chip, no Daily tile, no board, no danger FX.
 
@@ -117,10 +133,10 @@ The drop-gap bucket and the aim spread tell us who spams on real players. **Need
 | # | Slice | Spencer play-tests | Bench targets (`DeckAimBench`) |
 |---|---|---|---|
 | 1 | **Bench + events.** Bench reports score percentiles, max tier, peak height and overflow per bot and heat. `DeckRound` events (safe for live, nothing visible). | Nothing. Read the table with me. | Sets every *(bench)* number above. |
-| 2 | **Stars** (sim v2: stamps, pay, jackpot score, new result fields; result card). | 5 spam and 5 aimed Medium rounds: spam mostly 1 stamp, aimed 2-3. He can say why he missed a stamp. 3 Easy spam rounds still win. | Medium, aim goals on: Sharp rate spam ≤10%, careful 35-50%, expert ≥80%. Three stamps: careful 15-25%. Careful ≥1.5x the spammer's Stars per round. Average pay: careful ≤+15%, expert ≤+25% over today. Easy wins identical to v1. |
+| 2 | **Stars** (sim v2: stamps, pay, jackpot score, new result fields; result card). | 5 spam and 5 aimed Medium rounds: spam mostly 1 stamp, aimed 2-3. He can say why he missed a stamp. 3 Easy spam rounds still win. | Bench must report stamps per round (not only per win). Sharp rate of all rounds: Easy random ≤10%, careful 25-40%; Medium random ≤12%, careful 25-40%, expert ≥40%; Hard random ≤20%, expert ≥70%. If Medium careful lands under 25%, lower the score to 1100, never below random's p75. Careful ≥1.5x the spammer's Stars per round on Medium. Average pay: careful ≤+15%, expert ≤+25% over today. Easy wins identical to v1. |
 | 3 | **Personal bests.** | Replays a layout to beat his score; "New best!" feels earned, not constant. | None (no rule change). |
-| 4 | **Tension juice** (tidy line, danger, ladder, jackpot moment; Hard `armAfter`). Sound by Fable. | Chases a V on Hard and feels the pile; the jackpot is a clip moment; pace feels as crunchy as before; red line now explains itself. | Tier V rate: Medium careful 8-20%, Hard careful 30-50%. Hard overflow: spam 15-25%, careful ≤8%. |
-| 5 | **Daily + Here board + Top today.** | Plays the Daily three times, improves, sees himself on the board from a second account. | Daily (36 drops): V rate careful 50-70%; overflow spam 25-40%, careful ≤10%. |
+| 4 | **Tension juice** (tidy line, danger, ladder, "Big one!", jackpot on a clear). Presentation only. Sound by Fable. | Chases the second V on Hard and feels the pile; a Medium jackpot feels like a clip moment, not routine; pace as crunchy as before; red line explains itself. | No rule change, so only a check: jackpot (clear) rate stays Medium 2-15%, Hard 40-86%, Easy 0. |
+| 5 | **Daily + Here board + Top today.** | Plays the Daily three times, improves, sees himself on the board from a second account. | Daily (36 drops): report score percentiles and set the Sharp score at careful p60-65 (starting 2100); overflow spam 15-30%, careful ≤10% (try Hard's line); double clear rate reported. |
 | 6 | **Friends board**, weekly Daily egg, Hard line tuning from live data. | A friend's score is there to beat. | From live `DeckRound` data, not bots. |
 
 Beta only until Spencer has judged each slice. Each beta publish adds its row to `V3-TEST-PASS.md`.

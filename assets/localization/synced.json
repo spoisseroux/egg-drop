@@ -3265,7 +3265,7 @@
   "ui.dash.puff": {
    "source": "Phew!",
    "context": "",
-   "example": "Menu text"
+   "example": "Menu text; also ui.deck.tension.phew"
   },
   "ui.dash.queue": {
    "source": "You're in line. Tap to leave.",
@@ -3477,6 +3477,46 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.deck.best.beat": {
+   "source": "Best {old} → {new}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best {old} → {new}"
+  },
+  "ui.deck.best.chip": {
+   "source": "BEST {score}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. BEST {score}"
+  },
+  "ui.deck.best.chipNew": {
+   "source": "NEW BEST",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.best.first": {
+   "source": "Best saved: {score}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best saved: {score}"
+  },
+  "ui.deck.best.headline": {
+   "source": "NEW BEST!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.best.none": {
+   "source": "No best yet",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.best.stars": {
+   "source": "New best: {stars}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. New best: {stars}"
+  },
+  "ui.deck.best.toBeat": {
+   "source": "Best to beat: {score}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best to beat: {score}"
+  },
   "ui.deck.chain.line": {
    "source": "Quick merges in a row score more",
    "context": "",
@@ -3496,6 +3536,61 @@
    "source": "Chain ×{count}! Quick merges in a row score more",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Chain ×3! Quick merges in a row score more"
+  },
+  "ui.deck.daily.boardButton": {
+   "source": "Today's board",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.daily.boardTitle"
+  },
+  "ui.deck.daily.boardSub": {
+   "source": "{title} · new Daily in {left}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {title} · new Daily in {left}"
+  },
+  "ui.deck.daily.button": {
+   "source": "★ Daily: {title}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. ★ Daily: {title}"
+  },
+  "ui.deck.daily.chosen": {
+   "source": "★ Daily (on)",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.empty": {
+   "source": "No scores yet. Win the Daily to post one!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.here": {
+   "source": "HERE",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.locked": {
+   "source": "Daily in {count} rounds",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Daily in 3 rounds"
+  },
+  "ui.deck.daily.name": {
+   "source": "Daily",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.place": {
+   "source": "{place} here",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {place} here"
+  },
+  "ui.deck.daily.today": {
+   "source": "Today: {best}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Today: {best}"
+  },
+  "ui.deck.daily.top": {
+   "source": "TOP TODAY",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
   "ui.deck.direct.hit": {
    "source": "Direct hit!",
@@ -3686,6 +3781,71 @@
    "source": "Open",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.things.open"
+  },
+  "ui.deck.stars.goals": {
+   "source": "Goals",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.headline.one": {
+   "source": "ROUND WON!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.headline.three": {
+   "source": "PERFECT ROUND!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.headline.two": {
+   "source": "GREAT ROUND!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.hint.sharpBoth": {
+   "source": "Sharp: two V's and {score} pts",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: two V's and {score} pts"
+  },
+  "ui.deck.stars.hint.sharpEither": {
+   "source": "Sharp: {score} pts or two V's",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts or two V's"
+  },
+  "ui.deck.stars.hint.sharpScore": {
+   "source": "Sharp: {score} pts (you got {got})",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts (you got {got})"
+  },
+  "ui.deck.stars.hint.tidy": {
+   "source": "Tidy: end under the gold line",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.pickerTop": {
+   "source": "Perfect round pays {amount}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Perfect round pays {amount}"
+  },
+  "ui.deck.stars.sharp": {
+   "source": "Sharp",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow"
+  },
+  "ui.deck.stars.tidy": {
+   "source": "Tidy",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.tension.bigOne": {
+   "source": "Big one!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.tension.jackpot": {
+   "source": "JACKPOT!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
   "ui.den.board": {
    "source": "Notice board",

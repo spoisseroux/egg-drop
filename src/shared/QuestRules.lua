@@ -32,7 +32,8 @@ end
 
 -- Whether a finished round counts at all for this quest.
 function Rules.counts(def, summary)
-	if type(summary) ~= "table" or summary.drops ~= 24 then return false end
+	-- deck v2 Daily: a 36-drop round counts too (code review: Daily rounds never moved a quest)
+	if type(summary) ~= "table" or summary.drops ~= (if summary.daily == true then 36 else 24) then return false end
 	if def.heat then
 		local need, got = Config.Heat[def.heat], Config.Heat[summary.heat or Config.DefaultHeat]
 		if not need or not got or got.index < need.index then return false end

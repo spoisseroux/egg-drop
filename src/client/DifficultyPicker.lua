@@ -108,7 +108,7 @@ function Picker:buildCompact(v)
  self.start.Position=UDim2.fromOffset(W-20-startW,ay)
  self.start.Activated:Connect(function()self:confirm()end)
  -- Deck v2 Daily: today's shared round and its board (shown only while the server publishes DailyInfo)
- gx=self:buildDaily(body,gx,ay,48,if W<600 then 130 else 170,15)
+ gx=self:buildDaily(body,gx,ay,48,if W<600 then 128 else 160,14,true)
  local gw=W-20-startW-12-gx
  local target=Kit.icon(body,"target",18,"soft");target.Position=UDim2.fromOffset(gx,ay+15)
  self.goalText=txt(body,"Body","","soft",gx+26,ay,math.max(20,gw-26),48,{TextSize=14,TextWrapped=true})
@@ -175,7 +175,7 @@ function Picker:build(view)
 end
 -- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): a Daily button (play today's shared round) and a Board button
 -- (Today's board), at x, y; returns the x after them. Hidden until show() gets data.daily.
-function Picker:buildDaily(parent,x,y,h,w,textSize)
+function Picker:buildDaily(parent,x,y,h,w,textSize,compact)
  local daily=Kit.button(parent,"Daily",{text="Daily",size=Vector2.new(w,h),textSize=textSize,selectable=false})
  daily.Position=UDim2.fromOffset(x,y);daily.Visible=false
  daily.Activated:Connect(function()if self.dailyInfo and self.dailyInfo.unlocked and self.callbacks.daily then self.callbacks.daily(self.dailyInfo)end end)
@@ -183,6 +183,8 @@ function Picker:buildDaily(parent,x,y,h,w,textSize)
  board.Position=UDim2.fromOffset(x+w+8,y);board.Visible=false
  board.Activated:Connect(function()if self.callbacks.dailyBoard then self.callbacks.dailyBoard(self.dailyInfo)end end)
  self.dailyButton,self.dailyBoardButton=daily,board
+ -- phone: no Board button here (the Daily card opens Today's board), so the goal line keeps its room
+ if compact then board:Destroy();self.dailyBoardButton=nil;return x+w+10 end
  return x+w+8+74+12
 end
 -- Pure: the Daily button's text and whether it can be pressed.
@@ -214,14 +216,16 @@ function Picker:show(data)
  for _,card in ipairs(self.cards)do
   card.pays.Text=Picker.paysText(data.pays,card.key)or "Win pays …"
   local pair=data.pays and data.pays[card.key]
-  card.tidy.Text=if pair then "Tidy stack pays "..pair[2]else ""
+  -- deck v2 stars: the top of the range is a three-stamp round, not the tidy one
+  card.tidy.Text=if not pair then ""elseif require(Shared.FeatureFlags).DeckStars==true then require(Shared.UICopy).get("deck.stars.pickerTop",{amount=pair[2]})else "Tidy stack pays "..pair[2]
  end
  self.goalText.Text="Goal this round: "..(data.goal or "…")
  -- Deck v2 Daily
  self.dailyInfo=data.daily
  if self.dailyButton then
   local text,enabled=Picker.dailyText(data.daily)
-  self.dailyButton.Visible=text~=nil;self.dailyBoardButton.Visible=text~=nil and data.daily.unlocked==true
+  self.dailyButton.Visible=text~=nil
+  if self.dailyBoardButton then self.dailyBoardButton.Visible=text~=nil and data.daily.unlocked==true end
   if text then Kit.setText(self.dailyButton,text);Kit.setEnabled(self.dailyButton,enabled)end
  end
  if self.questText then self.questText.Text=if data.quest then "Quest: "..data.quest else ""end
@@ -236,11 +240,22 @@ function Picker:show(data)
  Kit.setGlyphVisible(self.start,not(self.phone and Kit.lastInputTouch()))
 end
 function Picker:hide()
+ self.dailyFocus=false
  if not self.visible then return end
  self.visible=false;self.overlay.layer.Visible=false;self.ring.hide()
 end
 function Picker:move(direction)
  if not self.visible then return false end
+ -- deck v2 Daily: right from the last card focuses the Daily button (gamepad / keys); left comes back
+ local dailyReady=self.dailyButton and self.dailyButton.Visible and self.dailyInfo and self.dailyInfo.unlocked
+ if self.dailyFocus then
+  if direction<0 then self.dailyFocus=false;self:focus(#self.cards)end
+  return true
+ end
+ if direction>0 and self.index==#self.cards and dailyReady then
+  self.dailyFocus=true;if self.ring then self.ring.attach(self.dailyButton,10)end
+  return true
+ end
  local nextIndex=Picker.step(self.index,direction)
  if nextIndex~=self.index then
   self:focus(nextIndex)
@@ -251,6 +266,9 @@ end
 function Picker:selected()return self.cards[self.index].key end
 function Picker:confirm()
  if not self.visible then return false end
+ if self.dailyFocus and self.dailyInfo and self.dailyInfo.unlocked and self.callbacks.daily then
+  self.dailyFocus=false;self.callbacks.daily(self.dailyInfo);return true
+ end
  Kit.pulse(self.start)
  if self.callbacks.start then self.callbacks.start(self:selected())end
  return true

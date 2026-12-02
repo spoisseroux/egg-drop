@@ -88,6 +88,13 @@ end
 -- info: the picker's DailyInfo (title, left seconds) for the subtitle line.
 function View:show(info)
 	self.visible=true;self.shade.Visible=true
+	-- B, Escape or Backspace closes it (sunk, so the deck never also goes back)
+	pcall(function()
+		game:GetService("ContextActionService"):BindActionAtPriority("DailyBoardClose",function(_,state)
+			if state==Enum.UserInputState.Begin then self:hide()end
+			return Enum.ContextActionResult.Sink
+		end,false,3000,Enum.KeyCode.ButtonB,Enum.KeyCode.Escape,Enum.KeyCode.Backspace)
+	end)
 	local cam=workspace.CurrentCamera
 	local vp=cam and cam.ViewportSize or Vector2.new(800,600)
 	self.scale.Scale=math.clamp(math.min(vp.X/500,vp.Y/400),.6,1.2)
@@ -95,6 +102,9 @@ function View:show(info)
 	self.sub.Text=if type(info)=="table"and info.title then UICopy.get("deck.daily.boardSub",{title=info.title,left=Daily.leftText(info.left)})else ""
 	self:paint()
 end
-function View:hide()self.visible=false;self.shade.Visible=false end
+function View:hide()
+	self.visible=false;self.shade.Visible=false
+	pcall(function()game:GetService("ContextActionService"):UnbindAction("DailyBoardClose")end)
+end
 function View:isOpen()return self.visible end
 return View

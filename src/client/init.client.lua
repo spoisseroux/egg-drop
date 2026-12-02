@@ -4273,9 +4273,9 @@ end
 clientUI.heatCallbacks.dailyBoard=function(info)clientUI.openDailyBoard(info)end
 clientUI.heatCallbacks.start=function(key)
  clientUI.feelPickerAsked=nil
+ -- deck v2 Daily: a difficulty pick always goes to the server while the Daily is on (it leaves the Daily and rebuilds)
  local daily=clientUI.dailyInfo()
- if daily and daily.chosen then request:FireServer("daily",false)end
- if board:GetAttribute("Heat")~=key or board:GetAttribute("NextHeat")~=key then request:FireServer("heat",key)end
+ if(daily and daily.chosen)or board:GetAttribute("DailyRun")~=nil or board:GetAttribute("Heat")~=key or board:GetAttribute("NextHeat")~=key then request:FireServer("heat",key)end
  clientUI.pickedHeat=nil;clientUI.heatStarted=true;clientUI.heatPicker:hide()
  clientUI.accepted("confirm");if updateHud then task.defer(updateHud)end
 end

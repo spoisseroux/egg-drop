@@ -22,6 +22,9 @@ return function(server)
 		assert(Stars.sharp("medium",1100,0)and Stars.sharp("medium",10,1)and not Stars.sharp("medium",1099,0))
 		assert(Stars.sharp("hard",1300,1)and not Stars.sharp("hard",1299,3)and not Stars.sharp("hard",99999,0),"Hard: both")
 		assert(Stars.sharp("lava",1100,0),"an unknown heat reads as Medium")
+		-- the Daily (36 drops) has its own Sharp score
+		local d=Stars.evaluate({heat="medium",daily=true,success=true,tidy=true,score=2199,clears=4})
+		assert(not d.sharp and Stars.evaluate({heat="medium",daily=true,success=true,score=2200}).sharp,"Daily: 2200, clears do not count")
 		assert(not Stars.sharp("medium",0/0,0/0)and not Stars.sharp("medium",-5,-1),"junk is zero")
 	end)
 

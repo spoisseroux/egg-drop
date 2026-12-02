@@ -1991,7 +1991,7 @@ Hatching.itemKindBit = Lifetime.itemKindBit
 function Hatching.expectedAmount(summary)
 	if summary.sharp ~= nil then
 		local e = DeckStars.evaluate({ heat = summary.heat, success = summary.success, tidy = summary.clean,
-			score = summary.score, clears = summary.clears })
+			score = summary.score, clears = summary.clears, daily = summary.daily })
 		if e.sharp ~= (summary.sharp == true) then return -1 end
 		return e.reward
 	end

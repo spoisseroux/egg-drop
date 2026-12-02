@@ -63,11 +63,16 @@ end
 -- Deck v2 stars (DeckStars; Fable DECK-V2-DESIGN A): a rated win's headline says how many stamps it earned.
 Results.StarHeadlines={"deck.stars.headline.one","deck.stars.headline.two","deck.stars.headline.three"}
 -- "★ Goals  ★ Tidy  ☆ Sharp" for a rated round (nil without stamps or on a loss).
-function Results.stampsLine(data)
+function Results.stampsLine(data,rich)
  local st=data and data.stamps
  if type(st)~="table"or not st.goals then return nil end
- local function stamp(on,key)return(if on then "★ "else "☆ ")..UICopy.get("deck.stars."..key)end
- return stamp(true,"goals").."  "..stamp(st.tidy,"tidy").."  "..stamp(st.sharp,"sharp")
+ local function stamp(on,key)
+  local text=(if on then "★ "else "☆ ")..UICopy.get("deck.stars."..key)
+  if not rich then return text end
+  -- earned: Star gold and bold; missed: grey (rich text, for the card's stamp line)
+  return if on then '<font color="#FFD86B"><b>'..text..'</b></font>'else '<font color="#8C949D">'..text..'</font>'
+ end
+ return stamp(true,"goals").."   "..stamp(st.tidy,"tidy").."   "..stamp(st.sharp,"sharp")
 end
 -- The nearest missed stamp, said as what earns it ("Sharp: 1100 points, or merge two V balls"); nil when none.
 function Results.stampHint(data)
@@ -925,7 +930,8 @@ function Results:show(data,compact)
  self.headline.set(headline,if missed then grey else accent,if missed then grey else accent)
  self.subline.Text=(data.title or "Round").."  ·  "..(data.difficulty or "Medium")
  -- Deck v2 stars: the stamps line takes the subline on a rated win (the round's name is on the goals card)
- local stamps=Results.stampsLine(data)
+ local stamps=Results.stampsLine(data,true)
+ self.subline.RichText=stamps~=nil
  if stamps then self.subline.Text=stamps end
  self:paintRows(data)
  if self.saved then self.saved.Text=UICopy.get(if data.pending then "results.saved.pending"else "results.saved.done");self.saved.Visible=not self.phone and not self.compact and not loss end

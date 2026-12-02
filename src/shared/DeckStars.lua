@@ -16,6 +16,8 @@ Stars.Sharp=table.freeze({
 	easy=table.freeze({score=1200,clear=false}),
 	medium=table.freeze({score=1100,clear=true}),
 	hard=table.freeze({score=1300,clear=true,both=true}),
+	-- the Daily's 36 drops reach Medium's 1100 too easily (bench: random 71%): its own score (careful p65 2060, random p90 2200)
+	daily=table.freeze({score=2200,clear=false}),
 })
 local function heatOf(heat)return if Stars.Sharp[heat]then heat else "medium"end
 local function count(n)return if type(n)=="number"and n==n and n>=0 and n<1e9 then math.floor(n)else 0 end
@@ -32,7 +34,7 @@ function Stars.evaluate(r)
 	local won=type(r)=="table"and r.success==true
 	if not won then return {goals=false,tidy=false,sharp=false,stars=0,reward=0}end
 	local tidy=r.tidy==true
-	local sharp=Stars.sharp(r.heat,r.score,r.clears)
+	local sharp=Stars.sharp(if r.daily==true then "daily"else r.heat,r.score,r.clears)
 	return {goals=true,tidy=tidy,sharp=sharp,stars=1+(if tidy then 1 else 0)+(if sharp then 1 else 0),
 		reward=Stars.Base+(if tidy then Stars.TidyBonus else 0)+(if sharp then Stars.SharpBonus else 0)}
 end
