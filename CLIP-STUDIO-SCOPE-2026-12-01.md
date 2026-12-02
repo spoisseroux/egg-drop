@@ -15,6 +15,28 @@ Read for this pass:
 - `src/server/RoundRecorder.lua`, `src/shared/BoardRoundSim.lua`, `src/server/TestUnlock.lua`, `src/shared/FeatureFlags.lua`;
 - `scripts/launch/strip_test_content.lua`.
 
+**Revision 1 (Spencer, 2026-12-01):** *"we already have supoclip and postiz on the homelab, we just need a way to get clips agentically? look if theres anything that exists already?"*
+
+The edit and posting half already exists in the `clipping` repo: SupoClip lanes, the promo bridge, then Postiz drafts (`docs/promo-bridge.md`, decided 2026-11-25). So this tool shrinks to **getting good footage out of the game**. What already exists, checked 2026-12-01:
+
+| Need | Exists? | Use it |
+|---|---|---|
+| Edit, captions, vertical render | **Yes, ours:** SupoClip (talky) and the Chopify gaming path in `clipping` | `clipcut.py` (section 8) is **dropped**. Takes go to the promo inbox. |
+| Scheduling and posting | **Yes, ours:** the promo bridge, then Postiz (TikTok inbox drafts, YouTube private) | Unchanged. Approving on the review page schedules. |
+| Agent controls OBS | **Yes, off the shelf:** several MCP servers wrap obs-websocket (record, replay buffer, scenes). One of them, e.g. `obs-studio-mcp`, replaces the planned OBS half of `clipctl.py`. | Install and pin one (they're community projects, so check before trusting) |
+| Agent drives the game | **Yes:** Roblox Studio MCP (`execute_luau`, play, `screen_capture`) | The director's API is called through it |
+| Replay a round with a new camera | **Yes, ours:** `RoundRecorder` + `BoardRoundSim` | Better fit than the community Roblox replay modules (they replay into a ViewportFrame, not the real deck renderer) |
+| **Picking the moments in silent gameplay** | **No.** The clipping repo's own test: the shared selector found **zero** moments in 30 s of gameplay, and SupoClip selects from transcripts. Open-source auto-clippers (kill/explosion detectors, audio energy) are built for shooters. | **This is the real gap, and the game can fill it.** The director knows the exact tick of every merge, chain, hatch and trick, so takes come out pre-cut, with a `markers.json`. The renderer needs no AI selection. |
+| A director in the game: camera, HUD, pal poses, looks, staged fixtures | **No.** Nothing off the shelf does this for our game | Still to build (sections 4–7) |
+
+New output contract: each take lands in the promo inbox (`C:\Users\skunk\Videos\promo-inbox\pocket-pals\`, or the homelab inbox) as `<take>.mp4` + `<take>.markers.json` (series, suggested in/out points, event times, caption idea, staged flags). The clipping side gets a small change: when markers exist, use them instead of running selection.
+
+Also found:
+- The clipping repo's Pocket Pals brief (`promo/products/pocket-pals.json`) still says **"Pocket Pals: Pet Garden"**. The game has been **Hatch a Handheld Pal** since 2026-11-25.
+- `promo-bridge.md` says the `[pocket-pals]` lane has **no accounts connected yet**.
+
+Both need fixing before anything posts.
+
 ---
 
 ## 0. The answer in one place
@@ -219,6 +241,12 @@ Snapshot any tick of a real log as a "board". A set-up is a board plus the next 
 
 ## 8. Edit pipeline (`clipcut.py`, offline)
 
+> **Superseded by revision 1.** The clipping repo's SupoClip / Chopify renderer and the Postiz bridge do this. Only two pieces move over as small changes there:
+> - read `markers.json` instead of running selection;
+> - add a "Roblox store" export preset (game SFX only, 16:9).
+>
+> In path B (frame-stepped), the SFX soundtrack rebuild from the event timeline (section 6.4) stays on the game side, so the take arrives with sound. The rest of this section is kept for reference.
+
 1. **Input:** a take's video and `take.json`, plus the shot's caption and template from `shots.json`.
 2. **Crop and scale** to 1080×1920 (Lanczos), 30 or 60 fps per platform [P].
 3. **Templates (CREATIVE §6):** hook line, counter, before/after, loop. Captions burned in with **Fredoka One** in the v4 ad style, inside the safe box. The caption text itself is written by a person, never generated as a claim.
@@ -262,7 +290,7 @@ Fable's twelve rules (CREATIVE §9) are adopted as written: no outcomes players 
 | Slice | What | Done when | Size [P] |
 |---|---|---|---|
 | **0. Probes** | `screen_capture` in a Play client (full viewport? time per frame?); portrait monitor with Studio full screen; the deck's portrait layout; OBS websocket start/stop from Python; WASAPI audio from Studio only; CoreGui hide in Studio Play | A short note with measured numbers, and the 9:16 and deck-layout choices made | S (½ day) |
-| **1. Director core + OBS + edit** | `ClipDirector` (M1–M3, M8, M12, M14–M17), `clipctl.py` (OBS), `clipcut.py` (crop, captions, loudness, two templates), the plugin toolbar, `shots.json` for the first series, specs | Clips 1–12 from Garden diary, Meet the pals and Fit check shot and cut. Fable reviews the takes | M |
+| **1. Director core + OBS MCP + inbox** | `ClipDirector` (M1–M3, M8, M12, M14–M17), an OBS MCP server installed and pinned (rev. 1), takes written to the promo inbox with `markers.json`, the plugin toolbar, `shots.json` for the first series, specs. In the clipping repo: honour `markers.json`, fix the stale brief name | Clips 1–12 from Garden diary, Meet the pals and Fit check reach the SupoClip review page. Fable reviews the takes | S–M |
 | **2. Deck replay director** | Round library from `RoundRecorder`, `ReplayPlayer` (M4, M5), set-ups (M6), path B frame-stepping (M7), event timeline and SFX rebuild, counter template | The Chain of the day series: 10 clips, including two at 0.25× | M–L |
 | **3. Hatch + pal staging** | Hatch stage (M13), `ClipHost` freeze, pose, behaviour and look (M9–M11), spawned pals (S1), backdrop studio (S8), DoF (S4) | Hatch ASMR and the rest of Meet the pals | M |
 | **4. Batch + library** | Batch runs of a whole series, contact sheets, post sheet, pre-roll, loop helper, stems | One command shoots a series overnight; Spencer reviews a contact sheet | S–M |
@@ -294,7 +322,9 @@ Order: 0 → 1 → 2 → 3 → 4. Slice 2 is the most valuable one: the merge ch
 3. **Staged common hatches** (Fable's question 3): OK with a neutral caption, or real pulls only?
 4. **Studio only, or also the beta place?** The recommendation is Studio only, because the beta has real saves.
 5. **Day/night in clips:** does the live build show dusk and night? `FeatureFlags.DayNight` reads `false` in source. If players don't see night, the night clips wait.
-6. **Fable's other questions** (CREATIVE §10): which platforms first and under what account; whether the backdrop studio is OK for social; a second account for real play dates; the posting cadence you can actually keep.
+6. **Postiz accounts for the game:** the `[pocket-pals]` lane has none connected. Which TikTok / YouTube / Instagram accounts should the game post from? Fable's question 1, made concrete.
+7. **A player-facing extra, separate from this tool:** Roblox's `CaptureService:StartVideoCaptureAsync` lets the game record a short clip on the player's own device and offer to save it to their gallery. A "save your hatch" button would mean players making clips themselves. With no reward for posting (house rule), is that worth a scope of its own later?
+8. **Fable's other questions** (CREATIVE §10): which platforms first and under what account; whether the backdrop studio is OK for social; a second account for real play dates; the posting cadence you can actually keep.
 
 ---
 
