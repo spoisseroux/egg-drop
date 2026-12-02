@@ -23,6 +23,7 @@ local Shared=game:GetService("ReplicatedStorage").Shared
 local Sim=require(Shared.DashSim)
 local Stats=require(Shared.DashStats)
 local Wire=require(Shared.DashWire)
+local Look=require(Shared.DashLook)
 
 local Director={};Director.__index=Director
 Director.GatherSeconds=20
@@ -39,7 +40,9 @@ Director.CheckEvery=.5
 Director.MaxBad=30
 Director.MaxErrors=3
 Director.History=5
--- Garden pals: fixed looks and name pieces (NameCatalog ids), never dressed as players. The tint is the client's.
+-- Garden pals (the CPU racers): a pet and name pieces (NameCatalog ids; the results name them). Their looks are dealt
+-- per race at the lock (Spencer 2026-12-01: "make the cpu pets different colors and different accessories"; DashLook):
+-- a body colour and a hat plus one more item, no two pals in a race alike, the same on every screen. The tint is unused.
 Director.Pals=table.freeze({
 	table.freeze({petId="pip",name=table.freeze({"noodle"}),tint=1}),table.freeze({petId="blip",name=table.freeze({"crumpet"}),tint=2}),
 	table.freeze({petId="pip",name=table.freeze({"waffle"}),tint=3}),table.freeze({petId="blip",name=table.freeze({"teacup"}),tint=4}),
@@ -284,10 +287,14 @@ function Director:lock(now)
 		heat.lineup[seat]={seat=seat,userId=record.userId,petId=self:call("pet",record.userId)or record.petId}
 		heat.specs[seat]=record.levels
 	end
+	-- The pals' looks come from the race id (a GUID: never the seed, which the roster must not hint at).
+	local random,used=Random.new(Wire.tag(heat.id)+self.palAt),{}
+	local function roll(n)return random:NextInteger(1,n)end
 	for seat=#kept+1,Director.MinRunners do
 		self.palAt+=1
 		local pal=Director.Pals[(self.palAt-1)%#Director.Pals+1]
-		heat.lineup[seat]={seat=seat,pal=true,petId=pal.petId,name=pal.name,tint=pal.tint}
+		local ok,look=pcall(Look.pick,pal.petId,roll,used)
+		heat.lineup[seat]={seat=seat,pal=true,petId=pal.petId,name=pal.name,tint=pal.tint,look=if ok then look else nil}
 		heat.specs[seat]={speed=middle,energy=middle,jump=middle,bot=true}
 	end
 	heat.seed=self.options.seed()

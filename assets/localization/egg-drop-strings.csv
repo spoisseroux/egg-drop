@@ -207,6 +207,7 @@ ui.dash.band,{band} · Dash level {level},,Menu text; e.g. {band} · Dash level 
 ui.dash.bestShort,Best {best} s,,Menu text; e.g. Best {best} s; also ui.dash.result.best
 ui.dash.clear,Nice!,,Menu text; also ui.onb2.deck.nice
 ui.dash.clover,Lucky clover!,,Menu text
+ui.dash.cpu,CPU,,Menu text
 ui.dash.dash,Dash,,Menu text; also ui.r3.help.dash.c.title
 ui.dash.done,Done,,"Menu text; also ui.names.reveal.done, ui.onb3.strip.tiny.done, ui.rack.swatch.done"
 ui.dash.equal,All pets equal in this race,,Menu text

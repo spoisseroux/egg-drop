@@ -238,15 +238,15 @@ return function(server)
 		h=rejoin(h,db,c,{nest={at=c.now,n=0,tucked=true,pet="pip"}})
 		assert(H.giftReady(h,{nest=true})=="outfit")
 		local pub=H.giftsPublic(h,{nest=true})
-		assert(pub.outfit=="beanie"and pub.granted.outfit==false and Gifts.odds("outfit",h.state,"pip")[1].percent==100)
+		assert(pub.outfit=="sunhat"and pub.granted.outfit==false and Gifts.odds("outfit",h.state,"pip")[1].percent==100)
 		assert(select(2,H.giftEgg(h,"paint",{nest=true}))=="Retired","beta 61 row 2: no Paint gift")
 		assert(select(2,H.giftEgg(h,"toy",{nest=true}))=="NotDue","the Toy waits for the Outfit gift")
 		local stars=h.state.nectar
 		local okO,whyO,r=H.giftEgg(h,"outfit",{nest=true})
-		assert(okO and whyO=="Saved"and r.kind=="outfit"and r.item=="beanie"and r.pet=="pip",tostring(whyO))
-		assert(table.find(owned(h),"beanie")and h.state.petWearables.pip.equipped.Hat=="beanie"and h.state.nectar==stars,"worn, free")
+		assert(okO and whyO=="Saved"and r.kind=="outfit"and r.item=="sunhat"and r.pet=="pip",tostring(whyO))
+		assert(table.find(owned(h),"sunhat")and h.state.petWearables.pip.equipped.Hat=="sunhat"and h.state.nectar==stars,"worn, free")
 		local saved=db.player_1.hatching.gifts.outfit
-		assert(saved.item=="beanie"and saved.pet=="pip"and saved.rounds==(h.state.stats.rounds or 0))
+		assert(saved.item=="sunhat"and saved.pet=="pip"and saved.rounds==(h.state.stats.rounds or 0))
 		assert(Gifts.unseen(h.state,true)=="outfit"and Gifts.unseen(h.state)==nil)
 		assert(H.giftSeen(h,"outfit")and db.player_1.hatching.gifts.outfit.seen==true,"seen through giftSeen, no coach bit")
 		local again,whyAgain=H.giftEgg(h,"outfit",{nest=true});assert(again and whyAgain=="AlreadyGranted")
@@ -274,7 +274,7 @@ return function(server)
 		h.statPetOf=function()return "blip"end
 		assert(select(2,H.giftEgg(h,"outfit",{nest=true}))=="Unowned","the pet that is out must be owned")
 		h.statPetOf=nil
-		h=rejoin(h,db,c,{petWearables={pip={owned={"beanie","partyhat"},equipped={}}}})
+		h=rejoin(h,db,c,{petWearables={pip={owned={"beanie","partyhat","sunhat"},equipped={}}}})
 		assert(select(2,H.giftEgg(h,"outfit",{nest=true}))=="AllOwned")
 		assert(H.giftReady(h,{nest=true})==nil,"no hat to give and no Paint gift (beta 61): nothing yet")
 		local hatless=copy(h.state.stats);hatless.rounds=2
@@ -285,9 +285,11 @@ return function(server)
 		local full={};for i=1,128 do full[i]="old_item_"..i end
 		h=rejoin(h,db,c,{petWearables={pip={owned=full,equipped={}}}})
 		assert(select(2,H.giftEgg(h,"outfit",{nest=true}))=="ClosetFull"and #db.player_1.hatching.petWearables.pip.owned==128)
-		-- the first unowned common Hat when the beanie is owned
-		h=rejoin(h,db,c,{petWearables={pip={owned={"beanie"},equipped={}}}})
-		local okO,_,r=H.giftEgg(h,"outfit",{nest=true});assert(okO and r.item=="partyhat")
+		-- Spencer 2026-12-01: the Sun Hat (Rare) first; owning it, the first unowned Rare Hat, else the first common one
+		assert(Gifts.outfitItem({petWearables={pip={owned={"beanie"}}}},"pip")=="sunhat","the beanie owned: still the Sun Hat")
+		assert(Gifts.outfitRarity("pip","sunhat")=="rare"and Gifts.outfitRarity("pip","beanie")=="common"and Gifts.outfitRarity("pip",nil)=="common")
+		h=rejoin(h,db,c,{petWearables={pip={owned={"sunhat"},equipped={}}}})
+		local okO,_,r=H.giftEgg(h,"outfit",{nest=true});assert(okO and r.item=="beanie","no Rare left: the first common Hat")
 	end)
 
 	test("a save that got Paint under the old order is owed the Outfit gift next; a malformed Outfit record closes it alone",function()

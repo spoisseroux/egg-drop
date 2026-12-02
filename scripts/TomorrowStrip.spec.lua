@@ -25,6 +25,13 @@ return function(client)
 		assert(Strip.model({on=true,nest=nil,state={}})==nil,"no egg")
 		assert(Strip.model(nil)==nil and Strip.model("junk")==nil and Strip.model({on=true,nest={left="soon"}})==nil)
 	end)
+	test("code review 2026-12-01: a first egg waiting for Tuck in shows Tuck in, not a clock that never moves",function()
+		local m=Strip.model({on=true,nest={left=8*3600,paused=true},state={},now=1800000000})
+		local tuck=require(game:GetService("ReplicatedStorage").Shared.UICopy).get("onb3.nest.tuck")
+		assert(m and m.chips[1].id=="nest"and m.chips[1].text==tuck and m.chips[1].short==tuck and m.chips[1].icon=="nest")
+		m=Strip.model({on=true,nest={left=8*3600},state={},now=1800000000})
+		assert(m.chips[1].text~=tuck,"running: the clock")
+	end)
 	test("the egg's clock: hours floored, minutes rounded up, 60 rolls to the hour; whole, short and tiny",function()
 		local rows={
 			{7*3600+52*60,"Egg in 7 h 52 m","7 h 52 m","7h 52m"},

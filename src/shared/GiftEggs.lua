@@ -56,7 +56,10 @@ Gifts.Kinds=table.freeze({"paint","toy","snack"})
 Gifts.Crankable=table.freeze({paint=true,toy=true,outfit=true}) -- the kinds HatchProgress.giftEgg grants (the Snack rides statEggBuy)
 Gifts.Retired=table.freeze({paint=true}) -- beta 61 row 2: never offered or given again; a saved record stays readable
 Gifts.RackKinds=table.freeze({"outfit","paint","toy","snack"}) -- the chain while DailyRack "rack" is on
-Gifts.OutfitItem="beanie" -- the brief's Pom Beanie; else the rig's first common Hat the pet does not own
+-- Spencer 2026-12-01 ("should we make onboarding a rare? to keep people in? Like the onboarding gift?"): the Sun Hat,
+-- the rigs' Rare hat (was the Pom Beanie, which the napping egg's first gift also gives). Else the rig's first Rare Hat
+-- the pet does not own, else its first common one. Still a fixed gift, shown at 100%: the odds are never dressed up.
+Gifts.OutfitItem="sunhat"
 Gifts.OwnedLimit=Wear.OwnedLimit
 -- The chain's kinds in order: the rack's while it is on, else Kinds.
 function Gifts.kinds(rack)return if rack==true then Gifts.RackKinds else Gifts.Kinds end
@@ -154,7 +157,7 @@ function Gifts.facts(state,mask,teach)
 end
 
 -- The hat the Outfit gift gives `petId` on this save: Gifts.OutfitItem when the pet's rig has it and the pet lacks it,
--- else the first common Hat (a rig item, not a recolour) it lacks, else nil.
+-- else the first Rare Hat (a rig item, not a recolour) it lacks, else the first common one, else nil.
 function Gifts.outfitItem(state,petId)
 	if type(petId)~="string"then return nil end
 	local items=Wear.forPet(petId,math.huge)
@@ -163,10 +166,18 @@ function Gifts.outfitItem(state,petId)
 	local function free(id)return table.find(owned,id)==nil end
 	local first=items.byId[Gifts.OutfitItem]
 	if first and not first.variant and free(first.id)then return first.id end
-	for _,item in ipairs(items.order)do
-		if not item.variant and item.slot=="Hat"and item.tier=="common"and free(item.id)then return item.id end
+	for _,tier in ipairs({"rare","common"})do
+		for _,item in ipairs(items.order)do
+			if not item.variant and item.slot=="Hat"and item.tier==tier and free(item.id)then return item.id end
+		end
 	end
 	return nil
+end
+-- The reveal's rarity for an Outfit gift item: "rare" for a Rare-tier hat, else "common" (GiftStage's sticker and cue).
+function Gifts.outfitRarity(petId,itemId)
+	if type(petId)~="string"or type(itemId)~="string"then return "common"end
+	local ok,item=pcall(function()return Wear.forPet(petId,math.huge).byId[itemId]end)
+	return if ok and type(item)=="table"and item.tier=="rare"then "rare"else "common"
 end
 -- Why the Outfit gift cannot be given to `petId` now (Unowned, AllOwned, ClosetFull), or nil when it can.
 function Gifts.outfitBlock(state,petId)

@@ -6665,7 +6665,9 @@ do
        itemName=if record.kind=="paint"then(hue and hue.name or record.item)elseif record.kind=="outfit"then Rack.name(record.pet or id,record.item)
         else(ToyCatalog.ById[record.item]and ToyCatalog.ById[record.item].name or record.item),
        -- the Outfit gift: the pet it went to, wearing it (already worn by the server)
-       wearAppearance=if record.kind=="outfit"then Rack.wearing(appearance,record.pet or id,record.item)else nil,rarity="common",
+       wearAppearance=if record.kind=="outfit"then Rack.wearing(appearance,record.pet or id,record.item)else nil,
+       -- Spencer 2026-12-01: the onboarding gift is the Rare Sun Hat, so it plays the Rare reveal
+       rarity=if record.kind=="outfit"then require(ReplicatedStorage.Shared.GiftEggs).outfitRarity(record.pet or id,record.item)else "common",
        poolSize=pool,play=function(name,speed,volume)return audio:play(name,speed,volume)end,haptic=haptic,reduced=reducedNow,petScreen=petScreen,
        act=function(r)
         acted=true

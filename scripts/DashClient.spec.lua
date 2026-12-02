@@ -189,72 +189,94 @@ return function(client,offline)
 		r.client:leave();r.lock();assert(r.client.seat.hints==nil,"the second race of the session");r.client:leave();r.done()
 		r=rig();r.saved={best=1};r.lock();assert(r.client.seat.hints==nil);r.client:leave();r.done()
 	end)
-	test("tags: only near the player's pet, and never over each other",function()
-		local r=rig();r.lock("fun",8);r.frame(12)
+	test("smash tags (Spencer 2026-12-01): each pal wears its dealt look and says CPU on grey; your pet shows your DisplayName in seat 1's colour with a chevron; on past GO, off when home",function()
+		local Look=require(Shared.DashLook)
+		local Factory=require(client.PetFactory)
+		local made,plainCreate={},Factory.create
+		Factory.create=function(_,_,_,_,_,_,appearance)table.insert(made,appearance or false);return pet()end
+		offline.services.Players.GetPlayerByUserId=function(_,id)return if id==7 then{DisplayName="Spence"}else nil end
+		local r=rig();r.client.d.petName=function()return "Biscuit"end;r.lock("fun",4)
+		local good=Look.pick("blip",function()return 1 end,{})
+		assert(good and good.body and good.wear.Hat,"a dealt look has a body colour and a hat")
+		r.roster({v=1,phase="countdown",raceId=r.id,mode="fun",goAt=r.goAt,plan=r.plan,queue={},seats={{seat=1,userId=7,petId="pip"},
+			{seat=2,pal=true,petId="blip",name={"noodle"},look=good},{seat=3,pal=true,petId="blip",name={"waffle"},look={body="no_such_colour"}},
+			{seat=4,pal=true,petId="blip",name={"teacup"},look={body=good.body,wear={Hat=5}}}}})
+		r.frame(12)
 		local props=r.client.props
-		local function shown()local n=0;for _,tag in pairs(props.tags)do if tag.board.Enabled then n+=1 end end;return n end
-		for slot,tag in pairs(props.tags)do tag.part.Position=Vector3.new(slot,0,0)end
-		local function wide(p)return p.X*200,50 end
-		props:untag(1) -- the player's own pet (its chevron), tagged by the last drive()
-		-- After the names (no ctx): today's rule for the pals. Each frame the pets say where they are.
-		local function place(anchor,project)
-			for slot,tag in pairs(props.tags)do if tag.info and tag.info.pal then props:tagAt(slot,Vector3.new(slot,0,0))end end
-			props:placeTags(anchor,project)
+		local dressed=0
+		for _,appearance in ipairs(made)do
+			if appearance then
+				dressed+=1
+				assert(appearance.mainColour==good.body and appearance.secondaryColour==good.body and appearance.wearables.Hat==good.wear.Hat,"the dealt look")
+			end
 		end
-		place(Vector3.zero,wide);assert(shown()==7)
-		place(Vector3.zero,function(p)return p.X*20,50 end)
-		local last=nil
-		for slot=1,8 do local tag=props.tags[slot];if tag and tag.board.Enabled then if last then assert(math.abs(tag.x-last)>=Props.TagSize.X+Props.TagGap)end;last=tag.x end end
-		assert(shown()>=1 and shown()<7 and props.tags[2].board.Enabled,"the nearest one wins")
-		place(Vector3.new(-6,0,0),wide);assert(shown()==5,"12 studs")
-		place(Vector3.zero,function()return nil end);assert(shown()==0)
-		place(nil,wide);assert(shown()==0)
-		place(Vector3.zero,wide);props:placeTags(Vector3.zero,wide);assert(shown()==0,"a tag nothing moved this frame hides")
-		r.client:leave();r.done()
+		assert(#made==3 and dressed==1,"a malformed look is the default look: "..#made..","..dressed)
+		local me=props.tags[1]
+		assert(me.board.Enabled and me.mode=="tag"and me.label.Text=="Spence"and me.label.AutoLocalize==false,"your DisplayName, never translated")
+		assert(me.pill.BackgroundColor3==Props.SeatColours[1]and me.chevron.Visible and me.board.AlwaysOnTop,"seat 1's colour and a chevron")
+		assert(r.client.seat.tagText=="Biscuit"and r.client.seat.ownerText=="Spence","the results keep the pet's name")
+		for seat=2,4 do
+			local tag=props.tags[seat]
+			assert(tag.board.Enabled and tag.label.Text==UICopy.get("dash.cpu")and tag.label.AutoLocalize==true and tag.pill.BackgroundColor3==Props.Cpu,seat)
+			assert(not tag.chevron.Visible)
+		end
+		now=r.goAt+5;r.frame(5)
+		for seat=1,4 do assert(props.tags[seat].board.Enabled,"still on in the race: "..seat)end
+		r.client.heat.tracks[3].flags={finished=true}
+		r.frame(30)
+		assert(not props.tags[3].board.Enabled and props.tags[2].board.Enabled and props.tags[1].board.Enabled,"off when that pet is home")
+		r.client:leave();r.roster({v=1,phase="idle",seats={},queue={}});r.frame(30)
+		for seat=1,4 do assert(not props.tags[seat].board.Enabled,"no race: no tags "..seat)end
+		r.done()
+		Factory.create=plainCreate;offline.services.Players.GetPlayerByUserId=nil
 	end)
-	test("start-line names (beta 12 U5): a racer sees every name from the lock to GO + 1.5 on top, none hidden; then they fade and a chevron stays",function()
-		local r=rig();r.lock("fun",8);r.frame(2)
+	test("smash tags: an owner not in the server shows the pet's name; a racer's tags are on top, none overlapping, popping in left to right",function()
+		assert(Client.ownerName(12345)=="","no such player")
+		local r=rig();r.client.d.petName=function()return "Biscuit"end;r.lock("fun",8);r.frame(2)
 		local props=r.client.props
-		assert(r.client.seat.tagText~=nil and props.tags[1]and props.tags[1].info.mine,"the player's own pet is tagged through drive()")
+		assert(props.tags[1].label.Text=="Biscuit"and props.tags[1].board.Enabled,"no DisplayName: the pet's name")
 		local function frame(t,dt)
-			for lane=1,8 do props:tag(lane,"Pet "..lane);props:tagAt(lane,Vector3.new(lane*1.5,0,0),{lane=lane,mine=lane==1,pal=lane~=1})end
-			props:placeTags(Vector3.new(1.5,0,0),function(p)return p.X*12,100 end,{viewer="racer",now=t,dt=dt or 1/60,namesUntil=10})
+			for lane=1,8 do props:tag(lane,"Owner "..lane,lane>4);props:tagAt(lane,Vector3.new(lane*1.5,0,0),{lane=lane,mine=lane==1,pal=lane>4})end
+			props:placeTags(Vector3.new(1.5,0,0),function(p)return p.X*12,100,p.X end,{viewer="racer",now=t,dt=dt or 1/60})
 		end
 		frame(5)
 		local boxes={}
 		for lane=1,8 do
 			local tag=props.tags[lane]
-			assert(tag.board.Enabled and tag.mode=="name"and tag.board.AlwaysOnTop,lane)
-			assert(tag.label.AutoLocalize==false and tag.label.Text=="Pet "..lane,"names are never translated")
+			assert(tag.board.Enabled and tag.mode=="tag"and tag.board.AlwaysOnTop and tag.board.MaxDistance==Props.Reach,lane)
+			assert(tag.label.Text==(if lane>4 then UICopy.get("dash.cpu")else "Owner "..lane),lane)
+			assert(tag.pill.BackgroundColor3==(if lane>4 then Props.Cpu else Props.SeatColours[lane]),"seat colours, CPU grey")
 			boxes[lane]={x=tag.x,top=tag.y-tag.tier*Props.TierPx,w=tag.width}
 		end
-		assert(props.tags[1].pill.BackgroundColor3==Props.Lemon and props.tags[2].pill.BackgroundColor3==Props.Cream,"yours is lemon")
 		for a=1,8 do for b=a+1,8 do
 			local A,B=boxes[a],boxes[b]
 			assert(math.abs(A.x-B.x)>=(A.w+B.w)/2 or math.abs(A.top-B.top)>=Props.NameH,a..","..b)
 		end end
 		assert(props.tags[1].scale.Scale<1,"they pop in: "..tostring(props.tags[1].scale.Scale));frame(5.5);assert(props.tags[8].scale.Scale==1)
-		frame(10.1,.1)
-		assert(props.tags[1].mode=="chevron"and props.tags[1].chevron.Visible,"your pet keeps its chevron")
-		assert(props.tags[5].board.Enabled and props.tags[5].alpha<1,"the others fade over 0.3 s")
-		frame(10.5,.3);assert(not props.tags[6].board.Enabled)
+		frame(100)
+		assert(props.tags[1].mode=="tag"and props.tags[1].chevron.Visible and props.tags[5].board.Enabled,"no 1.5 s limit: on all race")
 		r.client:leave();r.done()
 	end)
-	test("onlookers (beta 12 G4): a Racing pill over each racing pet from GO until it is home; no names; no inspect prompt",function()
+	test("smash tags, onlookers: the same tags from the lock (no GO needed), seen to OnlookerReach; home fades over 0.3 s; a tag nothing moved hides",function()
 		local r=rig()
 		r.client.seat=nil
 		local props=r.client.props
-		local function frame(t,running,finished)
-			for lane=1,3 do props:tag(lane,"Pet "..lane);props:tagAt(lane,Vector3.new(lane*4,0,0),{lane=lane,finished=finished and lane==2})end
-			props:placeTags(nil,function(p)return p.X*40,100 end,{viewer="onlooker",now=t,dt=.05,running=running})
+		local function frame(t,finished,skip,reduced)
+			for lane=1,3 do
+				props:tag(lane,"Owner "..lane,lane==3)
+				if lane~=skip then props:tagAt(lane,Vector3.new(lane*4,0,0),{lane=lane,pal=lane==3,finished=finished and lane==2})end
+			end
+			props:placeTags(nil,function(p)return p.X*40,100 end,{viewer="onlooker",now=t,dt=.05,reduced=reduced})
 		end
-		frame(1,false);for lane=1,3 do assert(not props.tags[lane].board.Enabled,"not before GO")end
-		frame(1.05,true);assert(props.tags[1].mode=="racing"and props.tags[1].alpha<1,"fades in")
-		for i=1,6 do frame(1.05+i*.05,true)end
-		local tag=props.tags[1]
-		assert(tag.alpha==1 and tag.flag.Visible and tag.label.Text=="Racing"and not tag.board.AlwaysOnTop and tag.board.MaxDistance==Props.RacingReach)
-		frame(2,true,true);for i=1,5 do frame(2+i*.05,true,true)end
+		frame(1)
+		for lane=1,3 do local tag=props.tags[lane];assert(tag.board.Enabled and tag.alpha==1 and tag.board.MaxDistance==Props.OnlookerReach and not tag.chevron.Visible,lane)end
+		assert(props.tags[1].label.Text=="Owner 1"and props.tags[3].label.Text==UICopy.get("dash.cpu"))
+		frame(2,true);assert(props.tags[2].board.Enabled and props.tags[2].alpha<1,"fades")
+		for i=1,6 do frame(2+i*.05,true)end
 		assert(not props.tags[2].board.Enabled and props.tags[1].board.Enabled,"out when that pet is home")
+		frame(3,false,1,true)
+		assert(props.tags[3].board.Enabled and not props.tags[1].board.Enabled,"a tag nothing moved this frame hides")
+		props:placeTags(nil,function()return nil end,{off=true,reduced=true});for lane=1,3 do assert(not props.tags[lane].board.Enabled)end
 		r.done()
 	end)
 	test("Props.tiers: odd lanes low, even lanes a tier up, and two that touch push the farther one up; none is hidden",function()

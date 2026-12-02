@@ -21,6 +21,7 @@ local Sim=require(Shared.DashSim)
 local Course=require(Shared.DashCourse)
 local Grid=require(Shared.DashGrid)
 local Stats=require(Shared.DashStats)
+local Look=require(Shared.DashLook)
 local UICopy=require(Shared.UICopy)
 local Predict=require(script.Parent.DashPredict)
 local RaceCamera=require(script.Parent.DashCamera)
@@ -175,7 +176,7 @@ function Client:open()
 		if not camera or not camera.WorldToViewportPoint then return nil end
 		local at,seen=camera:WorldToViewportPoint(position)
 		if not seen then return nil end
-		return at.X,at.Y
+		return at.X,at.Y,at.Z
 	end
 	self.ownFlags={}
 	self.owner=Instance.new("Folder");self.owner.Name="DashRailOwner";self.owner.Parent=d.playerGui
@@ -664,7 +665,7 @@ function Client:readRoster()
 			track={seat=place.seat,lane=roster.plan.lanes[place.seat]or place.seat,cs=0,pace=0,tick=-1,flags=NONE,draw=0,state=Pose.state()}
 			heat.tracks[place.seat]=track
 		end
-		track.petId,track.name=place.petId,place.name
+		track.petId,track.name,track.look=place.petId,place.name,place.look
 		track.pal=place.pal==true
 		track.userId=if track.pal then nil else place.userId
 		if track.userId then heat.byUser[track.userId]=track end
@@ -737,17 +738,26 @@ function Client:heatStep(dt,now,reduced)
 			if not visual and not made and not track.failed then
 				made=true -- one a frame
 				local pet=require(Shared.PetCatalog).byId[track.petId]
-				local ok,value=pcall(function()
-					local x,y,z=Grid.at(0,false,track.lane,heat.plan.count)
-					return require(script.Parent.PetFactory).create(workspace,Vector3.new(x,y,z),pet,0,0,false,nil,{priority=1})
-				end)
+				-- Spencer 2026-12-01: each CPU wears the look the server dealt it (DashLook; a bad one is the default look).
+				local okLook,appearance=pcall(Look.appearance,track.petId,track.look)
+				appearance=if okLook then appearance else nil
+				local function make(look)
+					return pcall(function()
+						local x,y,z=Grid.at(0,false,track.lane,heat.plan.count)
+						return require(script.Parent.PetFactory).create(workspace,Vector3.new(x,y,z),pet,0,0,false,look,{priority=1})
+					end)
+				end
+				local ok,value=make(appearance)
+				if not ok and appearance then
+					warn("[Dash] pal look: "..tostring(value))
+					ok,value=make(nil)
+				end
 				if ok then
 					visual=value
 					track.visual=visual
 					visual.cosmeticSeed=track.seat
 					Pose.begin(visual,track.state)
-					local name=palName(track.name)
-					if name~=""then self.props:tag(track.seat,name)end
+					self.props:tag(track.seat,nil,true) -- "CPU" (smash tags)
 				else track.failed=true;warn("[Dash] pal: "..tostring(value))end
 			end
 			if visual then
@@ -1014,7 +1024,8 @@ end
 function Client:resultModel(seat)
 	return Results.model(seat.result,self:saved(),seat.before,{prizes=Dash.prizes(),bestBefore=seat.bestBefore,names=seat.names})
 end
--- The names the field chips show, by seat: the tags' names (your pet, the players' pets, the pals).
+-- The names the field chips show, by seat: the pets' names (your pet, the players' pets, the pals' whimsical names). The
+-- race's tags name the owners and say CPU (smash tags); the results are about the pets.
 function Client:fieldNames(seat)
 	local names={}
 	local heat=self.heat
@@ -1110,12 +1121,11 @@ function Client:frame(dt,now)
 		cue={raceId=heat.raceId,goAt=heat.goAt-lead,phase=heat.phase}
 	end
 	self.props:balloon(now,reduced,cue,dt)
+	-- Smash tags (Spencer 2026-12-01): every racing pet's tag from the lock until it is home, racer or onlooker (DashProps).
+	-- With no race on this screen (a trial, an abort) every tag goes.
 	local pet=self.d.roomView.pet
-	if heat then
-		local racer=seat~=nil and seat.predict~=nil and seat.raceId==heat.raceId
-		self.props:placeTags(pet and pet.origin,self.project,{viewer=if racer then "racer"else "onlooker",now=now,dt=dt,reduced=reduced,
-			namesUntil=if racer then heat.goAt+Props.NamesAfterGo else nil,running=heat.running==true and heat.phase=="race"})
-	end
+	local racer=heat~=nil and seat~=nil and seat.predict~=nil and seat.raceId==heat.raceId
+	self.props:placeTags(pet and pet.origin,self.project,{viewer=if racer then "racer"else "onlooker",now=now,dt=dt,reduced=reduced,off=heat==nil})
 end
 -- RoomView's RenderStepped, before the pets are posed.
 function Client:step(dt,now)
@@ -1154,8 +1164,17 @@ function Client:place(visual,ownerId,dt,reduced)
 	self:tagPet(visual,ownerId,lane,flags)
 	return true
 end
--- Beta 12 U5 / G4: a racing player's pet tells its seat's tag where it is (and its name, once). Player pets have no
+-- The name a player's pet's tag shows (Spencer 2026-12-01, smash tags): its owner's DisplayName, or "" when the owner
+-- is not in this server (the caller then shows the pet's name).
+function Client.ownerName(userId)
+	local ok,player=pcall(function()return Players:GetPlayerByUserId(userId)end)
+	local name=ok and player and player.DisplayName
+	return if type(name)=="string"then name else""
+end
+-- Beta 12 U5 / G4: a racing player's pet tells its seat's tag where it is (and its text, once). Player pets have no
 -- anchor of their own: this is the only place their tag moves, and a tag nothing moved this frame hides (DashProps).
+-- The tag names the owner (Client.ownerName; the pet's name if they are gone); tagText keeps the pet's name for the
+-- results' field chips.
 function Client:tagPet(visual,ownerId,lane,flags)
 	local index,track
 	if ownerId==self.userId then index=self.seat and self.seat.index
@@ -1169,7 +1188,9 @@ function Client:tagPet(visual,ownerId,lane,flags)
 		local petId=if track then track.petId else(self.d.roomView.shownPet and self.d.roomView.shownPet.id)
 		local ok,text=pcall(function()return self.d.petName and self.d.petName(ownerId,petId)end)
 		named.tagText=if ok and type(text)=="string"then text else""
-		self.props:tag(index,named.tagText)
+		local owner=Client.ownerName(ownerId)
+		named.ownerText=if owner~=""then owner else named.tagText
+		self.props:tag(index,named.ownerText)
 	end
 	self.props:tagAt(index,visual.origin+Vector3.yAxis*Client.TagLift,{lane=lane,mine=ownerId==self.userId,finished=flags.finished==true})
 end

@@ -17,12 +17,12 @@ return function(server)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 
-	test("the threshold: Epic and Sparkle at 5% or less; Rare only at 2% or less; Common and Uncommon never",function()
-		assert(A.TopMaxPercent==5 and A.AnyMaxPercent==2)
-		for _,ok in ipairs({{"epic",2.152},{"epic",5},{"epic",.4},{"legendary",1},{"sparkle",1},{"rare",1.2},{"rare",2},{"EPIC",3}})do
+	test("the threshold (Spencer 2026-12-01): Rare, Epic and Sparkle at 8% or less (his 7% Rare says it); Common and Uncommon never",function()
+		assert(A.TopMaxPercent==8 and A.AnyMaxPercent==8)
+		for _,ok in ipairs({{"epic",2.152},{"epic",5},{"epic",8},{"epic",.4},{"legendary",1},{"sparkle",1},{"rare",1.2},{"rare",2},{"rare",6},{"rare",7},{"rare",8},{"EPIC",3}})do
 			assert(A.eligible(ok[1],ok[2]),ok[1].." "..ok[2])
 		end
-		for _,no in ipairs({{"epic",5.01},{"epic",16.7},{"legendary",30},{"rare",2.01},{"rare",6},{"uncommon",1},{"common",.5},
+		for _,no in ipairs({{"epic",8.01},{"epic",16.7},{"legendary",30},{"rare",8.01},{"rare",10},{"rare",11},{"uncommon",1},{"common",.5},
 			{"epic",0},{"epic",100},{"epic",0/0},{"epic",math.huge},{"mythic",1},{nil,1},{"epic","2"}})do
 			assert(not A.eligible(no[1],no[2]),tostring(no[1]).." "..tostring(no[2]))
 		end
@@ -39,7 +39,7 @@ return function(server)
 		assert(line("epic","Scout","plate",3.571)=="✨ Sky hatched an EPIC Scout faceplate! (3.571%)")
 		assert(line("epic","Jelly","mat",1.5)=="✨ Sky hatched an EPIC Jelly finish! (1.5%)")
 		assert(line("epic","Odd","nonsense",1.5)=="✨ Sky hatched an EPIC Odd! (1.5%)","an unknown kind: the bare name")
-		assert(line("rare","Velvet","name",6)==nil and line("uncommon","Velvet","name",1)==nil)
+		assert(line("rare","Velvet","name",10)==nil and line("uncommon","Velvet","name",1)==nil)
 		assert(A.text(nil)==nil)
 		for _,bad in ipairs({5,{},{kind="won"},{kind="hatch",word="epic",percent=1,item="X"},
 			{kind="hatch",name="",word="epic",percent=1,item="X"},{kind="hatch",name=string.rep("a",41),word="epic",percent=1,item="X"},
@@ -55,7 +55,7 @@ return function(server)
 		assert(p.kind=="hatch"and p.userId==7 and p.name=="Sky"and p.word=="sparkle"and p.percent==1 and p.item=="Angel Wings"and p.itemKind=="outfit")
 		assert(A.packet(7,"Sky",{rarity="epic",percent=1,item="X",kind="weird"}).itemKind=="item")
 		assert(A.packet("7","Sky",{rarity="epic",percent=1,item="X"})==nil and A.packet(7,nil,{rarity="epic",percent=1,item="X"})==nil)
-		assert(A.packet(7,"Sky",{rarity="rare",percent=6,item="X"})==nil and A.packet(7,"Sky",nil)==nil)
+		assert(A.packet(7,"Sky",{rarity="rare",percent=10,item="X"})==nil and A.packet(7,"Sky",nil)==nil)
 	end)
 	test("a rack view's hit: units over total for the id it gave; the sparkle row is Sparkle; fixed, owned or absent: nil",function()
 		local found
@@ -115,7 +115,7 @@ return function(server)
 	test("the queue: each line waits Hold; one a player each PlayerGap, the rarest held winning; stale lines drop",function()
 		local q=A.Queue.new()
 		local function hit(p)return{rarity="epic",percent=p,item="X"}end
-		assert(q:offer(1,hit(2),0)and not q:offer(1,{rarity="rare",percent=6},0)and not q:offer("1",hit(2),0))
+		assert(q:offer(1,hit(2),0)and not q:offer(1,{rarity="rare",percent=10},0)and not q:offer("1",hit(2),0))
 		assert(q:take(A.Hold-.1)==nil,"the hatcher's reveal first")
 		local out=q:take(A.Hold)
 		assert(out.userId==1 and out.hit.percent==2)
@@ -147,7 +147,7 @@ return function(server)
 			fire=function(viewer,packet)table.insert(fired,{viewer,packet})end,spawn=function(fn)table.insert(loops,fn)end,
 			wait=function()end,warn=function()end})
 		local player={UserId=5,DisplayName="Sky"}
-		assert(not h:report(player,{rarity="rare",percent=6,item="X"}),"rare at 6% is too common")
+		assert(not h:report(player,{rarity="rare",percent=10,item="X"}),"rare at 10% is too common")
 		assert(h:report(player,{rarity="epic",percent=2,item="Pebble",kind="charm"}))
 		assert(#loops==1 and h.running)
 		assert(h:flush()==nil and #fired==0)

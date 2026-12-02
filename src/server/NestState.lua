@@ -11,6 +11,8 @@
 --   tucked   Tuck in pressed for this egg
 --   pet      the pet stored at land (hat and neck pieces are per pet)
 --   closed   true once a malformed count was repaired (kept on every later write; never the Nest Charm)
+--   wait     true: this egg (the first, landed with FeatureFlags.NestTuckClock on) grows only after Tuck in (Nest.paused)
+--   from     unix seconds Tuck in started a waiting egg's clock (Nest.clockStart); `at` stays the land time
 -- Never part of HatchProgress.valid, never sanitised at load (FindsState pattern): it fails closed. A missing field is "no
 -- egg yet" (n = 0); a malformed `n` reads as Nest.WeekLength (week done: after-week eggs only, and never the charm: the
 -- repair is saved as `closed = true` with the next write and kept on every later one, so a clean-looking n never earns
@@ -24,12 +26,16 @@ local Eggs=require(Shared.EggCatalog)
 local Toys=require(Shared.ToyCatalog)
 local Wear=require(Shared.WearableCatalog)
 local Wearables=require(script.Parent.WearableState)
+local Flags=require(Shared.FeatureFlags)
 
 local State={}
 -- Set by NestHost when it stops itself after repeated errors: no `public.nest` until the next mount.
 State.halted=false
 State.BalanceLimit=1000000000
 State.Slots=table.freeze({hat="Hat",neck="Neck"})
+-- Whether a first egg lands waiting for Tuck in (FeatureFlags.NestTuckClock; specs set it to cover both rules). Only the
+-- land write reads it: a saved `wait` is honoured either way.
+State.tuckClock=Flags.NestTuckClock==true
 
 local function finite(value)
 	return type(value)=="number"and value==value and value~=math.huge and value~=-math.huge
@@ -130,6 +136,9 @@ function State.read(state,now)
 	out.gift=raw.gift
 	out.pet=petOf(raw.pet)
 	out.tucked=out.at~=nil and raw.tucked==true
+	-- Architect review 2026-12-01: `wait` and `from` are read here, so claim, public and NestHost all see them.
+	out.wait=if out.at~=nil and raw.wait==true then true else nil
+	out.from=if out.wait and finite(raw.from)then raw.from else nil
 	if op(raw.op)then out.op=raw.op end
 	out.receipt=receiptOf(raw.receipt)
 	return out
@@ -145,7 +154,7 @@ end
 
 local function write(state,entry)
 	state.nest={at=entry.at,n=entry.n,gift=entry.gift,op=entry.op,receipt=entry.receipt,tucked=entry.tucked==true,pet=entry.pet,
-		closed=if entry.closed then true else nil}
+		closed=if entry.closed then true else nil,wait=if entry.wait then true else nil,from=if entry.wait then entry.from else nil}
 end
 local function ownedPet(state,petId)
 	return petOf(petId)~=nil and Eggs.isOwned(state.inventoryMask or 0,petId)
@@ -162,6 +171,9 @@ function State.land(state,candidate,now)
 	entry.pet=candidate.petId
 	entry.gift=State.pick(state,Nest.gift(entry.n),candidate.petId)
 	entry.tucked=false
+	-- The first egg waits for Tuck in (Spencer 2026-12-01); a repair land of a later egg grows at once, as before.
+	entry.wait=if State.tuckClock and entry.n==0 then true else nil
+	entry.from=nil
 	write(state,entry)
 	return true
 end
@@ -174,6 +186,8 @@ function State.tuck(state,candidate,now)
 	if entry.n~=candidate.n then return false,"Changed"end
 	if entry.tucked then return false,"Tucked"end
 	entry.tucked=true
+	-- A waiting egg's clock starts now (`at` stays the land time).
+	if entry.wait and now<entry.at+Nest.WaitCap then entry.from=now end
 	write(state,entry)
 	return true
 end
@@ -229,6 +243,8 @@ function State.claim(state,candidate,now)
 	entry.pet=pet
 	entry.gift=State.pick(state,Nest.gift(egg),pet)
 	entry.tucked=false
+	-- The next egg grows from now, tucked or not (only the first egg ever waits).
+	entry.wait,entry.from=nil,nil
 	write(state,entry)
 	return true
 end
@@ -250,8 +266,10 @@ function State.public(state,now)
 	local entry=State.read(state,now)
 	if entry.at==nil then return nil end
 	local left=Nest.left(entry,now)
-	return{at=entry.at,readyAt=entry.at+Nest.Seconds,left=left,ready=left<=0,n=entry.n,egg=entry.n+1,
-		week=Nest.weekDone(entry.n),gift=State.resolve(state,entry),tucked=entry.tucked,pet=entry.pet or""}
+	local paused=Nest.paused(entry,now)
+	return{at=entry.at,readyAt=(if paused then now else Nest.clockStart(entry,now))+Nest.Seconds,left=left,ready=left<=0,n=entry.n,
+		egg=entry.n+1,week=Nest.weekDone(entry.n),gift=State.resolve(state,entry),tucked=entry.tucked,pet=entry.pet or"",
+		paused=paused}
 end
 
 return State

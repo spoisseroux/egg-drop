@@ -12,7 +12,7 @@ return function(server)
 		local c={now=1000,inputs={},busy={},finished={}}
 		for id=1,count do
 			local at=Park.Center+Vector3.new((id-1)*.4,0,0)
-			c.inputs[id]={petId="pip",owned=true,alive=true,characterId=1,petGeneration=0,mode="Room",anchor=at,position=at+Vector3.new(0,3,0),yaw=0}
+			c.inputs[id]={petId="pip",owned=true,alive=true,characterId=1,petGeneration=0,mode="Room",anchor=at,position=at+Vector3.new(0,3,0),yaw=math.pi/2}
 		end
 		c.garden=Garden.new({now=function()return c.now end,sharedToyEnabled=false})
 		c.garden:sync(c.inputs)
@@ -43,6 +43,33 @@ return function(server)
 		assert(c.garden.actors[1].park.fetchId==nil)
 		c:step(20);assert(#c.finished==1,"completion counted once")
 	end)
+	test("beta 67 (Spencer 2026-12-01): the ball leaves the thrower's hand, flies the way they face, and rests at their feet",function()
+		local c=fixture(1)
+		-- the owner stands 1.5 studs off the middle facing +X (the arrival's clear lane), hand up
+		local stand=Park.Center+Vector3.new(-1.5,0,0)
+		local hand=stand+Vector3.new(.5,4,0)
+		c.inputs[1].position=stand+Vector3.new(0,3,0);c.inputs[1].anchor=stand;c.inputs[1].yaw=math.pi/2;c.inputs[1].carryPosition=hand
+		c.garden:sync(c.inputs)
+		assert(c.director:throw(1))
+		local fetch=c.director.fetch;local session=fetch.session
+		assert(Vector2.new(session.home.X-stand.X,session.home.Z-stand.Z).Magnitude<.001,"starts where the owner stands, not the middle")
+		local along=session.landing-session.home
+		assert(math.abs(along.Z)<.001 and along.X>3.9,"flies the way the owner faces (+X)")
+		local snap=fetch:snapshot()
+		assert(snap.from and(Motion.sample(snap,c.now)-hand).Magnitude<.001,"the arc starts at the hand")
+		c:step(20)
+		assert(fetch.session==nil and fetch.rest~=nil)
+		local idle=fetch:snapshot()
+		local rest=Motion.sample(idle,c.now)
+		assert(idle.stage=="idle"and(Vector2.new(rest.X-fetch.rest.X,rest.Z-fetch.rest.Z)).Magnitude<.001,"rests where the pet dropped it")
+		assert(Vector2.new(rest.X-stand.X,rest.Z-stand.Z).Magnitude<3,"by the owner, not rolled back to the middle")
+		-- an owner outside every clear spot (in a keepout) still throws from the park's homes, as before
+		local Fetch=require(server.ParkFetch)
+		local lay=setmetatable({clearOfKeepout=function(p,r)return(Vector2.new(p.X-stand.X,p.Z-stand.Z)).Magnitude>.3 and Park.clearOfKeepout(p,r)end},{__index=Park})
+		local f=Fetch.new(c.director,lay)
+		assert(f:ownLane(stand,math.pi/2)==nil,"a blocked spot: no lane of its own")
+		local home=f:lane(stand,math.pi/2);assert(home~=nil,"falls back to the homes")
+	end)
 	test("up to three nearby idle pets join; own pet preferred and busy slots untouched",function()
 		local c=fixture(6)
 		c.busy[2]=true;c.garden.actors[3].care={state="Docked"}
@@ -57,7 +84,7 @@ return function(server)
 		local c=fixture(3)
 		c.garden.options.planPath=function()return {},0 end
 		local ok,why=c.director:throw(1)
-		assert(not ok and why=="NoIdlePets"and c.director.fetch.session==nil)
+		assert(not ok and why=="NoIdlePets"and c.director.fetch.session==nil,tostring(why))
 		for _,actor in pairs(c.garden.actors)do assert(actor.park.fetchId==nil)end
 		c.garden.options.planPath=nil
 		for id=1,3 do c.busy[id]=true end

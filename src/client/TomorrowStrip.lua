@@ -135,6 +135,11 @@ function Strip.model(ctx)
 	end
 	local state=if type(ctx.state)=="table"then ctx.state else {}
 	local nest=Strip.eggChip(ctx.nest.left)
+	-- Code review 2026-12-01: a first egg waiting for Tuck in says so instead of a clock that never moves
+	if ctx.nest.paused==true then
+		local tuck=UICopy.get("onb3.nest.tuck")
+		nest={id="nest",text=tuck,short=tuck,tiny=tuck}
+	end
 	nest.icon="nest"
 	-- The reset is known while the snapshot is of today; past the boundary the snapshot is stale until the next one.
 	local quests=Strip.quests(state)

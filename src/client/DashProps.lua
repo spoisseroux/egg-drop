@@ -1,5 +1,5 @@
 -- Garden Dash local props (V3-DASH-BUILD-PLAN-2026-11-22, slice S7): the six hoops and the lucky clovers of the layout
--- being raced, the leaf tags over the pals and the balloon over the start. Placeholder parts until the art lands (Fable). Everything is local,
+-- being raced, the Smash-style tags over the racing pets and the balloon over the start. Placeholder parts until the art lands (Fable). Everything is local,
 -- anchored, and never collides, touches or answers a raycast. Made once, the first time a race is shown, and reused;
 -- a frame writes a part only while the hoops rise or sink. At most Props.MaxParts parts in all.
 local Course=require(game:GetService("ReplicatedStorage").Shared.DashCourse)
@@ -13,10 +13,8 @@ Props.HoopWidth=4.4
 Props.Hoop=Color3.fromHex("#FF8FC0")
 Props.HoopTop=Color3.fromHex("#FFF4DC")
 Props.Clover=Color3.fromHex("#43DB5F")
-Props.Leaf=Color3.fromHex("#BBF7D0")
 Props.MaxClovers=4
 Props.MaxTags=8
-Props.TagReach=12 -- a pal's tag shows only this near the player's own pet, and never over another tag
 Props.TagSize=Vector2.new(84,22)
 Props.TagGap=4
 Props.Balloon=Color3.fromHex("#FF6B6B")
@@ -128,33 +126,43 @@ function Props:step(dt)
 	self:place()
 	if self.share==0 and self.want==0 then self.plan=nil end
 end
--- Tags over the racing pets (beta 12 QA U5 and G4). One BillboardGui per seat on that seat's anchor part (no other
--- parts: the eight anchors are in the part budget), which draws whichever of these the frame wants:
---   name     a racer sees every racer's name from the lock to GO + NamesAfterGo, on top, none hidden: odd lanes just over
---            the head, even lanes a tier higher, and any two that still overlap push the farther one up (Props.tiers);
---            yours is lemon. They pop in left to right and fade out together.
---   chevron  then a racer's own pet keeps a small lemon chevron over its head until it is home.
---   leaf     then today's rule: a pal's leaf-green name near the player's own pet, never over another.
---   racing   an onlooker (no seat in this heat) sees a "Racing" pill over every racing pet from GO until it is home.
--- Names are proper names (AutoLocalize off); "Racing" is UICopy. Feed it with tag() (the text), tagAt() (where, every
--- frame) and placeTags() once a frame: a tag nothing moved this frame hides.
+-- Tags over the racing pets, Smash style (Spencer 2026-12-01 (smash tags): "label them cpu over their heads? or name
+-- tags above their heads if their real peoples pet? with their names? kinda like smash tags in game"). One
+-- BillboardGui per seat on that seat's anchor part (no other parts: the eight anchors are in the part budget).
+-- The rule, for a racer and an onlooker alike: every racing pet wears its seat's tag from the lock until it is home.
+--   * a player's pet: its owner's DisplayName (DashClient; the pet's name if the owner is gone), never translated;
+--   * a CPU pal: "CPU" (UICopy dash.cpu, so it translates), on a grey pill;
+--   * the pill is its seat's colour (Props.SeatColours, P1 to P8 like Smash slots), white text with a dark edge;
+--   * your own pet's tag keeps its seat colour and a lemon chevron under it, bobbing, so you can find yourself.
+-- On top of the world (AlwaysOnTop), seen to Props.Reach (an onlooker: Props.OnlookerReach). None hidden: odd lanes
+-- just over the head, even lanes a tier higher, and any two that still overlap push the farther one up (Props.tiers).
+-- They pop in left to right at the lock and fade out over FadeSeconds when the pet is home.
+-- Feed it with tag() (the text), tagAt() (where, every frame) and placeTags() once a frame: a tag nothing moved this
+-- frame hides.
 Props.NameH=22
 Props.NamePad=9
 Props.NameMax=104
 Props.TierPx=30
 Props.Stem=6
-Props.RacingH=20
-Props.RacingReach=60
-Props.NamesAfterGo=1.5
-Props.NamesFade=.3
-Props.RacingFade=.2
+Props.Reach=90
+Props.OnlookerReach=60
+Props.FadeSeconds=.3
 Props.PopSeconds=.15
 Props.PopGap=.04
 Props.Chevron=14
 Props.MaxTiers=8
 Props.Ink=Color3.fromHex("#15143A")
-Props.Cream=Color3.fromHex("#FFF4DC")
 Props.Lemon=Color3.fromHex("#FFE14D")
+Props.Text=Color3.fromHex("#FFFFFF")
+Props.Cpu=Color3.fromHex("#8C92A8")
+Props.SeatColours=table.freeze({Color3.fromHex("#FF5A5A"),Color3.fromHex("#4D8DFF"),Color3.fromHex("#FFC83D"),Color3.fromHex("#3DCC6A"),
+	Color3.fromHex("#FF7AD9"),Color3.fromHex("#FF9A3D"),Color3.fromHex("#9B7BFF"),Color3.fromHex("#3DD6D0")})
+-- A tag's pill colour: grey for a CPU, else its seat's.
+function Props.pillColour(slot,cpu)
+	if cpu then return Props.Cpu end
+	local n=#Props.SeatColours
+	return Props.SeatColours[((tonumber(slot)or 1)-1)%n+1]
+end
 
 -- Text width in px (FredokaOne), remembered; specs swap it.
 local measured={}
@@ -168,7 +176,7 @@ function Props.measure(text,size)
 	measured[key]=width
 	return width
 end
--- Pure: a tier for each name tag. list = {{lane, x, y (the head on screen, px), w, away}}; odd lanes start at tier 0,
+-- Pure: a tier for each tag. list = {{lane, x, y (the head on screen, px), w, away}}; odd lanes start at tier 0,
 -- even lanes at tier 1; while two overlap, the farther one goes up a tier. Never hides one.
 function Props.tiers(list)
 	local tier={}
@@ -202,23 +210,18 @@ end
 function Props:ensureTag(slot)
 	local tag=self.tags[slot]
 	if tag or slot>Props.MaxTags then return tag end
-	local anchor=self:make("PalTag",Vector3.new(.1,.1,.1),Props.Leaf)
+	local anchor=self:make("PalTag",Vector3.new(.1,.1,.1),Props.Cpu)
 	if not anchor then return nil end
 	anchor.Transparency=1
-	local board=node("BillboardGui",anchor,{Name="Leaf",Size=UDim2.fromOffset(Props.TagSize.X,Props.TagSize.Y),LightInfluence=0,MaxDistance=90,Adornee=anchor,
-		Enabled=false,SizeOffset=Vector2.new(0,.5),ResetOnSpawn=false})
+	local board=node("BillboardGui",anchor,{Name="Tag",Size=UDim2.fromOffset(Props.TagSize.X,Props.TagSize.Y),LightInfluence=0,MaxDistance=Props.Reach,
+		Adornee=anchor,Enabled=false,AlwaysOnTop=true,SizeOffset=Vector2.new(0,.5),ResetOnSpawn=false})
 	local holder=node("Frame",board,{Name="Holder",BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})
 	local scale=node("UIScale",holder,{Scale=1})
-	local pill=node("Frame",holder,{Name="Pill",BackgroundColor3=Props.Leaf,BackgroundTransparency=.1,BorderSizePixel=0,Size=UDim2.fromOffset(Props.TagSize.X,Props.TagSize.Y)})
+	local pill=node("Frame",holder,{Name="Pill",BackgroundColor3=Props.Cpu,BackgroundTransparency=.1,BorderSizePixel=0,Size=UDim2.fromOffset(Props.TagSize.X,Props.TagSize.Y)})
 	node("UICorner",pill,{CornerRadius=UDim.new(.5,0)})
-	local stroke=node("UIStroke",pill,{Color=Props.Ink,Thickness=2,Enabled=false})
-	local label=node("TextLabel",pill,{Name="Name",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),TextColor3=Props.Ink,Font=Enum.Font.FredokaOne,TextSize=15,
-		TextTruncate=Enum.TextTruncate.AtEnd,AutoLocalize=false,Text=""})
-	local Icons=require(script.Parent.DashIcons)
-	local image=Icons.image("racingFlag")
-	local flag=if image then node("ImageLabel",pill,{Name="Flag",BackgroundTransparency=1,Image=image,Size=UDim2.fromOffset(14,14),Visible=false})
-		else node("TextLabel",pill,{Name="Flag",BackgroundTransparency=1,Text="⚑",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=Props.Ink,AutoLocalize=false,
-			Size=UDim2.fromOffset(14,14),Visible=false})
+	local stroke=node("UIStroke",pill,{Color=Props.Ink,Thickness=2})
+	local label=node("TextLabel",pill,{Name="Name",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),TextColor3=Props.Text,TextStrokeColor3=Props.Ink,
+		TextStrokeTransparency=0,Font=Enum.Font.FredokaOne,TextSize=13,TextTruncate=Enum.TextTruncate.AtEnd,AutoLocalize=false,Text=""})
 	local stem=node("Frame",holder,{Name="Stem",BackgroundColor3=Props.Ink,BorderSizePixel=0,Size=UDim2.fromOffset(2,0),Visible=false})
 	local chevron=node("Frame",holder,{Name="Chevron",BackgroundTransparency=1,Size=UDim2.fromOffset(Props.Chevron,Props.Chevron),Visible=false})
 	for side=-1,1,2 do
@@ -227,15 +230,18 @@ function Props:ensureTag(slot)
 		node("UICorner",bar,{CornerRadius=UDim.new(.5,0)})
 		node("UIStroke",bar,{Color=Props.Ink,Thickness=1.5})
 	end
-	tag={part=anchor,board=board,holder=holder,scale=scale,pill=pill,stroke=stroke,label=label,flag=flag,stem=stem,chevron=chevron,alpha=0,text=""}
+	tag={part=anchor,board=board,holder=holder,scale=scale,pill=pill,stroke=stroke,label=label,stem=stem,chevron=chevron,alpha=0,text="",cpu=false}
 	self.tags[slot]=tag
 	return tag
 end
--- The name over a seat's pet (a pal's, or a racer's pet name). Returns the tag, or nil past the budget.
-function Props:tag(slot,text)
+-- The text over a seat's pet: an owner's DisplayName, or with `cpu` the CPU label (UICopy dash.cpu, translated;
+-- `text` is ignored). Returns the tag, or nil past the budget.
+function Props:tag(slot,text,cpu)
 	local tag=self:ensureTag(slot)
 	if not tag then return nil end
-	tag.text=text or"";tag.used=true
+	tag.cpu=cpu==true
+	tag.text=if tag.cpu then require(game:GetService("ReplicatedStorage").Shared.UICopy).get("dash.cpu")else text or""
+	tag.used=true
 	return tag
 end
 -- Where the seat's pet's head is this frame, and what it is doing: info = {lane, pal, mine, finished}.
@@ -250,147 +256,98 @@ function Props:untag(slot)
 	local tag=self.tags[slot]
 	if tag then tag.used=false;tag.touched=false;tag.mode=nil;tag.alpha=0;tag.board.Enabled=false end
 end
--- One tag's look for a mode; written only when it changes.
-local function dress(tag,mode,tier,width,racingText)
-	local key=mode..":"..tier..":"..width..":"..(if mode=="racing"then racingText else tag.text)
+-- One tag's look; written only when it changes.
+local function dress(tag,slot,tier,width,mine,reach)
+	local key=table.concat({slot,tier,width,tag.text,tostring(tag.cpu),tostring(mine),reach},"|")
 	if tag.dressed==key then return end
 	tag.dressed=key
 	local board,pill,label=tag.board,tag.pill,tag.label
-	local h=if mode=="racing"then Props.RacingH else Props.NameH
-	local stem=if mode=="name"then tier*Props.TierPx+Props.Stem else 0
-	pill.Visible=mode~="chevron"
-	tag.chevron.Visible=mode=="chevron"
-	tag.flag.Visible=mode=="racing"
-	tag.stem.Visible=stem>0
-	tag.stroke.Enabled=mode~="leaf"
-	board.AlwaysOnTop=mode=="name"
-	board.MaxDistance=if mode=="racing"then Props.RacingReach else 90
-	if mode=="chevron"then
-		board.Size=UDim2.fromOffset(Props.Chevron+4,Props.Chevron+8)
-		tag.chevron.Position=UDim2.fromOffset(2,0)
-		return
-	end
-	board.Size=UDim2.fromOffset(width,h+stem)
+	local h=Props.NameH
+	local chev=if mine then Props.Chevron+2 else 0
+	local stem=tier*Props.TierPx+Props.Stem
+	board.AlwaysOnTop=true
+	board.MaxDistance=reach
+	board.Size=UDim2.fromOffset(width,h+chev+stem)
+	pill.Visible=true
 	pill.Size=UDim2.fromOffset(width,h)
-	pill.BackgroundColor3=if mode=="leaf"then Props.Leaf elseif mode=="name"and tag.info and tag.info.mine then Props.Lemon else Props.Cream
-	pill.BackgroundTransparency=.1
-	tag.stem.Position=UDim2.fromOffset(math.floor(width/2)-1,h);tag.stem.Size=UDim2.fromOffset(2,stem)
-	if mode=="racing"then
-		label.Text=racingText;label.AutoLocalize=true;label.TextSize=12
-		tag.flag.Position=UDim2.fromOffset(7,3)
-		label.Position=UDim2.fromOffset(7+14+4,0);label.Size=UDim2.new(1,-(7+14+4+9),1,0)
-		label.TextXAlignment=Enum.TextXAlignment.Left
-	else
-		label.Text=tag.text;label.AutoLocalize=false;label.TextSize=if mode=="name"then 13 else 15
-		label.Position=UDim2.fromOffset(if mode=="name"then Props.NamePad else 0,0)
-		label.Size=if mode=="name"then UDim2.new(1,-Props.NamePad*2,1,0)else UDim2.fromScale(1,1)
-		label.TextXAlignment=Enum.TextXAlignment.Center
-	end
+	pill.BackgroundColor3=Props.pillColour(slot,tag.cpu)
+	tag.stroke.Enabled=true
+	label.AutoLocalize=tag.cpu==true;label.Text=tag.text -- names are proper names; only the CPU label is UICopy
+	label.TextColor3=Props.Text;label.TextStrokeColor3=Props.Ink
+	label.Position=UDim2.fromOffset(Props.NamePad,0);label.Size=UDim2.new(1,-Props.NamePad*2,1,0)
+	label.TextXAlignment=Enum.TextXAlignment.Center
+	tag.chevron.Visible=mine
+	tag.chevronX,tag.chevronY,tag.bob=math.floor((width-Props.Chevron)/2),h+1,nil
+	tag.chevron.Position=UDim2.fromOffset(tag.chevronX,tag.chevronY)
+	tag.stem.Visible=true
+	tag.stem.Position=UDim2.fromOffset(math.floor(width/2)-1,h+chev);tag.stem.Size=UDim2.fromOffset(2,stem)
 end
-local function nearer(a,b)return a.away<b.away end
--- Once a frame. anchor: the player's own pet (nil = none). project(position) -> screen x, y in px, or nil off screen.
--- ctx (nil = after the names, for a racer): {viewer = "racer" | "onlooker", now, dt, reduced, namesUntil, running}.
+-- Once a frame. anchor: the player's own pet (nil = none; how far a tag is when the projection gives no depth).
+-- project(position) -> screen x, y in px and depth, or nil off screen. ctx: {viewer = "racer" | "onlooker", now, dt,
+-- reduced, off (no race on this screen: every tag goes)}.
 function Props:placeTags(anchor,project,ctx)
 	ctx=ctx or {}
 	local now,dt,reduced=ctx.now or 0,ctx.dt or 0,ctx.reduced==true
-	local onlooker=ctx.viewer=="onlooker"
-	local names=not onlooker and ctx.namesUntil~=nil and now<ctx.namesUntil
-	if not names then self.popAt=nil end
-	local order,named=self.order,{}
-	table.clear(order)
+	local reach=if ctx.viewer=="onlooker"then Props.OnlookerReach else Props.Reach
+	self.popAt=self.popAt or {}
+	local shown=self.order
+	table.clear(shown)
 	for slot,tag in pairs(self.tags)do
 		local info=tag.info or {}
-		local want=nil
-		if tag.used and tag.touched then
-			if onlooker then
-				if ctx.running and not info.finished then want="racing"end
-			elseif names then want="name"
-			elseif info.mine then if not info.finished then want="chevron"end
-			elseif info.pal and anchor then
-				tag.away=(tag.part.Position-anchor).Magnitude
-				if tag.away<=Props.TagReach then
-					tag.x,tag.y=project(tag.part.Position)
-					if tag.x then table.insert(order,tag)end
-				end
-			end
-		end
-		tag.want=want
 		tag.slot=slot
-		if want=="name"then
-			local x,y=project(tag.part.Position)
+		tag.want=ctx.off~=true and tag.used==true and tag.touched==true and not info.finished and tag.text~=""
+		if tag.want then
+			local x,y,depth=project(tag.part.Position)
 			if x then
 				tag.x,tag.y=x,y
-				tag.away=if anchor then(tag.part.Position-anchor).Magnitude else 0
-				table.insert(named,tag)
-			else tag.want=nil end
-		end
+				tag.away=if type(depth)=="number"then depth elseif anchor then(tag.part.Position-anchor).Magnitude else 0
+				tag.width=math.clamp(Props.NamePad*2+Props.measure(tag.text,13),40,Props.NameMax)
+				table.insert(shown,tag)
+			end
+		else self.popAt[tag]=nil end
 	end
-	-- Leaf tags: nearest first, none over another.
-	table.sort(order,nearer)
-	for i,tag in ipairs(order)do
-		local free=true
-		for j=1,i-1 do
-			local other=order[j]
-			if other.want=="leaf"and math.abs(tag.x-other.x)<Props.TagSize.X+Props.TagGap and math.abs(tag.y-other.y)<Props.TagSize.Y+Props.TagGap then free=false;break end
-		end
-		if free then tag.want="leaf"end
-	end
-	-- Names: measured, tiered, popping in left to right.
+	-- Tiers: measured, odd lanes low, even a tier up, overlaps pushed up. Off screen keeps its last tier.
+	table.sort(shown,function(a,b)return a.slot<b.slot end)
 	local list={}
-	for index,tag in ipairs(named)do
-		tag.width=math.clamp(Props.NamePad*2+Props.measure(tag.text,13),40,Props.NameMax)
-		list[index]={lane=tag.info and tag.info.lane or tag.slot,x=tag.x,y=tag.y,w=tag.width,away=tag.away}
-	end
+	for index,tag in ipairs(shown)do list[index]={lane=tag.info and tag.info.lane or tag.slot,x=tag.x,y=tag.y,w=tag.width,away=tag.away}end
 	local tiers=Props.tiers(list)
-	-- Each name pops the first frame it is seen, left to right, PopGap after the one before.
-	if names then
-		self.popAt=self.popAt or {}
-		local fresh={}
-		for _,tag in ipairs(named)do if not self.popAt[tag]then table.insert(fresh,tag)end end
-		table.sort(fresh,function(a,b)return a.x<b.x end)
-		for _,tag in ipairs(fresh)do
-			local at=math.max(now,self.popNext or now)
-			self.popAt[tag]=at
-			self.popNext=at+Props.PopGap
-		end
-	else self.popNext=nil end
-	local racingText=nil
-	for _,tag in pairs(self.tags)do
+	for index,tag in ipairs(shown)do tag.tier=tiers[index]end
+	-- Each tag pops the first frame it is seen, left to right, PopGap after the one before.
+	local fresh={}
+	for _,tag in ipairs(shown)do if not self.popAt[tag]then table.insert(fresh,tag)end end
+	table.sort(fresh,function(a,b)return a.x<b.x end)
+	for _,tag in ipairs(fresh)do
+		local at=math.max(now,self.popNext or now)
+		self.popAt[tag]=at
+		self.popNext=at+Props.PopGap
+	end
+	for slot,tag in pairs(self.tags)do
 		local want=tag.want
+		local mine=want and tag.info~=nil and tag.info.mine==true
 		if want then
-			tag.mode=want
-			if want=="racing"and not racingText then racingText=require(game:GetService("ReplicatedStorage").Shared.UICopy).get("dash.racing")end
-			local tier=0
-			for index,item in ipairs(named)do if item==tag then tier=tiers[index]end end
-			tag.tier=tier
-			local width=if want=="name"then tag.width elseif want=="racing"then 7+14+4+Props.measure(racingText,12)+9 else Props.TagSize.X
-			dress(tag,want,tier,width,racingText or"")
+			tag.mode="tag"
+			dress(tag,slot,tag.tier or 0,tag.width or Props.TagSize.X,mine,reach)
 		end
-		-- Fades: names out over NamesFade, Racing in and out over RacingFade, the leaf and chevron at once.
-		local target=if want then 1 else 0
-		local seconds=if tag.mode=="racing"then Props.RacingFade elseif tag.mode=="name"and not want then Props.NamesFade else 0
-		if reduced or seconds==0 then tag.alpha=target
-		elseif tag.alpha<target then tag.alpha=math.min(target,tag.alpha+dt/seconds)
-		else tag.alpha=math.max(target,tag.alpha-dt/seconds)end
-		if want=="name"and tag.alpha<1 then tag.alpha=1 end -- names pop in, they do not fade in
+		-- Pop in, fade out over FadeSeconds (at once with Reduced Motion).
+		if want or reduced then tag.alpha=if want then 1 else 0
+		else tag.alpha=math.max(0,tag.alpha-dt/Props.FadeSeconds)end
 		local on=tag.alpha>0
 		if tag.board.Enabled~=on then tag.board.Enabled=on end
 		if on then
 			local fade=1-tag.alpha
 			if tag.shownFade~=fade then
 				tag.shownFade=fade
-				tag.pill.BackgroundTransparency=.1+.9*fade;tag.label.TextTransparency=fade;tag.stroke.Transparency=fade
-				tag.stem.BackgroundTransparency=fade
-				if tag.flag:IsA("ImageLabel")then tag.flag.ImageTransparency=fade else tag.flag.TextTransparency=fade end
+				tag.pill.BackgroundTransparency=.1+.9*fade;tag.label.TextTransparency=fade;tag.label.TextStrokeTransparency=fade
+				tag.stroke.Transparency=fade;tag.stem.BackgroundTransparency=fade
 			end
 			local pop=1
-			if tag.mode=="name"and self.popAt and self.popAt[tag]and not reduced then
+			if want and self.popAt[tag]and not reduced then
 				pop=.8+.2*math.clamp((now-self.popAt[tag])/Props.PopSeconds,0,1)
 			end
 			if tag.scale.Scale~=pop then tag.scale.Scale=pop end
-			if tag.mode=="chevron"then
-				local bob=if reduced then 0 else math.floor(3*math.sin(now*math.pi*2)+.5)
-				if tag.bob~=bob then tag.bob=bob;tag.chevron.Position=UDim2.fromOffset(2,3+bob)end
+			if mine then
+				local bob=if reduced then 0 else math.floor(2*math.sin(now*math.pi*2)+.5)
+				if tag.bob~=bob then tag.bob=bob;tag.chevron.Position=UDim2.fromOffset(tag.chevronX or 0,(tag.chevronY or 0)+bob)end
 			end
 		else tag.mode=nil end
 		tag.touched=false

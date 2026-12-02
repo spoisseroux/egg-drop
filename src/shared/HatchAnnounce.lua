@@ -7,10 +7,13 @@
 --
 --   what announces  a random roll (never a restricted player's fixed pick, never a replay, never a duplicate Names
 --                   piece) whose exact chance, read from the odds the egg showed before the roll, is
---                     <= TopMaxPercent (5%) at the Epic or Sparkle tier, or
---                     <= AnyMaxPercent (2%) at any tier (the Names Egg's Rare at 1.2%).
---                   Rack Rares (about 4.5 to 11%), Toy and Deck Rares, and the Snack Egg's Feast (10%, with pity) stay
---                   quiet. Epic and Sparkle on a pool the player has nearly emptied (a 30% "Epic") stay quiet too.
+--                     <= TopMaxPercent (8%) at the Epic or Sparkle tier, or
+--                     <= AnyMaxPercent (8%) at the Rare tier and up (the Names Egg's Rare at 1.2%).
+--                   Spencer 2026-12-01 ("i pulled a rare and it didnt show up in chat? bc it was only 7% rare? ... with
+--                   only 12 people per server it shouldnt fill that bad?"): was 5% / 2%, so the daily racks' Rares (about
+--                   4.5 to 11%) stayed quiet; now those at 8% or rarer say it too. The Snack Egg's Feast (10%, with pity),
+--                   Rares above 8%, and Epic or Sparkle on a pool the player has nearly emptied (a 30% "Epic") stay quiet.
+--                   The limits below still cap a server at 6 lines a minute.
 --   the line        UICopy rareHatch.say.<word> with {player} (the server's DisplayName), {item} (rareHatch.item.<kind>
 --                   over the catalogue name) and {chance} (OddsText.precise: "1%", "0.4%", "2.152%").
 --   the limits      per player: one line every PlayerGap (20 s), the rarest held one winning; each line waits Hold
@@ -27,8 +30,8 @@ local Announce={}
 Announce.Remote="HatchAnnounce" -- ReplicatedStorage.Remotes, S->C: the packet below
 Announce.Attribute="RareHatch_on"
 Announce.Key="rare_hatch_say"
-Announce.TopMaxPercent=5
-Announce.AnyMaxPercent=2
+Announce.TopMaxPercent=8
+Announce.AnyMaxPercent=8
 Announce.Hold=7
 Announce.PlayerGap=20
 Announce.ServerGap=4

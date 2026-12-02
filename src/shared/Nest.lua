@@ -4,7 +4,8 @@
 --
 -- Saved entry (hatching save `nest`, never in valid(), never sanitised at load: it fails closed, FindsState pattern):
 --   {at=<unix s the egg landed>, n=<eggs hatched, 0 and up>, gift=<stored gift id string or a Stars number>,
---    op=<claim proof>, receipt=<last claim>, tucked=<bool>, pet=<pet id stored at land>}
+--    op=<claim proof>, receipt=<last claim>, tucked=<bool>, pet=<pet id stored at land>,
+--    wait=<true: the first egg waits for Tuck in>, from=<unix s Tuck in started its clock>}
 -- A bad `n` reads as WeekLength (week done: after-week eggs only); a bad `at`, or one more than FutureSlack ahead,
 -- gets a fresh land write that keeps `n`. The clock is server time only. No skip of any kind, ever.
 local Nest={}
@@ -69,9 +70,11 @@ Nest.AfterWeek=table.freeze({kind="stars",stars=Nest.AfterWeekStars})
 --                     (an owned or missing item already shows as kind "stars" with its swapped Stars added)
 --   tucked   boolean  Tuck in pressed for this egg
 --   pet      string   the pet id stored at land (hat and neck gifts are for this pet)
+--   paused   boolean  the first egg is waiting for Tuck in (its clock has not started: left = Seconds, readyAt is a
+--                     placeholder the client must not count down from)
 -- Missing key = no nest (switch off, or no egg landed yet).
 Nest.PublicShape=table.freeze({at="number",readyAt="number",left="number",ready="boolean",n="integer",egg="integer",
-	week="boolean",gift="table",tucked="boolean",pet="string"})
+	week="boolean",gift="table",tucked="boolean",pet="string",paused="boolean"})
 
 local function finite(value)
 	return type(value)=="number"and value==value and value~=math.huge and value~=-math.huge
@@ -94,10 +97,37 @@ function Nest.sane(entry,now)
 	if type(entry)~="table"or not finite(entry.at)or not finite(now)then return false end
 	return entry.at<=now+Nest.FutureSlack
 end
--- Seconds grown: min(elapsed, Seconds), clamped at 0 (a slightly future `at` is "just landed"). nil = no egg.
+-- When the egg's clock started: `from` (saved by Tuck in on an egg that waits, below) when it is a sane number, else `at`.
+-- Spencer 2026-12-01 ("should the bonus egg only start once we tuck it in?"): the FIRST egg lands with `wait = true`
+-- (NestState.land, behind FeatureFlags.NestTuckClock) and does not grow until Tuck in, which saves `from = now`. Every
+-- later egg grows from the moment it lands, as before (nothing prompts a tuck for those). A saved `wait` is honoured
+-- whatever the switch says, so turning the switch off never thaws or freezes an egg already in a nest.
+-- Code review 2026-12-01: an egg nobody tucks in (the onboarding guard can waive the step) is never stuck: its clock
+-- starts by itself WaitCap after it landed.
+Nest.WaitCap=24*3600
+function Nest.clockStart(entry,now)
+	local capped=entry.at+Nest.WaitCap
+	if entry.wait==true and entry.tucked~=true then return capped end
+	if entry.wait==true then
+		-- tucked: the tuck time; a missing or malformed `from` (not a number, before the land, past the cap, or far ahead
+		-- of the server clock) reads as the cap, so it is never earlier than the cap would make it
+		local from=entry.from
+		if finite(from)and from>=entry.at and from<=capped and(not finite(now)or from<=now+Nest.FutureSlack)then return from end
+		return capped
+	end
+	return entry.at
+end
+-- Is this egg still waiting for Tuck in (its clock not started) at `now`? Past the cap it grows untucked.
+function Nest.paused(entry,now)
+	if type(entry)~="table"or entry.wait~=true or entry.tucked==true then return false end
+	return not finite(now)or not finite(entry.at)or now<entry.at+Nest.WaitCap
+end
+-- Seconds grown: min(elapsed, Seconds), clamped at 0 (a slightly future `at` is "just landed"). nil = no egg. An egg
+-- waiting for Tuck in has grown 0.
 function Nest.grown(entry,now)
 	if not Nest.sane(entry,now)then return nil end
-	return math.clamp(now-entry.at,0,Nest.Seconds)
+	if Nest.paused(entry,now)then return 0 end
+	return math.clamp(now-Nest.clockStart(entry,now),0,Nest.Seconds)
 end
 -- Ready to hatch at `now`? A missing or malformed entry is never ready.
 function Nest.ready(entry,now)

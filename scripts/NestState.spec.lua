@@ -45,8 +45,60 @@ return function(server)
 	end
 	local function saved(db)return db.player_1.hatching end
 	local function ready(c)c.advance(Nest.Seconds)end
+	-- The cases below this one were written for eggs that grow from land; they run with the tuck clock off.
+	local tuckWas=State.tuckClock
+	State.tuckClock=false
 	local ok,problem=pcall(function()
 		Onboard.inject(ON)
+		test("Spencer 2026-12-01: the first egg waits for Tuck in; the clock starts at the tuck; later eggs grow at once",function()
+			State.tuckClock=true
+			local h,db,c=fixture()
+			assert(H.nestLand(h,"l1","pip"))
+			assert(saved(db).nest.wait==true and saved(db).nest.from==nil,"the first egg lands waiting")
+			local public=H.public(h).nest
+			assert(public.paused==true and public.left==Nest.Seconds and not public.ready,"paused: nothing counts down")
+			c.advance(Nest.Seconds+3600)
+			local writes=c.writes
+			assert(select(2,H.nestClaim(h,"c0","pip"))=="NotReady"and c.writes==writes,"9 h untucked: still not ready (read() carries wait)")
+			assert(H.public(h).nest.left==Nest.Seconds)
+			local tuckAt=c.now
+			assert(H.nestTuck(h,"t1",0))
+			local nest=saved(db).nest
+			assert(nest.tucked==true and nest.from==tuckAt and nest.at==tuckAt-(Nest.Seconds+3600),"at stays the land time; from is the tuck")
+			public=H.public(h).nest
+			assert(public.paused==false and public.readyAt==tuckAt+Nest.Seconds and public.left==Nest.Seconds)
+			c.advance(Nest.Seconds-1)
+			assert(select(2,H.nestClaim(h,"c1","pip"))=="NotReady")
+			c.advance(1)
+			assert(H.nestClaim(h,"c1","pip"))
+			nest=saved(db).nest
+			assert(nest.n==1 and nest.wait==nil and nest.from==nil and nest.at==c.now,"the next egg has no wait")
+			assert(H.public(h).nest.paused==false)
+			c.advance(Nest.Seconds)
+			assert(H.nestClaim(h,"c2","pip"),"egg 2 grows untucked")
+			-- a saved wait is honoured with the switch off; a bad `from` falls back to `at`
+			State.tuckClock=false
+			h=c.reload({at=c.now,n=0,gift=10,tucked=false,pet="pip",wait=true})
+			c.advance(Nest.Seconds*2);assert(select(2,H.nestClaim(h,"c3","pip"))=="NotReady","switch off: a waiting egg still waits")
+			h=c.reload({at=c.now-Nest.Seconds,n=0,gift=10,tucked=true,pet="pip",wait=true,from="x"})
+			assert(H.public(h).nest.ready==false,"a malformed from reads as the cap, never earlier")
+			h=c.reload({at=c.now-Nest.WaitCap-Nest.Seconds,n=0,gift=10,tucked=true,pet="pip",wait=true,from="x"})
+			assert(H.public(h).nest.ready==true,"... and the cap does come")
+			h=c.reload({at=c.now-Nest.Seconds,n=0,gift=10,tucked=true,pet="pip",wait=true,from=c.now+10*86400})
+			assert(H.public(h).nest.ready==false,"a from far in the future reads as the cap")
+			-- code review: an egg nobody tucks in grows by itself WaitCap after it landed; a late tuck keeps that clock
+			h=c.reload({at=c.now-Nest.WaitCap+60,n=0,gift=10,tucked=false,pet="pip",wait=true})
+			assert(H.public(h).nest.paused==true and H.public(h).nest.left==Nest.Seconds)
+			c.advance(120)
+			local p=H.public(h).nest;assert(p.paused==false and p.left==Nest.Seconds-60,"past the cap: growing untucked")
+			assert(H.nestTuck(h,"t9",0));assert(saved(db).nest.from==nil,"a tuck after the cap does not restart the clock")
+			c.advance(Nest.Seconds-60);assert(H.nestClaim(h,"c9","pip"),"ready WaitCap + 8 h after it landed")
+			-- the switch off: a first egg grows from land, as before
+			h=c.reload(nil)
+			assert(H.nestLand(h,"l9","pip"))
+			assert(saved(db).nest.wait==nil and H.public(h).nest.paused==false)
+		end)
+		State.tuckClock=false
 		test("land: the first egg lands now for the pet, with its gift stored; a second land is Growing and writes nothing",function()
 			local h,db,c=fixture()
 			assert(H.public(h).nest==nil,"no key until the first egg lands")
@@ -251,6 +303,7 @@ return function(server)
 		end)
 	end)
 	Onboard.inject(nil)
+	State.tuckClock=tuckWas
 	assert(ok,problem)
 	return{passed=#cases,cases=cases}
 end

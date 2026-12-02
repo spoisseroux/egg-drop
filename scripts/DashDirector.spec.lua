@@ -65,6 +65,38 @@ return function(server)
 		local said=c.last(1,"result");assert(said.place==result.place and said.us==result.us and #said.seats==4 and said.seed==nil)
 		assert(c.count("judged")>=6 and c.d.roster(c.d).phase=="idle")
 	end)
+	test("Spencer 2026-12-01: each pal is dealt a look at the lock (a body colour, a hat and one more item), valid on every client, no two alike, the same for the same race",function()
+		local Look=require(Shared.DashLook)
+		local HttpService=game:GetService("HttpService")
+		local function looks(c)
+			local out={}
+			for seat=2,4 do
+				local pal=c.roster.seats[seat]
+				local clean=Look.clean(pal.petId,pal.look)
+				assert(clean and clean.body==pal.look.body and clean.wear.Hat==pal.look.wear.Hat,"a clean look: "..seat)
+				local count=0;for slot in pairs(clean.wear)do count+=1;assert(Look.Slots[slot],slot)end
+				assert(count==2,"a hat and one more")
+				local appearance=Look.appearance(pal.petId,pal.look)
+				assert(appearance.mainColour==pal.look.body and appearance.wearables.Hat==pal.look.wear.Hat)
+				out[seat]=pal.look
+			end
+			return out
+		end
+		local c=rig();c.d:join(1,"fun");c.until_("countdown")
+		local first=looks(c)
+		for a=2,4 do for b=a+1,4 do assert(first[a].body~=first[b].body and first[a].wear.Hat~=first[b].wear.Hat,"no two alike")end end
+		local decoded=HttpService:JSONDecode(HttpService:JSONEncode(c.roster))
+		assert(Look.clean(decoded.seats[2].petId,decoded.seats[2].look),"survives the roster's JSON")
+		local again=rig();again.d:join(1,"fun");again.until_("countdown")
+		local second=looks(again)
+		for seat=2,4 do assert(second[seat].body==first[seat].body and second[seat].wear.Hat==first[seat].wear.Hat,"the race id deals it")end
+		-- Nothing a client is sent can be trusted: a malformed look is no look (the default).
+		for _,bad in ipairs({"x",{body=1},{body="no_such"},{body=first[2].body,wear={Hat="no_such"}},{body=first[2].body,wear={Tail=first[2].wear.Hat}},
+			{body=first[2].body,wear={Hat=first[2].wear.Hat,Neck="beads",Eyewear="x",Shirt="tee"}},{body=first[2].body,wear="Hat"}})do
+			assert(Look.clean("pip",bad)==nil and Look.appearance("pip",bad)==nil)
+		end
+		assert(Look.clean(nil,first[2])==nil)
+	end)
 	test("nothing sent to clients carries the seed, the zoomies moments or another pet's levels",function()
 		local c=rig();c.level={[1]={speed=20,energy=20,jump=20},[2]={speed=22,energy=20,jump=20}}
 		c.d:join(1,"stats");c.d:join(2,"fun");c.until_("race");c.run(3)

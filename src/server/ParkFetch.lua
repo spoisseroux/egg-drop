@@ -34,8 +34,8 @@ local function homesOf(park)
 	homesByLayout[park]=list
 	return list
 end
-local function laneFrom(park,home,ownerPosition)
-	local axis=ownerPosition and Vector3.new(home.X-ownerPosition.X,0,home.Z-ownerPosition.Z)or Vector3.new(1,0,0)
+local function laneFrom(park,home,ownerPosition,facing)
+	local axis=facing or(ownerPosition and Vector3.new(home.X-ownerPosition.X,0,home.Z-ownerPosition.Z))or Vector3.new(1,0,0)
 	if axis.Magnitude<.1 then axis=Vector3.new(1,0,0)else axis=axis.Unit end
 	for _,turn in ipairs({0,math.pi*.5,-math.pi*.5,math.pi})do
 		local dir=Vector3.new(axis.X*math.cos(turn)+axis.Z*math.sin(turn),0,-axis.X*math.sin(turn)+axis.Z*math.cos(turn))
@@ -47,7 +47,23 @@ local function laneFrom(park,home,ownerPosition)
 	end
 	return nil
 end
-function Fetch:lane(ownerPosition)
+-- Beta (67) note (Spencer 2026-12-01: "it throws from the center position where the ball lies? not where the player
+-- is?"): with the thrower's position, the throw starts where they stand (snapped to the ground, when that spot is
+-- inside the park and clear) and flies the way they face (`yaw`, the root's LookVector as atan2(X, Z)), then a
+-- quarter turn either way, then back. Only when no lane from there is clear does it fall back to the park's homes.
+function Fetch:ownLane(ownerPosition,yaw)
+	local park=self.layout
+	if typeof(ownerPosition)~="Vector3"then return nil end
+	local spot=Vector3.new(ownerPosition.X,park.ground(ownerPosition.X,ownerPosition.Z),ownerPosition.Z)
+	if spot~=spot or not park.inside(spot,-2)or not park.clearOfKeepout(spot,.6)then return nil end
+	local facing=if type(yaw)=="number"and yaw==yaw and math.abs(yaw)<1e6 then Vector3.new(math.sin(yaw),0,math.cos(yaw))else nil
+	return laneFrom(park,spot,nil,facing or Vector3.new(park.Center.X-spot.X,0,park.Center.Z-spot.Z))
+end
+function Fetch:lane(ownerPosition,yaw)
+	if yaw~=nil then
+		local from,target=self:ownLane(ownerPosition,yaw)
+		if from then return from,target,true end
+	end
 	for _,home in ipairs(homesOf(self.layout))do
 		local from,target=laneFrom(self.layout,home,ownerPosition)
 		if from then return from,target end
@@ -141,7 +157,7 @@ function Fetch:throw(ownerId)
 	local actor,input=self.garden.actors[ownerId],self.garden.inputs[ownerId]
 	local park=self.layout;local now=self.director:clock()
 	if not actor or not actor.park or actor.park.parkId~=park.Id or actor.mode~="Room"or not input or not input.alive or not park.member(input.position,true)then return false,"NotInPark"end
-	local home,target=self:lane(input.position)
+	local home,target,own=self:lane(input.position,input.yaw or 0)
 	if not home then return false,"NoLane"end
 	local flight,why
 	local reach=self:reachOf(ownerId)
@@ -156,7 +172,10 @@ function Fetch:throw(ownerId)
 	-- Every path is preflighted before any reservation. Only now may actors transition.
 	self.serial+=1
 	local session={id=park.Id..":fetch:"..self.serial,ownerId=ownerId,winnerId=winner,owners=participants,plans=plans,generations={},
-		expiresAt=now+45,stage="chase",home=home,landing=target,throwStart=now,landTime=now+Fetch.ThrowSeconds,phaseEnd=now+Fetch.ThrowSeconds}
+		expiresAt=now+45,stage="chase",home=home,landing=target,throwStart=now,landTime=now+Fetch.ThrowSeconds,phaseEnd=now+Fetch.ThrowSeconds,
+		-- the ball leaves the thrower's hand (the carry anchor), not the ground spot
+		-- (code review: only when the throw starts where the owner stands; a fallback lane flies from its own spot)
+		from=if own and typeof(input.carryPosition)=="Vector3"and input.carryPosition==input.carryPosition then input.carryPosition else nil}
 	self.session=session
 	for _,id in ipairs(participants)do
 		local pet=self.garden.actors[id];local plan=plans[id]
@@ -244,9 +263,13 @@ function Fetch:step(now)
 		session.stage="home";session.homeStart=now;session.phaseEnd=now+Fetch.HomeSeconds
 		local winner=self.garden.actors[session.winnerId]
 		session.drop=self.garden:position(winner,now)
+		-- The ball stays where the pet drops it, at the thrower's feet (no roll back to the park's middle), and rests
+		-- there until the next throw. A drop outside the park keeps the old home.
+		if self.layout.inside(session.drop,0)then session.home=session.drop end
 		self.garden.dirty=true
 	else
 		self.session=nil
+		self.rest=session.home
 		for _,id in ipairs(session.owners)do self:clearPet(id,session,true)end
 		self.garden.dirty=true
 	end
@@ -255,7 +278,7 @@ function Fetch:snapshot()
 	local s=self.session
 	if not s then
 		local laneHome=self:lane()
-		local home=laneHome or self.layout.Center
+		local home=self.rest or laneHome or self.layout.Center
 		local available={};local any=false
 		for _,host in pairs(self.garden.actors)do
 			local input=self.garden.inputs[host.ownerId]
@@ -270,7 +293,7 @@ function Fetch:snapshot()
 		local lane=laneHome~=nil
 		return {stage="idle",home=A.pack(home),ready=lane and any,laneReady=lane,availableOwners=available}
 	end
-	return {id=s.id,stage=s.stage,home=A.pack(s.home),landing=A.pack(s.landing),throwStart=s.throwStart,landTime=s.landTime,winnerId=s.winnerId,
+	return {id=s.id,stage=s.stage,home=A.pack(s.home),from=s.from and A.pack(s.from)or nil,landing=A.pack(s.landing),throwStart=s.throwStart,landTime=s.landTime,winnerId=s.winnerId,
 		ownerIds=table.clone(s.owners),carrier=s.carrier,homeStart=s.homeStart,endTime=s.phaseEnd,drop=s.drop and A.pack(s.drop)or nil}
 end
 return Fetch

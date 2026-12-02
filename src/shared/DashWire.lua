@@ -133,8 +133,10 @@ function Wire.decode(value)
 end
 
 -- Roster: {v, phase="idle"|"gather"|"countdown"|"race"|"results", raceId?, mode?, band?, endsAt?, goAt?, plan?,
---   seats={{seat, userId?, petId, pal?, left?, name?=piece ids, tint?}}, queue={userIds}, best?={userId,us}}.
+--   seats={{seat, userId?, petId, pal?, left?, name?=piece ids, tint?, look?}}, queue={userIds}, best?={userId,us}}.
 -- plan is Sim.publicPlan: never the seed or the zoomies moments. Levels are never in it.
+-- look (a pal's, from the lock; Spencer 2026-12-01): {body=colour id, wear={slot=item id}}, DashLook's shape; a client
+-- checks it with DashLook.clean and draws the default look for anything else (an older client ignores it).
 Wire.Phases=table.freeze({idle=true,gather=true,countdown=true,race=true,results=true})
 function Wire.roster(value)
 	if type(value)~="table"or value.v~=Wire.Version or Wire.Phases[value.phase]~=true or type(value.seats)~="table"or type(value.queue)~="table"then return nil end

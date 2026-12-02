@@ -22,7 +22,7 @@ return function(server)
 		local c={now=1000,inputs={}}
 		for id=1,count do
 			local at=Park.Center+Vector3.new((id-1)*.4,0,0)
-			c.inputs[id]={petId="pip",owned=true,alive=true,characterId=1,petGeneration=0,mode="Room",anchor=at,position=at+Vector3.new(0,3,0),yaw=0}
+			c.inputs[id]={petId="pip",owned=true,alive=true,characterId=1,petGeneration=0,mode="Room",anchor=at,position=at+Vector3.new(0,3,0),yaw=math.pi/2}
 		end
 		c.garden=Garden.new({now=function()return c.now end,sharedToyEnabled=false})
 		c.garden:sync(c.inputs)

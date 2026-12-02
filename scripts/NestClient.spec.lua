@@ -97,6 +97,20 @@ return function(client)
 	end
 	local function state(ago,options)return{kind="state",public=public(ago,options)}end
 
+	test("Spencer 2026-12-01: a paused first egg (clock starts at Tuck in) never counts down and shows no ticket before the tuck",function()
+		local public={at=NOW-3*3600,readyAt=NOW+Nest.Seconds,left=Nest.Seconds,ready=false,n=0,egg=1,week=false,
+			gift={kind="hat",item="beanie",stars=10},tucked=false,pet="pip",paused=true}
+		local view=Client.parse(public)
+		assert(view.paused==true and Client.left(view,NOW)==Nest.Seconds and Client.left(view,NOW+9*3600)==Nest.Seconds,"frozen")
+		assert(Client.look(view,NOW+9*3600)=="small","the smallest look until tucked")
+		assert(Client.waitForTuck(view,false,Client.left(view,NOW))==true and Client.waitForTuck(view,true,Nest.Seconds)==false)
+		-- tucked: the server sends paused=false and a real readyAt; the clock runs again
+		public.paused=false;public.tucked=true;public.readyAt=NOW+Nest.Seconds
+		view=Client.parse(public)
+		assert(not view.paused and Client.left(view,NOW+3600)==Nest.Seconds-3600 and Client.look(view,NOW+Nest.Seconds)=="ready")
+		-- a tucked packet that still says paused (an odd server) is treated as running
+		public.paused=true;assert(not Client.parse(public).paused)
+	end)
 	test("off: nil with the ceiling off; with the switch off no part, no remote bound, no packet sent",function()
 		Onboard.inject({flags={OnboardingV3=false},studio=true})
 		assert(Client.mount({remotes={},root=function()end})==nil,"the ceiling")

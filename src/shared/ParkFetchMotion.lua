@@ -10,7 +10,9 @@ function Motion.sample(entry,now)
 	local landing=A.vector(entry.landing)or home
 	if entry.stage=="chase"then
 		local t=math.clamp((now-entry.throwStart)/math.max(.001,entry.landTime-entry.throwStart),0,1)
-		return home:Lerp(landing,t)+lift+Vector3.new(0,math.sin(math.pi*t)*1.8,0)
+		-- From the thrower's hand when the server sent it (beta 67), else from the ground spot as before.
+		local start=A.vector(entry.from)or(home+lift)
+		return start:Lerp(landing+lift,t)+Vector3.new(0,math.sin(math.pi*t)*1.8,0)
 	elseif entry.stage=="return"and entry.carrier then
 		local sample=A.sample(entry.carrier,now)
 		if sample then return sample.position+Vector3.new(math.sin(sample.yaw)*.42,.48,math.cos(sample.yaw)*.42)end

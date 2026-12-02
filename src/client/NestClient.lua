@@ -135,12 +135,18 @@ function Client.parse(public)
 	local readyAt=if finite(public.readyAt)then public.readyAt else public.at+Nest.Seconds
 	return{at=public.at,readyAt=readyAt,n=public.n,egg=if int(public.egg,1)then public.egg else public.n+1,
 		week=public.week==true or public.n>=Nest.WeekLength,tucked=public.tucked==true,
+		-- the first egg waiting for Tuck in (Spencer 2026-12-01): its clock has not started, so nothing counts down
+		paused=public.paused==true and public.tucked~=true,
 		pet=if type(public.pet)=="string"then public.pet else "",
 		gift={kind=kind,item=item,stars=if int(gift.stars)then gift.stars else 0}}
 end
 -- Seconds left (0 = ready) and the look at server time `now`.
-function Client.left(view,now)return math.max(0,view.readyAt-now)end
+function Client.left(view,now)
+	if view.paused then return Nest.Seconds end
+	return math.max(0,view.readyAt-now)
+end
 function Client.look(view,now)
+	if view.paused then return "small"end
 	if Client.left(view,now)<=0 then return "ready"end
 	return Nest.look({at=view.readyAt-Nest.Seconds},now)or "small"
 end
@@ -1111,8 +1117,10 @@ function Client.laterDay(left,now)
 end
 -- Pure (with the switch): no ticket yet for the first egg until it is tucked in (nest first only). Code review: the
 -- egg's clock runs from when it lands, not the tuck, so once it is ready the gold "Hatch egg!" ticket always shows.
+-- Spencer 2026-12-01: a paused first egg (its clock starts at Tuck in) never shows a ticket before the tuck either.
 function Client.waitForTuck(view,tucking,left)
-	return type(view)=="table"and view.n==0 and view.tucked~=true and not tucking and(tonumber(left)or 0)>0 and Client.firstTomorrow()
+	return type(view)=="table"and view.n==0 and view.tucked~=true and not tucking and(tonumber(left)or 0)>0
+		and(view.paused==true or Client.firstTomorrow())
 end
 function Client.firstTomorrow()
 	local ok,on=pcall(function()return require(game:GetService("ReplicatedStorage").Shared.Onboard).on("nestfirst")end)
@@ -1936,6 +1944,6 @@ function Client:summary()
 	if not self.isOpen or not self.view then return nil end
 	local now=self.now()
 	local left=Client.left(self.view,now)
-	return{left=left,look=Client.look(self.view,now),ready=left<=0,view=self.view}
+	return{left=left,look=Client.look(self.view,now),ready=left<=0,view=self.view,paused=self.view.paused==true}
 end
 return Client

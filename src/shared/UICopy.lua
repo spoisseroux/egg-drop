@@ -882,6 +882,7 @@ do
  dash.result.tomorrow="Stars again tomorrow"
  dash.result.saving="Saving…"
  dash.racing="Racing"
+ dash.cpu="CPU" -- the tag over a computer pal in Garden Dash (Spencer 2026-12-01, smash tags)
  dash.pad={dash="DASH",jump="JUMP",puff="PHEW!"} -- the HUD pads' words, in capitals as shown (so they localize as is)
  Table.results.inPlace.hatchShort="Hatch"
 end

@@ -3072,6 +3072,11 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.dash.cpu": {
+   "source": "CPU",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.dash.dash": {
    "source": "Dash",
    "context": "",

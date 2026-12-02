@@ -113,6 +113,10 @@ return function(server)
 	local function grown(c)
 		c.run(5);assert(c.saved(1),"landed");c.players[1].age(Nest.Seconds)
 	end
+	-- Written for eggs that grow from land (the first egg's wait for Tuck in is NestState.spec's); restored below.
+	local NestStateModule=require(server.NestState)
+	local tuckWas=NestStateModule.tuckClock
+	NestStateModule.tuckClock=false
 	local ok,problem=pcall(function()
 		test("the ceiling is off: mount makes nothing at all",function()
 			onboard({flags={}});local c=rig(1);assert(c.host==nil and next(c.remotes)==nil and #c.beat.list==0)
@@ -261,6 +265,7 @@ return function(server)
 		end)
 	end)
 	Onboard.inject(nil)
+	NestStateModule.tuckClock=tuckWas
 	assert(ok,problem)
 	return{passed=#cases,cases=cases}
 end

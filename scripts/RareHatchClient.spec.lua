@@ -55,7 +55,7 @@ return function(client)
 		warn=real
 		assert(ok and where=="rail"and #queued==2)
 		assert(Client.post(packet,{chat=function()return false end})==nil)
-		local common=table.clone(packet);common.percent=6
+		local common=table.clone(packet);common.percent=10 -- above the 8% line (Spencer 2026-12-01)
 		for _,bad in ipairs({5,{},{kind="won",name="Sky"},common})do
 			assert(Client.post(bad,{chat=function()error("never")end})==nil)
 			assert(Client.burst(bad)==false)
