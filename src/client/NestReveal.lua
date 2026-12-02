@@ -45,6 +45,7 @@ function Reveal.options(record,deps,wearing)
 	local reduced=deps.reduced or function()return false end
 	local o={text=function(key,vars)vars=vars or {};if vars.pet==nil then vars.pet=pet end;return UICopy.get(key,vars)end,
 		pet=pet,petId=record.pet,itemName=deps.itemName,rarity="common",audio=deps.audio,reduceEffects=reduced,reduced=reduced,
+		shell="nest", -- Spencer 2026-12-03: the hatch wears the Bonus Egg's own shell (HatchWarmup.hatchShell)
 		closed=function()if deps.closed then pcall(deps.closed)end end}
 	if record.gift=="hat"or record.gift=="neck"then
 		-- the item on the pet (the server wore it at the claim); RackShop.wearing draws it on the base look, only it (beta 49 note 3)

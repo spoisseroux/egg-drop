@@ -29,6 +29,9 @@ M.Types={
  -- sky blue, multi-colour balls with white wave stripes
  toycolour={name="Toy Colour Egg",colorMap="rbxassetid://100613031501704",roughness=0.24,core=Color3.fromHex("#FF6B5E"),bloom=Color3.fromHex("#FF8A3D"),crackLight=Color3.fromHex("#D4EEFF"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FF5A5F"),Color3.fromHex("#FFD23F"),Color3.fromHex("#7BE04A"),Color3.fromHex("#A46BFF"),Color3.fromHex("#FF8A2E")}},
  -- leaf green, tilted cream letter tiles
+ -- Spencer 2026-12-03 ("Hatching the bonus egg doesn't use the bonus egg texture"): the nest's sleepy Bonus Egg hatches in
+ -- its own lilac shell (the texture NestClient wears in the nest, scripts/draw_onboarding_textures.py; no no-seam map yet)
+ nest={name="Bonus Egg",colorMap="rbxassetid://116613877519776",roughness=0.3,core=Color3.fromHex("#FFF3C4"),bloom=Color3.fromHex("#FFE08A"),crackLight=Color3.fromHex("#FFF4DC"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#C9B4FF"),Color3.fromHex("#FFE08A")}},
  name={name="Names Egg",colorMap="rbxassetid://100121329688705",roughness=0.28,core=Color3.fromHex("#C8FF6B"),bloom=Color3.fromHex("#9BEA3A"),crackLight=Color3.fromHex("#C6F6E0"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FFF3D6"),Color3.fromHex("#C8FF6B"),Color3.fromHex("#34C38F")}},
 }
 -- Beta (63) row 3, Spencer: "When the egg is hatching on the hatch egg screen it shouldn't show the zigzag thing in on

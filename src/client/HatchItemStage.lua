@@ -1035,7 +1035,7 @@ function Stage:pullText()
  local egg=if o.egg then o.egg()else nil
  egg=if type(egg)=="string"then egg else ""
  if self.eggText.Text~=egg then self.eggText.Text=egg;self:layoutPills()end
- if o.sticker then local word=o.sticker();if type(word)=="string"and word~=""then self.stickerText.Text=word end end
+ if o.sticker then local word=o.sticker();if type(word)=="string"and word~=""and self.stickerText.Text~=word then self.stickerText.Text=word;self:layoutText()end end
  self:pullTray()
 end
 function Stage:pullTray()
@@ -1147,6 +1147,15 @@ function Stage:layoutText()
  -- on the card the chip stops short of the NEW! sticker (beta 59 note b: L.sticker.w)
  self.stickerW=math.min(if L.card then L.sticker.w else L.textW,sw)
  self.sticker.Size=UDim2.fromOffset(self.stickerW,L.sticker.h)
+ -- Spencer 2026-12-03 ("A gift from Bear!" spilled out of its capsule): words wider than the capped chip shrink to fit
+ -- (never under 11); the chip's own padding stays
+ if sw>self.stickerW then
+  local pad=math.floor(24*L.s)
+  local textW=math.max(1,sw-pad)
+  self.stickerText.TextSize=math.max(11,math.floor(L.text.sticker*math.max(1,self.stickerW-pad)/textW))
+ else
+  self.stickerText.TextSize=L.text.sticker
+ end
  local hasEffect=self.effect.Text~=""
  if L.card then
   -- the card: an effect line (if any) on top, then the Fun description, up to three lines in its box (LOOK-REVEAL);

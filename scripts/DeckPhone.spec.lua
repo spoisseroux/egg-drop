@@ -52,5 +52,22 @@ return function(client)
 		assert(h.height==8+2*h.row+h.total,"title 8, two rows, the total")
 	end)
 
+	test("the Stars reveal (Fable STARS-REVEAL, 2026-12-03): at most 9 small Stars, the last landing shows the amount, the same pile every time, junk draws nothing",function()
+		local Item=require(client.HatchDisplayItem)
+		assert(Item.starsCount(15)==9 and Item.starsCount(1)==1 and Item.starsCount(4)==4)
+		assert(Item.starsCount(0)==0 and Item.starsCount(-3)==0 and Item.starsCount(2.5)==0 and Item.starsCount("9")==0)
+		assert(Item.starsShown(15,9)==15 and Item.starsShown(1,1)==1 and Item.starsShown(15,0)==0)
+		assert(Item.starsShown(15,4)==6,"a share as each lands")
+		local a,b=Item.starsLayout(15),Item.starsLayout(15)
+		assert(#a==9)
+		for i=1,9 do
+			assert(a[i].x==b[i].x and a[i].y==b[i].y and a[i].roll==b[i].roll,"same layout for the same amount")
+			assert(a[i].x>=.26 and a[i].x<=.74 and a[i].y>=.71 and a[i].y<=.81,"on the grass")
+			assert(math.abs(a[i].roll)<=20 and math.abs(a[i].yaw)<=25)
+		end
+		assert(a[9].at>a[1].at,"front row lands last")
+		assert(#Item.starsLayout(0)==0)
+	end)
+
 	return {passed=#cases,cases=cases}
 end

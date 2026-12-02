@@ -112,7 +112,7 @@ function Stage.shell(record,options)
 	local want=(type(options)=="table"and type(options.shell)=="string"and options.shell)
 		or(type(record)=="table"and Stage.Shells[record.kind])or nil
 	if not want then return nil end
-	local ok,shell=pcall(function()return require(script.Parent:WaitForChild("HatchWarmup")).shellOf(want)end)
+	local ok,shell=pcall(function()local W=require(script.Parent:WaitForChild("HatchWarmup"));return if want=="nest"then W.hatchShell(want)else W.shellOf(want)end)
 	return if ok and type(shell)=="string"then shell else nil
 end
 -- Pure: does the record grant the player something they did not own (LOOK-REVEAL: the card's NEW! sticker, first time
@@ -296,7 +296,13 @@ function Stage.show(playerGui,record,options)
 			end
 		elseif result.starsAmount or result.nestCharm then
 			-- the napping egg's Stars or charm (beta 46 note 9): flat art, the same on the native stage and the 2D fallback
-			builder=function(parent,r,position,size,z)return require(script.Parent:WaitForChild("HatchDisplayItem")).nestArt(parent,r,position,size,z)end
+			-- Fable STARS-REVEAL (2026-12-03): the live reveal's audio and Reduced Motion; its cues play once per reveal
+			local live={audio=options.audio,reduced=reduced}
+			builder=function(parent,r,position,size,z)
+				local art=require(script.Parent:WaitForChild("HatchDisplayItem")).nestArt(parent,r,position,size,z,live)
+				live={audio=options.audio,reduced=reduced,muted=true}
+				return art
+			end
 		elseif type(options.resultBuilder)=="function"then
 			-- a Deck Egg pick: its flat art (RackArt), given by RackShop.mount
 			builder=options.resultBuilder

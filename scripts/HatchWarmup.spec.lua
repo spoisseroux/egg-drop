@@ -42,7 +42,9 @@ return function(client)
 		end
 		assert(Warm.hatchShell("outfit")=="outfit"and Warm.hatchShell("outfit",src.models)=="hue")
 		assert(Warm.artOf("nest")=="nest"and Warm.shellOf("nest")=="nest","EggHatchView's own tables never change")
-		assert(Warm.hatchArt("nest")=="hue"and Warm.hatchShell("nest")=="hue"and Warm.hatchShell("stat")=="stat")
+		-- 2026-12-03: the Bonus Egg hatches in its own 3D shell (EggModels.Types.nest); its 2D art is still the hue's
+		assert(Warm.hatchArt("nest")=="hue"and Warm.hatchShell("nest")=="nest"and Warm.hatchShell("stat")=="stat")
+		assert(Warm.hatchShell("nest",{Types={}})=="hue","models without the nest shell keep the hue")
 	end)
 
 	test("the list per egg: its shell colorMap first, the stage atlases (the egg sprites), the shell art, the checker; deduplicated, no mesh",function()
@@ -108,7 +110,7 @@ return function(client)
 		local all=Warm.allImages(live)
 		assert(#all>=7 and #all<=Warm.Cap,#all)
 		for _,uri in ipairs(all)do assert(not meshes[uri],"a mesh id asked for as an image: "..uri)end
-		assert(#Warm.shellTypes(Models)==11,"one textured shell per type: toy, hue, stat, material, feature, companion, and (2026-12-02) outfit, paint, deck, toycolour, name")
+		assert(#Warm.shellTypes(Models)==12,"one textured shell per type: toy, hue, stat, material, feature, companion, (2026-12-02) outfit, paint, deck, toycolour, name, and (2026-12-03) the Bonus Egg's nest")
 	end)
 
 	test("the dedupe: asked once per priority; a higher priority asks again (the boost); a failed one again; a loaded one never",function()

@@ -405,13 +405,14 @@ local Table={
   atMachine="Open the egg machine!",atMachineSub="Your free egg is inside",nudge="For you!",throw="Throw it!",
   fetch="{pet} learned Fetch!",fetchSub="Throw the ball any time",
   freeEgg="Free egg!",wipe="{pet} is {colour}!",
-  card={title="A gift for you!",from="A gift from {pet}!",paint="Paint {pet}!",play="Play!",later="Later",keep="Keep it",
+  -- Spencer 2026-12-03: "it should say a gift from your pet"
+  card={title="A gift for you!",from="A gift from your pet!",paint="Paint {pet}!",play="Play!",later="Later",keep="Keep it",
    pot="{name} paint pot",potOdds="Each colour: 1 in 4",toyOdds="Each toy you don't have: 1 in {count}",deeper="Deeper {name}!",
    free="Free",snack="A snack for the racer!"},
   row={name="Gift waiting",line="A free egg at the egg machine",lineSnack="A free Snack Egg at the machine"},
   -- The Hatch eggs screen in gift mode (ONBOARDING-P2-BRIEF 1, step 4): the tile's sticker, the pane's price, its button
   -- and its promise line.
-  shop={free="FREE",price="Free",hatch="Hatch free!",from="A gift from {pet}!"},
+  shop={free="FREE",price="Free",hatch="Hatch free!",from="A gift from your pet!"},
   busy="Try again in a moment.",room="Make room in the pouch first.",bring="Bring {pet} out first.",
  },
  -- The daily rack (qa-2026-11-28-rotation/ROTATION-BRIEF 3 and 4, switch daily_rack): the Outfit Egg's pane, the

@@ -215,36 +215,184 @@ function Item.starsText(amount)
  if type(amount)~="number"or amount~=amount or amount<1 or amount%1~=0 or amount==math.huge then return nil end
  return "+"..tostring(amount)
 end
-function Item.nestArt(parent,result,position,size,z)
+-- Spencer 2026-12-03 ("the stars is just this really shitty texture and rotating stripes texture in the preview"):
+-- Fable's STARS-REVEAL.md (artifacts/qa-2026-12-03-beta77): the egg was full of Stars. Real 3D StarTokens in one
+-- viewport: a hero Star pops up, min(amount, 9) small ones arc out and land in a pile on the grass, the "+N" chip counts
+-- up as each lands, then the hero turns once with sparkles and the total chime. No sunburst, no rays.
+-- Pure: how many small Stars (0 for junk).
+function Item.starsCount(amount)
+ if not Item.starsText(amount)then return 0 end
+ return math.min(amount,9)
+end
+-- Pure: the chip's number once `landed` small Stars of `amount` have landed (the last one lands on exactly `amount`).
+function Item.starsShown(amount,landed)
+ local n=Item.starsCount(amount)
+ if n==0 then return 0 end
+ landed=math.clamp(math.floor(landed),0,n)
+ if landed>=n then return amount end
+ return math.floor(amount*landed/n)
+end
+-- Pure: the pile, the same for the same amount: {x, y, size, roll, yaw, at} in holder fractions, front row last.
+function Item.starsLayout(amount)
+ local n=Item.starsCount(amount)
+ local out={}
+ if n==0 then return out end
+ local rng=Random.new(amount*7919+17)
+ local back=math.ceil(n/2)
+ for i=1,n do
+  local front=i>back
+  local k=if front then i-back else i
+  local count=if front then n-back else back
+  local x=.26+(.48*(k-.5)/math.max(1,count))+rng:NextNumber(-.03,.03)
+  table.insert(out,{x=math.clamp(x,.26,.74),y=if front then .79+rng:NextNumber(-.01,.01)else .73+rng:NextNumber(-.01,.01),
+   size=(if front then .135 else .115)+rng:NextNumber(-.005,.005),roll=rng:NextNumber(-20,20),yaw=rng:NextNumber(-25,25),
+   at=.15+.07*(i-1)})
+ end
+ return out
+end
+local function starsReveal(holder,node,amount,z,live)
+ local C=require(script.Parent.CelebrationKit)
+ local words=Item.starsText(amount)or ""
+ local n=Item.starsCount(amount)
+ local layout=Item.starsLayout(amount)
+ local reduced=(live and live.reduced and live.reduced()==true)or game:GetService("GuiService").ReducedMotionEnabled
+ local audio=live and live.audio
+ local function play(cue,pitch,volume)
+  if audio and audio.play and live and not live.muted then pcall(function()audio:play(cue,pitch,volume)end)end
+ end
+ local function tick(kind)if live and not live.muted then pcall(function()require(script.Parent.Haptics).play(kind)end)end end
+ -- the glow: a soft round gold disc (no rays), breathing
+ local glow=node("Frame",{Name="Glow",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.42),Size=UDim2.fromScale(.62,.62),
+  BackgroundColor3=C.Gold,BackgroundTransparency=.68,BorderSizePixel=0,ZIndex=z},holder)
+ node("UICorner",{CornerRadius=UDim.new(.5,0)},glow)
+ -- Studio check: a UIGradient only runs one way (the disc read lopsided), so an even soft disc in the light gold
+ glow.BackgroundColor3=C.GoldLight
+ -- the count chip under the pile
+ local chip=C.display(holder,words,24,Color3.new(1,1,1),{Name="Count"})
+ chip.AnchorPoint=Vector2.new(.5,.5);chip.Position=UDim2.fromScale(.5,.92);chip.Size=UDim2.fromScale(.6,.15);chip.TextScaled=true
+ chip.ZIndex=z+3;chip.AutoLocalize=false;chip.TextXAlignment=Enum.TextXAlignment.Center
+ node("UIStroke",{Color=Item.StarsDeep,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual},chip)
+ local chipScale=node("UIScale",{Scale=1},chip)
+ holder:SetAttribute("AccessibleLabel",words.." ★")
+ local sparkles={}
+ for _,p in ipairs({{.30,.22,.09},{.72,.30,.10},{.62,.58,.07}})do
+  local sp=C.sparkle(holder,24,C.GoldLight)
+  sp.Position=UDim2.fromScale(p[1],p[2]);sp.Size=UDim2.fromScale(p[3],p[3]);sp.ZIndex=z+3
+  for _,d in ipairs(sp:GetDescendants())do if d:IsA("GuiObject")then d.ZIndex=z+3 end end
+  local sc=node("UIScale",{Scale=0},sp);table.insert(sparkles,sc)
+ end
+ local function fallback()
+  local star=C.star(holder,96,{mesh=false})
+  star.root.AnchorPoint=Vector2.new(.5,.5);star.root.Position=UDim2.fromScale(.5,.42);star.root.Size=UDim2.fromScale(.42,.42)
+  if star.rays then star.rays.Visible=false end
+  holder:SetAttribute("StarsMode","flat")
+  return star
+ end
+ local viewport=node("ViewportFrame",{Name="StarsViewport",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=z+1,
+  Ambient=C.StarLight.ambient,LightColor=C.StarLight.color,LightDirection=C.StarLight.direction},holder)
+ local camera=Instance.new("Camera");camera.FieldOfView=30;camera.Parent=viewport;viewport.CurrentCamera=camera
+ local D=10;local H=2*D*math.tan(math.rad(15))
+ camera.CFrame=CFrame.lookAt(Vector3.new(0,0,D),Vector3.zero)
+ local function world(x,y)return Vector3.new((x-.5)*H,(.5-y)*H,0)end
+ local hero,smalls,base=nil,{},nil
+ local t0=os.clock()
+ local landed=0
+ local turnAt=.15+.07*math.max(0,n-1)+.35+.15
+ local totalPlayed,heroTurned=false,false
+ local function place(part,frac,x,y,yaw,roll,sy)
+  local s=frac*H/base.Y
+  part.Size=Vector3.new(base.X*s,base.Y*s*(sy or 1),base.Z*s)
+  part.CFrame=CFrame.new(world(x,y))*CFrame.Angles(0,math.rad(yaw or 0),math.rad(roll or 0))
+ end
+ local function finalPicture()
+  if hero then place(hero,.42,.5,.42,0,0)end
+  for i,p in ipairs(layout)do if smalls[i]then place(smalls[i],p.size,p.x,p.y,p.yaw,p.roll)end end
+  chip.Text=words
+ end
+ local conn
+ local function build(template)
+  if not holder.Parent then return end
+  if not template then fallback();return end
+  base=template.Size
+  hero=template:Clone();hero.Parent=viewport
+  for i=1,n do local s=template:Clone();s.Parent=viewport;smalls[i]=s end
+  holder:SetAttribute("StarsMode","3d");holder:SetAttribute("StarsSmall",n)
+  if reduced then
+   finalPicture();landed=n;play("stars_total",1,.45)
+   for _,sc in ipairs(sparkles)do sc.Scale=1 end
+   return
+  end
+  chip.Text="+0"
+  for _,s in ipairs(smalls)do s.Size=Vector3.zero end
+  conn=game:GetService("RunService").RenderStepped:Connect(function()
+   if not holder.Parent then conn:Disconnect();return end
+   if not C.onScreen(holder)then return end
+   local t=os.clock()-t0
+   -- the hero: pops from the egg's point up to its place, then sways and bobs
+   local pop=math.clamp(t/.28,0,1)
+   local back=1+2.70158*(pop-1)^3+1.70158*(pop-1)^2
+   local scale=if pop<1 then math.max(.01,back*1.0)else 1
+   local y=.60+(.42-.60)*math.min(1,pop*1.4)
+   local yaw=14*math.sin(t*2*math.pi/4)
+   if t>=turnAt and t<turnAt+.6 then local u=(t-turnAt)/.6;yaw=yaw+360*(u*u*(3-2*u))end
+   if t>=turnAt and not heroTurned then
+    heroTurned=true
+    if not totalPlayed then totalPlayed=true;play("stars_total",1,.45);tick("machine_medium")end
+    for _,sc in ipairs(sparkles)do sc.Scale=1 end
+   end
+   local bob=.02*math.sin(t*2*math.pi/2.6)
+   place(hero,.42*scale,.5,y+(if pop>=1 then bob else 0),yaw,0)
+   -- the small Stars: each arcs out and lands with a squash
+   for i,p in ipairs(layout)do
+    local s=smalls[i]
+    local u=(t-p.at)/.35
+    if u<0 then s.Size=Vector3.zero
+    elseif u<1 then
+     local x=.5+(p.x-.5)*u
+     local peak=.12+.08*((i*37)%10)/10
+     local yy=.56+(p.y-.56)*u-peak*4*u*(1-u)
+     place(s,p.size,x,yy,p.yaw,p.roll+180*u)
+    elseif u<1+.1/.35 then
+     local q=(u-1)/(.1/.35)
+     place(s,p.size,p.x,p.y,p.yaw,p.roll,.8+.2*q)
+    else
+     if s:GetAttribute("Rest")~=true then s:SetAttribute("Rest",true);place(s,p.size,p.x,p.y,p.yaw,p.roll)end
+    end
+    if u>=1 and s:GetAttribute("Landed")~=true then
+     s:SetAttribute("Landed",true);landed+=1
+     chip.Text=Item.starsText(math.max(1,Item.starsShown(amount,landed)))or words
+     chipScale.Scale=1.12;task.delay(.1,function()chipScale.Scale=1 end)
+     play("star_land",1+.04*(i-1),.30);tick("machine_light")
+    end
+   end
+   -- glow breathing; sparkles twinkle in turn after the total
+   glow.BackgroundTransparency=.68+.05*math.sin(t*2*math.pi/3)
+   if heroTurned and t>turnAt+.6 then
+    for k,sc in ipairs(sparkles)do
+     local phase=((t-turnAt)-(k-1)*1.1)%3.3
+     sc.Scale=if phase<.5 then math.sin(phase/.5*math.pi)else 0
+    end
+   end
+  end)
+ end
+ holder.Destroying:Connect(function()if conn then conn:Disconnect()end end)
+ C.loadStarMesh(function(template)build(template)end)
+end
+-- live (optional): {audio, reduced, muted} from the live reveal (GiftStage); a preview without it stays silent.
+function Item.nestArt(parent,result,position,size,z,live)
  z=z or 1
  local function node(class,props,into)
   local n=Instance.new(class);for k,v in pairs(props)do n[k]=v end;n.Parent=into;return n
  end
  local holder=node("Frame",{Name="NestGiftArt",BackgroundTransparency=1,Position=position or UDim2.new(),Size=size or UDim2.fromScale(1,1),ZIndex=z},parent)
  node("UIAspectRatioConstraint",{AspectRatio=1,DominantAxis=Enum.DominantAxis.Height},holder)
- local B=Item.Burst
- local burst=node("ImageLabel",{Name="Burst",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
-  Size=UDim2.fromScale(1.35,1.35),Image=B.image,ImageRectOffset=B.offset,ImageRectSize=B.size,
-  ImageColor3=if result.starsAmount then Item.StarsGold else Item.Lilac,ImageTransparency=.35,ZIndex=z},holder)
- local spin
- spin=game:GetService("RunService").RenderStepped:Connect(function(dt)
-  if not burst.Parent then spin:Disconnect();return end
-  if game:GetService("GuiService").ReducedMotionEnabled then return end
-  burst.Rotation=(burst.Rotation+B.spin*dt)%360
- end)
- holder.Destroying:Connect(function()spin:Disconnect()end)
  if result.starsAmount then
-  local words=Item.starsText(result.starsAmount)or ""
-  local star=node("TextLabel",{Name="Star",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.46),
-   Size=UDim2.fromScale(.95,.95),Font=Enum.Font.FredokaOne,Text="★",TextScaled=true,TextColor3=Item.StarsGold,
-   TextStrokeColor3=Item.StarsDeep,TextStrokeTransparency=0,ZIndex=z+1},holder)
-  star.AutoLocalize=false
-  local count=node("TextLabel",{Name="Count",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.55),
-   Size=UDim2.fromScale(.56,.26),Font=Enum.Font.FredokaOne,Text=words,TextScaled=true,TextColor3=Color3.new(1,1,1),ZIndex=z+2},holder)
-  count.AutoLocalize=false
-  node("UIStroke",{Color=Item.StarsDeep,Thickness=3,ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual},count)
-  holder:SetAttribute("AccessibleLabel",words.." ★")
- else
+  starsReveal(holder,node,result.starsAmount,z,live)
+  return holder
+ end
+ -- the Nest Charm: a soft glow, the lilac napping egg and a gold sparkle (the sunburst's stripes are gone here too:
+ -- Fable STARS-REVEAL.md, the same stripes in lilac)
+ do
   local glow=node("Frame",{Name="Glow",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.78,.78),
    BackgroundColor3=Color3.fromHex("#FFF3C4"),BackgroundTransparency=.45,BorderSizePixel=0,ZIndex=z+1},holder)
   node("UICorner",{CornerRadius=UDim.new(.5,0)},glow)

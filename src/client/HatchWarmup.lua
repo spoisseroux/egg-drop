@@ -76,7 +76,11 @@ function Warm.art2D(id,eggArt)
  return Warm.artOf(id)
 end
 function Warm.hatchArt(id,eggArt)return if id=="nest"then "hue"else Warm.art2D(id,eggArt)end
-function Warm.hatchShell(id,models)return if id=="nest"then "hue"else Warm.shellOf(id,models)end
+-- Spencer 2026-12-03: the Bonus Egg hatches in its own shell (EggModels.Types.nest) once the models have it, else the hue
+function Warm.hatchShell(id,models)
+	if id=="nest"then local m=modelsOr(models);return if m and type(m.Types)=="table"and m.Types.nest then "nest"else "hue"end
+	return Warm.shellOf(id,models)
+end
 
 -- "rbxassetid://<n>" (or a bare number) -> "rbxassetid://<n>"; anything else nil.
 function Warm.canonical(uri)

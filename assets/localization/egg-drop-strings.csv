@@ -988,7 +988,7 @@ ui.onbGift.atMachine,Open the egg machine!,,Menu text
 ui.onbGift.atMachineSub,Your free egg is inside,,Menu text
 ui.onbGift.bring,Bring {pet} out first.,,Menu text; e.g. Bring Bear out first.
 ui.onbGift.card.deeper,Deeper {name}!,,Menu text; e.g. Deeper Pet Park!
-ui.onbGift.card.from,A gift from {pet}!,,Menu text; e.g. A gift from Bear!; also ui.onbGift.shop.from
+ui.onbGift.card.from,A gift from your pet!,,Menu text; also ui.onbGift.shop.from
 ui.onbGift.card.keep,Keep it,,Menu text
 ui.onbGift.card.paint,Paint {pet}!,,Menu text; e.g. Paint Bear!
 ui.onbGift.card.pot,{name} paint pot,,Menu text; e.g. Pet Park paint pot
