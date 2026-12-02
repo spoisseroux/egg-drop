@@ -109,10 +109,16 @@ function Economy.eggOpened(player, family, receipt)
 	Economy.event(player, "EggOpened_" .. tostring(family), 1, {result})
 end
 
--- Synchronous variant for PlayerRemoving (the deferred path drops a leaving player).
-function Economy.eventNow(player, name, value)
+-- Synchronous variant for PlayerRemoving (the deferred path drops a leaving player). `fields` as Economy.event.
+function Economy.eventNow(player, name, value, fields)
 	if not enabled then return end
-	local ok, problem = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, value or 1)
+	local packed = customFields(fields)
+	local ok, problem
+	if packed then
+		ok, problem = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, value or 1, packed)
+	else
+		ok, problem = pcall(AnalyticsService.LogCustomEvent, AnalyticsService, player, name, value or 1)
+	end
 	if not ok then warn("Egg Drop analytics:", problem) end
 end
 
