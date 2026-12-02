@@ -103,6 +103,18 @@ function Stage.result(record,options)
 	end
 	return nil
 end
+-- 2026-12-02 (Spencer: "Three of the eggs have the same texture"): the hatching egg wears its own egg's shell. A rack
+-- pick says which egg it came from (options.shell, RackShop's egg id: outfit, toycolour, deck, toy, paint); the Outfit
+-- gift is the Outfit Egg's. HatchWarmup.shellOf keeps the borrowed shell until EggModels has the egg's own. Nil: the
+-- recipe's shell ("hue" / "toy"), as before.
+Stage.Shells=table.freeze({outfit="outfit",rack="outfit"})
+function Stage.shell(record,options)
+	local want=(type(options)=="table"and type(options.shell)=="string"and options.shell)
+		or(type(record)=="table"and Stage.Shells[record.kind])or nil
+	if not want then return nil end
+	local ok,shell=pcall(function()return require(script.Parent:WaitForChild("HatchWarmup")).shellOf(want)end)
+	return if ok and type(shell)=="string"then shell else nil
+end
 -- Pure: does the record grant the player something they did not own (LOOK-REVEAL: the card's NEW! sticker, first time
 -- owned only)? Every gift and pick record does: the rack eggs pick only unowned items (RackState and PaintRackState
 -- refuse AlreadyOwned), the napping egg pays Stars in place of an item the pet owns (NestState.resolve: kind "stars"),
@@ -289,7 +301,7 @@ function Stage.show(playerGui,record,options)
 			-- a Deck Egg pick: its flat art (RackArt), given by RackShop.mount
 			builder=options.resultBuilder
 		end
-		reveal=ItemReveal.new(art,{audio=options.audio,reduceEffects=options.reduceEffects or reduced,recipeId=recipe,resultBuilder=builder,owns=owns})
+		reveal=ItemReveal.new(art,{audio=options.audio,reduceEffects=options.reduceEffects or reduced,recipeId=recipe,shell=Stage.shell(record,options),resultBuilder=builder,owns=owns})
 		reveal.options.stage={parent=host,owns=owns,zIndex=20,
 			name=function()return words.name end,detail=function()return words.detail end,sticker=function()return words.sticker end,
 			description=if words.description then function()return words.description end else nil,

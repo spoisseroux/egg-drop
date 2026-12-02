@@ -8,7 +8,8 @@ nothing pinches at the poles or shows a seam at u = 0/1. The layout matches scri
 u runs round the egg (u = 0.5 is the front), v in [0.08, 1] runs bottom pole to top pole, and the strip
 below v = 0.075 is the inside of the shell and its cut rim.
 
-Outputs: assets/eggs/textures/egg-<type>-color.png (1024; the five in ORDER plus EXTRA, the Stat Egg),
+Outputs: assets/eggs/textures/egg-<type>-color.png (1024; the five in ORDER plus EXTRA: the Stat Egg and the
+item eggs' own shells, outfit / paint / deck / toycolour / name),
 egg-roughness.png (256),
 star-color.png (512), star-roughness.png (64).
 """
@@ -323,8 +324,279 @@ def paint_stat(t):
     return img
 
 
+# ---------- helpers for the item-egg looks (2026-12-02) ----------
+def local(u, t, reach):
+    """Texels near surface point (u, t) with their tangent-plane coordinates (a = east, b = north, studs)."""
+    sl, cols = window(u, t, reach)
+    c = surf(u, t)
+    dx, dy = E.direction(u)
+    nr, nz = E.profile_normal(t)
+    px, py, pz = X[sl][:, cols] - c[0], Y[sl][:, cols] - c[1], Z[sl][:, cols] - c[2]
+    a = px * -dy + py * dx
+    b = px * -nz * dx + py * -nz * dy + pz * nr
+    return sl, cols, a, b
+
+
+def _rot(a, b, rot):
+    cs, sn = math.cos(rot), math.sin(rot)
+    return a * cs + b * sn, -a * sn + b * cs
+
+
+def ldot(img, u, t, da, db, radius, color, alpha=1.0, soft=AA):
+    """Dot at tangent-plane offset (da, db) from (u, t)."""
+    sl, cols, a, b = local(u, t, math.hypot(da, db) + radius + soft)
+    d = np.hypot(a - da, b - db)
+    blend(img, sl, cols, (1 - smooth(radius - soft, radius + soft, d)) * alpha, color)
+
+
+def rrect(img, u, t, hw, hh, r, color, rot=0.0, alpha=1.0, da=0.0, db=0.0):
+    """Rounded rectangle (half sizes hw x hh, corner r) in the tangent plane, rotated by rot."""
+    sl, cols, a, b = local(u, t, math.hypot(hw, hh) + math.hypot(da, db) + AA)
+    a, b = _rot(a - da, b - db, rot)
+    qx, qy = np.abs(a) - hw + r, np.abs(b) - hh + r
+    d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    blend(img, sl, cols, (1 - smooth(-AA, AA, d)) * alpha, color)
+
+
+def stamp(img, u, t, size, bitmap, color, rot=0.0, alpha=1.0):
+    """Stamp a square coverage bitmap (rows top to bottom, 0..1), `size` studs across."""
+    sl, cols, a, b = local(u, t, size * 0.75)
+    a, b = _rot(a, b, rot)
+    n = bitmap.shape[0]
+    ix = np.floor((a / size + 0.5) * n).astype(int)
+    iy = np.floor((0.5 - b / size) * n).astype(int)
+    ok = (ix >= 0) & (ix < n) & (iy >= 0) & (iy < n)
+    m = np.where(ok, bitmap[np.clip(iy, 0, n - 1), np.clip(ix, 0, n - 1)], 0.0)
+    blend(img, sl, cols, m * alpha, color)
+
+
+def pixels(rows, scale=24):
+    """Crisp pixel-art coverage bitmap from strings ('#' = on), centred in a square."""
+    n = max(len(rows), max(len(r) for r in rows))
+    g = np.zeros((n, n))
+    oy, ox = (n - len(rows)) // 2, (n - max(len(r) for r in rows)) // 2
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            g[oy + y, ox + x] = ch == "#"
+    return np.kron(g, np.ones((scale, scale)))
+
+
+def glyph(ch, n=256):
+    """Coverage bitmap of one bold capital, centred. Only mirror-symmetric letters are used on the shells."""
+    from PIL import ImageDraw, ImageFont
+    font = None
+    for name in ("ariblk.ttf", "arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf", "Helvetica.ttc"):
+        try:
+            font = ImageFont.truetype(name, int(n * 0.78))
+            break
+        except OSError:
+            continue
+    if font is None:
+        font = ImageFont.load_default(int(n * 0.78))
+    im = Image.new("L", (n, n), 0)
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = d.textbbox((0, 0), ch, font=font)
+    d.text(((n - (x1 - x0)) / 2 - x0, (n - (y1 - y0)) / 2 - y0), ch, fill=255, font=font)
+    return np.asarray(im, dtype=float) / 255.0
+
+
+_ts = np.linspace(0, 1, 2001)
+_pr = np.array([E.profile(x) for x in _ts])
+ARC = np.interp(T, _ts, np.concatenate([[0], np.cumsum(np.hypot(np.diff(_pr[:, 0]), np.diff(_pr[:, 1])))]))  # studs from the foot
+
+
+def udist(u):
+    """Sideways distance in studs from the meridian u (along the ring at each texel's height)."""
+    return np.abs((U - u + 0.5) % 1.0 - 0.5) * 2 * np.pi * RAD
+
+
+# ---------- the item-egg looks ----------
+def paint_outfit(t):
+    """Picnic gingham body, solid stitched caps, sewing buttons."""
+    red, mid, white, yellow, sky = (rgb(c) for c in t["accents"])
+    deep = rgb(t["deep"])
+    ncol = 16
+    cell = math.pi * E.WIDTH / ncol
+    vs = smooth(-0.14, 0.14, np.sin(2 * np.pi * U * ncol / 2))
+    hs = smooth(-0.14, 0.14, np.sin(np.pi * ARC / cell + 0.6))
+    val = vs + hs
+    img = fill(white)
+    img = mix(img, mid, np.minimum(val, 1.0))
+    img = mix(img, red, np.clip(val - 1.0, 0, 1))
+    img = img * (0.965 + 0.07 * fbm(9.0, 2, off=71.0))[..., None]         # soft cloth mottling
+    # caps: solid red, a cream piping edge and a dashed stitch line
+    for edge, sgn in ((0.815, 1), (0.185, -1)):
+        cap = smooth(-0.004, 0.004, (T - edge) * sgn)
+        img = mix(img, red, cap)
+        img = mix(img, white, ring_band(edge, 0.020))
+        img = mix(img, deep, ring_band(edge - sgn * 0.0135, 0.004) * 0.55)
+        dash = smooth(-0.2, 0.2, np.sin(2 * np.pi * U * 22))
+        img = mix(img, white, ring_band(edge + sgn * 0.045, 0.011) * dash)
+    # buttons: four big ones under the seam, four small ones above
+    for k in range(4):
+        for u, tt, r, face in (((E.FRONT_U + k / 4) % 1.0, 0.375, 0.118, yellow),
+                               ((E.FRONT_U + (k + 0.5) / 4) % 1.0, 0.705, 0.078, sky)):
+            dot(img, u, tt, r, deep)
+            dot(img, u, tt, r * 0.88, face * 0.80)
+            ldot(img, u, tt, -r * 0.05, r * 0.06, r * 0.84, face)
+            ldot(img, u, tt, 0, 0, r * 0.60, face * 0.86)
+            ldot(img, u, tt, -r * 0.03, r * 0.04, r * 0.56, mix_c(face, rgb("#FFFFFF"), 0.22))
+            for ha, hb in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                ldot(img, u, tt, ha * r * 0.21, hb * r * 0.21, r * 0.115, deep)
+            ldot(img, u, tt, -r * 0.50, r * 0.52, r * 0.13, rgb("#FFFFFF"), 0.85)
+    return img
+
+
+def paint_paint(t):
+    """White shell, a pink pour dripping from the crown under a small yellow cap, splats below."""
+    pink, yellow, teal, violet, orange = (rgb(c) for c in t["accents"])
+    white = rgb("#FFFFFF")
+    img = fill(rgb(t["base"]))
+    rng = np.random.default_rng(12)
+
+    def splat(u, tt, r, c):
+        for k in range(8):
+            ang = k / 8 * 2 * math.pi + rng.uniform(-0.3, 0.3)
+            d = r * rng.uniform(0.55, 0.95)
+            ldot(img, u, tt, d * math.cos(ang), d * math.sin(ang), r * rng.uniform(0.34, 0.52), c)
+        ldot(img, u, tt, 0, 0, r, c)
+        for k in range(7):
+            ang = rng.uniform(0, 2 * math.pi)
+            d = r * rng.uniform(1.55, 2.3)
+            ldot(img, u, tt, d * math.cos(ang), d * math.sin(ang), r * rng.uniform(0.10, 0.24), c)
+        ldot(img, u, tt, -r * 0.35, r * 0.38, r * 0.16, white, 0.8)
+
+    for k, (c, r) in enumerate(((teal, 0.105), (violet, 0.085), (orange, 0.10), (teal, 0.08),
+                                (yellow, 0.095), (violet, 0.10))):
+        splat((E.FRONT_U + 0.04 + k / 6) % 1.0, 0.30 + 0.09 * ((k * 3) % 4) / 3 - 0.02, r, c)
+
+    def pour(base_img, c, edge0, drips, lo, hi, wlo, whi, seed):
+        r2 = np.random.default_rng(seed)
+        edge = edge0 + 0.022 * np.sin(3 * ANG + seed) + 0.012 * np.sin(7 * ANG + 2.0 * seed)
+        m = smooth(-0.004, 0.004, T - edge)
+        ends = []
+        for k in range(drips):
+            u = (E.FRONT_U + (k + r2.uniform(-0.22, 0.22)) / drips) % 1.0
+            te = r2.uniform(lo, hi) if k else lo           # the longest drip faces the front
+            w = r2.uniform(wlo, whi)
+            flare = 1 + 1.3 * smooth(edge0 - 0.10, edge0 + 0.02, T)
+            col = (1 - smooth(w * flare - AA, w * flare + AA, udist(u))) * smooth(te - 0.002, te + 0.002, T)
+            m = np.maximum(m, col * (T < edge0 + 0.06))
+            ends.append((u, te, w))
+        out = mix(base_img, c, m)
+        for u, te, w in ends:
+            dot(out, u, te, w * 1.45, c)
+            ldot(out, u, te, -w * 0.45, w * 0.5, w * 0.36, white, 0.85)
+        return out
+
+    img = pour(img, pink, 0.71, 9, 0.385, 0.60, 0.040, 0.062, 3)
+    img = mix(img, white, ring_band(0.775 + 0.012 * np.sin(3 * ANG + 3), 0.010) * 0.35)   # wet glint
+    img = pour(img, yellow, 0.885, 6, 0.80, 0.85, 0.030, 0.042, 8)
+    # dipped foot
+    foot = 0.135 + 0.018 * np.sin(5 * ANG + 1.0)
+    img = mix(img, teal, smooth(0.004, -0.004, T - foot))
+    return img
+
+
+_HEART = ["##.##", "#####", "#####", ".###.", "..#.."]
+_PAL = ["#.....#", ".#####.", "##.#.##", "#######", "#.###.#", "#.#.#.#"]
+_STAR = ["..#..", "..#..", "#####", ".###.", ".#.#."]
+
+
+def paint_deck(t):
+    """Graphite handheld: D-pads and four-colour face buttons round the belly, neon pixel icons above."""
+    grey, bred, byel, bgrn, bblu, cyan, magenta, lime = (rgb(c) for c in t["accents"])
+    deep, white = rgb(t["deep"]), rgb("#FFFFFF")
+    img = fill(rgb(t["base"]))
+    img = mix(img, rgb("#566080"), smooth(0.45, 1.0, T) * 0.6)
+    img = img * (0.97 + 0.06 * fbm(14.0, 2, off=5.0))[..., None]          # faint moulded grain
+    belly = 0.335
+    for k in range(3):
+        u = (E.FRONT_U + k / 3) % 1.0                                     # D-pad
+        for hw, hh in ((0.150, 0.062), (0.062, 0.150)):
+            rrect(img, u, belly, hw, hh, 0.020, deep)
+        for hw, hh in ((0.136, 0.048), (0.048, 0.136)):
+            rrect(img, u, belly, hw, hh, 0.014, grey * 0.72)
+        for hw, hh in ((0.130, 0.042), (0.042, 0.130)):
+            rrect(img, u, belly, hw, hh, 0.012, grey, db=0.008)
+        ldot(img, u, belly, 0, 0.008, 0.026, grey * 0.78)
+        u = (E.FRONT_U + (k + 0.5) / 3) % 1.0                             # face buttons
+        for (da, db), c in zip(((0, 0.092), (0.092, 0), (0, -0.092), (-0.092, 0)), (byel, bred, bgrn, bblu)):
+            ldot(img, u, belly, da, db, 0.060, deep)
+            ldot(img, u, belly, da, db, 0.049, c * 0.72)
+            ldot(img, u, belly, da - 0.004, db + 0.008, 0.043, c)
+            ldot(img, u, belly, da - 0.016, db + 0.022, 0.012, white, 0.85)
+    # pixel rails either side of the seam
+    for tt, c, n in ((0.455, cyan, 30), (0.635, magenta, 28)):
+        dash = smooth(-0.15, 0.15, np.sin(2 * np.pi * U * n))
+        img = mix(img, c, ring_band(tt, 0.014) * dash)
+    icons = ((pixels(_HEART), magenta), (pixels(_PAL), cyan), (pixels(_STAR), byel),
+             (pixels(_PAL), lime), (pixels(_HEART), bred))
+    for k, (bm, c) in enumerate(icons):
+        u = (E.FRONT_U + k / len(icons)) % 1.0
+        stamp(img, u, 0.755, 0.235, bm, c)
+    for k in range(6):                                                    # start / select pills at the foot
+        rrect(img, (E.FRONT_U + (k + 0.5) / 6) % 1.0, 0.185, 0.060, 0.020, 0.020, deep, rot=0.45)
+        rrect(img, (E.FRONT_U + (k + 0.5) / 6) % 1.0, 0.188, 0.054, 0.015, 0.015, grey * 0.62, rot=0.45)
+    for k in range(8):                                                    # speaker grille on the crown
+        dot(img, k / 8, 0.905, 0.020, deep)
+    return img
+
+
+def paint_toycolour(t):
+    """Sky-blue shell of big bouncy balls, each its own colour with a white wave stripe."""
+    cols = [rgb(c) for c in t["accents"]]
+    white, deep = rgb("#FFFFFF"), rgb(t["deep"])
+    img = fill(rgb(t["base"]))
+    img = mix(img, rgb("#7FCBFF"), smooth(0.35, 0.9, fbm(1.5, 2, off=23.0)) * 0.5)
+    rng = np.random.default_rng(44)
+    balls = scatter(13, rng, (0.10, 0.92), 0.37)
+    for u, tt in scatter(60, rng, (0.05, 0.96), 0.13):                    # little white bounce dots
+        p = surf(u, tt)
+        if all(np.linalg.norm(p - surf(bu, bt)) > 0.215 for bu, bt in balls):
+            dot(img, u, tt, 0.020, white, 0.9)
+    for i, (u, tt) in enumerate(balls):
+        c = cols[i % len(cols)]
+        r = 0.150 if i % 3 else 0.165
+        rot = rng.uniform(-0.6, 0.6)
+        dot(img, u, tt, r + 0.014, mix_c(deep, c * 0.5, 0.35))
+        dot(img, u, tt, r, c * 0.74)
+        ldot(img, u, tt, -r * 0.07, r * 0.08, r * 0.90, c)
+        sl, cl, a, b = local(u, tt, r * 1.1)
+        a, b = _rot(a, b, rot)
+        band = 1 - smooth(r * 0.17, r * 0.17 + 2 * AA, np.abs(b - r * 0.24 * np.sin(a / r * 2.6)))
+        inside = 1 - smooth(r * 0.90 - AA, r * 0.90 + AA, np.hypot(a, b))
+        blend(img, sl, cl, band * inside, white)
+        ldot(img, u, tt, -r * 0.42, r * 0.50, r * 0.17, white, 0.9)
+    return img
+
+
+def paint_name(t):
+    """Leaf-green shell, two rings of tilted cream letter tiles (mirror-symmetric capitals only)."""
+    tile, edge, ink, white = (rgb(c) for c in t["accents"])
+    deep = rgb(t["deep"])
+    img = fill(rgb(t["base"]))
+    img = mix(img, rgb("#5ED9A6"), smooth(0.4, 0.85, fbm(1.7, 2, off=88.0)) * 0.45)
+    rng = np.random.default_rng(9)
+    for tt, n in ((0.215, 26), (0.895, 14)):                              # dotted name lines
+        img = mix(img, white, ring_band(tt, 0.012) * smooth(-0.1, 0.1, np.sin(2 * np.pi * U * n)) * 0.9)
+    rows = ((0.375, "AOMUXYH", 0.135, 0.0), (0.745, "VWTIY", 0.112, 0.1))
+    for tt, letters, h, shift in rows:
+        for k, ch in enumerate(letters):
+            u = (E.FRONT_U + (k + shift) / len(letters)) % 1.0
+            rot = (0.16 if k % 2 else -0.13) + rng.uniform(-0.05, 0.05)
+            t2 = tt + (0.012 if k % 2 else -0.010)
+            rrect(img, u, t2, h + 0.016, h + 0.016, 0.040, deep, rot)                       # keyline
+            rrect(img, u, t2, h, h, 0.030, edge, rot)                                       # tile side
+            rrect(img, u, t2, h * 0.93, h * 0.93, 0.026, tile, rot, da=-0.006, db=0.010)    # tile face
+            stamp(img, u, t2, h * 1.9, glyph(ch), ink, rot)
+    return img
+
+
 PAINT = {"companion": paint_companion, "toy": paint_toy, "material": paint_material,
-         "hue": paint_hue, "feature": paint_feature, "stat": paint_stat}
+         "hue": paint_hue, "feature": paint_feature, "stat": paint_stat,
+         "outfit": paint_outfit, "paint": paint_paint, "deck": paint_deck, "toycolour": paint_toycolour,
+         "name": paint_name}
 
 
 def finish(img, t, seam=True):

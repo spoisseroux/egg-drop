@@ -31,10 +31,16 @@ return function(client)
 	test("the art tables: every Hatch eggs tile's 2D shell and 3D shell as EggHatchView had them; the nest wears the Customization shell",function()
 		local art={toy="toy",look="hue",outfit="hue",deck="hue",paint="hue",toycolour="toy",stat="feature",name="material",hue="hue",
 			material="material",feature="feature",companion="companion"}
+		-- 2026-12-02 (Spencer: "Three of the eggs have the same texture"): the Outfit, Paint, Deck, Toy Colour and Names
+		-- Eggs wear their own 3D shells (live EggModels has them); a models table without them keeps the borrowed one.
+		local own={stat=true,outfit=true,paint=true,deck=true,toycolour=true,name=true}
 		for egg,want in pairs(art)do
 			assert(Warm.artOf(egg)==want,egg)
-			assert(Warm.shellOf(egg)==(if egg=="stat"then "stat"else want),egg)
+			assert(Warm.shellOf(egg)==(if own[egg]then egg else want),egg)
+			assert(Warm.shellOf(egg,src.models)==(if egg=="stat"then "stat"else want),egg.." without its own type")
+			if own[egg]then assert(Models.Types[egg]and Models.Types[egg].colorMap,egg.." has its own shell") end
 		end
+		assert(Warm.hatchShell("outfit")=="outfit"and Warm.hatchShell("outfit",src.models)=="hue")
 		assert(Warm.artOf("nest")=="nest"and Warm.shellOf("nest")=="nest","EggHatchView's own tables never change")
 		assert(Warm.hatchArt("nest")=="hue"and Warm.hatchShell("nest")=="hue"and Warm.hatchShell("stat")=="stat")
 	end)
@@ -102,7 +108,7 @@ return function(client)
 		local all=Warm.allImages(live)
 		assert(#all>=7 and #all<=Warm.Cap,#all)
 		for _,uri in ipairs(all)do assert(not meshes[uri],"a mesh id asked for as an image: "..uri)end
-		assert(#Warm.shellTypes(Models)==6,"one textured shell per type: toy, hue, stat, material, feature, companion")
+		assert(#Warm.shellTypes(Models)==11,"one textured shell per type: toy, hue, stat, material, feature, companion, and (2026-12-02) outfit, paint, deck, toycolour, name")
 	end)
 
 	test("the dedupe: asked once per priority; a higher priority asks again (the boost); a failed one again; a loaded one never",function()

@@ -48,7 +48,8 @@ if StatEggCatalog.Enabled then table.insert(liveOrder,"stat")end
 -- Beta 57: the Names Egg wears the Material Egg's shell (not sold in v1, so never beside it) until it has its own; the
 -- machine drops the same shell for it (init's onNameEgg).
 -- Beta (62) row 19: the table lives in HatchWarmup (which warms each egg's art before its hatch), read from there.
-local function artOf(id)return require(script.Parent.HatchWarmup).artOf(id)end
+-- 2026-12-02: the 2D art is the egg's own once the second sheet has it (HatchWarmup.art2D), else the borrowed one
+local function artOf(id)return require(script.Parent.HatchWarmup).art2D(id)end
 -- Round 3: the 3D shell type for an egg (the Stat Egg has its own; the 2D art still borrows Feature's).
 local function shellOf(id)return require(script.Parent.HatchWarmup).shellOf(id)end
 -- The daily rack (ROTATION-BRIEF 3, switch daily_rack): the Outfit Egg's tile joins the list (above the Paint Egg)

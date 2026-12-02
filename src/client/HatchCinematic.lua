@@ -322,7 +322,7 @@ function Cinematic:buildScene()
   self.duration=self.timing.duration
   self.nativeEndAt=if self.reducedIntro then RarityCue.timing(self.tier,self.kind,true).duration else self.duration
   local create=self.displaySceneFactory or require(script.Parent.HatchDisplayScene).new
-  self.nativeScene=create(self.frame,{pet=self.pet,result=self.result,kind=self.kind,
+  self.nativeScene=create(self.frame,{pet=self.pet,result=self.result,kind=self.kind,shell=self.shellType,
    appearance=self.appearance,resultBuilder=self.itemBuilder,reduced=self:reduced(),onReady=function(ok)
     task.defer(function()
      if self.destroyed or self.epoch~=epoch or not self.nativeScene then return end
@@ -623,7 +623,7 @@ function Cinematic:play(result,onComplete,options)
  if self.destroyed then return end
  self:cancel();options=options or {}
  if visibleOwner and visibleOwner~=self then visibleOwner:finishStatic()end;visibleOwner=self
- self.kind=options.kind or "companion";self.recipeId=options.recipeId or "meadow";self.displayName=options.displayName;self.itemBuilder=options.resultBuilder;self.hideLabels=options.hideLabels==true
+ self.kind=options.kind or "companion";self.shellType=options.shell;self.recipeId=options.recipeId or "meadow";self.displayName=options.displayName;self.itemBuilder=options.resultBuilder;self.hideLabels=options.hideLabels==true
  self.nativeDisplay=options.nativeDisplay==true
  self.displaySceneFactory=options.sceneFactory
  self.receiptKey=self.kind..":"..tostring(result.id);self.appearance=options.appearance;self.building=true;self.result=result;self.pet=Pets.byId[result.petId]or Pets.byId.pip

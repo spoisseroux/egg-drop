@@ -787,6 +787,7 @@ function Rack.mount(deps)
 		local name=Rack.pickName(egg,petId,record.item,chance and chance.name)
 		local options={text=function(key,vars)return Copy.get(key,vars)end,audio=deps.audio,reduceEffects=deps.reduced,reduced=deps.reduced,
 			itemName=name,rarity=record.rarity,eggName=Copy.get(K.name), -- the reveal card's egg pill (LOOK-REVEAL)
+			shell=egg, -- 2026-12-02: the hatching egg wears this egg's own shell (GiftStage.shell)
 			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity),percent=chance.value})
 				else Rack.rarityName(record.rarity),
 			closed=function()if deps.closed then pcall(deps.closed)end end}
@@ -838,7 +839,7 @@ function Rack.mount(deps)
 			if deps.toast then pcall(deps.toast,Copy.get(K.worn,{item=name}))end
 			if options.closed then pcall(options.closed)end
 		end
-		if not(deps.deliver and deps.deliver(open,K.shell))then open()end
+		if not(deps.deliver and deps.deliver(open,K.shell,egg))then open()end
 	end
 	local function handle(o)
 		if not o then return end
@@ -867,7 +868,7 @@ function Rack.mount(deps)
 		local ok,request=buyer:press(state,petId,false,egg)
 		if not ok then return false end
 		waiting=done
-		pcall(deps.arm,request.id,Rack.Kinds[egg].press)
+		pcall(deps.arm,request.id,Rack.Kinds[egg].press,egg)
 		return true
 	end
 	mount.connection=deps.result.OnClientEvent:Connect(function(packet)handle(buyer:answer(packet))end)

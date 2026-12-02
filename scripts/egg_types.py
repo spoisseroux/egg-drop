@@ -133,9 +133,61 @@ TYPES = {
         "particles": ["#FFFFFF", "#FF86A8", "#FF9D4D", "#6CCBFF", "#B9EE5A", "#8FA8FF", "#E58CFF"],
         "roughness": 0.26,
     },
+    # Own shells for the five item eggs that borrowed another egg's map (Spencer 2026-12-02: "Three of the eggs
+    # have the same texture"). Not in ORDER (manifest unchanged); built from EXTRA.
+    "outfit": {
+        "name": "Outfit Egg",
+        "look": "red-and-white picnic gingham, solid red stitched caps, big sunny sewing buttons",
+        "base": "#EE5B6C", "deep": "#A81A34", "light": "#FFE6E6",
+        "accents": ["#D92B45", "#F58C98", "#FFF7F0", "#FFD34D", "#5EC8F2"],
+        "inner": "#FFE4E0",
+        "core": "#FF8A9A", "bloom": "#FF6F86",
+        "particles": ["#FFFFFF", "#FF8A9A", "#FFD34D", "#5EC8F2"],
+        "roughness": 0.42,
+    },
+    "paint": {
+        "name": "Paint Egg",
+        "look": "white primer shell, a thick bubblegum-pink pour dripping off the crown under a yellow cap, bright splats",
+        "base": "#FBF8F2", "deep": "#C9B8D8", "light": "#FFFFFF",
+        "accents": ["#FF4FA0", "#FFD21F", "#19C6C0", "#8A5BFF", "#FF8A1F"],
+        "inner": "#FFEAF4",
+        "core": "#B58BFF", "bloom": "#9A6BFF",
+        "particles": ["#FFFFFF", "#FF4FA0", "#FFD21F", "#19C6C0", "#8A5BFF"],
+        "roughness": 0.16,
+    },
+    "deck": {
+        "name": "Deck Egg",
+        "look": "graphite handheld plastic, grey D-pads and four-colour face buttons round the belly, neon pixel icons",
+        "base": "#3D4458", "deep": "#171A24", "light": "#9AA4C0",
+        "accents": ["#C9CFDD", "#FF4D6D", "#FFD23F", "#3DDC84", "#3FA9FF", "#4DE8FF", "#FF5FD2", "#B6FF3C"],
+        "inner": "#C9CFDD",
+        "core": "#4DE8FF", "bloom": "#2CCBFF",
+        "particles": ["#FFFFFF", "#4DE8FF", "#FF5FD2", "#B6FF3C", "#FFD23F"],
+        "roughness": 0.34,
+    },
+    "toycolour": {
+        "name": "Toy Colour Egg",
+        "look": "sky-blue shell full of big bouncy balls, each a different colour with a white wave stripe",
+        "base": "#4FB4FF", "deep": "#1B6FD0", "light": "#D4EEFF",
+        "accents": ["#FF5A5F", "#FFD23F", "#7BE04A", "#A46BFF", "#FF8A2E", "#FF7AC8"],
+        "inner": "#DDF1FF",
+        "core": "#FF6B5E", "bloom": "#FF8A3D",
+        "particles": ["#FFFFFF", "#FF5A5F", "#FFD23F", "#7BE04A", "#A46BFF", "#FF8A2E"],
+        "roughness": 0.24,
+    },
+    "name": {
+        "name": "Names Egg",
+        "look": "leaf-green shell, two rings of tilted cream letter tiles with navy letters",
+        "base": "#34C38F", "deep": "#12835E", "light": "#C6F6E0",
+        "accents": ["#FFF3D6", "#E0BE86", "#1E2A5A", "#FFFFFF"],
+        "inner": "#DFF8EC",
+        "core": "#C8FF6B", "bloom": "#9BEA3A",
+        "particles": ["#FFFFFF", "#FFF3D6", "#C8FF6B", "#34C38F"],
+        "roughness": 0.28,
+    },
 }
 ORDER = ["companion", "toy", "material", "hue", "feature"]
-EXTRA = ["stat"]
+EXTRA = ["stat", "outfit", "paint", "deck", "toycolour", "name"]
 
 # ---- the Star token ----
 STAR = {

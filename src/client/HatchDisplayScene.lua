@@ -120,7 +120,10 @@ function Scene.new(parent,options)
  self.pool=part(self.stageWorld,"CreamPool",Vector3.new(2.44,.004,1.34),CFrame.identity,Color3.fromHex("#C6B78B"),true)
  self.shadow=part(self.stageWorld,"ContactShadow",Vector3.new(.42,.002,.26),CFrame.new(0,.003,0),Color3.fromHex("#354134"),true);self.shadow.Transparency=.60
  self:layout()
- local typ=Models.Types[self.kind]or Models.Types.companion
+ -- 2026-12-02: options.shell, the egg's own shell when it has one (the Outfit, Paint, Deck, Toy Colour Eggs hatch on
+ -- the "hue" / "toy" recipe but wear their own map); else the recipe's
+ self.shell=if type(options.shell)=="string"and Models.Types[options.shell]then options.shell else self.kind
+ local typ=Models.Types[self.shell]or Models.Types.companion
  self.textureTicket=Warmup.shared:request({Scene.shellMap(typ)},function(ok)
   if self.destroyed or self.timedOut then return end
   self.textureReady=ok;if not ok then self.failure="EggTextureUnavailable"end;self:checkReady()

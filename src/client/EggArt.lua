@@ -10,6 +10,8 @@ local function shape(parent, name, x, y, width, height, color, rotation)
 end
 
 local Assets=require(script.Parent.EggArtAssets)
+-- 2026-12-02: the fallback ovoid's tint for the second sheet's eggs (their dominant shell colour; no motifs)
+local OwnTint={outfit=Color3.fromHex("#E94B5C"),paint=Color3.fromHex("#FFFFFF"),deck=Color3.fromHex("#3A3F52"),toycolour=Color3.fromHex("#58B7F0"),name=Color3.fromHex("#3CC48A")}
 -- One connected ovoid fallback, drawn as adjacent registered strips rather than
 -- overlapping pills. Used while owned image content loads or when an ID is empty.
 local motifs={
@@ -33,7 +35,7 @@ end
 local function fallback(parent,kind,section)
  local host=Art.frame(parent,"FallbackOvoid",Art.Ink,UDim2.fromScale(0,0),UDim2.fromScale(1,1),parent.ZIndex)
  host.BackgroundTransparency=1;host:SetAttribute("NativeSection",section or "whole")
- local tint=if kind=="hue"then Color3.fromHex("#56D4DD")elseif kind=="material"or kind=="feature"then Color3.fromHex("#DCD0EF")elseif kind=="toy"then Color3.fromHex("#F4CE79")else Color3.fromHex("#FFF3B9")
+ local tint=if OwnTint[kind]then OwnTint[kind]elseif kind=="hue"then Color3.fromHex("#56D4DD")elseif kind=="material"or kind=="feature"then Color3.fromHex("#DCD0EF")elseif kind=="toy"then Color3.fromHex("#F4CE79")else Color3.fromHex("#FFF3B9")
  -- Complementary vertical strips share the same ovoid and twelve-tooth seam.
  -- Only columns inside the silhouette allocate a GuiObject; no cloned clip trees.
  for column=0,47 do
@@ -49,7 +51,7 @@ local function fallback(parent,kind,section)
     local light,dark=tint:Lerp(Color3.new(1,1,1),.16),tint:Lerp(Color3.fromHex("#8A8090"),.14)
     local gradient=Instance.new("UIGradient");gradient.Rotation=90
     gradient.Color=ColorSequence.new(light:Lerp(dark,math.clamp((top-.07)/.82,0,1)),light:Lerp(dark,math.clamp((bottom-.07)/.82,0,1)));gradient.Parent=strip
-    for index,motif in ipairs(motifs[kind])do
+    for index,motif in ipairs(motifs[kind]or {})do
      local a,b=ellipse(motif,x)
      if a then a,b=math.max(a,top),math.min(b,bottom);if b>a then
       Art.frame(host,"Pattern"..index.."Column"..column,Color3.fromHex(motif[5]),UDim2.fromScale(column/48,a),UDim2.fromScale(1/48+.0001,b-a),host.ZIndex+2)
@@ -66,7 +68,8 @@ function Egg.create(parent, recipeId, position, size, z, name, section)
  local host=Art.frame(parent,name or "Egg",Art.Ink,position,size,z or parent.ZIndex+1)
  host.BackgroundTransparency,host.Active,host.Selectable=1,false,false
  host:SetAttribute("RecipeId",recipeId)
- local kind=if recipeId=="hue"or recipeId=="material"or recipeId=="toy"or recipeId=="feature"then recipeId else "companion"
+ local own=type(Assets.Columns2)=="table"and Assets.Columns2[recipeId]~=nil -- 2026-12-02: the second sheet's eggs
+ local kind=if own or recipeId=="hue"or recipeId=="material"or recipeId=="toy"or recipeId=="feature"then recipeId else "companion"
  section=section or "whole";host:SetAttribute("ShellSection",section)
  host:SetAttribute("EggAssetKind",kind)
  local square=Art.frame(host,"RegisteredShell",Art.Ink,UDim2.fromScale(.5,.5),UDim2.fromScale(1,1),host.ZIndex+1)
@@ -76,8 +79,9 @@ function Egg.create(parent, recipeId, position, size, z, name, section)
  local backup=fallback(square,kind,section)
 
  local shell=Instance.new("ImageLabel");shell.Name="ShellImage";shell.BackgroundTransparency=1;shell.Size=UDim2.fromScale(1,1)
- shell.Image=Assets.Atlas or Assets[kind]or ""
- if Assets.Atlas then shell.ImageRectOffset=Vector2.new(Assets.Columns[kind]*Assets.Pixels,Assets.Sections[section]*Assets.Pixels);shell.ImageRectSize=Vector2.one*Assets.Pixels end
+ local sheet,columns=if own then Assets.Atlas2 else Assets.Atlas,if own then Assets.Columns2 else Assets.Columns
+ shell.Image=sheet or Assets[kind]or ""
+ if sheet then shell.ImageRectOffset=Vector2.new(columns[kind]*Assets.Pixels,Assets.Sections[section]*Assets.Pixels);shell.ImageRectSize=Vector2.one*Assets.Pixels end
  shell.ScaleType=Enum.ScaleType.Fit;shell.Active,shell.Selectable=false,false;shell.ZIndex=square.ZIndex+5;shell.Parent=square
  local function loaded()if backup and backup.Parent then backup.Visible=shell.Image==""or not shell.IsLoaded end end
  shell:GetPropertyChangedSignal("IsLoaded"):Connect(loaded);loaded()

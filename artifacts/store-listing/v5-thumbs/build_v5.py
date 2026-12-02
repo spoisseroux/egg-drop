@@ -98,10 +98,13 @@ def pet(name, tall):
 def egg(i, tall):
     """One of the six eggs on sale, from the Hatch eggs panel's own 3D preview (alpha from a black / white pair).
     Order as the panel lists them: 0 Toy, 1 Outfit, 2 Customization, 3 Names, 4 Deck, 5 Snack."""
-    b = np.asarray(Image.open(os.path.join(RAW, "eggs-six-black.jpg")).convert("RGB")).astype(np.float32)
-    w = np.asarray(Image.open(os.path.join(RAW, "eggs-six-white.jpg")).convert("RGB")).astype(np.float32)
-    cx, cy = (319, 957, 1595)[i % 3], (203, 587)[i // 3]
-    box = (slice(cy - 160, cy + 160), slice(cx - 140, cx + 140))
+    # v2 pair (2026-12-02): the Outfit, Customization, Names and Deck Eggs have their own shells now. The capture
+    # is 1649 x 734; each egg is about 187 x 248 px around these measured centres. The 30 November pair
+    # (eggs-six-black.jpg / -white.jpg, 1920 wide, centres 319 / 957 / 1595 and 203 / 587) stays in raw/.
+    b = np.asarray(Image.open(os.path.join(RAW, "eggs-six-v2-black.jpg")).convert("RGB")).astype(np.float32)
+    w = np.asarray(Image.open(os.path.join(RAW, "eggs-six-v2-white.jpg")).convert("RGB")).astype(np.float32)
+    cx, cy = (275, 824, 1374)[i % 3], (193, 560)[i // 3]
+    box = (slice(cy - 140, cy + 140), slice(cx - 115, cx + 115))
     b, w = b[box], w[box]
     a = np.clip(1 - (w - b).mean(-1) / 255, 0, 1)
     a = np.clip((a - 0.08) / 0.84, 0, 1)

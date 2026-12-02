@@ -378,6 +378,35 @@ return function(client)
 		assert(t.TextureID==Models.Types.hue.colorMap and t.Transparency<1 and egg.Transparency==1,"the Hue Egg's shell shows, the plain egg hides")
 		assert(near(t.Size.Y,pose.TopShell.size.Y),"at the dropped egg's size")
 		machine:destroy()
+		-- 2026-12-02 (Spencer: "Three of the eggs have the same texture"): an egg with its own shell cranks its drop's
+		-- buy action ("lookBuy" drops "Hue") but the dropped egg wears its own map; a shell EggModels lacks is ignored.
+		local function dropMap(start)
+			for _,c in ipairs(model:GetChildren())do if c.Name=="DropShell"then c:Destroy()end end
+			now=200
+			local m=Machine.new({step=false,clock=function()return now end,cinematic={},corner=function()return true end,room=function()return lounge end,
+				tagged=function()return{}end,camera=function()return Vector3.new(0,5,10)end,warn=function()end,
+				shells=function()local a,b=Instance.new("MeshPart"),Instance.new("MeshPart");return{TopShell=a,BottomShell=b}end})
+			start(m)
+			for _=1,90 do now+=1/60;m:step(1/60)end
+			local made=model:FindFirstChild("DropShell")
+			local map=made and made:FindFirstChild("TopShell")and made.TopShell.TextureID
+			local crank=m.crank
+			m:destroy()
+			return map,crank
+		end
+		assert(Machine.shellName("OUTFIT")=="outfit"and Machine.shellName("nope")==nil and Machine.shellName(5)==nil and Machine.shellName("")==nil)
+		local map,crank=dropMap(function(m)assert(m:bought("lookBuy","sh-2","outfit"));m.cinematic.onPlay({})end)
+		assert(crank.type=="Hue"and crank.shell=="outfit","the press matches on the Hue drop, wears the Outfit shell")
+		assert(map==Models.Types.outfit.colorMap,"the Outfit Egg's own map: "..tostring(map))
+		map,crank=dropMap(function(m)assert(m:deliver("Hue",function()end,{},"deck"))end)
+		assert(crank.shell=="deck"and map==Models.Types.deck.colorMap,"a delivery with no press (a grant) carries its shell")
+		map,crank=dropMap(function(m)assert(m:bought("lookBuy","sh-3"));assert(m:deliver("Hue",function()end,{},"paint"))end)
+		assert(crank.shell=="paint"and map==Models.Types.paint.colorMap,"the armed press takes the delivery's shell")
+		map,crank=dropMap(function(m)assert(m:bought("toyBuy","sh-4","nope"));m.cinematic.onPlay({})end)
+		assert(crank.shell==nil and map==Models.Types.toy.colorMap,"an unknown shell keeps the drop's own")
+		-- code review: a waiting Outfit press claimed by another Hue reveal (a grant, a late answer) with no shell of its own
+		map,crank=dropMap(function(m)assert(m:bought("lookBuy","sh-5","outfit"));assert(m:deliver("Hue",function()end,{}))end)
+		assert(crank.shell==nil and map==Models.Types.hue.colorMap,"the delivery's own shell (none), never the press's")
 	end)
 	test("open crank: clicks at 0 / 90 / 180 ms and one knock; a second press inside it is ignored; the corner off does nothing",function()
 		local r=rig()

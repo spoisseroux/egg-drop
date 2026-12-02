@@ -28,7 +28,8 @@ Reveal.Pink=Color3.fromHex("#FF86C8")
 -- own shell as the Hatch eggs tile shows it (EggArt, the Material Egg's art: EggHatchView's artOf("name"), beta 57),
 -- in a CanvasGroup so it fades and rocks as one. The cracks, the light and the shards are the stage's build-up
 -- (HatchDramaFx), placed on it through scene:eggScreenRect().
-Reveal.EggArt="material"
+-- 2026-12-02 (Spencer: "Three of the eggs have the same texture"): the Names Egg's own art (EggArtAssets' second sheet)
+Reveal.EggArt="name"
 Reveal.EggBox=table.freeze({size=.70,y=.527,ovalTop=.07,ovalBottom=.89}) -- EggArt's ovoid spans .07 to .89 of its square
 local function nameScene(receipt)
 	local root=Instance.new("Frame");root.Name="NameEggScene";root.BackgroundTransparency=1;root.Size=UDim2.fromScale(1,1)

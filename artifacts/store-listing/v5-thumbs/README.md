@@ -124,8 +124,9 @@ If ten is too many, drop T1 first (it overlaps ad A), then T5 (it overlaps ad D)
 5. **The set leans warm after round 2.** T4 (butter to apricot) and T6 (cream to rose) no longer clash with T1
    and T2, but with ad A, T3 and T5 there are now five warm grounds. Each pair differs in its top colour; T4 and
    ad A are the closest (same two hues, upside down). In the proposed order they are seven slots apart.
-6. **Three of the six eggs share one shell** (Outfit, Customization and Deck all use the rainbow stripe in
-   the game), so T3's column looks repetitive. That is the game, not the build.
+6. ~~Three of the six eggs share one shell.~~ Fixed 2 December: the Outfit, Customization, Names and Deck Eggs
+   have their own shells in the game, and T3 and T1 were rebuilt from `raw/eggs-six-v2-*.jpg`. The frames from
+   before are kept as `*-old-2026-12-01.png`.
 7. **T5 repeats ad D's idea.** Different pals and ground, same pitch.
 8. **Sticker shadows fill the gaps between a Bunny's ears** with ink in a few places. Visible only at full size.
 9. **Lettering.** The seven use v3's blue Aero lettering; the ads use white and lemon with an ink outline. Side by
@@ -151,7 +152,8 @@ If ten is too many, drop T1 first (it overlaps ad A), then T5 (it overlaps ad D)
 | `deck-limegel-planets-moonpond.jpg` (+ `-alt`) | Round 1 (unused now): score 560, 11 balls, chain ×1. The alt has the "Stack too high" warning. |
 | `deck-grapesoda-bubblegum-lantern.jpg` (+ `-alt`) | Hard round, score 930, chain ×5. |
 | `deck-tidepool-bubbles-creek.jpg` (+ `-alt`), `deck-prismflare-marbles-moonpond.jpg` | The other two plates. |
-| `eggs-six-black.jpg`, `eggs-six-white.jpg` | The six egg previews, cloned from the Hatch eggs panel's viewport. |
+| `eggs-six-black.jpg`, `eggs-six-white.jpg` | The six egg previews, cloned from the Hatch eggs panel's viewport, 30 November (old shells; no longer used). |
+| `eggs-six-v2-black.jpg`, `eggs-six-v2-white.jpg` | The same six previews on 2 December with the new shells, 1649 x 734. Used by `egg()`. |
 | `hatch-eggs-panel-toy.jpg`, `hatch-eggs-panel-snack.jpg` | The panel itself (reference). |
 | `stats-panel-bunny.jpg` | The stats panel. |
 | `pets-row0..2-black.jpg` (+ `-light`) | The nine pals. Alpha is a flood fill from the black frame; the light frames bloomed and are unused. |

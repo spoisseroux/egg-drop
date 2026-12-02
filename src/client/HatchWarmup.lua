@@ -38,11 +38,45 @@ function Warm.artOf(id)
   elseif id=="stat"then "feature"elseif id=="name"then "material"else id
 end
 -- Round 3: the 3D shell type (EggModels.Types): the Stat Egg has its own; the rest wear their 2D art's.
-function Warm.shellOf(id)return if id=="stat"then "stat"else Warm.artOf(id)end
+-- 2026-12-02 (Spencer: "Three of the eggs have the same texture, can we fix that"): the Outfit, Paint, Deck, Toy Colour
+-- and Names Eggs have their own shells too (Fable, artifacts/egg-shells-2026-12-02). Each wears its own as soon as
+-- `models` (EggModels; the live one when omitted) has that type, else the borrowed one above.
+Warm.OwnShells=table.freeze({outfit=true,paint=true,deck=true,toycolour=true,name=true})
+local liveModels=nil
+local function modelsOr(models)
+ if models then return models end
+ if liveModels==nil then
+  local ok,found=pcall(function()return require(game:GetService("ReplicatedStorage").Shared.EggModels)end)
+  liveModels=if ok and type(found)=="table"then found else false
+ end
+ return liveModels or nil
+end
+function Warm.shellOf(id,models)
+ if id=="stat"then return "stat"end
+ if Warm.OwnShells[id]then
+  local m=modelsOr(models)
+  if m and type(m.Types)=="table"and m.Types[id]then return id end
+ end
+ return Warm.artOf(id)
+end
 -- What a hatch of `id` draws (the tables above, plus the nest's Bonus Egg: flat art on the Customization shell,
 -- NestReveal / GiftStage "nest"; never a Hatch eggs tile, so EggHatchView's two stay as they were).
-function Warm.hatchArt(id)return if id=="nest"then "hue"else Warm.artOf(id)end
-function Warm.hatchShell(id)return if id=="nest"then "hue"else Warm.shellOf(id)end
+-- The 2D shell art (EggArt) egg `id` is drawn with: its own on EggArtAssets' second sheet (Columns2, 2026-12-02) when
+-- `eggArt` (the live table when omitted) has it, else the borrowed one (artOf).
+local liveArt=nil
+function Warm.art2D(id,eggArt)
+ if not eggArt then
+  if liveArt==nil then
+   local ok,found=pcall(function()return require(script.Parent.EggArtAssets)end)
+   liveArt=if ok and type(found)=="table"then found else false
+  end
+  eggArt=liveArt or nil
+ end
+ if eggArt and type(eggArt.Columns2)=="table"and eggArt.Columns2[id]~=nil then return id end
+ return Warm.artOf(id)
+end
+function Warm.hatchArt(id,eggArt)return if id=="nest"then "hue"else Warm.art2D(id,eggArt)end
+function Warm.hatchShell(id,models)return if id=="nest"then "hue"else Warm.shellOf(id,models)end
 
 -- "rbxassetid://<n>" (or a bare number) -> "rbxassetid://<n>"; anything else nil.
 function Warm.canonical(uri)
@@ -82,13 +116,16 @@ function Warm.eggImages(id,src)
  src=src or {}
  local out,add=list()
  local models=src.models
- local typ=models and models.Types and models.Types[Warm.hatchShell(id)]
+ local typ=models and models.Types and models.Types[Warm.hatchShell(id,models)]
  add(typ and typ.hatchMap)
  add(typ and typ.colorMap)
  Warm.collect(src.stageArt,add)
  add(src.burst)
  local art=src.eggArt
- if type(art)=="table"then add(art.Atlas);add(art[Warm.hatchArt(id)])end
+ if type(art)=="table"then
+  local kind=Warm.hatchArt(id,art)
+  add(if type(art.Columns2)=="table"and art.Columns2[kind]~=nil then art.Atlas2 else art.Atlas);add(art[kind])
+ end
  add(src.checker)
  return out
 end
@@ -99,7 +136,7 @@ function Warm.imagesFor(id,src)
  local out,add=list()
  for _,uri in ipairs(Warm.eggImages(id,src))do add(uri)end
  local snack=src.snack
- if Warm.hatchShell(id)=="stat"and type(snack)=="table"then
+ if Warm.hatchShell(id,src.models)=="stat"and type(snack)=="table"then
   add(snack.BiscuitTexture)
   Warm.collect(snack.IconDecal,add)
   add(snack.Atlas)
@@ -119,7 +156,7 @@ end
 function Warm.shellTypes(models)
  local out,seen={},{}
  for _,id in ipairs(Warm.Kinds)do
-  local shell=Warm.hatchShell(id)
+  local shell=Warm.hatchShell(id,models)
   local typ=models and models.Types and models.Types[shell]
   if typ and typ.colorMap and not seen[shell]then seen[shell]=true;table.insert(out,shell)end
  end

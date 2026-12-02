@@ -18,6 +18,18 @@ M.Types={
  feature={name="Feature Egg",colorMap="rbxassetid://71347942777030",roughness=0.24,core=Color3.fromHex("#9CFFDD"),bloom=Color3.fromHex("#74E8C4"),crackLight=Color3.fromHex("#C9A8E8"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#9CFFDD"),Color3.fromHex("#E3C8FF")}},
  -- Round 3 (Fable, artifacts/v2-round3-2026-11-20): the Stat Egg's own shell (cream, a Stars-gold belt of six stat stones).
  stat={name="Stat Egg",colorMap="rbxassetid://137038692844773",roughness=0.26,core=Color3.fromHex("#FF8A5C"),bloom=Color3.fromHex("#FF9D4D"),crackLight=Color3.fromHex("#FFF3C4"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FF86A8"),Color3.fromHex("#FF9D4D"),Color3.fromHex("#6CCBFF"),Color3.fromHex("#B9EE5A"),Color3.fromHex("#8FA8FF"),Color3.fromHex("#E58CFF")}},
+ -- 2026-12-02 (Spencer: "Three of the eggs have the same texture, can we fix that"): Fable's own shells for the eggs
+ -- that borrowed one (artifacts/egg-shells-2026-12-02; scripts/build_egg_textures.py). HatchWarmup.shellOf picks them.
+ -- red/white gingham, stitched caps, sewing buttons
+ outfit={name="Outfit Egg",colorMap="rbxassetid://77053904253014",roughness=0.42,core=Color3.fromHex("#FF8A9A"),bloom=Color3.fromHex("#FF6F86"),crackLight=Color3.fromHex("#FFE6E6"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FF8A9A"),Color3.fromHex("#FFD34D"),Color3.fromHex("#5EC8F2")}},
+ -- white shell, pink pour from a yellow crown, splats, teal dipped foot
+ paint={name="Paint Egg",colorMap="rbxassetid://88383901660777",roughness=0.16,core=Color3.fromHex("#B58BFF"),bloom=Color3.fromHex("#9A6BFF"),crackLight=Color3.fromHex("#FFFFFF"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FF4FA0"),Color3.fromHex("#FFD21F"),Color3.fromHex("#19C6C0"),Color3.fromHex("#8A5BFF")}},
+ -- graphite plastic, D-pads, four-colour buttons, neon pixel icons
+ deck={name="Deck Egg",colorMap="rbxassetid://73171555977623",roughness=0.34,core=Color3.fromHex("#4DE8FF"),bloom=Color3.fromHex("#2CCBFF"),crackLight=Color3.fromHex("#9AA4C0"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#4DE8FF"),Color3.fromHex("#FF5FD2"),Color3.fromHex("#B6FF3C"),Color3.fromHex("#FFD23F")}},
+ -- sky blue, multi-colour balls with white wave stripes
+ toycolour={name="Toy Colour Egg",colorMap="rbxassetid://100613031501704",roughness=0.24,core=Color3.fromHex("#FF6B5E"),bloom=Color3.fromHex("#FF8A3D"),crackLight=Color3.fromHex("#D4EEFF"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FF5A5F"),Color3.fromHex("#FFD23F"),Color3.fromHex("#7BE04A"),Color3.fromHex("#A46BFF"),Color3.fromHex("#FF8A2E")}},
+ -- leaf green, tilted cream letter tiles
+ name={name="Names Egg",colorMap="rbxassetid://100121329688705",roughness=0.28,core=Color3.fromHex("#C8FF6B"),bloom=Color3.fromHex("#9BEA3A"),crackLight=Color3.fromHex("#C6F6E0"),particles={Color3.fromHex("#FFFFFF"),Color3.fromHex("#FFF3D6"),Color3.fromHex("#C8FF6B"),Color3.fromHex("#34C38F")}},
 }
 -- Beta (63) row 3, Spencer: "When the egg is hatching on the hatch egg screen it shouldn't show the zigzag thing in on
 -- the egg texture, just the crack growing from the new hatch anim". Every colorMap above has the dark zig-zag seam
@@ -33,6 +45,11 @@ M.NoSeam={
  hue=134310759338705,      -- egg-hue-color-noseam.png
  feature=136377967382078,  -- egg-feature-color-noseam.png
  stat=137781365024929,     -- egg-stat-color-noseam.png
+ outfit=74077264826936,    -- egg-outfit-color-noseam.png (2026-12-02)
+ paint=99609967919616,     -- egg-paint-color-noseam.png
+ deck=73962528771882,      -- egg-deck-color-noseam.png
+ toycolour=93209848973340, -- egg-toycolour-color-noseam.png
+ name=89300548794112,      -- egg-name-color-noseam.png
 }
 -- Pure: the map the hatching shell of `kind` wears (its no-seam map once uploaded, else its colorMap); nil for no type.
 function M.hatchMap(kind)

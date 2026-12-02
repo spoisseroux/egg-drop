@@ -147,7 +147,7 @@ function Reveal:show(result,animate)
  self.parent:SetAttribute("RevealItem",result.itemId or result.toyId or result.finishId or result.featureId or result.paintItem)
  self.showing=true
  self.cinematic:play(presentation,function()if self.generation==generation and not self.destroyed then self.active=false;self:identityChanged()end end,
-  {nativeDisplay=self.options.nativeDisplay~=false,kind=recipe,recipeId=recipe,hideLabels=true,resultBuilder=builder,skipIntro=not animate or not fresh,
+  {nativeDisplay=self.options.nativeDisplay~=false,kind=recipe,shell=self.options.shell,recipeId=recipe,hideLabels=true,resultBuilder=builder,skipIntro=not animate or not fresh,
    onPresented=function()if self.generation==generation and not self.destroyed then self:identityChanged()end end})
  if self.options.nativeDisplay~=false then self:openStage(recipe,result)end
  self.showing=nil

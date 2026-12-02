@@ -173,6 +173,12 @@ function Machine.openTime(sched)
 end
 -- The machine's name for an egg: "Stat" from "stat", "Stat" or "statEggBuy"; a type it does not know keeps its own
 -- name with a capital (a future egg still comes out, in white until its colour is added).
+-- An egg's own shell id ("outfit"), lower case, only when EggModels has that type; else nil (the drop's own shell).
+function Machine.shellName(shell)
+	if type(shell)~="string"or shell==""then return nil end
+	shell=string.lower(shell)
+	return if Models.Types[shell]then shell else nil
+end
 function Machine.dropName(kind)
 	if type(kind)~="string"or kind==""then return "Toy"end
 	if Corner.BuyActions[kind]then return Corner.BuyActions[kind]end
@@ -323,7 +329,9 @@ function Machine:openCrank()
 end
 -- A buy was pressed (`action` from EggCorner.BuyActions, `id` the action's own id, so a retried send is the same press).
 -- True when it started a crank; false for a retry, a merge, an unknown action or the corner off.
-function Machine:bought(action,id)
+-- `shell` (optional; 2026-12-02): the EggModels type the dropped egg wears when the egg has its own (the Outfit, Paint,
+-- Deck, Toy Colour and Names Eggs crank their drop's buy action, "Hue" / "Toy" / "Material", but wear their own shell).
+function Machine:bought(action,id,shell)
 	local kind=Corner.BuyActions[action]
 	if not kind or not self:on()then return false end
 	if id~=nil then
@@ -337,8 +345,9 @@ function Machine:bought(action,id)
 	if crank and crank.kind=="buy"and not crank.landed and now-crank.at<Machine.Cap then return false end -- merged
 	if self:shotActive()then return false end -- a press during the capsule shot merges into it (never two cranks)
 	-- A newer press replaces an armed one that was never confirmed (a refused buy leaves nothing behind).
-	self.armed={at=now,type=kind,action=action,unclaimed=Machine.Unclaimed[kind]==true}
-	if self.d.warmEgg then pcall(self.d.warmEgg,Corner.eggType(kind))end -- beta (62) row 19: the crank covers its load
+	shell=Machine.shellName(shell)
+	self.armed={at=now,type=kind,action=action,shell=shell,unclaimed=Machine.Unclaimed[kind]==true}
+	if self.d.warmEgg then pcall(self.d.warmEgg,shell or Corner.eggType(kind))end -- beta (62) row 19: the crank covers its load
 	self:summon(now)
 	return true
 end
@@ -377,7 +386,7 @@ function Machine:confirm(cinematic)
 	local sched=Machine.schedule(self.streakCount)
 	if self.crank and not self.crank.done then self:finish(self.crank)end
 	if self:capsuleOn()then return self:startShot(cinematic,armed,now)end
-	self.crank={kind="buy",at=now,pressed=armed.at,sched=sched,type=armed.type,fired={},claimed=true}
+	self.crank={kind="buy",at=now,pressed=armed.at,sched=sched,type=armed.type,shell=armed.shell,fired={},claimed=true}
 	-- Review 2: the Stat Egg's reveal is not the cinematic: its gate is owned by its own reveal (beta 34), so no other
 	-- reveal is ever caught by it; confirmed with no owner, no gate.
 	self.gate=if cinematic then {from=now,cap=now+Machine.Cap,owner=cinematic,crank=self.crank}else nil
@@ -441,14 +450,19 @@ end
 -- (open nil) is already built: it stays held and off the screen until the same time. A grant, a late answer or a press
 -- that lapsed has no armed press: one is made, so the egg still comes out. True when the machine took the reveal; false
 -- (the corner off, destroyed) and the caller opens it at once, as before the corner.
-function Machine:deliver(kind,open,owner)
+function Machine:deliver(kind,open,owner,shell)
 	if self.destroyed or not self:on()then return false end
 	local drop=Machine.dropName(kind)
+	shell=Machine.shellName(shell)
 	self:flushOpen() -- an earlier egg's reveal still waiting opens now (never two waiting)
 	local now=self.clock()
 	local armed=self.armed
 	if not(armed and armed.type==drop and now>=armed.at and now-armed.at<=Machine.ConfirmWindow)then
-		self.armed={at=now,type=drop,unclaimed=Machine.Unclaimed[drop]==true}
+		self.armed={at=now,type=drop,shell=shell,unclaimed=Machine.Unclaimed[drop]==true}
+	else
+		-- code review (2026-12-02): the delivery says which shell, every time; a press's shell never carries over to
+		-- another reveal on the same drop (a grant or a late Hue reveal claiming a waiting Outfit press)
+		armed.shell=shell
 	end
 	if not self:confirm(owner)then return false end
 	local crank=self.crank
@@ -456,7 +470,7 @@ function Machine:deliver(kind,open,owner)
 		local shot=self.shot
 		local mine=shot~=nil and shot.crank==crank
 		local at=if mine then shot.at+Machine.openTime(shot.sched)else crank.at+Machine.openTime(crank.sched)
-		self.pending={open=open,at=at,owner=owner,crank=crank,kind=drop}
+		self.pending={open=open,at=at,owner=owner,crank=crank,kind=drop,shell=crank and crank.shell}
 		-- Hatch another on a reveal of its own (the Stat Egg's result card still up): hidden while the shot plays.
 		if mine and shot.mode=="shot"then self:veil(owner,true)end
 	end
@@ -483,7 +497,7 @@ function Machine:openStep()
 		-- Beta (62) row 19: its egg's art not in yet: a bounded wait (never with the corner off or a newer crank).
 		if self:on()and self.crank==crank then
 			pending.freeAt=pending.freeAt or now
-			if Machine.assetHold(pending.freeAt,now,self:artReady(pending.kind))then return end
+			if Machine.assetHold(pending.freeAt,now,self:artReady(pending.shell or pending.kind))then return end
 		end
 		self:flushOpen()
 	end
@@ -495,7 +509,7 @@ end
 -- HatchCinematic.onPlay: the first reveal to start after an armed press is that buy's reveal: handed to deliver.
 function Machine:claim(cinematic)
 	local armed=self.armed
-	if armed and not armed.unclaimed and self.clock()>=armed.at then self:deliver(armed.type,nil,cinematic);return end
+	if armed and not armed.unclaimed and self.clock()>=armed.at then self:deliver(armed.type,nil,cinematic,armed.shell);return end
 	-- Code review of 071d8a6: another reveal starting while the capsule shot runs (a second buy merged into it) waits for
 	-- the shot's own reveal to start, so it never plays inside the tucked panel.
 	local shot=self.shot
@@ -523,7 +537,7 @@ function Machine:holds(cinematic)
 		-- Beta (62) row 19: the claimed reveal waits (bounded) for its egg's art; a newer crank lets it go at once.
 		if self.crank==crank and gate.owner~=nil and gate.owner==cinematic then
 			gate.freeAt=gate.freeAt or now
-			if Machine.assetHold(gate.freeAt,now,self:artReady(crank.type))then return true end
+			if Machine.assetHold(gate.freeAt,now,self:artReady(crank.shell or crank.type))then return true end
 		end
 		self.gate=nil;return false
 	end
@@ -604,7 +618,7 @@ function Machine:beats()
 		self:buzz("medium")
 		if self.gate and self.gate.crank==crank and not crank.shot then -- the shot holds to its own start
 			-- Beta (62) row 19: art not in yet: the gate stays for holds' bounded wait, counted from now.
-			if self.gate.owner~=nil and not self:artReady(crank.type)then self.gate.freeAt=self.clock()else self.gate=nil end
+			if self.gate.owner~=nil and not self:artReady(crank.shell or crank.type)then self.gate.freeAt=self.clock()else self.gate=nil end
 		end
 	end
 	if crank.landed and self.clock()>=self:fadeStart(crank)+.5 then self:finish(crank)end
@@ -892,7 +906,7 @@ function Machine:step(dt)
 				local p=Machine.rollAt(parts.chuteTop.Position,parts.chuteEnd.Position,parts.cup.Position,u,crank.sched.rollSeconds)
 				local rockLand=if crank.landedAt and age-crank.landedAt<.3 then math.rad(8)*math.sin((age-crank.landedAt)/.3*math.pi)else 0
 				local at=CFrame.new(p)*(parts.cup-parts.cup.Position)*CFrame.Angles(rockLand,0,0)
-				local shell=self:shellFor(parts,crank.type)
+				local shell=self:shellFor(parts,crank.shell or crank.type)
 				drop.part.CFrame=at
 				if shell then
 					-- The real egg: the bought type's shell at the dropped egg's height (beta 35 4).
@@ -1031,7 +1045,7 @@ function Machine:startShot(cinematic,armed,now)
 	-- Hatch another starts from Shot B: a 2nd / 3rd in a row needs the camera still there; else a first shot.
 	if mode=="shot"and streak>1 and not(self.shot and self.shot.camera)then streak=1 end
 	local sched=Machine.shotSchedule(mode,streak)
-	self.crank={kind="buy",at=now,pressed=armed.at,sched=sched,type=armed.type,fired={},claimed=true,shot=true}
+	self.crank={kind="buy",at=now,pressed=armed.at,sched=sched,type=armed.type,shell=armed.shell,fired={},claimed=true,shot=true}
 	self.gap=nil
 	self.gate=if cinematic then {from=now,cap=now+sched.start+Machine.ShotCap,release=now+sched.start,owner=cinematic,crank=self.crank}else nil
 	local previous=self.shot
@@ -1053,7 +1067,7 @@ function Machine:startShot(cinematic,armed,now)
 		if self.d.hud then pcall(self.d.hud,false)end
 		self:takeCamera(shot)
 	elseif mode=="pocket"and self.d.pocket then
-		pcall(self.d.pocket,string.lower(armed.type or "toy"),sched)
+		pcall(self.d.pocket,armed.shell or string.lower(armed.type or "toy"),sched)
 	end
 	if mode~="shot"then self:placePanel(shot,1)end
 	return true

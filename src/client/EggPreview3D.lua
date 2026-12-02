@@ -483,7 +483,8 @@ end
 function Preview.prewarm()
  Preview.loadTemplates(function()end)
  -- Round 3 (Spencer 2026-11-20): "stat" only warms once EggModels.Types.stat exists.
- for _,id in ipairs({"toy","material","hue","feature","stat"})do local t=Models.Types[id];if t then Warmup.shared:request({t.colorMap},function()end,0)end end
+ -- 2026-12-02: and the five eggs with their own shells now (outfit, paint, deck, toycolour, name), once they exist
+ for _,id in ipairs({"toy","material","hue","feature","stat","outfit","paint","deck","toycolour","name"})do local t=Models.Types[id];if t then Warmup.shared:request({t.colorMap},function()end,0)end end
 end
 function Preview:destroy()
  if self.destroyed then return end

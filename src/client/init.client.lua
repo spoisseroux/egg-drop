@@ -1648,10 +1648,10 @@ do
  -- the tile wears), the egg comes out, then NameEggReveal; Use it opens the naming screen with the new piece.
  nurseryView.onNameEgg=function(done)
   return clientUI.names.shopBuy({done=done,
-   arm=function(op)pcall(clientUI.eggPressed,"materialBuy",{id=op})end,
+   arm=function(op)pcall(clientUI.eggPressed,"materialBuy",{id=op,shell="name"})end,
    refuse=function()local m=clientUI.eggMachine;if m then pcall(m.refuse,m)end end,
    closeShop=function()if nurseryView:isOpen()then nurseryView:close("gift")end end,
-   deliver=function(open,owner)local m=clientUI.eggMachine;return m~=nil and select(2,pcall(m.deliver,m,"Material",open,owner))==true end,
+   deliver=function(open,owner)local m=clientUI.eggMachine;return m~=nil and select(2,pcall(m.deliver,m,"Material",open,owner,require(script.HatchWarmup).shellOf("name")))==true end,
    closed=function()local m=clientUI.eggMachine;if m then pcall(m.revealClosed,m,"name")end end,
    petId=function()return board:GetAttribute("CompanionId")end})
  end
@@ -5667,7 +5667,9 @@ function clientUI.eggCornerMount(Onboard)
  -- A buy press (before the remote): the buy crank. value.id makes a retried send the same press.
  function clientUI.eggPressed(action,value)
   if not on()then return end
-  machine:bought(action,type(value)=="table"and value.id or nil)
+  -- value.shell (2026-12-02): the egg's own shell when it has one (the dropped egg wears it; HatchWarmup.shellOf)
+  local shell=type(value)=="table"and value.shell or nil
+  machine:bought(action,type(value)=="table"and value.id or nil,if shell then require(script.HatchWarmup).shellOf(shell)else nil)
  end
  -- The egg in the cup fades FadeAfter after the hatch screen that showed its reveal closes (Hatch eggs or the egg page).
  local function watchClose(shade)
@@ -6738,7 +6740,9 @@ do
      local machine=clientUI.eggMachine
      -- ARCH-REVIEW-P2 3: the card is the shot's owner, so the machine's watch knows when it is up and never keeps the
      -- camera for good if it never opens. Beta 42: Reveal.isOpen covers the gift's full-screen stage too (GiftStage).
-     local took=machine~=nil and select(2,pcall(machine.deliver,machine,drop[record.kind]or "Hue",open,{isOpen=Reveal.isOpen}))==true
+     -- 2026-12-02: the Outfit gift's egg is the Outfit Egg's own shell (its tile's)
+     local own=if record.kind=="outfit"then require(script.HatchWarmup).shellOf("outfit")else nil
+     local took=machine~=nil and select(2,pcall(machine.deliver,machine,drop[record.kind]or "Hue",open,{isOpen=Reveal.isOpen},own))==true
      if not took then open()end
     end
     clientUI.giftPresent=present
@@ -6853,7 +6857,7 @@ do
       local id=HttpService:GenerateGUID(false)
       local w={kind=kind,done=done,early=type(ask)=="table"and ask.early==true} -- beta (66): ready on our own hello
       waiting[id]=w
-      pcall(clientUI.eggPressed,pressAction[kind],{id=id})
+      pcall(clientUI.eggPressed,pressAction[kind],{id=id,shell=if kind=="outfit"then "outfit"else nil})
       nurseryRequest:FireServer("giftEgg",{kind=kind,id=id})
       task.delay(30,function()if waiting[id]==w then waiting[id]=nil;done("Timeout","Timeout")end end)
      end,
@@ -6982,13 +6986,15 @@ do
      id=function()return HttpService:GenerateGUID(false)end,clock=os.clock,result=remotes:WaitForChild("WearableResult"),
      send=function(request)nurseryRequest:FireServer("rackEgg",request,nurseryState and nurseryState.revision or 0)end,
      -- every rack egg cranks the machine (its own buy action: the Toy Colour Egg drops the Toy shell, the others Hue)
-     arm=function(id,action)pcall(clientUI.eggPressed,action or "lookBuy",{id=id})end,
+     -- 2026-12-02: each rack egg's own shell on the dropped egg (`egg`: outfit, toycolour, deck, toy, paint)
+     arm=function(id,action,egg)pcall(clientUI.eggPressed,action or "lookBuy",{id=id,shell=egg})end,
      snapshot=function()nurseryRequest:FireServer("snapshot")end,
      refuse=function()local m=clientUI.eggMachine;if m then pcall(m.refuse,m)end end,
-     deliver=function(open,shell)
+     deliver=function(open,shell,egg)
       local m=clientUI.eggMachine
       local Stage=require(script.GiftStage)
-      return m~=nil and select(2,pcall(m.deliver,m,shell or "Hue",open,{isOpen=Stage.isOpen}))==true
+      local own=if egg then require(script.HatchWarmup).shellOf(egg)else nil
+      return m~=nil and select(2,pcall(m.deliver,m,shell or "Hue",open,{isOpen=Stage.isOpen},own))==true
      end,
      -- slice 2: the pet that is out (the toy and deck eggs bind it), the Toy Colour reveal's "Use it!" (toySkinWear,
      -- through the toy panel's one-at-a-time queue when it is there) and the Deck reveal's (the existing equip paths)
