@@ -25,7 +25,7 @@ LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
 # Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
 V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
-SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
+SPECS = ["DeckAimGoals", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
          "DashOffParity", "DashCrossVersion", "CloseProgress", "GardenHour", "GardenHourBook",
          # Beta (12) QA quick fixes: pet catch-up (G1), the fresh-save key switch (T1), finds near the player (G2).
          "PetCatchup", "CatchupConfig", "GardenState", "ProgressKey", "FreshSave", "FindsState", "FindsHost",
@@ -152,7 +152,7 @@ SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPri
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
-CLIENT = ["DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "DashHud", "DashClient", "DashAnnounce", "DashSheets", "DeckResultsLayout", "FocusRow", "TipChime",
+CLIENT = ["DeckDirectHit", "DashPredict", "DashCamera", "DashFade", "DashHints", "DashInput", "DashHud", "DashClient", "DashAnnounce", "DashSheets", "DeckResultsLayout", "FocusRow", "TipChime",
           "FindsClient", "ThingsTrail", "ThingsTips", "LifeSim", "GardenLife", "Wind", "AliveBudget", "AmbientAudio",
           "BearNeeds", "FollowBear", "NestClient", "TomorrowStrip", "GardenHourPets", "AeroKit",
           "HushClient", "DenClient", "DashLine", "WorldFeel", "LifeSceneSim", "LifeScene", "WorldMotion",

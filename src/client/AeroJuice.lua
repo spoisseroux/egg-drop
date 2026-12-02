@@ -359,6 +359,29 @@ function Juice:playCombo(ctx)
   if deck and deck.sweepFinish then deck:sweepFinish(Juice.SweepFor)end
  end
 end
+-- 2026-12-02 "Aim pays" (Fable APPROACH.md lever 1): a direct hit (ClientBoardMirror: the dropped ball merged with its
+-- match on first contact) gets its own callout on the praise word, "Direct hit!" or "Direct hit x3!" for a streak, in
+-- the tier's light colour punched, plus a bright chain ping (a stand-in cue until Fable picks its own). ctx: tier,
+-- streak, now. Shown over a chain's praise (it is the rarer, earned moment).
+Juice.DirectPitch,Juice.DirectGain=1.42,.42
+function Juice:directHit(ctx)
+ if not self.isOn or not self.root then return end
+ local now=ctx.now or os.clock()
+ local streak=math.max(1,ctx.streak or 1)
+ if self.word and self:can("praise")then
+  local text=if streak>1 then UICopy.get("deck.direct.streak",{count=streak})else UICopy.get("deck.direct.hit")
+  put(self,self.word,"Text",text,true)
+  put(self,self.word,"TextColor3",Themes.lightColor(ctx.tier or 2):Lerp(Color3.fromHex("#FFE27A"),.6),true)
+  self.wordSize=math.clamp(math.floor(self.root.AbsoluteSize.X*.11),18,34)
+  self.wordPunch=self:can("punch")
+  put(self,self.word,"TextSize",if self.wordPunch then math.floor(self.wordSize*Juice.PunchScale+.5)else self.wordSize,true)
+  put(self,self.word,"TextTransparency",0,true);put(self,self.word,"TextStrokeTransparency",.15,true);put(self,self.word,"Visible",true,true)
+  self.wordAt,self.wordUntil=now,now+Juice.PraiseFor
+ end
+ if self.audio then
+  pcall(function()self.audio:play("merge_chain",Juice.DirectPitch+.06*math.min(streak-1,4),Juice.DirectGain)end)
+ end
+end
 -- Sound (P1). which: "body" (the impact: body, sub, duck), "chain" (the sparkle, once the chain is known) or "all".
 -- false while the switch is off (the caller plays today's cues).
 function Juice:mergeSound(tier,chain,id,cleared,which,gainScale)

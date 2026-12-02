@@ -16,13 +16,33 @@ function Objectives.thirdGoal(id)
 	if chainTemplates[id]then return {id="hard_iv",kind="merge",minTier=4,zone={kind="any"},target=1}end
 	return {id="hard_chain3",kind="chain",zone={kind="any"},target=3}
 end
-function Objectives.create(id,seed,heat)
+-- 2026-12-02 "Aim pays" (Spencer: "most of the time i can just spam the merge game and win"; Fable,
+-- artifacts/deck-difficulty-2026-12-02/APPROACH.md): Medium's own goals. Every goal names a zone or an exact tier, and
+-- every layout has a goal in the centre, so tapping the walls in turn cannot finish it and random taps rarely do.
+-- Same layouts, names and banks; Easy keeps today's goals; Hard keeps today's goals plus its third.
+-- Used only when the caller asks (options.aim: FeatureFlags.DeckAimGoals on the server) and the heat is Medium.
+local CENTER={kind="center",min=-1.6,max=1.6}
+local function bankZone(side)
+	return {kind=if side<0 then "left"else "right",min=if side<0 then -Config.Width/2 else 2.6,max=if side<0 then -2.6 else Config.Width/2}
+end
+Objectives.AimGoals=table.freeze({
+	bank_pair=function(side)return {{id="aim_center_ii",kind="merge",tier=2,zone=CENTER,target=2},
+		{id="aim_left_iii",kind="merge",minTier=3,zone=bankZone(-1),target=1}}end,
+	lantern_chain=function(side)return {{id="aim_lantern_center_ii",kind="merge",tier=2,zone=CENTER,target=2},
+		{id="aim_lantern_far_iii",kind="merge",minTier=3,zone=bankZone(side),target=1}}end,
+	ripple_relay=function(side)return {{id="aim_ripple_center_ii",kind="merge",tier=2,zone=CENTER,target=1},
+		{id="aim_ripple_far_iii",kind="merge",minTier=3,zone=bankZone(side),target=1}}end,
+	bank_bounce=function(side)return {{id="aim_bounce_bank_ii",kind="merge",tier=2,zone=bankZone(side),target=1},
+		{id="aim_bounce_center_ii",kind="merge",tier=2,zone=CENTER,target=2}}end,
+	mirror_marks=function(side)return {{id="aim_mirror_center_ii",kind="merge",tier=2,zone=CENTER,target=2},
+		{id="aim_mirror_far_ii",kind="merge",tier=2,zone=bankZone(-side),target=1}}end,
+	-- creek_crossing already asks for the centre (random taps 63%, walls 37%, a careful kid 100% on 2026-12-02): kept.
+})
+function Objectives.create(id,seed,heat,options)
 	assert(names[id],"Unknown field template")
 	assert(heat==nil or Config.Heat[heat],"Unknown heat")
 	assert(type(seed)=="number"and seed%1==0 and seed>=1 and seed<=2147483646,"Invalid field seed")
-	local function bank(side)
-		return {kind=if side<0 then "left"else "right",min=if side<0 then -Config.Width/2 else 2.6,max=if side<0 then -2.6 else Config.Width/2}
-	end
+	local bank=bankZone
 	local goals,dynamics
 	if id=="bank_pair"then
 		goals={{id="left_iii",kind="merge",minTier=3,zone=bank(-1),target=1},{id="right_iii",kind="merge",minTier=3,zone=bank(1),target=1}}
@@ -48,8 +68,13 @@ function Objectives.create(id,seed,heat)
   goals={{id="mirror_first_ii",kind="merge",tier=2,zone=bank(side),target=1},{id="mirror_opposite_ii",kind="merge",tier=2,zone=bank(-side),target=1}}
   dynamics={id="classic",label="Classic banks",kick=6,bounceScale=1}
 	end
+	local variant=nil
+	if heat=="medium"and type(options)=="table"and options.aim==true and Objectives.AimGoals[id]then
+		goals=Objectives.AimGoals[id](if seed%2==0 then -1 else 1)
+		variant="aim"
+	end
 	if heat and Config.Heat[heat].goals==3 then table.insert(goals,Objectives.thirdGoal(id))end
-	return frozenCopy({id=id,seed=seed,title=names[id],dynamics=dynamics,goals=goals,heat=heat})
+	return frozenCopy({id=id,seed=seed,title=names[id],dynamics=dynamics,goals=goals,heat=heat,variant=variant})
 end
 function Objectives.simulationOptions(descriptor,presetName,heat)
 	local preset=assert(Config.Presets[presetName],"Unknown dynamics preset")
@@ -75,10 +100,14 @@ function Objectives.validatePublic(value,sequence)
   return true
  end
  local canonical=false
- -- Two goals: Easy or Medium (identical goals); three: Hard.
- local heat=if #value.goals==3 then "hard"else nil
+ -- Two goals: Easy or Medium (identical goals); three: Hard. 2026-12-02: variant "aim" = Medium's own goals (the
+ -- payload says so; FieldRun:public), checked against that one form only.
+ if value.variant~=nil and value.variant~="aim"then return false end
+ local aim=value.variant=="aim"
+ if aim and(#value.goals~=2 or not Objectives.AimGoals[value.templateId])then return false end
+ local heat=if aim then "medium"elseif #value.goals==3 then "hard"else nil
  for seed=1,2 do
-  local descriptor=Objectives.create(value.templateId,seed,heat)
+  local descriptor=Objectives.create(value.templateId,seed,heat,{aim=aim})
   if same(value.goals,descriptor.goals)and value.dynamics.id==descriptor.dynamics.id and value.dynamics.label==descriptor.dynamics.label then canonical=true;break end
  end
  if not canonical then return false end

@@ -89,7 +89,7 @@ end
 function FieldRun:public(sequence)
 	local goal=self:objective()
 	return Objectives.copy({sequence=sequence,templateId=self.descriptor.id,title=self.descriptor.title,
-		dynamics={id=self.descriptor.dynamics.id,label=self.descriptor.dynamics.label},goals=self.descriptor.goals,
+		dynamics={id=self.descriptor.dynamics.id,label=self.descriptor.dynamics.label},goals=self.descriptor.goals,variant=self.descriptor.variant,
 		step=self.rootStage+1,progress=if goal then self.goalProgress else 0,target=if goal then goal.target else 0,complete=goal==nil})
 end
 

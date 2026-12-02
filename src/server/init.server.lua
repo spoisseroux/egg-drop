@@ -951,10 +951,10 @@ local function reset(board, preset, sameField)
 		if sameField and board.field then
 			-- "template" (Pocket Menu restart): same field, fresh seed, so the egg queue is new.
 			local seed=if sameField=="template" then Random.new():NextInteger(1,2147483646) else board.field.descriptor.seed
-			descriptor=FieldObjectives.create(board.field.descriptor.id,seed,board.runHeat)
+			descriptor=FieldObjectives.create(board.field.descriptor.id,seed,board.runHeat,{aim=FeatureFlags.DeckAimGoals==true})
 		else
 			local count=board.fieldCount or 0
-			descriptor=FieldObjectives.create(FieldObjectives.next(count),Random.new():NextInteger(1,2147483646),board.runHeat)
+			descriptor=FieldObjectives.create(FieldObjectives.next(count),Random.new():NextInteger(1,2147483646),board.runHeat,{aim=FeatureFlags.DeckAimGoals==true})
 			board.fieldCount=count+1
 		end
 	end

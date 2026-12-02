@@ -217,12 +217,62 @@ end
 
 -- ── Driver hooks (Heartbeat) ──────────────────────────────────────────────
 
+-- 2026-12-02 "Aim pays" (Fable, artifacts/deck-difficulty-2026-12-02/APPROACH.md; architect review): a direct hit is
+-- the dropped ball merging with its match on its first contact. Before each step the falling ball (board.fallingId,
+-- which survives a rollback) is "touched" once it has any contact (hasContact: floor, banks, another ball), has met a
+-- side wall, or carries an item mark (a magnet pulls matches in: never free credit). A merge that takes it while still
+-- untouched is merge.direct, with merge.directStreak (direct hits in a row, across drops). Replayed steps go through
+-- Mirror:replayed and never play.
+local HALF_WIDTH = Config.Width / 2
+function Mirror.directTouched(egg)
+	return egg.hasContact == true or egg.mark ~= nil or math.abs(egg.x) + egg.radius >= HALF_WIDTH - 1e-3
+end
+function Mirror:watchDirect(board)
+	local id = board.fallingId
+	if id == nil then return end
+	local watch = self.directWatch
+	if not watch or watch.id ~= id then
+		if watch and not watch.hit then self.directStreak = 0 end
+		watch = { id = id, touched = false, hit = false }
+		self.directWatch = watch
+	end
+	if watch.touched then return end
+	local dropped = nil
+	for _, egg in ipairs(board.eggs) do
+		if egg.id == id then dropped = egg; break end
+	end
+	if not dropped then return end
+	if Mirror.directTouched(dropped) then watch.touched = true; return end
+	-- Code review: an active magnet pulls same-tier balls together (BoardSim pullMagnets): never free credit.
+	for _, egg in ipairs(board.eggs) do
+		if egg.mark == "magnet" and egg.hasContact and (egg.magnetTicks or 0) > 0 and egg.tier == dropped.tier then
+			watch.touched = true
+			return
+		end
+	end
+end
+-- Code review: a bump (another ball, the floor, a bank, a wall) and the merge can land in the same step; the bump's
+-- impact is on the step's impacts (the merging contact itself records none), so it counts as touched first.
+function Mirror:bumpedThisStep(impacts)
+	local watch = self.directWatch
+	if watch and not watch.touched and type(impacts) == "table" and impacts[watch.id] ~= nil then watch.touched = true end
+end
+function Mirror:noteDirect(merge)
+	local watch = self.directWatch
+	if not watch or watch.touched or watch.hit then return end
+	if merge.firstId ~= watch.id and merge.secondId ~= watch.id then return end
+	watch.touched, watch.hit = true, true
+	self.directStreak = (self.directStreak or 0) + 1
+	merge.direct, merge.directStreak = true, self.directStreak
+end
+
 function Mirror:beforeStep(state)
 	if state ~= self.state then return end
 	local prevX, prevY = self.prevX, self.prevY
 	for _, egg in ipairs(state.host.board.eggs) do
 		prevX[egg.id], prevY[egg.id] = egg.x, egg.y
 	end
+	self:watchDirect(state.host.board)
 end
 
 local function enqueue(self, event)
@@ -236,7 +286,9 @@ local function pairKey(firstId, secondId) return tostring(firstId) .. ":" .. tos
 function Mirror:afterStep(state, events, impacts)
 	if state ~= self.state then return end
 	local now = self.clock()
+	self:bumpedThisStep(impacts)
 	for _, merge in ipairs(events.merges) do
+		self:noteDirect(merge)
 		enqueue(self, { kind = "merge", m = merge, at = now, frame = self.frame })
 		for _, grant in ipairs(merge.grants or {}) do
 			enqueue(self, { kind = "grant", grant = grant.kind, id = grant.id, at = now, frame = self.frame })
@@ -414,6 +466,7 @@ function Mirror:adopt(state)
 	table.clear(self.queue)
 	table.clear(self.mergeLog)
 	self.grantsPlayed, self.grantsSeen = 0, 0
+	self.directWatch, self.directStreak = nil, 0 -- a round's direct-hit streak is its own
 	self.stats.adopted += 1
 end
 
@@ -437,6 +490,7 @@ function Mirror:release(reason)
 	self.playedGrants = math.max(0, (self.grantsPlayed or 0) - (self.grantsSeen or 0))
 	self.mergeLog = {}
 	self.tap = nil
+	self.directWatch, self.directStreak = nil, 0 -- a new round starts its own streak
 	self.o.released()
 	self.o.changed(true, true, true, true)
 end

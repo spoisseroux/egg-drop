@@ -4702,6 +4702,8 @@ if clientUI.clientSim and clientUI.clientSim.attach then
    merge=function(m,serial,late)
     if late or not rendererPresentation.canPresent(serial)then clientUI.ballFaces:merged(m.id,os.clock());return end
     clientUI.playMerge(Vector2.new(m.x,m.y),m.tier,m.chain,Vector2.new(m.fromX,m.fromY),Vector2.new(m.otherX,m.otherY),m.id,m.cleared,serial)
+    -- 2026-12-02 "Aim pays": the dropped ball met its match first (ClientBoardMirror.noteDirect)
+    if m.direct and require(ReplicatedStorage.Shared.FeatureFlags).DeckDirectHit==true and clientUI.aero then pcall(function()clientUI.aero:directHit({tier=m.tier,streak=m.directStreak,now=os.clock()})end)end
     -- Beta 54 (DECK-LAG-PLAN): a Welcome round on the client sim sparks to the egg on its own merge frame
     if clientUI.welcomeSpark then clientUI.welcomeSpark(Vector2.new(m.x,m.y),m.tier,m.chain)end
    end,

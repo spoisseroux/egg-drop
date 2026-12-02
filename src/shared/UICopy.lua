@@ -120,13 +120,17 @@ local Table={
  deck={
   goal={make="Make {ball} {where}",makeUp="Make {ball} or bigger {where}",match="Match two {small} {where}",
    merges="Make {count} merges {where}",chain="Make {count} quick merges in a row",
-   short={make="{ball} {where}",match="Two {small} {where}",merges="{count} merges {where}",chain="{count} quick merges"},
-   tiny={make="{ball} {where}",merges="{count} merges",chain="{count} in a row"},
+   -- 2026-12-02 "Aim pays": a merge goal that wants more than one (Medium's centre goals: "Make 2 yellow balls in the middle")
+   makeMany="Make {count} {balls} {where}",
+   short={make="{ball} {where}",makeMany="{count} {balls} {where}",match="Two {small} {where}",merges="{count} merges {where}",chain="{count} quick merges"},
+   tiny={make="{ball} {where}",makeMany="{count} {ball} {where}",merges="{count} merges",chain="{count} in a row"},
    where={left="on the left",right="on the right",center="in the middle",any="anywhere"},
    whereTiny={left="left",right="right",center="middle",any="anywhere"},
    next="Next, {goal}",done="Done!",
    -- beta 44 note 7: beside the drawn target ball (GoalWords.ball), no colour word
-   ball={make="{where}",makeUp="or bigger, {where}",match="Match two, {where}"}},
+   ball={make="{where}",makeUp="or bigger, {where}",match="Match two, {where}",makeMany="Make {count}, {where}"}},
+  -- 2026-12-02 "Aim pays": the dropped ball merged with its match on first contact (AeroJuice:directHit)
+  direct={hit="Direct hit!",streak="Direct hit x{count}!"},
   chain={line="Quick merges in a row score more",short="Quick merges score more",tiny="Be quick: more points",
    toast="Chain ×{count}! Quick merges in a row score more"},
   quests={open="Open",button="Quests"},

@@ -3497,6 +3497,16 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Chain ×3! Quick merges in a row score more"
   },
+  "ui.deck.direct.hit": {
+   "source": "Direct hit!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.direct.streak": {
+   "source": "Direct hit x{count}!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Direct hit x3!"
+  },
   "ui.deck.feel.best": {
    "source": "New best!",
    "context": "",
@@ -3516,6 +3526,11 @@
    "source": "{where}",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. on the left"
+  },
+  "ui.deck.goal.ball.makeMany": {
+   "source": "Make {count}, {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3, on the left"
   },
   "ui.deck.goal.ball.makeUp": {
    "source": "or bigger, {where}",
@@ -3541,6 +3556,11 @@
    "source": "Make {ball} {where}",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make a green ball on the left"
+  },
+  "ui.deck.goal.makeMany": {
+   "source": "Make {count} {balls} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3 {balls} on the left"
   },
   "ui.deck.goal.makeUp": {
    "source": "Make {ball} or bigger {where}",
@@ -3572,6 +3592,11 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. a green ball on the left; also ui.deck.goal.tiny.make"
   },
+  "ui.deck.goal.short.makeMany": {
+   "source": "{count} {balls} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 {balls} on the left"
+  },
   "ui.deck.goal.short.match": {
    "source": "Two {small} {where}",
    "context": "",
@@ -3586,6 +3611,11 @@
    "source": "{count} in a row",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 in a row"
+  },
+  "ui.deck.goal.tiny.makeMany": {
+   "source": "{count} {ball} {where}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 a green ball on the left"
   },
   "ui.deck.goal.tiny.merges": {
    "source": "{count} merges",

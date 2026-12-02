@@ -53,6 +53,12 @@ function Words.lines(goal,rich,size)
 		local small=names(tier-1,rich,size)
 		return{UICopy.get("deck.goal.match",{small=small.many,where=where}),upper(UICopy.get("deck.goal.short.match",{small=small.many,where=where})),tiny}
 	end
+	-- 2026-12-02 "Aim pays": an exact ball wanted more than once says how many ("Make 2 yellow ● in the middle")
+	if goal.tier and target>1 then
+		return{UICopy.get("deck.goal.makeMany",{count=target,balls=ball.many,where=where}),
+			upper(UICopy.get("deck.goal.short.makeMany",{count=target,balls=ball.many,where=where})),
+			upper(UICopy.get("deck.goal.tiny.makeMany",{count=target,ball=ball.mark,where=whereTiny}))}
+	end
 	local key=if goal.minTier then "deck.goal.makeUp"else "deck.goal.make"
 	return{UICopy.get(key,{ball=ball.a,where=where}),upper(UICopy.get("deck.goal.short.make",{ball=ball.bare,where=where})),tiny}
 end
@@ -71,6 +77,10 @@ function Words.ball(goal)
 	local tier=math.clamp(goal.tier or goal.minTier or 1,1,5)
 	if goal.tier and goal.id=="center_ii"and tier>1 then
 		return{tier=tier-1,words={UICopy.get("deck.goal.ball.match",{where=where}),UICopy.get("deck.goal.ball.match",{where=whereTiny})}}
+	end
+	if goal.tier and(goal.target or 1)>1 then
+		local count=goal.target
+		return{tier=tier,words={UICopy.get("deck.goal.ball.makeMany",{count=count,where=where}),UICopy.get("deck.goal.ball.makeMany",{count=count,where=whereTiny})}}
 	end
 	local key=if goal.minTier then "deck.goal.ball.makeUp"else "deck.goal.ball.make"
 	return{tier=tier,words={UICopy.get(key,{where=where}),UICopy.get(key,{where=whereTiny})}}
