@@ -5,3 +5,6 @@
 # Blender auto-backups
 *.blend1
 build/luau-cli/
+
+__pycache__/
+*.pyc
