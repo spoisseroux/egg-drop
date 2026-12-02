@@ -618,5 +618,23 @@ return function(client)
 		local grad=facts({coachMask=hi,gifts=owed,teachMask=Teach.with(Teach.with(0,"done"),"deckTour")},{teach=true})
 		assert(grad.course==false and Needs.closed("needDeck",grad))
 	end)
+	test("Spencer 2026-12-01: tucking the egg in before the course asks never blocks it; the step is simply done",function()
+		local Teach=require(Shared.TeachMarks)
+		local on={on=true,owned=1}
+		local hi=Coach.with(0,"needHi")
+		-- order3 course, deck tour not seen yet, the egg already tucked in (its clock running)
+		local early={coachMask=hi,gifts={owed=true},nest={at=0,n=0,tucked=true,ready=false}}
+		local f=facts(early,{nest=true,teach=true,order3=true})
+		assert(Needs.closed("needNest",f)and not Needs.available("needNest",f),"done, and not asked before the tour")
+		assert(Needs.current(f,on)~="needNest")
+		-- the tour seen: the tuck step is available and already closed, so it is skipped (and its bit can be saved)
+		f=facts(with(early,{teachMask=Teach.with(0,"deckTour")}),{nest=true,teach=true,order3=true})
+		assert(Needs.available("needNest",f)and Needs.closed("needNest",f),"available and closed: marked, never shown")
+		assert(Needs.current(f,on)~="needNest","never asks for a tuck that is done")
+		-- the welcome gift and the gift chain count the early tuck too
+		assert(Teach.tucked({nest=early.nest}),"TeachMarks: tucked")
+		assert(require(Shared.WelcomeGift).facts({nest=early.nest}).nest==true,"WelcomeGift: the Nest part is done")
+		assert(require(Shared.GiftEggs).facts({nest=early.nest}).tucked==true,"GiftEggs: the tuck that opens gifts is done")
+	end)
 	return{passed=#cases,cases=cases}
 end
