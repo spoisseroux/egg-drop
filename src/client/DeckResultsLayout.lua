@@ -38,10 +38,12 @@ function Layout.panes(left,middle,right,strip)
 end
 -- The text size that fits both half buttons ("Hatch", "Leave") at `half` px wide, or nil (none does: two full rows).
 -- measure(text, size) -> px.
-function Layout.halfText(half,labels,measure)
-	for _,size in ipairs({Layout.TextSize,Layout.SmallText})do
+-- opts (Fable PHONE-READABILITY A4, phones): {pad = 6, sizes = {13, 12}, gap = 6}: less padding, never under 12.
+function Layout.halfText(half,labels,measure,opts)
+	local pad=opts and opts.pad or 12
+	for _,size in ipairs(opts and opts.sizes or {Layout.TextSize,Layout.SmallText})do
 		local fits=true
-		for _,text in ipairs(labels)do if measure(text,size)+12>half then fits=false end end
+		for _,text in ipairs(labels)do if measure(text,size)+pad>half then fits=false end end
 		if fits then return size end
 	end
 	return nil
@@ -49,10 +51,11 @@ end
 -- The action rows inside a right pane `rw` wide: {total, rows = {[id] = {x, y, w, h}}, textSize}, y from the stack's
 -- top; `total` includes the bottom row's lip. 148 in all when Hatch and Leave share a row (44 + 6 + 8, 36 + 3 + 8,
 -- 40 + 3); 191 when they cannot.
-function Layout.actions(rw,labels,measure)
+function Layout.actions(rw,labels,measure,opts)
 	local w=rw-Layout.Pad*2
-	local half=math.floor((w-Layout.Gap)/2)
-	local size=Layout.halfText(half,labels,measure)
+	local gap=opts and opts.gap or Layout.Gap
+	local half=math.floor((w-gap)/2)
+	local size=Layout.halfText(half,labels,measure,opts)
 	local rows={}
 	local y=0
 	local function pitch(id,h)return h+Layout.edge(id)+Layout.Gap end
@@ -66,7 +69,7 @@ function Layout.actions(rw,labels,measure)
 		rows[5]={x=0,y=y,w=w,h=Layout.Full};y+=pitch(5,Layout.Full)
 		rows[2]={x=0,y=y,w=w,h=Layout.Full};y+=Layout.Full+Layout.edge(2)
 	end
-	return{total=y,rows=rows,textSize=size or Layout.TextSize,paired=size~=nil}
+	return{total=y,rows=rows,textSize=size or(opts and opts.sizes and opts.sizes[1])or Layout.TextSize,paired=size~=nil}
 end
 -- The 2 x 2 grid (a wide pane): Replay and Difficulty, then Hatch and Leave; `cell` wide keys 44 tall, Gap apart
 -- across, and the top row's deeper lip (Replay's) plus Gap down. -> {cell, total, at(i) -> x, y (i = 1..4 in order)}.
@@ -149,6 +152,8 @@ Layout.Payout=table.freeze({title=28,stat=18,noStars=44,today=18,pairGap=6,
 		table.freeze({name="tight",row=20,total=28,gap=6,perLine=1}),
 		table.freeze({name="paired",row=20,total=28,gap=6,perLine=2}),
 	})})
+-- Phones (Fable PHONE-READABILITY A1): options.title (the eyebrow's room: 8 with it culled) and options.paired (the stats
+-- always two to a line: start at the paired mode).
 function Layout.payoutPlan(paneW,paneH,rowCount,statCount,options)
 	options=options or {}
 	local P=Layout.Payout
@@ -156,14 +161,14 @@ function Layout.payoutPlan(paneW,paneH,rowCount,statCount,options)
 	rowCount=math.clamp(math.floor(tonumber(rowCount)or 0),0,8)
 	statCount=math.clamp(math.floor(tonumber(statCount)or 0),0,8)
 	local plan
-	for _,mode in ipairs(P.modes)do
+	for index,mode in ipairs(P.modes)do if options.paired and mode.perLine<2 then continue end
 		local rows=if options.noStars then P.noStars else rowCount*mode.row
 		if not options.noStars and type(options.heights)=="table"then
 			rows=0
 			for i=1,rowCount do rows+=math.max(mode.row,tonumber(options.heights[i])or 0)end
 		end
 		local lines=if statCount==0 then 0 else math.ceil(statCount/mode.perLine)
-		local height=P.title+rows+mode.total+(if options.today then P.today else 0)+(if statCount>0 then mode.gap+lines*P.stat else 0)
+		local height=(options.title or P.title)+rows+mode.total+(if options.today then P.today else 0)+(if statCount>0 then mode.gap+lines*P.stat else 0)
 		plan={mode=mode.name,row=mode.row,total=mode.total,gap=mode.gap,perLine=mode.perLine,lines=lines,height=height,window=window,
 			half=math.floor((paneW-20-P.pairGap)/2),overflow=height>window}
 		if not plan.overflow then return plan end

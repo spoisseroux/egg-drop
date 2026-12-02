@@ -175,7 +175,8 @@ function Fx:step(t,data)
  end
  -- 1.7: the new best's stamp.
  if self.best then
-  local newBest=data and data.newBest==true
+  -- Fable PHONE-READABILITY: culled on a phone (the headline says NEW BEST! and the foot note has the numbers; it sat on the count)
+  local newBest=data and data.newBest==true and not view.phoneText
   local st,rot,shown=Feel.stampAt(t-R.bestAt)
   self.best.Visible=newBest and shown
   if newBest and shown then

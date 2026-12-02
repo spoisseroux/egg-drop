@@ -83,6 +83,15 @@ function Audio.dashCeiling()
 	end)
 	return ok and on == true
 end
+-- Deck v2 stamps and tension (Fable, scripts/synth_deck_v2_stamps.py, original synthesis; uploaded 2026-12-02,
+-- artifacts/deck-difficulty-2026-12-02/audio/asset-ids.json). The pitch steps are baked in: play each at pitch 1.
+Audio.DeckIds = table.freeze({ deck_stamp_1 = 114998979683660, deck_stamp_2 = 86333728644297, deck_stamp_3 = 131925979254329,
+	deck_stamp_perfect = 70427863114219, deck_jackpot = 139322963094157, deck_phew = 70381599421605,
+	deck_big_one = 132508337245741, deck_tidy_relight = 86261322697910 })
+-- Fable's suggested playback volumes.
+Audio.DeckGain = table.freeze({ deck_stamp_1 = .5, deck_stamp_2 = .5, deck_stamp_3 = .52, deck_stamp_perfect = .45,
+	deck_jackpot = .6, deck_phew = .32, deck_big_one = .38, deck_tidy_relight = .28 })
+for cue, id in pairs(Audio.DeckIds) do assetIds[cue] = id end
 -- Dedicated voice pool reuses the existing80ms body; no new asset or loop.
 assetIds.hatch_finish=placeholderIds.goal_tick
 Audio.PlaceholderIds = placeholderIds
@@ -110,6 +119,9 @@ local cues = {
 	"snack_happy_coo", "snack_boost_sparkle", "snack_sniff", "snack_refuse_hm",
 	-- Stars bought with Robux (PurchaseCue).
 	"stars_bought",
+	-- Deck v2 stamps and tension.
+	"deck_stamp_1", "deck_stamp_2", "deck_stamp_3", "deck_stamp_perfect", "deck_jackpot", "deck_phew", "deck_big_one",
+	"deck_tidy_relight",
 }
 -- Cues named by the UI spec whose sound files are not delivered yet
 -- (AUDIO-HANDOFF.md). They have no voice, so play() is a quiet no-op.

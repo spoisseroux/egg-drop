@@ -44,7 +44,7 @@ end
 function Nudge.starterRow(reward)
 	local starter=type(reward)=="table"and reward.starter
 	if type(starter)~="number"or starter~=starter or starter<=0 then return nil end
-	return{name=UICopy.get("results.starter.row"),amount=math.floor(starter),gold=true,starter=true}
+	return{name=UICopy.get("results.starter.row"),short=UICopy.get("results.short.welcome"),amount=math.floor(starter),gold=true,starter=true}
 end
 -- Hatch eggs becomes the primary button: the line says "enough" in a round that paid a Welcome bonus.
 function Nudge.hatchPrimary(line,reward)

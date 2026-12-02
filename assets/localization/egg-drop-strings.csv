@@ -94,7 +94,7 @@ ui.coach.item.short,Item earned! Use it from Items,,First-round coaching
 ui.coach.item.title,An item!,,First-round coaching; also ui.notice.item.title
 ui.coach.machines.line,Walk up to a glowing machine to use it.,,First-round coaching
 ui.coach.machines.title,Machines,,"First-round coaching; also ui.notice.machines.title, ui.r3.help.garden.a.title"
-ui.coach.missPay,Goal met,,First-round coaching
+ui.coach.missPay,Goal met,,First-round coaching; also ui.results.short.goalMet
 ui.coach.next,Next,,"First-round coaching; also ui.names.egg.nextValue, ui.rack.next"
 ui.coach.park.line,{pet} plays here. Three play dates a day pay +4 ★.,,First-round coaching; e.g. Bear plays here. Three play dates a day pay +4 ★.
 ui.coach.park.title,Pet Park,,"First-round coaching; also ui.notice.parkInvite.title, ui.park.name, ui.r3.help.park.title, ui.r5.station.Park.name"
@@ -303,8 +303,12 @@ ui.deck.chain.toast,Chain ×{count}! Quick merges in a row score more,,"Pocket D
 ui.deck.daily.boardButton,Today's board,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.daily.boardTitle"
 ui.deck.daily.boardSub,{title} · new Daily in {left},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {title} · new Daily in {left}"
 ui.deck.daily.button,★ Daily: {title},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. ★ Daily: {title}"
+ui.deck.daily.buttonShort,★ Daily,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.chip,Today's board ›,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.chipLine,{best} · {place},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {best} · {place}"
 ui.deck.daily.chosen,★ Daily (on),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.empty,No scores yet. Win the Daily to post one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.firstRow,Daily first finish,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.friends,FRIENDS,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.here,HERE,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.locked,Daily in {count} rounds,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Daily in 3 rounds"
@@ -345,6 +349,7 @@ ui.deck.goal.whereTiny.center,middle,,"Pocket Deck round screen: goal instructio
 ui.deck.goal.whereTiny.left,left,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.goal.whereTiny.right,right,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.level.hint,Level,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.pickerGoal,Goal: {goal},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Goal: make 2 merges anywhere"
 ui.deck.praise.bubbly,Bubbly!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.praise.fizzy,Fizzy!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.praise.sky,Sky high!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
@@ -354,13 +359,18 @@ ui.deck.stars.goals,Goals,,"Pocket Deck round screen: goal instructions ({ball} 
 ui.deck.stars.headline.one,ROUND WON!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.headline.three,PERFECT ROUND!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.headline.two,GREAT ROUND!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headlineShort.one,YOU WON!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headlineShort.three,PERFECT!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.headlineShort.two,GREAT!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.hint.sharpBoth,Sharp: two V's and {score} pts,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: two V's and {score} pts"
 ui.deck.stars.hint.sharpEither,Sharp: {score} pts or two V's,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts or two V's"
 ui.deck.stars.hint.sharpScore,Sharp: {score} pts (you got {got}),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Sharp: {score} pts (you got {got})"
 ui.deck.stars.hint.tidy,Tidy: end under the gold line,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.pickerTop,Perfect round pays {amount},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Perfect round pays {amount}"
-ui.deck.stars.sharp,Sharp,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow"
-ui.deck.stars.tidy,Tidy,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.stars.sharp,Sharp,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow, ui.results.short.sharp"
+ui.deck.stars.tidy,Tidy,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.results.short.tidy"
+ui.deck.tension.another,Make another!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.tension.anotherShort,One more!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.onboarding.welcome.more"
 ui.deck.tension.bigOne,Big one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.tension.jackpot,JACKPOT!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.den.board,Notice board,,Menu text
@@ -1020,7 +1030,6 @@ ui.onboarding.welcome.friend,Hatch a friend,,First-round coaching; also ui.r1.we
 ui.onboarding.welcome.gamepad,D-pad · A,,First-round coaching
 ui.onboarding.welcome.keyboard,← → · SPACE,,First-round coaching
 ui.onboarding.welcome.match,Merge,,First-round coaching
-ui.onboarding.welcome.more,One more!,,First-round coaching
 ui.onboarding.welcome.skip,Skip tutorial,,First-round coaching
 ui.onboarding.welcome.static,↓,,First-round coaching
 ui.paint.charmOwned,Yours to keep. It floats in your pet's tummy-and-ears colour.,,Menu text
@@ -1383,6 +1392,12 @@ ui.results.next.shortOne,{egg}: 1 more Star,,Round results screen; e.g. Toy Egg:
 ui.results.nudge.again,A win on {heat} pays {low} to {high},,Round results screen; e.g. A win on Medium pays 6 to 8
 ui.results.nudge.up,Brave? {heat} pays {low} to {high},,Round results screen; e.g. Brave? Medium pays 6 to 8
 ui.results.saved.done,Tucked into your wallet,,Round results screen
+ui.results.short.dailyFirst,Daily 1st,,Round results screen
+ui.results.short.double,2× Stars,,"Round results screen; also ui.store.gets.doubleStarsValue, catalog.StoreCatalog.PassById.2078960411.name"
+ui.results.short.effort,Effort,,Round results screen
+ui.results.short.supporter,Supporter,,Round results screen; also catalog.StoreCatalog.PassById.2078804439.name
+ui.results.short.welcome,Welcome,,Round results screen
+ui.results.short.win,Win,,Round results screen
 ui.results.starter.row,Welcome bonus,,Round results screen
 ui.results.today.label,TODAY,,Round results screen
 ui.results.today.line,★ {count} earned,,Round results screen; e.g. ★ 3 earned
@@ -1522,7 +1537,6 @@ ui.store.forever,FOREVER,,Menu text
 ui.store.foreverValue,Forever,,Menu text
 ui.store.free,You can always earn Stars free by playing.,,Menu text
 ui.store.gets.doubleStars,Every round and quest,,Menu text
-ui.store.gets.doubleStarsValue,2× Stars,,Menu text; also catalog.StoreCatalog.PassById.2078960411.name
 ui.store.gets.supporter,Every finished round,,Menu text
 ui.store.gets.supporterValue,+1 Star,,Menu text
 ui.store.hints.buy,Buy,,Menu text
@@ -1936,7 +1950,6 @@ catalog.QuestCatalog.ById.w_tidy6.title,Win 6 tidy rounds,,Catalogue QuestCatalo
 catalog.QuestCatalog.ById.w_tier4_hard3.title,Tier IV in 3 Hard rounds,,Catalogue QuestCatalog (title)
 catalog.QuestCatalog.ById.w_wins12.title,Win 12 rounds,,Catalogue QuestCatalog (title)
 catalog.StoreCatalog.PassById.2078804439.blurb,+1 Star for every finished round. Thank you!,,Catalogue StoreCatalog (blurb)
-catalog.StoreCatalog.PassById.2078804439.name,Supporter,,Catalogue StoreCatalog (name)
 catalog.StoreCatalog.PassById.2078960411.blurb,Double Stars from every round and quest. Forever.,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.ProductById.3730431023.blurb,40 Stars to get your garden going. One per player.,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.ProductById.3730431023.name,Starter pack,,Catalogue StoreCatalog (name)

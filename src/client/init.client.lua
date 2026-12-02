@@ -480,7 +480,7 @@ clientUI.danger=require(script.BoardDanger).new(overlay,{audio=audio,
  onSave=function()
   local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
   if host and host.welcome then return end -- code review: not on the Welcome round
-  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then pcall(function()clientUI.aero:callout("deck.tension.phew",{tier=2})end)end end})
+  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then pcall(function()clientUI.aero:callout("deck.tension.phew",{tier=2,cue="deck_phew",volume=.32})end)end end})
 -- Deck v2 tension (Fable DECK-V2-DESIGN D): the Tidy stamp's line on the board (TidyLine), dimmed while the pile is over it.
 clientUI.tidyLine=require(script.TidyLine).new(overlay,{audio=audio})
 -- Match hint without a ring (6.2): the LCD gives the matching egg a stronger
@@ -2633,6 +2633,13 @@ function clientUI.cycleResultsHeat(delta,wrap)
  request:FireServer("heat",nextKey);clientUI.accepted("tab");if updateHud then task.defer(updateHud)end
  return true
 end
+-- Fable PHONE-READABILITY A3: a Daily round's foot chip on a phone ({best, place = "2nd here" | nil}), nil off the Daily.
+function clientUI.dailyChip()
+ if board:GetAttribute("DailyRun")==nil or require(ReplicatedStorage.Shared.FeatureFlags).DeckDaily~=true then return nil end
+ local ok,r=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyResult")or "null")end)
+ local best=if ok and type(r)=="table"and type(r.best)=="number"then r.best else nil
+ return{best=best,place=require(script.DailyBoardView).placeText(ReplicatedStorage:GetAttribute("DailyHere"),player.UserId)}
+end
 -- Deck v2 personal bests: the card's line about this layout's best ("Best 480 → 560", "New best: ★★★", "Best saved: 480").
 function clientUI.deckBestNote(score)
  -- Deck v2 Daily: "Today: 720 · 2nd here" (the day's best and this server's place) for a Daily round
@@ -2681,24 +2688,29 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   if starterRow then table.insert(rows,starterRow)end
   -- Onboarding v1: a missed round with a goal met pays a flat finish pay ("Goal met").
   local missPay=if type(reward.missPay)=="number"then reward.missPay else 0
-  if missPay>0 then table.insert(rows,{name=require(ReplicatedStorage.Shared.UICopy).get(if missPay==1 then "coach.effortPay"else "coach.missPay"),amount=missPay})
+  -- Fable PHONE-READABILITY A1: each row's `short` is its one-line phone label (results.short.*)
+  local UIC=require(ReplicatedStorage.Shared.UICopy)
+  if missPay>0 then table.insert(rows,{name=UIC.get(if missPay==1 then "coach.effortPay"else "coach.missPay"),short=UIC.get(if missPay==1 then "results.short.effort"else "results.short.goalMet"),amount=missPay})
   else
-  table.insert(rows,{name="Round win",amount=win})
+  table.insert(rows,{name="Round win",short=UIC.get("results.short.win"),amount=win})
   if roundStars>win then
    -- Deck v2 stars: Tidy then Sharp, each its own row (at the heat's rounding: Easy 5 / 6 / 8 shows +1 then +2)
    if reward.sharp==true then
     local okT,withTidy=pcall(Payout.roundStars,base-2,heat.key)
     local tidyPart=if reward.tidy==true and okT then math.max(0,withTidy-win)else 0
-    if tidyPart>0 then table.insert(rows,{name="Tidy stack",amount=tidyPart,signed=true})end
-    table.insert(rows,{name=require(ReplicatedStorage.Shared.UICopy).get("deck.stars.sharpRow"),amount=roundStars-win-tidyPart,signed=true})
+    if tidyPart>0 then table.insert(rows,{name="Tidy stack",short=UIC.get("results.short.tidy"),amount=tidyPart,signed=true})end
+    table.insert(rows,{name=UIC.get("deck.stars.sharpRow"),short=UIC.get("results.short.sharp"),amount=roundStars-win-tidyPart,signed=true})
    else
-    table.insert(rows,{name="Tidy stack",amount=roundStars-win,signed=true})
+    table.insert(rows,{name="Tidy stack",short=UIC.get("results.short.tidy"),amount=roundStars-win,signed=true})
    end
   end
   end
-  local doubled=(reward.total or roundStars)-roundStars-(reward.bonus or 0)-(if starterRow then starterRow.amount else 0)
-  if doubled>0 then table.insert(rows,{name="2× Stars",amount=doubled,signed=true})end
-  if(reward.bonus or 0)>0 then table.insert(rows,{name="Supporter",amount=reward.bonus,signed=true})end
+  -- Deck v2 Daily: the first Daily finished today pays a flat +3 (its own row; it used to show as "2× Stars")
+  local dailyFirst=if type(reward.dailyBonus)=="number"and reward.dailyBonus>0 then math.floor(reward.dailyBonus)else 0
+  local doubled=(reward.total or roundStars)-roundStars-(reward.bonus or 0)-(if starterRow then starterRow.amount else 0)-dailyFirst
+  if doubled>0 then table.insert(rows,{name="2× Stars",short=UIC.get("results.short.double"),amount=doubled,signed=true})end
+  if(reward.bonus or 0)>0 then table.insert(rows,{name="Supporter",short=UIC.get("results.short.supporter"),amount=reward.bonus,signed=true})end
+  if dailyFirst>0 then table.insert(rows,{name=UIC.get("deck.daily.firstRow"),short=UIC.get("results.short.dailyFirst"),amount=dailyFirst,signed=true})end
  end
  -- The quest this round moved (come-back strip), first daily then weekly.
  local quest
@@ -2755,7 +2767,7 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   -- Deck v2 personal bests (DeckBests): this layout's best (DeckNewBest from the server's settle); else the overall best
   newBest=if board:GetAttribute("DailyRun")~=nil then(function()local ok,r=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyResult")or "null")end);return ok and type(r)=="table"and r.improved==true end)()
    elseif require(ReplicatedStorage.Shared.FeatureFlags).DeckBests==true then(board:GetAttribute("DeckNewBest")=="score"or board:GetAttribute("DeckNewBest")=="stars")else board:GetAttribute("NewBest")==true,
-  bestNote=clientUI.deckBestNote(score),
+  bestNote=clientUI.deckBestNote(score),dailyChip=clientUI.dailyChip(),
   strip=if #strip>0 then table.concat(strip,"   ")else(if field then "No quest finished this round"else "Win a round to earn Stars"),
   stripRight=if balance>=egg.cost then "You can hatch an egg"else clientUI.weeklyLine(),
   canLeave=owned>0,level=heat.index,questCount=clientUI.questCount(),canHatch=owned>0,
@@ -3025,7 +3037,11 @@ updateHud = function()
 		next={nextTier(),clientUI.attr("PreviewTier1")or 1,clientUI.attr("PreviewTier2")or 1},
 		eggsLeft=remaining,budget=budget,difficulty=clientUI.heatInfo(board:GetAttribute("Heat")).name,multiplier=select(2,clientUI.heatInfo(board:GetAttribute("Heat"))),
 		winPays=board:GetAttribute("WinPays")or "…",input=clientUI.inputKind(),
-		stepper=clientUI.feelStepper(drops,over),levelHint=clientUI.feelLevelHint(drops,over)})
+		stepper=clientUI.feelStepper(drops,over),levelHint=clientUI.feelLevelHint(drops,over),
+		-- Deck v2 tier ladder: during a field round (not the Welcome round, not once it is over); Easy has no burst pip
+		ladder=if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and fieldActive and not final
+			and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)
+			then{state=clientUI.ladderState or require(script.TierLadder).fresh(),burst=board:GetAttribute("Heat")~="easy",reduced=reduceEffects()}else nil})
 	if clientUI.refreshDeckOverlays then clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)end
 	if clientUI.pocketMenu.visible and clientUI.pocketShouldClose()then clientUI.closePocketMenu(true)end
 	clientUI.refreshBack()
@@ -4891,6 +4907,8 @@ end))
 -- B3: the merge juice (blob, burst, score popup, jolt, merge and chain sounds, faces, pet cheer),
 -- shared by the server's BoardMerge events on the snapshot clock and the mirror's local merges.
 function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
+ -- Deck v2 tier ladder (TierLadder): the biggest ball made, the V balls on the board, the jackpot
+ clientUI.ladderState=require(script.TierLadder).step(clientUI.ladderState,tier,cleared)
  local now=os.clock()
  mergeBurst=if now-lastMerge<.08 then math.min(mergeBurst+1,2)else 0;lastMerge=now
  clientUI.ballFaces:merged(id,now)
@@ -4927,13 +4945,13 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  -- sim's own clear bonus); the round's first V is a smaller "Big one!". Presentation only.
  if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and clientUI.aero then
   if cleared then
-   pcall(function()clientUI.aero:callout("deck.tension.jackpot",{tier=5,big=true,cue="new_best",pitch=.9,volume=.55})end)
+   pcall(function()clientUI.aero:callout("deck.tension.jackpot",{tier=5,big=true,cue="deck_jackpot",volume=.6})end)
    -- code review: the jackpot's own haptic pattern, and its own jolt key (the merge's id already jolted once)
    pcall(function()clientUI.haptics.play("jackpot")end)
    if not reduced then pcall(function()rendererPresentation.jolt:emit(serial,"jackpot:"..tostring(id),5,5,true,now)end)end
   elseif tier==5 and clientUI.bigOneSerial~=serial and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)then
    clientUI.bigOneSerial=serial
-   pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5})end)
+   pcall(function()clientUI.aero:callout("deck.tension.bigOne",{tier=5,cue="deck_big_one",volume=.38})end)
   end
  end
 end
@@ -5079,6 +5097,7 @@ board:GetAttributeChangedSignal("ResetId"):Connect(function()
  rendererPresentation.fx:observeDrop(board:GetAttribute("ResetId"),clientUI.attr("Drops")or 0)
  rendererPresentation.setFieldOwner(false,board:GetAttribute("ResetId"),reduceEffects())
  clientUI.feelBoard:newRound()
+ clientUI.ladderState=nil -- deck v2 tier ladder: a new round starts at I and II
 	recap.feedback:cancel()
 	clearPlayInputs()
 	reveal:cancel()
@@ -5199,6 +5218,21 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
  end
  -- The danger cues only play on a presented board, never under a menu, modal or hidden deck.
  clientUI.danger:update(pressure, graceLeft, now, reduced, presented, clientUI.roundOver())
+ -- Deck v2 tier ladder (code review): read the balls on the board each frame (a merge event can be skipped, late or
+ -- predicted; the board cannot): V balls now, the biggest seen this round, the jackpot from the round's clears.
+ do
+  local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host
+  local v,top=0,0
+  if host and host.board and clientUI.mirrorOwns(board:GetAttribute("ResetId"))then
+   for _,egg in ipairs(host.board.eggs)do local t=egg.tier or 0;if t>top then top=t end;if t>=5 then v+=1 end end
+  else
+   for _,view in pairs(eggViews)do local t=view.tier or 0;if t>top then top=t end;if t>=5 then v+=1 end end
+  end
+  local st=clientUI.ladderState or require(script.TierLadder).fresh()
+  local jackpot=st.jackpot or(clientUI.attr("MaxClears")or 0)>0
+  local max=math.max(st.max,math.min(5,top))
+  if max~=st.max or v~=st.v or jackpot~=st.jackpot then clientUI.ladderState={max=max,v=v,jackpot=jackpot}end
+ end
  -- Deck v2: the Tidy line follows the client-run round's pile (the mirror's host); hidden elsewhere.
  if clientUI.tidyLine then
   local host=clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host

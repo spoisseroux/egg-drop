@@ -1,0 +1,16 @@
+{
+ "uploaded": "2026-12-02",
+ "creator": {"userId": "10716920546"},
+ "made_by": "scripts/synth_deck_v2_stamps.py (Fable, original synthesis)",
+ "moderation": "Reviewing at upload",
+ "assets": {
+  "deck_stamp_1": 114998979683660,
+  "deck_stamp_2": 86333728644297,
+  "deck_stamp_3": 131925979254329,
+  "deck_stamp_perfect": 70427863114219,
+  "deck_jackpot": 139322963094157,
+  "deck_phew": 70381599421605,
+  "deck_big_one": 132508337245741,
+  "deck_tidy_relight": 86261322697910
+ }
+}

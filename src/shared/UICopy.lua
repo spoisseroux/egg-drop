@@ -132,17 +132,21 @@ local Table={
   -- 2026-12-02 "Aim pays": the dropped ball merged with its match on first contact (AeroJuice:directHit)
   direct={hit="Direct hit!",streak="Direct hit x{count}!"},
   -- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): today's shared round and its boards
-  daily={name="Daily",button="★ Daily: {title}",chosen="★ Daily (on)",locked="Daily in {count} rounds",boardButton="Today's board",
+  daily={name="Daily",button="★ Daily: {title}",buttonShort="★ Daily",chosen="★ Daily (on)",locked="Daily in {count} rounds",boardButton="Today's board",
    boardTitle="Today's board",boardSub="{title} · new Daily in {left}",here="HERE",top="TOP TODAY",friends="FRIENDS",empty="No scores yet. Win the Daily to post one!",
-   today="Today: {best}",place="{place} here"},
+   today="Today: {best}",place="{place} here",
+   -- phone results (Fable PHONE-READABILITY A3): the Star pane's foot chip, and the first finish's own payout row
+   chipLine="{best} · {place}",chip="Today's board ›",firstRow="Daily first finish"},
   -- Deck v2 tension (Fable DECK-V2-DESIGN D): a save under the line, the round's first V, two Vs merging
-  tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!"},
+  tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!",another="Make another!",anotherShort="One more!"},
   -- Deck v2 personal bests (DeckBests; Fable DECK-V2-DESIGN B): per layout and difficulty
   best={headline="NEW BEST!",beat="Best {old} → {new}",stars="New best: {stars}",first="Best saved: {score}",toBeat="Best to beat: {score}",
    chip="BEST {score}",chipNew="NEW BEST",none="No best yet"},
   -- Deck v2 stars (DeckStars; Fable DECK-V2-DESIGN A): the three stamps, the rated headlines, the missed-stamp hint
   stars={goals="Goals",tidy="Tidy",sharp="Sharp",sharpRow="Sharp",pickerTop="Perfect round pays {amount}",
    headline={one="ROUND WON!",two="GREAT ROUND!",three="PERFECT ROUND!"},
+   -- a phone's narrow Star pane (Fable PHONE-READABILITY A2): when the long one would shrink under 0.8
+   headlineShort={one="YOU WON!",two="GREAT!",three="PERFECT!"},
    -- short: they sit in the payout card's last line
    hint={tidy="Tidy: end under the gold line",sharpScore="Sharp: {score} pts (you got {got})",
     sharpEither="Sharp: {score} pts or two V's",
@@ -155,10 +159,14 @@ local Table={
   praise={bubbly="Bubbly!",fizzy="Fizzy!",sparkly="Sparkly!",sky="Sky high!"},
   -- DECK-FEEL-BRIEF 6 (Alive deckfeel): the hint row while the Difficulty card is the control (▲▼ on keys and pads).
   level={hint="Level"},
+  -- Fable PHONE-READABILITY B: the phone picker's goal line
+  pickerGoal="Goal: {goal}",
   -- DECK-FEEL-BRIEF 8: the so-close line names what was reached, never what was lost; the new best's stamp.
   feel={toGo={one="1 goal to go",many="{count} goals to go"},best="New best!"},
  },
  results={
+  -- phone payout rows (Fable PHONE-READABILITY A1): one line each in a 108-125 pt pane
+  short={win="Win",tidy="Tidy",sharp="Sharp",double="2× Stars",supporter="Supporter",dailyFirst="Daily 1st",effort="Effort",goalMet="Goal met",welcome="Welcome"},
   inPlace={noStars="No Stars this round",total="Total  ★ {count}",metrics="Score {score} · Best {best} · Chain ×{chain}",replay="Replay",hatch="Hatch eggs"},
   leave={
    wide="Back to the garden",

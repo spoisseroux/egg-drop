@@ -68,11 +68,15 @@ function Picker:buildCompact(v)
   local toneLabel=txt(chip,"Label",string.upper(heat.name),tone,0,0,40,20,{TextSize=12,TextXAlignment=Enum.TextXAlignment.Center})
   local tw=game:GetService("TextService"):GetTextSize(toneLabel.Text,12,Enum.Font.BuilderSansBold,Vector2.new(300,40)).X
   chip.Size=UDim2.fromOffset(tw+20,20);toneLabel.Size=UDim2.fromOffset(tw+20,20)
+  local bars={}
   for bar,h in ipairs({10,16,22})do
    local b=Kit.frame(card,"Bar"..bar,tone,UDim2.fromOffset(cw-12-24+(bar-1)*9,9+22-h),UDim2.fromOffset(6,h),2)
    b.BackgroundTransparency=if bar<=heat.index then 0 else .75
+   bars[bar]=b
   end
-  txt(card,"Title",heat.nickname,"text",12,35,cw-24,24,{TextSize=20})
+  -- Fable PHONE-READABILITY B: the nickname 22, the pays line 16 bold, the Perfect line from 150 tall
+  local phoneText=require(Shared.FeatureFlags).DeckPhoneText==true
+  local title=txt(card,"Title",heat.nickname,"text",12,35,cw-24,24,{TextSize=if phoneText then 22 else 20})
   local reward=Kit.chip(card,"★ "..Payout.label(key).." STARS","gold",24);reward.label.TextSize=12;reward.set("★ "..Payout.label(key).." STARS","gold")
   reward.root.Position=UDim2.fromOffset(12,64)
   if show.bullets then
@@ -82,10 +86,13 @@ function Picker:buildCompact(v)
     txt(card,"Body",bullet,"soft",28,y-10,cw-40,20,{TextSize=14,TextTruncate=Enum.TextTruncate.AtEnd})
    end
   end
-  local hair=Kit.frame(card,"Hairline",nil,UDim2.fromOffset(12,show.hairline),UDim2.fromOffset(cw-24,1));hair.BackgroundColor3,hair.BackgroundTransparency=Color3.new(1,1,1),.9
-  local pays=txt(card,"Strong","","text",12,show.hairline+10,cw-24,20,{TextSize=14})
-  local tidy=txt(card,"Counter","","soft",12,show.hairline+32,cw-24,20,{TextSize=12,Visible=show.tidy,AutoLocalize=true})
-  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy}
+  local showTidy=show.tidy or(phoneText and ch>=150)
+  local hairY=if phoneText and showTidy then ch-62 else show.hairline
+  local hair=Kit.frame(card,"Hairline",nil,UDim2.fromOffset(12,hairY),UDim2.fromOffset(cw-24,1));hair.BackgroundColor3,hair.BackgroundTransparency=Color3.new(1,1,1),.9
+  local pays=txt(card,"Strong","","text",12,hairY+10,cw-24,20,{TextSize=if phoneText then 16 else 14})
+  -- F1: the Perfect line in BuilderSans Medium 13 (was the mono Counter face)
+  local tidy=txt(card,if phoneText then "BodyMedium"else "Counter","",if phoneText then "text"else "soft",12,hairY+32,cw-24,20,{TextSize=if phoneText then 13 else 12,Visible=showTidy,AutoLocalize=true})
+  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone}
   card.Activated:Connect(function()
    if self.index==index then self:confirm()else self:focus(index);if self.callbacks.select then self.callbacks.select(key)end end
   end)
@@ -110,8 +117,12 @@ function Picker:buildCompact(v)
  -- Deck v2 Daily: today's shared round and its board (shown only while the server publishes DailyInfo)
  gx=self:buildDaily(body,gx,ay,48,if W<600 then 128 else 160,14,true)
  local gw=W-20-startW-12-gx
- local target=Kit.icon(body,"target",18,"soft");target.Position=UDim2.fromOffset(gx,ay+15)
- self.goalText=txt(body,"Body","","soft",gx+26,ay,math.max(20,gw-26),48,{TextSize=14,TextWrapped=true})
+  local phoneGoal=require(Shared.FeatureFlags).DeckPhoneText==true
+ local target=Kit.icon(body,"target",18,if phoneGoal then "text"else "soft");target.Position=UDim2.fromOffset(gx,ay+15)
+ self.goalText=txt(body,if phoneGoal then "BodyMedium"else "Body","",if phoneGoal then "text"else "soft",gx+26,ay,math.max(20,gw-26),48,{TextSize=if phoneGoal then 15 else 14,TextWrapped=true})
+ -- F2: 15 white (a direct colour: the role's paint read soft on the sheet)
+ if phoneGoal then self.goalText.TextColor3=Color3.new(1,1,1) end -- the icon is built white above
+ self.goalShort=phoneGoal
  self.questText=nil
  self.ring=Kit.focusRing(self.overlay.layer)
 end
@@ -134,11 +145,13 @@ function Picker:build(view)
   Kit.corner(card,14);local stroke=Kit.stroke(card)
   local tone=tones[key]
   txt(card,"Label",string.upper(heat.name),tone,20,20,150,16)
+  local bars={}
   for bar,h in ipairs({10,16,22})do
    local b=Kit.frame(card,"Bar"..bar,tone,UDim2.fromOffset(256-46+(bar-1)*9,20+22-h),UDim2.fromOffset(6,h),2)
    b.BackgroundTransparency=if bar<=heat.index then 0 else .75
+   bars[bar]=b
   end
-  txt(card,"Title",heat.nickname,"text",20,40,220,34)
+  local title=txt(card,"Title",heat.nickname,"text",20,40,220,34)
   local chip=Kit.chip(card,"★ "..Payout.label(key).." STARS","gold",32);chip.root.Position=UDim2.fromOffset(20,86)
   for line,bullet in ipairs(heat.bullets)do
    local y=150+(line-1)*32
@@ -148,7 +161,7 @@ function Picker:build(view)
   local hair=Kit.frame(card,"Hairline",nil,UDim2.fromOffset(20,268),UDim2.fromOffset(216,1));hair.BackgroundColor3,hair.BackgroundTransparency=Color3.new(1,1,1),.9
   local pays=txt(card,"Strong","","text",20,284,220,24,{TextSize=17})
   local tidy=txt(card,"Counter","","dim",20,312,220,18,{TextSize=13,AutoLocalize=true})
-  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy}
+  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone}
   card.Activated:Connect(function()
    if self.index==index then self:confirm()else self:focus(index);if self.callbacks.select then self.callbacks.select(key)end end
   end)
@@ -203,6 +216,19 @@ function Picker:focus(index)
   Kit.paint(card.button,"BackgroundColor3",if on then "selected"else "raised")
   card.stroke.Thickness=if on then 2 else 1;card.stroke.Transparency=if on then 0 else .86
   Kit.paint(card.stroke,"Color",function()return Kit.color("ink")end) -- Toy Shell: the outline is always ink
+  -- Fable PHONE-READABILITY B (desktop too): the selected card is yellow, so its words, hairline and bars go ink
+  if require(Shared.FeatureFlags).DeckPhoneText==true and card.title then
+   local ink=Color3.fromHex("#15143A")
+   for _,label in ipairs({card.title,card.pays,card.tidy})do
+    -- code review: Kit.paint (a fixed colour) so a theme repaint never puts white back on the yellow card
+    Kit.paint(label,"TextColor3",if on then ink elseif label==card.tidy and not self.phone then "dim"else "text")
+   end
+   card.hair.BackgroundColor3=if on then ink else Color3.new(1,1,1);card.hair.BackgroundTransparency=if on then .8 else .9
+   for bar,b in ipairs(card.bars)do
+    if on then Kit.paint(b,"BackgroundColor3",ink);b.BackgroundTransparency=if bar<=card.level then 0 else .8
+    else Kit.paint(b,"BackgroundColor3",card.tone);b.BackgroundTransparency=if bar<=card.level then 0 else .75 end
+   end
+  end
  end
  if self.visible then self.ring.attach(self.cards[self.index].button,14)end
  self.overlay.layer:SetAttribute("SelectedHeat",self.cards[self.index].key)
@@ -219,13 +245,18 @@ function Picker:show(data)
   -- deck v2 stars: the top of the range is a three-stamp round, not the tidy one
   card.tidy.Text=if not pair then ""elseif require(Shared.FeatureFlags).DeckStars==true then require(Shared.UICopy).get("deck.stars.pickerTop",{amount=pair[2]})else "Tidy stack pays "..pair[2]
  end
- self.goalText.Text="Goal this round: "..(data.goal or "…")
+ self.goalText.Text=if self.goalShort and self.phone then require(Shared.UICopy).get("deck.pickerGoal",{goal=data.goal or "…"})else "Goal this round: "..(data.goal or "…")
  -- Deck v2 Daily
  self.dailyInfo=data.daily
  if self.dailyButton then
   local text,enabled=Picker.dailyText(data.daily)
   self.dailyButton.Visible=text~=nil
   if self.dailyBoardButton then self.dailyBoardButton.Visible=text~=nil and data.daily.unlocked==true end
+  -- Fable PHONE-READABILITY B: "★ Daily: {title}" over its button's width reads "★ Daily" (never cut mid-title)
+  if text and self.phone and data.daily.unlocked and not data.daily.chosen and require(Shared.FeatureFlags).DeckPhoneText==true
+   and Kit.measure(text,"Button",14).X+20>self.dailyButton.AbsoluteSize.X and self.dailyButton.AbsoluteSize.X>0 then
+   text=require(Shared.UICopy).get("deck.daily.buttonShort")
+  end
   if text then Kit.setText(self.dailyButton,text);Kit.setEnabled(self.dailyButton,enabled)end
  end
  if self.questText then self.questText.Text=if data.quest then "Quest: "..data.quest else ""end

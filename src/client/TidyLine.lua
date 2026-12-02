@@ -8,7 +8,8 @@ local Line={}
 Line.__index=Line
 Line.Gold=Color3.fromHex("#FFD86B")
 Line.Dashes=18
-Line.LitAlpha,Line.DimAlpha=.35,.8 -- dash transparency lit / dimmed
+-- Fable PHONE-READABILITY D: 3 pt dashes at .15 lit / .65 dim, the tag 13 with an ink stroke (was 2 pt, .35 / .8, 11)
+Line.LitAlpha,Line.DimAlpha=.15,.65 -- dash transparency lit / dimmed
 -- Pure: lit when the pile's top is at or under the line (a small margin so a ball resting on it does not flicker).
 function Line.lit(top,lineY)return type(top)~="number"or type(lineY)~="number"or top<=lineY+.05 end
 
@@ -20,13 +21,13 @@ function Line.new(parent,options)
 	for index=1,Line.Dashes do
 		local dash=Instance.new("Frame");dash.Name="Dash";dash.BorderSizePixel=0;dash.BackgroundColor3=Line.Gold
 		dash.BackgroundTransparency=Line.LitAlpha;dash.ZIndex=5
-		dash.Position,dash.Size=UDim2.fromScale((index-1)/Line.Dashes,.5),UDim2.new(.35/Line.Dashes,0,0,2)
+		dash.Position,dash.Size=UDim2.fromScale((index-1)/Line.Dashes,.5),UDim2.new(.35/Line.Dashes,0,0,3)
 		dash.AnchorPoint=Vector2.new(0,.5);dash.Parent=root
 	end
 	local tag=Instance.new("TextLabel");tag.Name="Tag";tag.BackgroundTransparency=1;tag.ZIndex=6
-	tag.AnchorPoint=Vector2.new(0,1);tag.Position=UDim2.new(0,4,.5,-3);tag.Size=UDim2.fromOffset(0,14);tag.AutomaticSize=Enum.AutomaticSize.X
-	tag.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold);tag.TextSize=11
-	tag.TextColor3=Line.Gold;tag.TextStrokeTransparency=.6;tag.Text="★ "..UICopy.get("deck.stars.tidy");tag.Parent=root
+	tag.AnchorPoint=Vector2.new(0,1);tag.Position=UDim2.new(0,4,.5,-3);tag.Size=UDim2.fromOffset(0,16);tag.AutomaticSize=Enum.AutomaticSize.X
+	tag.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold);tag.TextSize=13
+	tag.TextColor3=Line.Gold;tag.TextStrokeColor3=Color3.fromHex("#15143A");tag.TextStrokeTransparency=.2;tag.Text="★ "..UICopy.get("deck.stars.tidy");tag.Parent=root
 	self.root,self.tag=root,tag
 	return self
 end
@@ -41,14 +42,14 @@ function Line:update(show,top,lineY,audible)
 	local lit=Line.lit(top,lineY)
 	if lit==self.lit then return end
 	self:paint(lit)
-	if lit and audible and self.audio then pcall(function()self.audio:play("goal_tick",1.25,.18)end)end
+	if lit and audible and self.audio then pcall(function()self.audio:play("deck_tidy_relight",1,.28)end)end
 end
 function Line:paint(lit)
 	self.lit=lit
 	for _,dash in ipairs(self.root:GetChildren())do
 		if dash:IsA("Frame")then dash.BackgroundTransparency=if lit then Line.LitAlpha else Line.DimAlpha end
 	end
-	self.tag.TextTransparency=if lit then 0 else .45
+	self.tag.TextTransparency=if lit then 0 else .25
 	self.tag.Text=(if lit then "★ "else "☆ ")..UICopy.get("deck.stars.tidy")
 end
 function Line:destroy()self.root:Destroy()end

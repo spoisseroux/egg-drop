@@ -1306,6 +1306,10 @@ function Screen:buildCompactHud(g)
   h.diffChip.root.AnchorPoint=Vector2.new(1,.5);h.diffChip.root.Position=UDim2.new(1,-10,.5,0)
   h.diffName.Size=UDim2.fromOffset(80,dr.h)
  end
+ -- Deck v2 tier ladder (Fable PHONE-READABILITY F2): in-round the pips take the card (bars, name and chip hide)
+ local hideL={h.diffName,h.diffChip and h.diffChip.root or nil}
+ for _,bar in ipairs(h.diffBars)do table.insert(hideL,bar)end
+ h.ladder=require(script.Parent.TierLadder).new(diff,{phone=true,hide=hideL})
  -- Win pays: one line, or label over value in a narrow column.
  local pr=g.winPays
  local pays=screenCard(host,"WinPays",pr)
@@ -1333,7 +1337,7 @@ function Screen:buildCompactHud(g)
  -- The HUD tint (dot + eyebrow) where the wide column has room for it.
  if g.layout=="wide"then Kit.tintEyebrow(h.goalsEyebrow,Screen.HudTint);h.tint=Screen.HudTint end
  h.goalsCount=txt(goals,"Counter","","dim",12,4,gw-24,20,12,right)
- if g.chainIn=="goals"then h.chain=txt(goals,if narrow then "Counter"else "Label",if narrow then "×0"else "CHAIN ×0",if narrow then "text"else "soft",10,4,gw-20,20,if narrow then 13 else 12,right);h.chainInGoals=true end
+ if g.chainIn=="goals"then h.chain=txt(goals,if narrow then "Counter"else "Label",if narrow then "×0"else "CHAIN ×0",if narrow then "text"else "soft",10,4,gw-20,20,if narrow then 15 else 13,right);h.chainInGoals=true end
  h.status=txt(goals,"Body","","soft",10,26,gw-20,3*p,14,{TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top,Visible=false})
  h.goals={}
  for index=1,3 do
@@ -1343,14 +1347,14 @@ function Screen:buildCompactHud(g)
    local glyph=Kit.icon(row,"chain",20,"text");glyph.Position=UDim2.fromOffset(9,math.floor((p-20)/2));glyph.Visible=false
    local plus=txt(row,"Strong","+","text",33,math.floor(p/2)-12,8,16,12)
    local zone=zoneGlyph(row,42,math.floor((p-12)/2))
-   local count=txt(row,"Counter","","soft",gw-10-40,0,40,p,13,right)
+   local count=txt(row,"Counter","","text",gw-10-40,0,40,p,15,right)
    local check=Kit.check(row,20);check.root.Position=UDim2.fromOffset(gw-30,math.floor((p-20)/2))
    local label=txt(row,"BodyMedium","","text",8,0,gw-8-10-40,p,13,{RichText=true,TextTruncate=Enum.TextTruncate.AtEnd,Visible=false})
    h.goals[index]={row=row,egg=mark,glyph=glyph,plus=plus,zone=zone,count=count,check=check,label=label,icon=true}
   else
    local check=Kit.check(row,20);check.root.Position=UDim2.fromOffset(8,math.floor((p-20)/2))
    local text=txt(row,"BodyMedium","","text",34,0,gw-34-50,p,14,{TextTruncate=Enum.TextTruncate.AtEnd})
-   local count=txt(row,"Counter","","soft",gw-10-40,0,40,p,13,right)
+   local count=txt(row,"Counter","","text",gw-10-40,0,40,p,15,right)
    h.goals[index]={row=row,check=check,text=text,count=count}
   end
  end
@@ -1367,18 +1371,18 @@ function Screen:buildCompactHud(g)
   local title=if roomy then "DAILY QUESTS"else "QUESTS"
   txt(quests,"Label",title,"dim",12,4,qr.w-24,20,12)
   h.questDot=readyDot(quests,12+math.ceil(TextService:GetTextSize(title,12,Enum.Font.BuilderSansBold,Vector2.new(400,40)).X)+6,10)
-  h.questCount=txt(quests,"Counter","","soft",qr.w-26-50,4,50,20,13,right)
+  h.questCount=txt(quests,"Counter","","text",qr.w-26-50,4,50,20,15,right)
   h.daily={}
   for index=1,3 do
    local y=24+(index-1)*qp
    local name,count,bar
    if roomy then
     name=txt(quests,"Body","","text",12,y,qr.w-24-50,qp-12,14,{TextTruncate=Enum.TextTruncate.AtEnd})
-    count=txt(quests,"Counter","","soft",qr.w-12-46,y,46,qp-12,13,right)
+    count=txt(quests,"Counter","","text",qr.w-12-46,y,46,qp-12,15,right)
     bar=Kit.progress(quests,4);bar.root.Position=UDim2.fromOffset(12,y+qp-10);bar.root.Size=UDim2.fromOffset(qr.w-24,4)
    else
     name=txt(quests,"Body","","text",12,y,qr.w-24,18,14,{TextTruncate=Enum.TextTruncate.AtEnd})
-    count=txt(quests,"Counter","","soft",qr.w-12-40,y+16,40,18,13,right)
+    count=txt(quests,"Counter","","text",qr.w-12-40,y+16,40,18,15,right)
     bar=Kit.progress(quests,4);bar.root.Position=UDim2.fromOffset(12,y+23);bar.root.Size=UDim2.fromOffset(qr.w-24-46,4)
    end
    h.daily[index]={name=name,count=count,bar=bar}
@@ -1396,7 +1400,7 @@ function Screen:buildCompactHud(g)
   local chevron=38+wordW+6+countW+18<=hr.w
   local countRight=if chevron then hr.w-24 else hr.w-10
   if 38+wordW+2<=countRight-countW then txt(handle,"Strong",word,"text",38,0,wordW+2,hr.h,14)end
-  h.questCount=txt(handle,"Counter","","soft",countRight-50,0,50,hr.h,13,right)
+  h.questCount=txt(handle,"Counter","","text",countRight-50,0,50,hr.h,15,right)
   if chevron then local c=Kit.chevron(handle,10,"down","soft");c.Rotation=-90;c.Position=UDim2.fromOffset(hr.w-18,math.floor((hr.h-10)/2))end
   h.handle=handle
   h.daily={}
@@ -1515,7 +1519,8 @@ function Screen:buildHud(g)
   -- Left panel.
   local score=card(host,"Score",{leftX,12,col,96},"SCORE",pad)
   h.score=txt(score,"CounterL","0","text",14,31,col-28,40)
-  h.best=txt(score,"Counter","BEST 0","dim",14,72,col-28,16,{TextSize=13})
+  -- Fable PHONE-READABILITY D: 14 bold white (gold once it reads NEW BEST), was 13 dim
+  h.best=txt(score,"Counter","BEST 0","text",14,72,col-28,18,{TextSize=14,FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold)})
   -- Beta 34 QA ("we need to know what the chain does"): the Chain card is 16 taller for its line (Goals and Daily
   -- quests move down 16; Daily quests gives the 16 back with a 34 px row pitch).
   local chain=card(host,"Chain",{leftX,116,col,80},"CHAIN",pad)
@@ -1571,6 +1576,9 @@ function Screen:buildHud(g)
   end
   h.diffName=txt(diff,"Name","Medium","text",52,0,100,72)
   h.diffChip=Kit.chip(diff,"★ ×1",Screen.ChipKind,26);h.diffChip.root.AnchorPoint=Vector2.new(1,.5);h.diffChip.root.Position=UDim2.new(1,-14,.5,0)
+  -- Deck v2 tier ladder (Fable PHONE-READABILITY F2, desktop fallback): the bars stay, the name (and the chip on a
+  -- narrow column) give the pips their room, 13 pt from x 52
+  h.ladder=require(script.Parent.TierLadder).new(diff,{phone=false,x0=52,hide={h.diffName,if col<230 then h.diffChip.root else nil},callHide=h.diffBars})
   local pays=card(host,"WinPays",{rightX,344,col,84},"WIN PAYS",pad)
   local star=Kit.icon(pays,"star",26);star.Position=UDim2.fromOffset(14,31)
   h.pays=txt(pays,"Counter","6–8","stars",46,30,col-60,28,{TextSize=26})
@@ -1616,6 +1624,8 @@ function Screen:buildHud(g)
   h.diffBars={}
   for index,bh in ipairs({8,12,16})do h.diffBars[index]=Kit.frame(diff,"Bar"..index,"stars",UDim2.fromOffset(8+(index-1)*7,10+16-bh),UDim2.fromOffset(5,bh),2)end
   h.diffName=txt(diff,"Name","Medium","text",34,6,col-40,22,{TextSize=15})
+  local hideL={h.diffName};for _,bar in ipairs(h.diffBars)do table.insert(hideL,bar)end
+  h.ladder=require(script.Parent.TierLadder).new(diff,{phone=true,hide=hideL})
   h.diffChip=Kit.chip(diff,"★ ×1","gold",20);h.diffChip.root.Position=UDim2.fromOffset(8,32)
   local pays=card(host,"WinPays",{rightX,232,col,61},"WIN PAYS",pad)
   local star=Kit.icon(pays,"star",18);star.Position=UDim2.fromOffset(8,30)
@@ -1874,7 +1884,11 @@ function Screen:setHud(data)
  if h.phone then return self:setCompactHud(data)end
  local compact=self.geometry and self.geometry.compact
  h.score.Text=tostring(data.score or 0);rollScore(h.score,data.score,plain)
- if h.best then h.best.Text=data.bestText or("BEST "..tostring(data.best or 0))end
+ if h.best then
+  h.best.Text=data.bestText or("BEST "..tostring(data.best or 0))
+  local gold=data.bestText~=nil and data.bestText==require(game:GetService("ReplicatedStorage").Shared.UICopy).get("deck.best.chipNew")
+  if h.bestGold~=gold then h.bestGold=gold;if gold then h.best.TextColor3=Color3.fromHex("#FFD86B")else Kit.paint(h.best,"TextColor3","text")end end
+ end
  h.chain.Text="×"..tostring(data.chain or 0);h.chainBar.set(math.min(5,data.chain or 0));self:paintChain(data.chain)
  local goals=data.goals or {}
  local status=data.message
@@ -1934,6 +1948,7 @@ function Screen:setHud(data)
  local tone=if level==1 then Kit.Color.good elseif level==3 then Kit.Color.danger else Kit.Color.stars
  for index,bar in ipairs(h.diffBars)do bar.BackgroundColor3=tone;bar.BackgroundTransparency=if index<=level then 0 else .75 end
  h.diffName.Text=data.difficulty or "Medium";h.diffChip.set("★ "..(data.multiplier or "×1"),if compact then "gold"else Screen.ChipKind)
+ if h.ladder then h.ladder:set(data.ladder)end
  h.pays.Text=data.winPays or "6–8"
  if h.controls then
   local rows=Screen.levelHintRows(controlRows[data.input or "Keyboard"]or controlRows.Keyboard,data.levelHint)
@@ -2048,6 +2063,7 @@ function Screen:pitchCompactGoals(n)
  end
  return pitch
 end
+-- Fable PHONE-READABILITY F6: the phone HUD's goal counts, chain and quest count at 15 white (were 13 soft, ~11 on screen).
 function Screen:setCompactHud(data)
  local h=self.hud;local g=h.geometry
  h.score.Text=commas(data.score);rollScore(h.score,data.score,commas)
@@ -2077,7 +2093,7 @@ function Screen:setCompactHud(data)
     slot.text.TextColor3=if goal.done then Kit.Color.soft else Kit.Color.text
     slot.count.Text=if goal.done then UICopy.get("deck.goal.done")else count
     slot.count.AutoLocalize=goal.done==true
-    slot.count.TextColor3=if goal.done then Kit.Color.good else Kit.Color.soft
+    slot.count.TextColor3=if goal.done then Kit.Color.good else Kit.Color.text
    end
   end
   self:popGoal(index,goal,if goal and slot.icon and goal.done then slot.check.root else slot.count)
@@ -2133,6 +2149,7 @@ function Screen:setCompactHud(data)
  for index,bar in ipairs(h.diffBars)do bar.BackgroundColor3=tone;bar.BackgroundTransparency=if index<=level then 0 else .75 end
  h.diffName.Text=data.difficulty or "Medium"
  if h.diffChip then h.diffChip.set("★ "..(data.multiplier or "×1"),Screen.ChipKind);h.diffChip.label.TextSize=12 end
+ if h.ladder then h.ladder:set(data.ladder)end
  h.pays.Text=data.winPays or "6–8"
  if h.controls then
   local key=(data.input or "Keyboard")..(if data.levelHint then ":level"else "")

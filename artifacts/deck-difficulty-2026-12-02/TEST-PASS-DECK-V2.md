@@ -1,6 +1,6 @@
 # Deck v2 test pass (built overnight 2026-12-02 → 12-03)
 
-Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only (v249). Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
+Spencer: "lets ddo all this" (the four merge-game gaps), then "continue agnetically and improving overnight". Everything is on **Pocket Pals Beta** only (v250). Live is untouched (still v1207). Each piece has a code switch in `FeatureFlags` (set false to turn it off).
 
 Design: Fable's `DECK-V2-DESIGN.md` (revised against the bot bench). Bench numbers: `bench-2026-12-02.txt`. Real-player gap: `../deck-live-data-2026-12-02/FINDINGS.md`.
 
@@ -19,7 +19,7 @@ A won round earns **Goals** (you won), **Tidy** (pile under the gold line at the
 | Score 1100+ or merge two V balls on Medium | Sharp lights up. 3 stamps reads "PERFECT ROUND!" |
 | Watch the payout rows | "Round win 6", "Tidy stack +2" and "Sharp +2" each on their own row. The total matches. |
 | Miss a stamp | The payout card's last line says how to get it, e.g. "Sharp: 1100 pts or two V's". |
-| Listen | One rising tick per stamp; three stamps add a chime. These are stand-in sounds until Fable picks the stamp sound. |
+| Listen | One rising stamp thunk per stamp; three stamps add Fable's chord (beta v250: Fable's own sounds, were stand-ins). |
 | Open the difficulty picker | Medium reads "Win pays 6 to 10" and "Perfect round pays 10". |
 
 Bench, Sharp as a share of all rounds:
@@ -52,6 +52,8 @@ Your best score and most stamps, kept per layout, difficulty and goal set.
 | Make the first V of the round | "Big one!" |
 | Merge two V balls | "JACKPOT!", big and gold, with a deck jolt and a long buzz. The +100 is the game's existing clear bonus. |
 
+| Watch the Difficulty card (beta v250) | Six little balls: I to V light as you make each size, then a gold ✦ on Medium, Hard and the Daily. With one V on the board the ✦ pulses and the card says "One more!" (phone) or "Make another!". Two V's merged: the ✦ lights for the rest of the round. Easy: five balls, no ✦. |
+
 Note: a V happens in nearly every round, so the first V is only a small beat. The clear is the real jackpot (rare on Medium: careful 11%, spam 2%).
 
 ## 4. Daily (`DeckDaily`)
@@ -78,10 +80,23 @@ Differs from Fable's design: the Daily is a button beside Start, not a fourth di
 
 Every round now logs DeckRoundStart, DeckRoundEnd, DeckRoundStats, DeckRoundQuit, DeckStars and DeckSessionEnd. Once this reaches live, Creator Hub > Analytics > Custom events shows win rate per difficulty and layout, why rounds end, scores, tier V, and where players quit. We can then tune on real players instead of bots.
 
+## 6. On a phone (`DeckPhoneText`, beta v250)
+
+Spencer: "make sure everything is readable on mobile, especially the results screen, something may have to be tightened or culled." Fable's spec: `PHONE-READABILITY.md`; before / after shots in `phone-audit/`.
+
+| Try | Expect |
+|---|---|
+| Win a round on your phone | Under the headline, three big stars (gold = earned) instead of "★ Goals ☆ Tidy ☆ Sharp" in tiny type. Payout rows on one line ("Win 6", "Tidy +2"). Goals one line each ("✓ Green left"). |
+| Miss a stamp | The Star's foot says what it needs ("Sharp: 1100 pts or two V's"). |
+| Beat your best | The foot says "Best 960 → 1180" in gold. |
+| Finish a Daily | A gold chip at the Star's foot: "1180 · 2nd here / Today's board ›". Tap it. The payout has its own "Daily 1st +3" row (it used to show as "2× Stars"). |
+| Open the picker | The yellow card's words are dark; "Perfect round pays N" shows. |
+| Open Today's board | Fills the phone; big rows, scores lined up, you on a gold pill. |
+| Play a round | Goal counts and quests count bigger; the ★ TIDY line thicker; "Phew!" and "JACKPOT!" never small. |
+
 ## Not done / next
 
 - **Weekly Daily egg** (the rest of Fable's slice 6). The friends board is done (v249).
 - **Hard:** wall-tapping now earns slightly more than spamming Medium (4.6 vs 4.0 Stars a round, before stars). Watch it in the live data.
-- **Stamp / jackpot / Phew sounds** are stand-ins. Fable owns audio.
-- **The tier ladder** (five pips I–V by the board) was left out of this pass.
+- **Weekly Daily egg:** designed (`WEEKLY-DAILY-EGG.md`), being built next; it has to use the Paint Egg (the Customization Egg is retired by the colour system).
 - **Not tested here:** a real phone, two accounts on the Daily boards, and Top today on a published server.

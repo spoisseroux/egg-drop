@@ -1317,11 +1317,6 @@
    "context": "",
    "example": "Catalogue StoreCatalog (blurb)"
   },
-  "catalog.StoreCatalog.PassById.2078804439.name": {
-   "source": "Supporter",
-   "context": "",
-   "example": "Catalogue StoreCatalog (name)"
-  },
   "catalog.StoreCatalog.PassById.2078960411.blurb": {
    "source": "Double Stars from every round and quest. Forever.",
    "context": "",
@@ -2510,7 +2505,7 @@
   "ui.coach.missPay": {
    "source": "Goal met",
    "context": "",
-   "example": "First-round coaching"
+   "example": "First-round coaching; also ui.results.short.goalMet"
   },
   "ui.coach.next": {
    "source": "Next",
@@ -3552,6 +3547,21 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. ★ Daily: {title}"
   },
+  "ui.deck.daily.buttonShort": {
+   "source": "★ Daily",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.chip": {
+   "source": "Today's board ›",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.chipLine": {
+   "source": "{best} · {place}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {best} · {place}"
+  },
   "ui.deck.daily.chosen": {
    "source": "★ Daily (on)",
    "context": "",
@@ -3559,6 +3569,11 @@
   },
   "ui.deck.daily.empty": {
    "source": "No scores yet. Win the Daily to post one!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.firstRow": {
+   "source": "Daily first finish",
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
@@ -3762,6 +3777,11 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
+  "ui.deck.pickerGoal": {
+   "source": "Goal: {goal}",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Goal: make 2 merges anywhere"
+  },
   "ui.deck.praise.bubbly": {
    "source": "Bubbly!",
    "context": "",
@@ -3807,6 +3827,21 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
+  "ui.deck.stars.headlineShort.one": {
+   "source": "YOU WON!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.headlineShort.three": {
+   "source": "PERFECT!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.stars.headlineShort.two": {
+   "source": "GREAT!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
   "ui.deck.stars.hint.sharpBoth": {
    "source": "Sharp: two V's and {score} pts",
    "context": "",
@@ -3835,12 +3870,22 @@
   "ui.deck.stars.sharp": {
    "source": "Sharp",
    "context": "",
-   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow"
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.deck.stars.sharpRow, ui.results.short.sharp"
   },
   "ui.deck.stars.tidy": {
    "source": "Tidy",
    "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.results.short.tidy"
+  },
+  "ui.deck.tension.another": {
+   "source": "Make another!",
+   "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.tension.anotherShort": {
+   "source": "One more!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.onboarding.welcome.more"
   },
   "ui.deck.tension.bigOne": {
    "source": "Big one!",
@@ -7172,11 +7217,6 @@
    "context": "",
    "example": "First-round coaching"
   },
-  "ui.onboarding.welcome.more": {
-   "source": "One more!",
-   "context": "",
-   "example": "First-round coaching"
-  },
   "ui.onboarding.welcome.skip": {
    "source": "Skip tutorial",
    "context": "",
@@ -8982,6 +9022,36 @@
    "context": "",
    "example": "Round results screen"
   },
+  "ui.results.short.dailyFirst": {
+   "source": "Daily 1st",
+   "context": "",
+   "example": "Round results screen"
+  },
+  "ui.results.short.double": {
+   "source": "2× Stars",
+   "context": "",
+   "example": "Round results screen; also ui.store.gets.doubleStarsValue, catalog.StoreCatalog.PassById.2078960411.name"
+  },
+  "ui.results.short.effort": {
+   "source": "Effort",
+   "context": "",
+   "example": "Round results screen"
+  },
+  "ui.results.short.supporter": {
+   "source": "Supporter",
+   "context": "",
+   "example": "Round results screen; also catalog.StoreCatalog.PassById.2078804439.name"
+  },
+  "ui.results.short.welcome": {
+   "source": "Welcome",
+   "context": "",
+   "example": "Round results screen"
+  },
+  "ui.results.short.win": {
+   "source": "Win",
+   "context": "",
+   "example": "Round results screen"
+  },
   "ui.results.starter.row": {
    "source": "Welcome bonus",
    "context": "",
@@ -9676,11 +9746,6 @@
    "source": "Every round and quest",
    "context": "",
    "example": "Menu text"
-  },
-  "ui.store.gets.doubleStarsValue": {
-   "source": "2× Stars",
-   "context": "",
-   "example": "Menu text; also catalog.StoreCatalog.PassById.2078960411.name"
   },
   "ui.store.gets.supporter": {
    "source": "Every finished round",

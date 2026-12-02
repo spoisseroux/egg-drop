@@ -116,8 +116,11 @@ function View.new(owner,v)
  local actionHeight=if self.grid then gridL.total else 4*44+3*4
  self.scrollActions=not self.grid and r.h<actionHeight+68
  -- U7 (v3): the stack compacted to 128 pt (164 when Hatch and Leave cannot share a row).
+ -- Fable PHONE-READABILITY (Spencer 2026-12-03 "make sure everything is readable on mobile"): the phone card's own rules.
+ self.phoneText=self.v3 and v.phone==true and Flags.DeckPhoneText==true
  if self.v3 and not self.grid then
-  self.compact=Layout.actions(r.w,{Copy.get("results.inPlace.hatchShort"),Copy.get("results.leave.narrow")},function(value,size)return Kit.measure(value,"Button",size).X end)
+  self.compact=Layout.actions(r.w,{Copy.get("results.inPlace.hatchShort"),Copy.get("results.leave.narrow")},function(value,size)return Kit.measure(value,"Button",size).X end,
+   if self.phoneText then {pad=6,gap=6,sizes={13,12}}else nil)
   actionHeight=self.compact.total
   self.scrollActions=false
  end
@@ -127,7 +130,7 @@ function View.new(owner,v)
   -- beta 44 note 21: the compact stack sits Layout.Pad (8) in from the sides and the foot
   local inset=if self.compact then Layout.Pad else 6
   self.actions.Position=UDim2.fromOffset(inset,r.h-actionHeight-inset);self.actions.Size=UDim2.fromOffset(r.w-2*inset,actionHeight)
-  self.goals.Size=UDim2.new(1,0,0,r.h-actionHeight-12)
+  self.goals.Size=UDim2.new(1,0,0,r.h-actionHeight-12);self.goalsH=r.h-actionHeight-12
   -- QA v751 P1 follow-up: the fitted phone shell left this pane 14 px shorter (263 px on a
   -- 750x402 phone), which cut the second goal off above the four-button stack. A pane with
   -- room for under two full rows closes the title and row spacing so both goals show.
@@ -138,7 +141,7 @@ function View.new(owner,v)
  end
  -- Payout: rows scroll above the pinned wallet chip.
  local pad=10
- self.amountWidth=44
+ self.amountWidth=if self.phoneText then 30 else 44
  -- v3 (FABLE-REVIEW-R1 8): the rows stop 42 above the pane's bottom and the chip sits 8 above it, so nothing
  -- draws under the chip (Studio check beta 12: the chip covered the Energy row).
  self.payout.Size=UDim2.new(1,0,1,if self.v3 then -Layout.payoutFoot()else -34)
@@ -203,10 +206,24 @@ function View.new(owner,v)
  local top=if tight then 58 elseif narrow then 70 else 86
  local foot=if tight then 52 elseif narrow then 64 else 76
  local starSize=math.max(36,math.min(m.w*.62,(m.h-top-foot)*.78,128))
+ local PH=View.Phone
+ if self.phoneText then
+  -- A2: headline at 26, the stamp row at 44, the Star in the band from 76 to the count's top less 4, the count over the foot
+  self.headline.root.Position=UDim2.fromOffset(math.floor(m.w/2),PH.headlineY)
+  top=PH.bandTop;foot=PH.countUp+4
+  starSize=math.clamp(math.min(m.w*.5,(m.h-PH.countUp-4-PH.bandTop)*.9),40,96)
+ end
  self.star=C.star(self.middle,starSize,{mesh=owner.options.starMesh~=false,cleanMaterial=true})
  self.star.root.Position=UDim2.fromOffset(math.floor(m.w/2),math.floor(top+(m.h-top-foot)/2))
  self.face=owner.buildStarFace(self.star,starSize)
  self.count=labelAt(self.middle,"RewardCount","",if narrow then 24 else 32,"stars",6,m.h-foot+4,m.w-12,34);self.count.TextXAlignment=Enum.TextXAlignment.Center;self.count.TextWrapped=false
+ if self.phoneText then
+  self.subtitle.Visible=false
+  -- A5: a band under 40 (the Coming up strip on a small phone) hides the 3D Star; the stamps carry the card
+  self.starHidden=m.h-PH.countUp-4-PH.bandTop<40
+  if self.starHidden then self.star.root.Visible=false end
+  self:buildPhoneStar(m)
+ end
  self.saved=labelAt(self.middle,"Saved","",12,"soft",8,m.h-26,m.w-16,18);self.saved.TextXAlignment=Enum.TextXAlignment.Center
  -- Growth cuts (TomorrowStrip): the strip's tray (a CanvasGroup so it fades as one) and its today-chip hits, which
  -- sit on the root (outside the group's clip) and take input only once the strip has faded in.
@@ -229,9 +246,161 @@ function View.new(owner,v)
 end
 -- A size the paint writes later, under the same knob.
 function View:sz(n)return DeckText.size(n,self.textBoost or 1,nil,true)end
+-- Fable PHONE-READABILITY A2/A3 (phones): the Star pane's rows. countUp: the count's top above the pane's foot (82 over the
+-- Daily chip); the foot note box 46 up and 38 tall; the Daily chip 50 up and 42 tall.
+-- F5: the chip 38 tall with 6 clear under it (it sat 3 pt off the foot with the strip on)
+View.Phone=table.freeze({headlineY=26,stampY=44,bandTop=76,countUp=76,countUpChip=78,footUp=46,footH=38,chipUp=44,chipH=38,
+	glyph=26,slot=28,gold=Color3.fromHex("#FFD86B"),ink=Color3.fromHex("#15143A")})
+local BOLD=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold)
+local function plainLabel(parent,name,size,color,x,y,w,h)
+ local t=Instance.new("TextLabel");t.Name=name;t.BackgroundTransparency=1;t.BorderSizePixel=0;t.FontFace=BOLD;t.TextSize=size;t.TextColor3=color
+ t.Position=UDim2.fromOffset(x,y);t.Size=UDim2.fromOffset(w,h);t.ZIndex=parent.ZIndex+3;t.Text="";t.TextXAlignment=Enum.TextXAlignment.Center
+ t.Parent=parent;return t
+end
+function View:buildPhoneStar(m)
+ local PH=View.Phone
+ local gap=if m.w<150 then 8 else 10
+ local rowW=3*PH.slot+2*gap
+ local row=Instance.new("Frame");row.Name="StampRow";row.BackgroundTransparency=1;row.BorderSizePixel=0;row.ZIndex=self.middle.ZIndex+3
+ row.Position=UDim2.fromOffset(math.floor((m.w-rowW)/2),PH.stampY);row.Size=UDim2.fromOffset(rowW,PH.slot);row.Visible=false;row.Parent=self.middle
+ self.stampRow,self.stampGlyphs=row,{}
+ for i=1,3 do
+  local g=plainLabel(row,"Stamp"..i,PH.glyph,Color3.new(1,1,1),(i-1)*(PH.slot+gap),0,PH.slot,PH.slot);g.AutoLocalize=false
+  local stroke=Instance.new("UIStroke");stroke.Color=PH.ink;stroke.Thickness=2;stroke.Parent=g
+  local scale=Instance.new("UIScale");scale.Parent=g
+  self.stampGlyphs[i]={label=g,stroke=stroke,scale=scale}
+ end
+ self.footNote=plainLabel(self.middle,"FootNote",13,Color3.new(1,1,1),8,m.h-PH.footUp,m.w-16,PH.footH);self.footNote.TextWrapped=true
+ self.footNote.TextTruncate=Enum.TextTruncate.AtEnd
+ local chip=Instance.new("Frame");chip.Name="DailyBoardChip";chip.BackgroundColor3=Color3.fromHex("#2B2F45");chip.BorderSizePixel=0
+ chip.Position=UDim2.fromOffset(8,m.h-PH.chipUp);chip.Size=UDim2.fromOffset(m.w-16,PH.chipH);chip.ZIndex=self.middle.ZIndex+3;chip.Visible=false;chip.Parent=self.middle
+ Kit.corner(chip,10)
+ local cs=Instance.new("UIStroke");cs.Color=PH.gold;cs.Thickness=1.5;cs.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;cs.Parent=chip
+ self.chipBest=plainLabel(chip,"Best",13,PH.gold,4,2,m.w-24,17);self.chipBest.TextTruncate=Enum.TextTruncate.AtEnd
+ self.chipOpen=plainLabel(chip,"Open",13,Color3.new(1,1,1),4,19,m.w-24,17);self.chipOpen.Text=Copy.get("deck.daily.chip")
+ local hit=Instance.new("TextButton");hit.Name="DailyBoardHit";hit.Text="";hit.BackgroundTransparency=1;hit.BorderSizePixel=0;hit.Selectable=false
+ hit.Position=UDim2.fromOffset(0,m.h-PH.chipUp-2);hit.Size=UDim2.fromOffset(m.w,48);hit.ZIndex=self.middle.ZIndex+6;hit.Visible=false;hit.Parent=self.middle
+ hit.Activated:Connect(function()local open=self.owner.options.onDailyBoard;if open and self.owner.visible then open()end end)
+ self.chip,self.chipHit=chip,hit
+end
+-- Fable PHONE-READABILITY A4 (phones): one line a goal (tick + the tiny words: "✓ ● left"), 14 bold white, pitch 24
+-- (20 at 13 for three in a short pane); the title only with room; no metrics line. A5: with the Coming up strip's short
+-- pane, one summary row ("✓✓○ 2/3"), or the stack alone.
+function View:paintPhoneGoals(data)
+ local pad=8
+ local rw=self.view.right.w
+ local G=self.goalsH or 100
+ local goals=data.goals or {}
+ local n=math.min(#goals,#self.goalLabels)
+ local done=0
+ for i=1,n do if goals[i].done then done+=1 end end
+ self.metrics.Visible=false
+ local green='<font color="#43DB5F">✓</font>'
+ local summary=n>0 and G<n*20+8
+ local size,pitch=14,24
+ if n>=3 and G<80 then size,pitch=13,20 end
+ local title=not summary and n>0 and G>=24+n*24
+ self.goalTitle.Visible=title
+ if title then
+  self.goalTitle.Position=UDim2.fromOffset(pad,6);self.goalTitle.TextSize=13;self.goalTitle.TextTransparency=0
+  self.goalTitle.FontFace=Font.new(self.goalTitle.FontFace.Family,Enum.FontWeight.Bold);Kit.paint(self.goalTitle,"TextColor3","text")
+ end
+ local gy=if title then 30 else 6
+ for i,label in ipairs(self.goalLabels)do
+  local goal=goals[i]
+  label.Visible=false
+  if summary then
+   if i==1 and G>=24 then
+    local ticks={}
+    for j=1,n do table.insert(ticks,if goals[j].done then green else "○")end
+    label.Visible=true;label.Text=table.concat(ticks).."  "..done.."/"..n
+   end
+  elseif goal and i<=n then
+   local words=if type(goal.words)=="table"then goal.words else {tostring(goal.tiny or goal.short or goal.text or "")}
+   local line=words[#words]or ""
+   local tick=if goal.done then green.." "else "○ "
+   label.Visible=true;label.Text=tick..string.gsub(line,'size="(%d+)"','size="'..size..'"')
+  end
+  if label.Visible then
+   label.RichText=true;label.TextWrapped=false;label.TextTruncate=Enum.TextTruncate.AtEnd;label.TextTransparency=0;label.TextSize=size
+   label.FontFace=Font.new(label.FontFace.Family,Enum.FontWeight.Bold)
+   label.Position=UDim2.fromOffset(pad,gy);label.Size=UDim2.fromOffset(rw-2*pad,pitch-2);Kit.localizeRich(label)
+   gy+=pitch
+  end
+ end
+end
+-- One stamp glyph: earned and shown (gold, ink stroke) or not yet / missed (a faded white hollow star).
+local function paintGlyph(g,lit)
+ g.label.Text=if lit then "★"else "☆"
+ g.label.TextColor3=if lit then View.Phone.gold else Color3.new(1,1,1)
+ g.label.TextTransparency=if lit then 0 else .35
+ g.stroke.Enabled=lit
+end
+function View:paintPhoneStar(data)
+ local PH=View.Phone
+ local m=self.regions.middle
+ local st=data.stamps
+ local rated=data.outcome=="clear"and type(st)=="table"and st.goals==true
+ -- A2: the short headline when the long one would shrink under 0.8 ("PERFECT ROUND!" in a 140 pt pane)
+ if rated and(self.headlineFit or 1)<.8 then
+  for _,k in ipairs({"one","two","three"})do
+   if self.headline.label.Text==Copy.get("deck.stars.headline."..k)then
+    self.headline.set(Copy.get("deck.stars.headlineShort."..k),C.Gold,C.Gold)
+    self.headlineFit=math.min(1,(m.w-8)/math.max(1,self.headline.root.Size.X.Offset))
+    break
+   end
+  end
+ end
+ -- A2: three glyphs, Goals / Tidy / Sharp; each earned one pops in on its stamp's thunk (DeckResults.cueStamps' clock)
+ self.stampRow.Visible=rated and not data.pending
+ if self.stampRow.Visible then
+  local on={st.goals,st.tidy,st.sharp}
+  local seq=data.result and data.result.sequence or 0
+  if self.stampSeq~=seq then
+   self.stampSeq=seq;self.stampShown={}
+   local reduced=self:reduced()
+   for i=1,3 do
+    if on[i]then
+     if reduced then self.stampShown[i]=true
+     else
+      -- code review: timed from now, the frame DeckResults.cueStamps starts its thunks (a late receipt kept them apart)
+      task.delay((self.owner.StampAt or .55)+(i-1)*(self.owner.StampGap or .35),function()
+       if self.stampSeq~=seq or not self.root.Parent then return end
+       self.stampShown[i]=true;local g=self.stampGlyphs[i];paintGlyph(g,true)
+       g.scale.Scale=1.6
+       game:GetService("TweenService"):Create(g.scale,TweenInfo.new(.18,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+      end)
+     end
+    end
+   end
+  end
+  for i,g in ipairs(self.stampGlyphs)do paintGlyph(g,on[i]==true and self.stampShown[i]==true)end
+ end
+ -- A3: the foot, first match wins: saving, the Daily chip, the best note, the missed stamp, the saved / next-egg line
+ local chip=nil
+ local note,gold=nil,false
+ if data.pending then note=Copy.get("results.saved.pending")
+ elseif data.dailyRound and type(data.dailyChip)=="table"and self.owner.options.onDailyBoard then chip=data.dailyChip
+ elseif data.newBest and data.bestNote then note,gold=data.bestNote,true
+ else
+  local hint=if rated and self.owner.stampHint then self.owner.stampHint(data)else nil
+  if hint then note=hint else note=self.saved.Text;gold=self.savedReady==true end
+ end
+ self.saved.Visible=false
+ self.chip.Visible=chip~=nil;self.chipHit.Visible=chip~=nil
+ if chip then
+  local line=if chip.best then(if chip.place then Copy.get("deck.daily.chipLine",{best=chip.best,place=chip.place})else tostring(chip.best))else nil
+  self.chipBest.Visible=line~=nil;self.chipBest.Text=line or ""
+  self.chipOpen.Position=UDim2.fromOffset(4,if line then 19 else 10)
+ end
+ self.footNote.Visible=chip==nil and note~=nil and note~=""
+ self.footNote.Text=note or "";self.footNote.TextColor3=if gold then PH.gold else Color3.new(1,1,1)
+ self.count.TextSize=24
+ self.count.Position=UDim2.fromOffset(6,m.h-(if chip then PH.countUpChip else PH.countUp));self.count.Size=UDim2.fromOffset(m.w-12,28)
+end
 -- A new results screen in a reused view: the strip waits for this round's count-up, the focus rule runs again.
 function View:reset()
- self.countEnded=nil;self.hatchFocused=nil
+ self.countEnded=nil;self.hatchFocused=nil;self.stampSeq=nil -- code review: a reused view never keeps the last round's stamps
 end
 local function chipHit(self,parent,name,x,y,w,h)
  local hit=Instance.new("TextButton");hit.Name=name;hit.Text="";hit.AutoButtonColor=false;hit.BackgroundTransparency=1;hit.BorderSizePixel=0
@@ -323,28 +492,39 @@ end
 -- three panes.
 function View:paintPayoutV3(data,pad,lw)
  self.payoutTitle.Text=string.upper(self.payoutTitle.Text);self.payoutTitle.TextSize=self:sz(11);self.payoutTitle.Position=UDim2.fromOffset(pad,8)
+ -- Fable PHONE-READABILITY A1 (phones): no eyebrow, pad 8, one-line 14 pt rows with the short labels, a 16 pt total,
+ -- no today line (the wallet chip is the running total), the stats always two to a line
+ local phone=self.phoneText==true
+ if phone then pad=8;self.payoutTitle.Visible=false end
  local nameWidth=lw-2*pad-self.amountWidth-4
  -- Beta 14 B6: the blocks fitted to the scroll window (Layout.payoutPlan): tighter rows and gaps, then stats two to a
  -- line, so nothing is cut at the window's foot (shot 5: the second stat sat under the edge).
  local shown,heights=0,{}
  for i,row in ipairs(self.rows)do
   local item=data.rows and data.rows[i]
-  if item then shown+=1;heights[shown]=math.ceil(Kit.measure(item.name,"BodyMedium",row.TextSize,nameWidth).Y*row.LineHeight)+2 end
+  if item then shown+=1;heights[shown]=if phone then 22 else math.ceil(Kit.measure(item.name,"BodyMedium",row.TextSize,nameWidth).Y*row.LineHeight)+2 end
  end
  local noStars=not data.pending and(data.earned or 0)==0
- local plan=Layout.payoutPlan(lw,self.regions.left.h,shown,#(data.stats or {}),{noStars=noStars,today=not self.stripOn,heights=heights})
+ local plan=Layout.payoutPlan(lw,self.regions.left.h,shown,#(data.stats or {}),{noStars=noStars,today=not self.stripOn and not phone,heights=heights,
+  title=if phone then 8 else nil,paired=phone})
  self.payoutPlan=plan
- local y=28
+ local y=if phone then 8 else 28
  for i,row in ipairs(self.rows)do
   local item=data.rows and data.rows[i]
   local amount=self.amounts[i]
   row.Visible=item~=nil;amount.Visible=item~=nil
   if item then
-   row.Text=item.name
+   row.Text=if phone then(item.short or item.name)else item.name
    -- Growth cuts: the Welcome bonus row reads in gold.
    Kit.paint(row,"TextColor3",if item.gold then "stars"else "text");Kit.paint(amount,"TextColor3",if item.gold then "stars"else "text")
    amount.Text=(if item.signed then "+"else "")..tostring(item.amount)
-   local height=math.max(plan.row,math.ceil(Kit.measure(row.Text,"BodyMedium",row.TextSize,nameWidth).Y*row.LineHeight)+2)
+   if phone then
+    -- one line: 14, a step to 13 when the short label is still over, then an ellipsis
+    row.TextWrapped=false;row.TextTruncate=Enum.TextTruncate.AtEnd;row.FontFace=Font.new(row.FontFace.Family,Enum.FontWeight.Medium)
+    row.TextSize=if Kit.measure(row.Text,"BodyMedium",14).X<=nameWidth then 14 else 13
+    amount.TextSize=14;amount.FontFace=Font.new(amount.FontFace.Family,Enum.FontWeight.Bold)
+   end
+   local height=if phone then plan.row else math.max(plan.row,math.ceil(Kit.measure(row.Text,"BodyMedium",row.TextSize,nameWidth).Y*row.LineHeight)+2)
    row.Position=UDim2.fromOffset(pad,y);row.Size=UDim2.fromOffset(nameWidth,height)
    amount.Position=UDim2.fromOffset(lw-pad-self.amountWidth,y);amount.Size=UDim2.fromOffset(self.amountWidth,plan.row)
    y+=height
@@ -352,16 +532,18 @@ function View:paintPayoutV3(data,pad,lw)
  end
  if not data.pending and(data.earned or 0)==0 then
   self.rows[1].Visible=true;self.rows[1].Text=Copy.get("results.inPlace.noStars");self.rows[1].Size=UDim2.fromOffset(lw-2*pad,40);Kit.paint(self.rows[1],"TextColor3","text")
-  self.amounts[1].Visible=false;y=28+44
+  if phone then self.rows[1].TextWrapped=true;self.rows[1].TextSize=14;self.rows[1].Position=UDim2.fromOffset(pad,8)end
+  self.amounts[1].Visible=false;y=(if phone then 8 else 28)+44
  end
  self.rule.Position=UDim2.fromOffset(pad,y+2);self.rule.Size=UDim2.fromOffset(lw-2*pad,1)
- self.total.Position=UDim2.fromOffset(pad,y+8);self.total.TextSize=self:sz(15)
+ self.total.Position=UDim2.fromOffset(pad,y+8);self.total.TextSize=if phone then 16 else self:sz(15)
+ if phone then self.total.FontFace=Font.new(self.total.FontFace.Family,Enum.FontWeight.Bold);self.total.Size=UDim2.fromOffset(lw-2*pad,22)end
  self.total.Text=Copy.get("results.inPlace.total",{count=if data.pending then "…"else data.total or data.earned or 0})
  y+=plan.total
  -- Growth cuts (TomorrowStrip): without the v3 strip, a phone's TOMORROW block takes the TODAY line's place (the stat
  -- rows move under it; the window scrolls, with the fade cue, when it runs over), and PC paints its row under the panes.
  local livePhone=self.view.phone and not self.stripOn and Flags.TomorrowStrip==true and data.tomorrow~=nil
- self.today.Visible=not self.stripOn and not livePhone
+ self.today.Visible=not self.stripOn and not livePhone and not phone
  if self.today.Visible then
   self.today.Position=UDim2.fromOffset(pad,y);self.today.Text=Copy.get("results.today.line",{count=data.todayEarned or 0});y+=18
  end
@@ -403,9 +585,10 @@ function View:paintPayoutV3(data,pad,lw)
     row.dot.BackgroundColor3=color
     row.name.Text=Copy.get("stats.name."..part.id);row.name.TextColor3=color
     row.gain.Text="+"..tostring(part.gain or 0);row.gain.TextColor3=Color3.new(1,1,1)
+    if phone then row.gain.TextSize=13 end
     local up=part.up==true and type(part.level)=="number"
     local nameW=math.ceil(Kit.measure(row.name.Text,"BodyMedium",12).X)
-    local gainW=math.ceil(Kit.measure(row.gain.Text,"Strong",12).X)+1
+    local gainW=math.ceil(Kit.measure(row.gain.Text,"Strong",if phone then 13 else 12).X)+1
     if paired then
      -- Beta 14 B6: two to a line; the name gives way (its colour is the dot's), a level-up's disc takes the dot's place.
      local col=(i-1)%2
@@ -575,7 +758,7 @@ function View:paint(data)
   -- your wallet"; gold when it is enough; up to two lines in a narrow Star column. No egg on sale: no line.
   local line=data.nextLine
   local value=if data.pending then Copy.get("results.saved.pending")elseif line then line.text else ""
-  self.saved.Text=value
+  self.saved.Text=value;self.savedReady=not data.pending and line~=nil and line.ready==true
   Kit.paint(self.saved,"TextColor3",if not data.pending and line and line.ready then "stars"else "soft")
   local m=self.regions.middle
   local two=Kit.measure(value,"BodyMedium",12).X>m.w-16
@@ -593,6 +776,7 @@ function View:paint(data)
  else
   self.saved.Text=Copy.get(if data.pending then "results.saved.pending"else "results.saved.done")
  end
+ if self.phoneText then self:paintPhoneStar(data);self:paintPhoneGoals(data)end
  self.star.setMode(if self.owner.zeroPayout(data)then "glass"else "gold")
  self:paintFocus();self:paintCount(if self.owner.feedback.active then {counted=self.owner.feedback.counted} else nil)
 end

@@ -873,7 +873,9 @@ function Results:paintDailyBoard(data)
  local root=self.root
  if not root then return end
  local button=root:FindFirstChild("DailyBoardButton")
- if not data.dailyRound or not self.options.onDailyBoard then if button then button.Visible=false end;return end
+ -- Fable PHONE-READABILITY A3: on a phone the Star pane's foot chip is the board's button (this one covered the payout)
+ local phoneChip=self.inPlace and self.inPlace.phoneText==true
+ if not data.dailyRound or not self.options.onDailyBoard or phoneChip then if button then button.Visible=false end;return end
  if not button then
   button=Instance.new("TextButton");button.Name="DailyBoardButton";button.AutoButtonColor=true
   button.Text=UICopy.get("deck.daily.boardButton");button.TextSize=14;button.TextColor3=Color3.new(1,1,1)
@@ -887,7 +889,8 @@ function Results:paintDailyBoard(data)
  button.Visible=true
 end
 -- Deck v2 stars: one rising stamp thunk per earned stamp, .35 s apart, after the headline lands; three of three adds the
--- chord. Once per results screen (stampsCued), when the stamps are known. Stand-in cues until Fable picks the stamp sound.
+-- chord. Once per results screen (stampsCued), when the stamps are known. Fable's stamp cues (deck_stamp_1..3, the
+-- pitch step baked in; deck_stamp_perfect after the third).
 Results.StampAt,Results.StampGap=.55,.35
 function Results:cueStamps(data)
  local st=data and data.stamps
@@ -900,11 +903,12 @@ function Results:cueStamps(data)
   if on then
    n+=1
    local at=Results.StampAt+(index-1)*Results.StampGap
-   local pitch=1+.12*(n-1) -- code review: each stamp its own pitch (the shared n had moved on when the delays fired)
-   task.delay(at,function()if self.visible then pcall(function()audio:play("goal_tick",pitch,.42)end)end end)
+   local cue="deck_stamp_"..n -- code review: each stamp its own cue (the shared n had moved on when the delays fired)
+   local gain=if n==3 then .52 else .5
+   task.delay(at,function()if self.visible then pcall(function()audio:play(cue,1,gain)end)end end)
   end
  end
- if n==3 then task.delay(Results.StampAt+3*Results.StampGap,function()if self.visible then pcall(function()audio:play("new_best",1.05,.4)end)end end)end
+ if n==3 then task.delay(Results.StampAt+3*Results.StampGap,function()if self.visible then pcall(function()audio:play("deck_stamp_perfect",1,.45)end)end end)end
 end
 function Results:show(data,compact)
  if type(compact)=="table"and compact.inPlace then return self:showInPlace(data,compact)end
