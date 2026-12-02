@@ -14,6 +14,8 @@ Order: retention before traffic before revenue. The game has ~172 visits in tota
 
 - [ ] **v4 MGO adaptation scope (2026-12-01, awaiting Spencer's approval; nothing built):** `V4-SCOPE-MGO-ADAPTATION-2026-12-01.md`. Album (Seedlings, Seed Packets), Garden Plots + garden looks, Lucky Blossoms, weekly events, friend boards, Garden Club pass later. 14 open questions; question 1 (direct Robux bundles vs the gacha rule) first. Slots after roadmap steps 1–3.
 
+- [ ] **Clip Studio scope (2026-12-01, awaiting Spencer's approval; nothing built):** `CLIP-STUDIO-SCOPE-2026-12-01.md` (engineering) + `artifacts/clip-studio-scope-2026-12-01/CREATIVE.md` (Fable: 7 series, 48 shots). Studio-only director, OBS + frame-stepped capture, deck replays from `RoundRecorder`, offline ffmpeg edit. Probe: MCP video capture is ~10 fps, preview only. 6 open questions.
+
 Declined from the outside notes: renaming the listing (already "Hatch a Handheld Pal" since 2026-11-25); $1–3 direct cosmetic packs (they break the gacha rule); deeper monetization before retention.
 
 Updated November 14, 2026. Published private builds are recorded in [PLAY-BUILD.md](PLAY-BUILD.md). Latest: **private v685 published 2026-11-14** (reviewed runtime70e0440; current v3 music retained for phone QA). Verified source and local Studio evidence do not establish live save or physical-device coverage.
