@@ -98,5 +98,5 @@ Spencer: "make sure everything is readable on mobile, especially the results scr
 
 - **Weekly Daily egg** (the rest of Fable's slice 6). The friends board is done (v249).
 - **Hard:** wall-tapping now earns slightly more than spamming Medium (4.6 vs 4.0 Stars a round, before stars). Watch it in the live data.
-- **Weekly Daily egg:** designed (`WEEKLY-DAILY-EGG.md`), being built next; it has to use the Paint Egg (the Customization Egg is retired by the colour system).
+- **Weekly Daily egg:** on the beta v258 (V3-TEST-PASS row 123): 5 Dailies in a week bank a free Paint Egg. Use `/dailyegg` to jump to 4 days.
 - **Not tested here:** a real phone, two accounts on the Daily boards, and Top today on a published server.
