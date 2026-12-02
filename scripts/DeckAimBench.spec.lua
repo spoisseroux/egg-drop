@@ -158,8 +158,8 @@ return function(server)
 	-- "daily" = Medium rules with 36 drops (Fable DECK-V2-DESIGN C), for the tier V and line numbers.
 	-- "hardaim" = Hard dealing the aim goals plus its third (FieldObjectives options.aimHard; FeatureFlags.DeckHardAim).
 	-- (os.getenv is not available to the offline runner, so modes are listed here, not read from the environment.)
-	for _,mode in ipairs(if ONLY then {ONLY} else {"easy","medium","hard","hardaim","daily"})do
-		local heat=if mode=="daily"then "medium"elseif string.sub(mode,1,7)=="hardaim"then "hard"else mode
+	for _,mode in ipairs(if ONLY then {ONLY} else {"easy","easyaim","medium","hard","hardaim","daily"})do
+		local heat=if mode=="daily"then "medium"elseif mode=="hardaim"then "hard"elseif mode=="easyaim"then "easy"else mode
 		for _,policy in ipairs({"random","center","sides","careful","expert"})do
 			local seeds=if policy=="expert"then EXPERT else SEEDS
 			local wins,tidy,stars,total,overflow,fives=0,0,0,0,0,0
@@ -169,7 +169,7 @@ return function(server)
 			for _,id in ipairs(Objectives.Order)do
 				local w=0
 				for seed=1,seeds do
-					local descriptor=Objectives.create(id,seed*7919%2147483646+1,heat,{aim=AIM,aimHard=mode=="hardaim"})
+					local descriptor=Objectives.create(id,seed*7919%2147483646+1,heat,{aim=AIM,aimHard=mode=="hardaim",aimEasy=mode=="easyaim"})
 					local spec=RoundSim.fieldSpec("Springy",0,descriptor,heat,false)
 					if mode=="daily"then
 						spec.budget=36

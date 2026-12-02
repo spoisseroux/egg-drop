@@ -1,0 +1,11 @@
+Easy fix bench, 2026-12-03 (DeckAimBench, real BoardRoundSim, 180 rounds a bot, 36 expert). Stars/round with the
+v2 stamps at Easy's x0.8. "Easy aim" = FieldObjectives.AimGoalsEasy (one centre goal, one named side, single merges),
+dealt after a save's first 5 rounds (FeatureFlags.DeckEasyAim). Fable: GO (gate 5, no bullet changes).
+
+                 sides (wall tap)   random          careful         expert
+Easy today       84%  5.1           72%  4.4        88%  5.8        94%  6.7
+Easy aim         33%  2.0           71%  4.4        96%  6.4        94%  7.1
+Medium           20%  1.6           53%  4.2        91%  7.6        72%  6.4
+
+creek_crossing (unchanged layout) wall-tap: 10/30 (33%). Watch live Easy win rate for saves on rounds 6-12; under ~65%,
+move EasyAimAfter to 8 (Fable).

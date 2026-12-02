@@ -16,7 +16,7 @@ local Events={}
 local function heatOf(value)return if value=="easy"or value=="medium"or value=="hard"then value else "medium"end
 function Events.layout(templateId,variant)
 	local id=if type(templateId)=="string"and templateId~=""then string.sub(templateId,1,24)else "unknown"
-	return if variant=="aim"then id..":aim"else id
+	return if variant=="aim"then id..":aim"elseif variant=="aimEasy"then id..":easyaim"else id
 end
 function Events.dropsBucket(drops)
 	drops=tonumber(drops)or 0

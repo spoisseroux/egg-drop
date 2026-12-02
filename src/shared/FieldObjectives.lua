@@ -38,6 +38,24 @@ Objectives.AimGoals=table.freeze({
 		{id="aim_mirror_far_ii",kind="merge",tier=2,zone=bankZone(-side),target=1}}end,
 	-- creek_crossing already asks for the centre (random taps 63%, walls 37%, a careful kid 100% on 2026-12-02): kept.
 })
+-- 2026-12-03 (Spencer: "Go" on the Easy fix): Easy's own gentler aim goals for returning players (options.aimEasy;
+-- FeatureFlags.DeckEasyAim, after a save's first rounds): one goal in the centre and one in a named side, each a single
+-- merge, so wall-tapping cannot finish Easy either while a careful kid still nearly always wins. Variant "aimEasy".
+-- A save's first rounds keep today's Easy goals (a brand-new player's wins stay near-certain): from this many finished
+-- rounds on (stats.rounds; the Daily unlocks at the same count), Easy deals these.
+Objectives.EasyAimAfter=5
+Objectives.AimGoalsEasy=table.freeze({
+	bank_pair=function(side)return {{id="easy_center_ii",kind="merge",tier=2,zone=CENTER,target=1},
+		{id="easy_left_iii",kind="merge",minTier=3,zone=bankZone(-1),target=1}}end,
+	lantern_chain=function(side)return {{id="easy_lantern_center_ii",kind="merge",tier=2,zone=CENTER,target=1},
+		{id="easy_lantern_far_iii",kind="merge",minTier=3,zone=bankZone(side),target=1}}end,
+	ripple_relay=function(side)return {{id="easy_ripple_center_ii",kind="merge",tier=2,zone=CENTER,target=1},
+		{id="easy_ripple_far_ii",kind="merge",tier=2,zone=bankZone(side),target=1}}end,
+	bank_bounce=function(side)return {{id="easy_bounce_bank_ii",kind="merge",tier=2,zone=bankZone(side),target=1},
+		{id="easy_bounce_center_ii",kind="merge",tier=2,zone=CENTER,target=1}}end,
+	mirror_marks=function(side)return {{id="easy_mirror_center_ii",kind="merge",tier=2,zone=CENTER,target=1},
+		{id="easy_mirror_far_ii",kind="merge",tier=2,zone=bankZone(-side),target=1}}end,
+})
 function Objectives.create(id,seed,heat,options)
 	assert(names[id],"Unknown field template")
 	assert(heat==nil or Config.Heat[heat],"Unknown heat")
@@ -75,6 +93,9 @@ function Objectives.create(id,seed,heat,options)
 	if aimHeat and type(options)=="table"and options.aim==true and Objectives.AimGoals[id]then
 		goals=Objectives.AimGoals[id](if seed%2==0 then -1 else 1)
 		variant="aim"
+	elseif heat=="easy"and type(options)=="table"and options.aimEasy==true and Objectives.AimGoalsEasy[id]then
+		goals=Objectives.AimGoalsEasy[id](if seed%2==0 then -1 else 1)
+		variant="aimEasy"
 	end
 	if heat and Config.Heat[heat].goals==3 then table.insert(goals,Objectives.thirdGoal(id))end
 	return frozenCopy({id=id,seed=seed,title=names[id],dynamics=dynamics,goals=goals,heat=heat,variant=variant})
@@ -105,7 +126,19 @@ function Objectives.validatePublic(value,sequence)
  local canonical=false
  -- Two goals: Easy or Medium (identical goals); three: Hard. 2026-12-02: variant "aim" = Medium's own goals (the
  -- payload says so; FieldRun:public), checked against that one form only.
- if value.variant~=nil and value.variant~="aim"then return false end
+ if value.variant~=nil and value.variant~="aim"and value.variant~="aimEasy"then return false end
+ -- 2026-12-03: "aimEasy" = Easy's own aim goals (2 goals), checked against that one form
+ if value.variant=="aimEasy"then
+  if #value.goals~=2 or not Objectives.AimGoalsEasy[value.templateId]then return false end
+  local ok=false
+  for seed=1,2 do
+   local descriptor=Objectives.create(value.templateId,seed,"easy",{aimEasy=true})
+   if same(value.goals,descriptor.goals)and value.dynamics.id==descriptor.dynamics.id and value.dynamics.label==descriptor.dynamics.label then ok=true;break end
+  end
+  if not ok then return false end
+  if value.step==#value.goals+1 then return value.complete and value.progress==0 and value.target==0 end
+  return not value.complete and value.target==value.goals[value.step].target and value.progress<value.target
+ end
  local aim=value.variant=="aim"
  if aim and((#value.goals~=2 and #value.goals~=3)or not Objectives.AimGoals[value.templateId])then return false end
  -- aim with three goals: Hard's aim goals (DeckHardAim)

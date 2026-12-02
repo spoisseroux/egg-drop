@@ -11,7 +11,8 @@ local function int(n,max)return type(n)=="number"and n==n and n>=0 and n<=max an
 function Bests.key(templateId,heat,variant)
 	if type(templateId)~="string"or templateId==""or #templateId>24 then return nil end
 	if heat~="easy"and heat~="medium"and heat~="hard"and heat~="daily"then return nil end
-	return templateId.."|"..heat.."|"..(if variant=="aim"then "aim"else "base")
+	-- 2026-12-03: Easy's aim goals (variant "aimEasy") keep their own best ("easyaim"), apart from the old Easy goals
+	return templateId.."|"..heat.."|"..(if variant=="aim"then "aim"elseif variant=="aimEasy"or variant=="easyaim"then "easyaim"else "base")
 end
 local function validKey(k)
 	if type(k)~="string"or #k>40 then return false end

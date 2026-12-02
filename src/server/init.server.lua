@@ -1003,14 +1003,18 @@ local function reset(board, preset, sameField)
 		board.runDaily = day
 		descriptor = DeckDaily.descriptor(day, FeatureFlags.DeckAimGoals == true)
 	end
-	if field and not descriptor then
+	-- 2026-12-03 Easy fix (FeatureFlags.DeckEasyAim): after a save's first rounds, Easy deals its gentler aim goals (never
+	-- on a guided round), so wall-tapping Easy stops paying.
+	local easyAim=FeatureFlags.DeckEasyAim==true and not board.heatGuided and board.nursery and board.nursery.state
+		and type(board.nursery.state.stats)=="table"and(tonumber(board.nursery.state.stats.rounds)or 0)>=FieldObjectives.EasyAimAfter
+		if field and not descriptor then
 		if sameField and board.field then
 			-- "template" (Pocket Menu restart): same field, fresh seed, so the egg queue is new.
 			local seed=if sameField=="template" then Random.new():NextInteger(1,2147483646) else board.field.descriptor.seed
-			descriptor=FieldObjectives.create(board.field.descriptor.id,seed,board.runHeat,{aim=FeatureFlags.DeckAimGoals==true,aimHard=FeatureFlags.DeckHardAim==true})
+			descriptor=FieldObjectives.create(board.field.descriptor.id,seed,board.runHeat,{aim=FeatureFlags.DeckAimGoals==true,aimHard=FeatureFlags.DeckHardAim==true,aimEasy=easyAim})
 		else
 			local count=board.fieldCount or 0
-			descriptor=FieldObjectives.create(FieldObjectives.next(count),Random.new():NextInteger(1,2147483646),board.runHeat,{aim=FeatureFlags.DeckAimGoals==true,aimHard=FeatureFlags.DeckHardAim==true})
+			descriptor=FieldObjectives.create(FieldObjectives.next(count),Random.new():NextInteger(1,2147483646),board.runHeat,{aim=FeatureFlags.DeckAimGoals==true,aimHard=FeatureFlags.DeckHardAim==true,aimEasy=easyAim})
 			board.fieldCount=count+1
 		end
 	end

@@ -97,5 +97,30 @@ return function(server)
 		assert(Payout.roundStars(8,"medium")==8 and Payout.roundStars(6,"easy")==5,"Easy and Medium unchanged")
 	end)
 
+	test("Easy (DeckEasyAim, 2026-12-03): its gentler aim goals, a centre goal each, a valid public payload; never on Medium or Hard",function()
+		assert(Objectives.EasyAimAfter==5)
+		for _,id in ipairs(Objectives.Order)do
+			local easy=Objectives.create(id,40001,"easy",{aimEasy=true})
+			local plain=Objectives.create(id,40001,"easy",{aim=true})
+			assert(#easy.goals==2 and plain.variant==nil,id)
+			if Objectives.AimGoalsEasy[id]then
+				assert(easy.variant=="aimEasy",id)
+				local centre=false
+				for _,g in ipairs(easy.goals)do
+					assert(g.target==1 and g.zone.kind~="any",id.." a single merge in a named place")
+					if g.zone.kind=="center"then centre=true end
+				end
+				assert(centre,id.." one goal in the centre")
+				local p=public(easy,9)
+				assert(Objectives.validatePublic(p,9),id.." easy aim payload")
+				local wrong=mutable(p);wrong.variant="aim";assert(not Objectives.validatePublic(wrong,9),id.." not Medium's")
+			else
+				assert(easy.variant==nil,id.." unchanged layout")
+			end
+			assert(Objectives.create(id,40001,"medium",{aim=true,aimEasy=true}).variant~="aimEasy",id)
+			assert(Objectives.create(id,40001,"hard",{aimEasy=true}).variant==nil,id)
+		end
+	end)
+
 	return {passed=#cases,cases=cases}
 end
