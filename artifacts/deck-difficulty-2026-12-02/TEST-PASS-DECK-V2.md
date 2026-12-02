@@ -20,7 +20,7 @@ A won round earns **Goals** (you won), **Tidy** (pile under the gold line at the
 | Watch the payout rows | "Round win 6", "Tidy stack +2" and "Sharp +2" each on their own row. The total matches. |
 | Miss a stamp | The payout card's last line says how to get it, e.g. "Sharp: 1100 pts or two V's". |
 | Listen | One rising stamp thunk per stamp; three stamps add Fable's chord (beta v255: Fable's own sounds, were stand-ins). |
-| Open the difficulty picker | Medium reads "Win pays 6 to 10" and "Perfect round pays 10". |
+| Open the difficulty picker | Medium reads "Win pays 6 to 10" and "Perfect round pays 10". Hard (beta v259) reads "×2 STARS", "Win pays 12 to 20". |
 
 Bench, Sharp as a share of all rounds:
 
@@ -97,6 +97,6 @@ Spencer: "make sure everything is readable on mobile, especially the results scr
 ## Not done / next
 
 - **Weekly Daily egg** (the rest of Fable's slice 6). The friends board is done (v249).
-- **Hard:** wall-tapping now earns slightly more than spamming Medium (4.6 vs 4.0 Stars a round, before stars). Watch it in the live data.
+- **Hard (fixed, beta v259):** Hard deals the aim goals and pays ×2; wall-tapping earns 1.9 Stars a round (was 4.6), careful 6.7. Row 124.
 - **Weekly Daily egg:** on the beta v258 (V3-TEST-PASS row 123): 5 Dailies in a week bank a free Paint Egg. Use `/dailyegg` to jump to 4 days.
 - **Not tested here:** a real phone, two accounts on the Daily boards, and Top today on a published server.
