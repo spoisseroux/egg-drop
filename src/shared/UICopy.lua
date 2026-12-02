@@ -136,7 +136,13 @@ local Table={
    boardTitle="Today's board",boardSub="{title} · new Daily in {left}",here="HERE",top="TOP TODAY",friends="FRIENDS",empty="No scores yet. Win the Daily to post one!",
    today="Today: {best}",place="{place} here",
    -- phone results (Fable PHONE-READABILITY A3): the Star pane's foot chip, and the first finish's own payout row
-   chipLine="{best} · {place}",chip="Today's board ›",firstRow="Daily first finish"},
+   chipLine="{best} · {place}",chip="Today's board ›",firstRow="Daily first finish",
+   -- Weekly Daily egg (Fable WEEKLY-DAILY-EGG, "Revised 12-03"): 5 Dailies in a quest week bank a free Paint Egg. Words to
+   -- keep: "Daily" (never "challenge"), "Free egg" (never "reward" or "prize"), "days" (never "streak").
+   egg={tile="Free egg: {count}/5",tileDone="Free egg earned ✓",tileFull="Hatch your free eggs!",progress="Free egg: {count} of 5 days",
+    earned="5 Dailies! Free egg ready!",go="Hatch it",from="For 5 Dailies this week!",more="{count} free eggs waiting",
+    row="A free egg for your Dailies",help="Finish the Daily on 5 days in a week for a free colour egg. Win or miss, it counts.",
+    wait="Your free egg waits for new colours.",saved="Your free egg is saved for later."}},
   -- Deck v2 tension (Fable DECK-V2-DESIGN D): a save under the line, the round's first V, two Vs merging
   tension={phew="Phew!",bigOne="Big one!",jackpot="JACKPOT!",another="Make another!",anotherShort="One more!"},
   -- Deck v2 personal bests (DeckBests; Fable DECK-V2-DESIGN B): per layout and difficulty

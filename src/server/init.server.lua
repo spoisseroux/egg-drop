@@ -1330,6 +1330,26 @@ local function addPlayer(player)
 				state = function() return board.nursery.state end,
 			})
 		end)
+		-- "/dailyegg" and "/dailyegg bank": Weekly Daily egg tests (WEEKLY-DAILY-EGG "Testing"; /unlockall's family). This
+		-- week at 4 Dailies with the week's egg not yet given (and today's Daily counting again), or one more banked egg.
+		-- This block is the beta place or Studio and the owner; Nursery.betaDailyEgg refuses the live place again.
+		player.Chatted:Connect(function(message)
+			local DailyEggState = require(script.DeckDailyEggState)
+			local action = DailyEggState.parse(message)
+			if not action or boards[player] ~= board or board.closing then return end
+			if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then warn("[DailyEgg] busy, try again"); return end
+			board.nurseryBusy = true
+			local done, ok, why = pcall(Nursery.betaDailyEgg, board.nursery, action)
+			board.nurseryBusy = false
+			if boards[player] ~= board then return end
+			if done and ok then
+				publishNursery(board); publishState(board)
+				local egg = DailyEggState.public(board.nursery.state, Daily.dayOf(os.time()))
+				warn(string.format("[DailyEgg] %s: %d/%d days, granted %s, banked %d", action, egg.days, egg.need, tostring(egg.granted), egg.banked))
+			else
+				warn("[DailyEgg] /dailyegg not done: " .. tostring(if done then why else ok))
+			end
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
@@ -2540,7 +2560,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		-- behind its own switch (RackState.switch).
 		local egg=if type(v.egg)=="string"and table.find(Rack.Eggs,v.egg)then v.egg else nil
 		if not opId or not petId or not egg then reply("Rejected","InvalidRack");return end
-		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true}
+		-- Weekly Daily egg: `free` (a banked Daily egg, the Paint Egg at price 0; HatchProgress.rackEgg checks the rest)
+		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true,free=v.free==true}
 		if RackState.find(board.nursery.state,opId)then
 			-- Read-only replay, still throttled.
 			if os.clock()-(board.lastRackReplay or -math.huge)<.3 then reply("Rejected","Throttled");return end
@@ -2564,7 +2585,16 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if ok and reason=="Saved"and type(record)=="table"then
 			-- the daily Toy Egg's Stars-spent label is "ToyEgg" (the flat Toy Egg's was "toyBuy")
 			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg",toy="ToyEgg",paint="PaintEgg"}
-			Economy.command(player,names[egg],walletBefore,board.nursery.state.nectar,board.nursery.state)
+			-- Weekly Daily egg: a free pull is its own label and never Stars spent (the wallet does not move). Read from the
+			-- committed record (rack.last.free), never the request: a resumed paid op is never logged as a free one.
+			local freePull=record.free==true
+			Economy.command(player,if freePull then "DailyEgg"else names[egg],walletBefore,board.nursery.state.nectar,board.nursery.state)
+			if freePull then
+				local DailyEggState=require(script.DeckDailyEggState)
+				-- the pull's own game day (the committed record's, DailyRack.today: the same day numbering)
+				local today=if type(record.day)=="number"then record.day else Daily.dayOf(os.time())
+				Economy.event(player,"DailyEggHatched",DailyEggState.daysSinceEarned(board.nursery.state,today),{tostring(record.item)})
+			end
 			if egg=="toy"then
 				-- Beta 54 note 5 (architect review 4): the toy funnel as the flat Toy Egg's. EggOpened_toy carries the toy
 				-- (field 1, as before) and its colour (field 2: the skin's colour, or "original"); a toy the save did not
@@ -3186,6 +3216,16 @@ settleReward = function(player, board)
 						local balance = Nursery.public(board.nursery).nectar
 						Economy.source(player, saved.total - starter, balance - starter, "Gameplay", "RoundReward:" .. (summary.heat or "medium"))
 						if starter > 0 then Economy.source(player, starter, balance, "Onboarding", "StarterBonus") end
+						-- Weekly Daily egg (WEEKLY-DAILY-EGG "Analytics"): the day that counted, and the egg when it banked.
+						local egg = saved.dailyEgg
+						if type(egg) == "table" and type(egg.days) == "number" then
+							local DeckEvents = require(script.DeckEvents)
+							Economy.event(player, "DailyEggDay", egg.days, { DeckEvents.roundsBucket(board.sessionRounds) })
+							if egg.earned == true then
+								-- the week of the award's own day (the receipt's, from captured.day), never the clock now
+								Economy.event(player, "DailyEggEarned", egg.banked or 0, { tostring(egg.week) })
+							end
+						end
 					end
 					Economy.event(player, if summary.success then "RoundWon" else "RoundLost")
 					board.sessionRounds = (board.sessionRounds or 0) + 1

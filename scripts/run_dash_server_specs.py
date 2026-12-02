@@ -25,7 +25,7 @@ LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
 # Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
 V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
-SPECS = ["DeckAimGoals", "DeckEvents", "DeckStars", "DeckStarsAward", "DeckBests", "DeckDaily", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
+SPECS = ["DeckAimGoals", "DeckEvents", "DeckStars", "DeckStarsAward", "DeckBests", "DeckDaily", "DeckDailyEgg", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
          "DashOffParity", "DashCrossVersion", "CloseProgress", "GardenHour", "GardenHourBook",
          # Beta (12) QA quick fixes: pet catch-up (G1), the fresh-save key switch (T1), finds near the player (G2).
          "PetCatchup", "CatchupConfig", "GardenState", "ProgressKey", "FreshSave", "FindsState", "FindsHost",
@@ -254,6 +254,9 @@ CLIENT = ["DeckPhone", "DeckDirectHit", "DashPredict", "DashCamera", "DashFade",
           # Rotation slice 2, lane B: the Toy Colour Egg and Deck Egg tiles, requests, answers, rows, sheet cards, reveals,
           # Angel Wings on the sparkle pick, every copy key the lanes use, and no clock word.
           "RackShop2",
+          # Weekly Daily egg (WEEKLY-DAILY-EGG "Revised 12-03"): the free Paint Egg's offer, request and lines, the pips, the
+          # Things to do row.
+          "DailyEggClient",
           # Beta (46) notes 11-12: the fruit's cuter eat, its reward popup over the pet and the happy wiggle.
           "FruitReward",
           # Beta (46) notes 6 and 9: the ground seat (GroundProbe) and the napping egg's reveal on the stage (NestReveal).
@@ -422,6 +425,8 @@ def client_modules():
                     "GiftStage.lua",
                     # The daily rack, lane B: the Outfit Egg's client rules (its sheet's drawing is never required offline).
                     "RackShop.lua",
+                    # Weekly Daily egg: the pips' models and drawer (the drawer is never called offline).
+                    "DailyEggPips.lua",
                     # DECK-FEEL-BRIEF: the feel pass's pure rules, the body press and the fresh reopen gate.
                     "DeckFeel.lua", "DeckPressLean.lua", "DeckFresh.lua", "DeckHandoff.lua",
                     # Beta 41 code review: the jolt's rebase and the screen's holds (DeckFeel spec).

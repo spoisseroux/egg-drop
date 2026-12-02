@@ -12,6 +12,11 @@ Daily.UnlockRounds=5
 Daily.FirstBonus=3
 Daily.Heat="medium"
 Daily.BoardSize=20 -- Top today
+-- Weekly Daily egg (Fable WEEKLY-DAILY-EGG, FeatureFlags.DeckDailyEgg): finish the Daily on EggDays game days of one
+-- quest week (QuestRotation.week) and one free Paint Egg is banked, up to EggBank. Lower EggDays to 4 if under 15% of
+-- weekly Daily players reach 5 (saved counts stay valid).
+Daily.EggDays=5
+Daily.EggBank=3
 
 local function dayNumber(day)
 	local n=tonumber(day)

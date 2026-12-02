@@ -189,6 +189,47 @@ return function(_,offline)
 		switches(false)
 	end)
 
+	-- Weekly Daily egg (code review 3): v1203 keeps deckDailyWeek and deckDailyEggs through its own writes, written by this
+	-- build's own award (the 5th Daily banking an egg), and a malformed pair too, untouched; this build reads them back.
+	test("v1203 keeps the weekly Daily egg's fields (good and malformed) through its own writes",function()
+		local DailyContracts=new.require(new.shared.DailyContracts)
+		local Q=new.require(new.shared.QuestRotation)
+		for _,variant in ipairs({"good","malformed"})do
+			local db,c={},{now=1795410000+3600,serial=0}
+			local h,H=open(new,db,c)
+			assert(H.grantStarter(h,false,false));assert(H.command(h,"ack",h.state.lastHatch.id,h.state.revision))
+			H.release(h);later(db,c)
+			local day=DailyContracts.dayOf(c.now)
+			local saved=db.player_1.hatching
+			if variant=="good"then
+				saved.deckDailyWeek={week=tostring(Q.week(tonumber(day))),days=4,granted=false};saved.deckDailyEggs=1
+				h,H=open(new,db,c)
+				local s={family="pip",day=tostring(day),success=true,clean=false,score=900,chain=3,clears=0,drops=36,heat="medium",
+					maxTier=5,goalsMet=2,templateId="bank_pair",merges=10,itemsUsed=0,daily=true}
+				assert(H.award(h,h.state.lastAwardSeq+1,6,s,{}),"this build's award")
+				assert(db.player_1.hatching.deckDailyEggs==2 and db.player_1.hatching.deckDailyWeek.granted==true,"the 5th Daily banked")
+				H.release(h);later(db,c)
+			else
+				saved.deckDailyWeek={week={},days="x"};saved.deckDailyEggs="lots"
+			end
+			local before=copy(db.player_1.hatching)
+			local o,OH=open(old,db,c)
+			assert(o.status=="Ready","v1203 loads it ("..variant.."): "..tostring(o.status))
+			assert(OH.grantPurchase(o,"rb-egg-"..variant,3,false),"v1203 saves a purchase over it")
+			assert(OH.coachMark(o,2^4),"v1203 saves a coach card over it")
+			OH.release(o);later(db,c)
+			local after=db.player_1.hatching
+			assert(after.nectar==before.nectar+3,"v1203's own writes landed")
+			assert(same(after.deckDailyWeek,before.deckDailyWeek)and same(after.deckDailyEggs,before.deckDailyEggs),"v1203 keeps both ("..variant..")")
+			local back,BH=open(new,db,c)
+			assert(back.status=="Ready","this build loads it back ("..variant..")")
+			local pub=BH.public(back).dailyEgg
+			if variant=="good"then assert(pub.banked==2 and pub.days==5 and pub.granted==true)
+			else assert(pub.banked==0 and pub.days==0,"malformed reads as nothing")end
+			BH.release(back)
+		end
+	end)
+
 	test("PlayerProgress: v1203's flush keeps deckJuice (and its stamp and writer); this build reads it back",function()
 		-- PlayerProgress starts a 12 s flush loop at require; the mocks' task.wait never yields, so it is not started here.
 		local spawn=task.spawn

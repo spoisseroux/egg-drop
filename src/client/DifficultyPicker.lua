@@ -8,7 +8,12 @@ local Shared=game:GetService("ReplicatedStorage").Shared
 local Config=require(Shared.BoardConfig)
 local Payout=require(Shared.HeatPayout)
 local Kit=require(script.Parent.DeckKit)
+local DailyEggPips=require(script.Parent.DailyEggPips)
 local Picker={}
+-- A line's width at `size` (the weekly Daily egg's pips line; DailyEggPips.fit).
+function Picker.measure(text,size)
+ return game:GetService("TextService"):GetTextSize(text,size,Enum.Font.BuilderSansBold,Vector2.new(1000,40)).X
+end
 Picker.__index=Picker
 local tones={easy="good",medium="stars",hard="danger"}
 
@@ -44,7 +49,7 @@ end
 function Picker:clear()
  if self.ring then self.ring.hide();self.ring.root:Destroy()end
  for _,child in ipairs(self.overlay.content:GetChildren())do if not(child:IsA("UIScale")or child:IsA("UIPadding"))then child:Destroy()end end
- self.cards={};self.questButton=nil
+ self.cards={};self.questButton=nil;self.dailyEggRow=nil
 end
 
 -- Compact (phone) picker: a menu sheet with three cards and an action row.
@@ -114,8 +119,12 @@ function Picker:buildCompact(v)
  self.start=Kit.button(body,"Start",{variant="primary",text="Start",glyph="A",size=Vector2.new(startW,48),textSize=16,selectable=false})
  self.start.Position=UDim2.fromOffset(W-20-startW,ay)
  self.start.Activated:Connect(function()self:confirm()end)
- -- Deck v2 Daily: today's shared round and its board (shown only while the server publishes DailyInfo)
- gx=self:buildDaily(body,gx,ay,48,if W<600 then 128 else 160,14,true)
+ -- Deck v2 Daily: today's shared round and its board (shown only while the server publishes DailyInfo). The weekly
+ -- Daily egg's pips run under the action row from the Daily button to Start's left edge (the 18 px foot of the sheet).
+ local eggRowW=W-20-startW-12-gx
+ -- Fable WEEKLY-DAILY-EGG: a card too short for its second line (show.tidy false) keeps the pips and drops the text
+ self.dailyEggText=show.tidy or(require(Shared.FeatureFlags).DeckPhoneText==true and ch>=150)
+ gx=self:buildDaily(body,gx,ay,48,if W<600 then 128 else 160,14,true,eggRowW,math.max(1,math.min(H-ay-48-1,DailyEggPips.Height)))
  local gw=W-20-startW-12-gx
   local phoneGoal=require(Shared.FeatureFlags).DeckPhoneText==true
  local target=Kit.icon(body,"target",18,if phoneGoal then "text"else "soft");target.Position=UDim2.fromOffset(gx,ay+15)
@@ -123,6 +132,9 @@ function Picker:buildCompact(v)
  -- F2: 15 white (a direct colour: the role's paint read soft on the sheet)
  if phoneGoal then self.goalText.TextColor3=Color3.new(1,1,1) end -- the icon is built white above
  self.goalShort=phoneGoal
+ -- Studio check (beta 75): under the action row the egg pips sat on the sheet's foot and were cut; on the phone sheet
+ -- they share the goal's column (the goal one line on top, the pips under it) whenever they show (show() sizes it)
+ if self.dailyEggRow then self.dailyEggRow:place(gx+26,ay+30,math.max(20,gw-26));self.goalBox={h=48,short=26}end
  self.questText=nil
  self.ring=Kit.focusRing(self.overlay.layer)
 end
@@ -144,7 +156,8 @@ function Picker:build(view)
   card:SetAttribute("AccessibleLabel",heat.name.." "..heat.nickname)
   Kit.corner(card,14);local stroke=Kit.stroke(card)
   local tone=tones[key]
-  txt(card,"Label",string.upper(heat.name),tone,20,20,150,16)
+  local toneLabel=txt(card,"Label",string.upper(heat.name),tone,20,20,150,16)
+  local inkExtra={} -- desktop: the tone word and the bullets also go ink on the selected yellow card (Studio check)
   local bars={}
   for bar,h in ipairs({10,16,22})do
    local b=Kit.frame(card,"Bar"..bar,tone,UDim2.fromOffset(256-46+(bar-1)*9,20+22-h),UDim2.fromOffset(6,h),2)
@@ -156,12 +169,13 @@ function Picker:build(view)
   for line,bullet in ipairs(heat.bullets)do
    local y=150+(line-1)*32
    Kit.frame(card,"Dot"..line,tone,UDim2.fromOffset(22,y+8),UDim2.fromOffset(7,7),999)
-   txt(card,"Body",bullet,"soft",38,y,200,24)
+   table.insert(inkExtra,{label=txt(card,"Body",bullet,"soft",38,y,200,24),role="soft"})
   end
   local hair=Kit.frame(card,"Hairline",nil,UDim2.fromOffset(20,268),UDim2.fromOffset(216,1));hair.BackgroundColor3,hair.BackgroundTransparency=Color3.new(1,1,1),.9
   local pays=txt(card,"Strong","","text",20,284,220,24,{TextSize=17})
   local tidy=txt(card,"Counter","","dim",20,312,220,18,{TextSize=13,AutoLocalize=true})
-  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone}
+  table.insert(inkExtra,{label=toneLabel,role=tone})
+  self.cards[index]={key=key,button=card,stroke=stroke,pays=pays,tidy=tidy,title=title,hair=hair,bars=bars,level=heat.index,tone=tone,inkExtra=inkExtra}
   card.Activated:Connect(function()
    if self.index==index then self:confirm()else self:focus(index);if self.callbacks.select then self.callbacks.select(key)end end
   end)
@@ -183,12 +197,14 @@ function Picker:build(view)
  self.start=Kit.button(root,"Start",{variant="primary",text="Start",glyph="A",size=Vector2.new(200,56),selectable=false})
  self.start.Position=UDim2.fromOffset(624,532)
  self.start.Activated:Connect(function()self:confirm()end)
- self:buildDaily(root,364,532,56,170,16)
+ self.dailyEggText=true
+ self:buildDaily(root,364,532,56,170,16,nil,170+8+74,DailyEggPips.Height)
  self.ring=Kit.focusRing(self.overlay.layer)
 end
 -- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): a Daily button (play today's shared round) and a Board button
 -- (Today's board), at x, y; returns the x after them. Hidden until show() gets data.daily.
-function Picker:buildDaily(parent,x,y,h,w,textSize,compact)
+-- Weekly Daily egg (FeatureFlags.DeckDailyEgg): a row of five pips and a line under the Daily button, eggW wide.
+function Picker:buildDaily(parent,x,y,h,w,textSize,compact,eggW,eggH)
  local daily=Kit.button(parent,"Daily",{text="Daily",size=Vector2.new(w,h),textSize=textSize,selectable=false})
  daily.Position=UDim2.fromOffset(x,y);daily.Visible=false
  daily.Activated:Connect(function()if self.dailyInfo and self.dailyInfo.unlocked and self.callbacks.daily then self.callbacks.daily(self.dailyInfo)end end)
@@ -196,6 +212,10 @@ function Picker:buildDaily(parent,x,y,h,w,textSize,compact)
  board.Position=UDim2.fromOffset(x+w+8,y);board.Visible=false
  board.Activated:Connect(function()if self.callbacks.dailyBoard then self.callbacks.dailyBoard(self.dailyInfo)end end)
  self.dailyButton,self.dailyBoardButton=daily,board
+ if eggW and eggW>=DailyEggPips.width(5)then
+  self.dailyEggRow=DailyEggPips.new(parent,x,y+h+(if compact then 1 else 2),eggW,{name="DailyEggPips"})
+  self.dailyEggRow.root.Size=UDim2.fromOffset(eggW,eggH or DailyEggPips.Height)
+ end
  -- phone: no Board button here (the Daily card opens Today's board), so the goal line keeps its room
  if compact then board:Destroy();self.dailyBoardButton=nil;return x+w+10 end
  return x+w+8+74+12
@@ -224,6 +244,7 @@ function Picker:focus(index)
     Kit.paint(label,"TextColor3",if on then ink elseif label==card.tidy and not self.phone then "dim"else "text")
    end
    card.hair.BackgroundColor3=if on then ink else Color3.new(1,1,1);card.hair.BackgroundTransparency=if on then .8 else .9
+   for _,extra in ipairs(card.inkExtra or {})do Kit.paint(extra.label,"TextColor3",if on then ink else extra.role)end
    for bar,b in ipairs(card.bars)do
     if on then Kit.paint(b,"BackgroundColor3",ink);b.BackgroundTransparency=if bar<=card.level then 0 else .8
     else Kit.paint(b,"BackgroundColor3",card.tone);b.BackgroundTransparency=if bar<=card.level then 0 else .75 end
@@ -258,6 +279,22 @@ function Picker:show(data)
    text=require(Shared.UICopy).get("deck.daily.buttonShort")
   end
   if text then Kit.setText(self.dailyButton,text);Kit.setEnabled(self.dailyButton,enabled)end
+ end
+ -- Weekly Daily egg: the pips once the Daily is unlocked (the snapshot's dailyEgg; nil = the switch off)
+ if self.dailyEggRow then
+  local model=if type(data.daily)=="table"and data.daily.unlocked==true and self.dailyButton and self.dailyButton.Visible then DailyEggPips.model(data.dailyEgg)else nil
+  self.dailyEggRow.root.Visible=model~=nil
+  if self.goalBox then
+   local w=self.goalText.Size.X.Offset
+   self.goalText.Size=UDim2.fromOffset(w,if model then self.goalBox.short else self.goalBox.h)
+   self.goalText.TextWrapped=model==nil;self.goalText.TextTruncate=if model then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None
+   self.goalText.Position=UDim2.fromOffset(self.goalText.Position.X.Offset,self.dailyButton.Position.Y.Offset+(if model then 2 else 0))
+  end
+  if model then
+   local text=if self.dailyEggText then DailyEggPips.fit(self.dailyEggRow.width,model.need,{model.text},Picker.measure)else nil
+   self.dailyEggRow:set(model.need,model.days,text,model.days>=model.need)
+   self.dailyEggRow.root:SetAttribute("AccessibleLabel",model.text)
+  end
  end
  if self.questText then self.questText.Text=if data.quest then "Quest: "..data.quest else ""end
  if self.questButton then

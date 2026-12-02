@@ -125,7 +125,11 @@
 -- DeckDaily (deck v2 slice 5, DeckDaily.lua / DeckDailyBoard): one shared 36-drop Daily a game day, Here + Top today boards.
 -- DeckPhoneText (Fable PHONE-READABILITY, Spencer 2026-12-03 "make sure everything is readable on mobile"): the phone results
 -- card (glyph stamps, foot note, short payout rows, one-line goals), the picker's ink-on-yellow, Today's board at phone size.
-return table.freeze({DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
+-- DeckDailyEgg (Fable WEEKLY-DAILY-EGG "Revised 12-03", needs DeckDaily): finish the Daily on 5 game days of one quest
+-- week, win or miss, and one free Paint Egg is banked (0 to 3, never expires), hatched through the rack's Paint Egg in its
+-- free mode. Save: optional `deckDailyWeek` / `deckDailyEggs`, never part of HatchProgress.valid. false = exactly today:
+-- no pips, no counting, nothing saved, a free pull refused NotReady.
+return table.freeze({DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
  DeckNetTicks=true,DeckNetStream=true,DeckNetRender=true,DeckNetDrop=true,DeckNetGhost=true,
  AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,
  -- AliveAsmr (ASMR-AND-SCALE-LOOK 1, 2): the ASMR hatch sounds and the vibration (HatchAsmr, Haptics); beta and Studio only.

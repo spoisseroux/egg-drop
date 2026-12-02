@@ -307,6 +307,18 @@ ui.deck.daily.buttonShort,★ Daily,,"Pocket Deck round screen: goal instruction
 ui.deck.daily.chip,Today's board ›,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.chipLine,{best} · {place},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. {best} · {place}"
 ui.deck.daily.chosen,★ Daily (on),,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.earned,5 Dailies! Free egg ready!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.from,For 5 Dailies this week!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.go,Hatch it,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.r3.help.hatch.c.title"
+ui.deck.daily.egg.help,"Finish the Daily on 5 days in a week for a free colour egg. Win or miss, it counts.",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.more,{count} free eggs waiting,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 free eggs waiting"
+ui.deck.daily.egg.progress,Free egg: {count} of 5 days,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Free egg: 3 of 5 days"
+ui.deck.daily.egg.row,A free egg for your Dailies,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.saved,Your free egg is saved for later.,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.tile,Free egg: {count}/5,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Free egg: 3/5"
+ui.deck.daily.egg.tileDone,Free egg earned ✓,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.tileFull,Hatch your free eggs!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+ui.deck.daily.egg.wait,Your free egg waits for new colours.,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.empty,No scores yet. Win the Daily to post one!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.firstRow,Daily first finish,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.daily.friends,FRIENDS,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
@@ -1190,7 +1202,6 @@ ui.r3.help.hatch.a.title,Earn Stars,,Menu text
 ui.r3.help.hatch.b.line,Each egg hatches one kind of thing. The odds are on the label.,,Menu text
 ui.r3.help.hatch.b.title,Pick an egg,,Menu text
 ui.r3.help.hatch.c.line,Press Hatch and watch it crack. What comes out is yours to keep.,,Menu text
-ui.r3.help.hatch.c.title,Hatch it,,Menu text
 ui.r3.help.park.a.line,Bring your pet in to play. Three play dates a day pay Stars.,,Menu text
 ui.r3.help.park.a.title,Play dates,,Menu text
 ui.r3.help.park.b.line,"When every spot is taken, pets mingle and wait their turn.",,Menu text

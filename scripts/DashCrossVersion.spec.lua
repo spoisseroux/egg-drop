@@ -36,6 +36,8 @@ return function(_,offline)
 		local function public()
 			local p=copy(H.public(h))
 			if graduation(p.teachMask)then p.teachMask=nil end
+			-- Weekly Daily egg (FeatureFlags.DeckDailyEgg): its snapshot block is this build's own (DeckDailyEgg spec covers it)
+			if type(p)=="table"then p.dailyEgg=nil end
 			if type(p)=="table"and type(p.names)=="table"then
 				p.names.remaining=nil;p.names.poolSize=nil;p.names.poolVersion=nil;p.names.quoteKey=nil;p.names.next=nil;p.names.refund=nil
 				p.names.poolWeight=nil

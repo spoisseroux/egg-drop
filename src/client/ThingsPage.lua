@@ -103,6 +103,11 @@ function Page.rows(ctx)
 	if ctx.gift=="paint"or ctx.gift=="toy"or ctx.gift=="snack"then
 		table.insert(rows,{id="gift",icon="target",tint="garden",name=UICopy.get("onbGift.row.name"),
 			line=UICopy.get(if ctx.gift=="snack"then "onbGift.row.lineSnack"else "onbGift.row.line"),button=UICopy.get("things.show"),new=true})
+	-- The weekly Daily egg (WEEKLY-DAILY-EGG "Revised 12-03"): a banked free egg that can be hatched now (ctx.dailyEgg: its
+	-- line, RackShop.dailyRow; nil while it cannot, or while a gift chain egg waits). Show me opens Hatch eggs on it.
+	elseif type(ctx.dailyEgg)=="string"and ctx.dailyEgg~=""then
+		table.insert(rows,{id="dailyEgg",icon="target",tint="garden",name=UICopy.get("onbGift.row.name"),line=ctx.dailyEgg,
+			button=UICopy.get("things.show"),new=true})
 	end
 	-- The Play Den row is gone for now (beta 44 note 24: "we can remove the play den from things to do for now").
 	table.insert(rows,{id="deck",icon="faceplate",tint="style",name=UICopy.get("things.deck.name"),line=UICopy.get("things.deck.line"),button=UICopy.get("things.play")})

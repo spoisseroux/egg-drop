@@ -162,7 +162,7 @@ end
 function View:hatchOutfit(egg)
  egg=RackShop.kindOf(egg or self.selected)
  if self.rackLatch or self.pending then return false end
- local a=RackShop.action(self.state,egg)
+ local a=RackShop.action(self.state,egg,self.gift~=nil)
  if a.short then self:askStars(shopRecipe(egg));return false end
  if not a.enabled then if a.note then self.rackNote=a.note;self:refreshFooter()end;return false end
  if not self.onRackEgg then return false end
@@ -842,7 +842,7 @@ function View:refreshFooter()
 		local pet = Pets.byId[state.lastHatch.petId]
 		self.meetButton.Text = if self.pending then "Saving…" elseif self.shade.AbsoluteSize.Y<200 or self.card.Size.X.Offset<400 then "Meet" else "Meet " .. (if pet then pet.name else "friend")
 	else
-		local planned = View.hatchAction(self.selected, state, self.statPet and self.statPet())
+		local planned = View.hatchAction(self.selected, state, self.statPet and self.statPet(), self.gift ~= nil)
 		if self:giftSelected() then planned = {text=UICopy.get("onbGift.shop.hatch"), enabled=self.giftLatch==nil}
 		elseif RackShop.isTile(self.selected,state) and self.rackLatch then planned = {text="Saving…", enabled=false}
 		elseif self.selected==RackShop.NamesTile and self.nameLatch then planned = {text="Saving…", enabled=false} end
@@ -1073,7 +1073,8 @@ function View.ownPending(id,state)
  end
  return nil
 end
-function View.hatchAction(id,state,petId)
+-- gift: a gift chain egg is waiting (the weekly Daily egg's free Paint Egg waits behind it; RackShop.action).
+function View.hatchAction(id,state,petId,gift)
  state=state or {}
  if id=="stat"then return StatOdds.action(state,petId)end
  if id==RackShop.NamesTile then
@@ -1082,9 +1083,9 @@ function View.hatchAction(id,state,petId)
   return{text=a.text,enabled=a.enabled,need=nil}
  end
  if RackShop.isTile(id,state)and not(id=="toy"and state.pendingToyResult)then
-  local a=RackShop.action(state,id)
+  local a=RackShop.action(state,id,gift)
   if a.short then return{text=a.text,enabled=false,need=require(script.Parent.ShopPriceState).need(RackShop.price(state,id)or 0,state.nectar)}end
-  return{text=a.text,enabled=a.enabled,need=nil,note=a.note}
+  return{text=a.text,enabled=a.enabled,need=nil,note=a.note,free=a.free,promise=a.promise}
  end
  local own,ownKind=View.ownPending(id,state)
  if own and(ownKind=="look"or ownKind=="hue")then
@@ -1519,14 +1520,19 @@ function View:openInfo(id)
  if not spec then return false end
  return require(script.Parent.InfoCard).open(spec)
 end
+-- The weekly Daily egg (WEEKLY-DAILY-EGG "Revised 12-03"): with no gift chain egg waiting, the Paint Egg tile wears the
+-- same FREE sticker while a banked egg can be hatched (RackShop.dailyTile: never while RackDone / ShelfFull, a sticker
+-- that cannot be tapped is a tease). It dims no other tile and never selects itself: the rack's buyer hatches it.
 function View:paintGiftTile(n,id,w,h)
  local giftTile=self.gift and View.GiftTile[self.gift]or nil
- local mine=giftTile==id
+ -- the same condition as the pane's button and the press (self.gift, not its tile): never FREE over a paid press
+ local dailyTile=if self.gift==nil then RackShop.dailyTile(self.state,false)else nil
+ local mine=giftTile==id or(dailyTile~=nil and dailyTile==id)
  local cost=n:FindFirstChild("Cost")
  local ring=n:FindFirstChild("GiftRing")
  local sticker=n:FindFirstChild("GiftFree")
  local veil=n:FindFirstChild("GiftVeil")
- n:SetAttribute("Gift",mine or nil)
+ n:SetAttribute("Gift",mine or nil);n:SetAttribute("DailyEggFree",(dailyTile~=nil and dailyTile==id)or nil)
  if cost then cost.Visible=not mine end
  if mine then
   if ring then ring:Destroy()end
@@ -1661,6 +1667,12 @@ function View:paintEggPane()
  if gift then
   self.eggPrice.set(UICopy.get("onbGift.shop.price"),"sticker",View.GiftPink)
   if promise then promise.Text=UICopy.get("onbGift.shop.from",{pet=self.giftPet and self.giftPet()or ""})end
+ elseif RackShop.isTile(id,self.state)then
+  -- the weekly Daily egg: "Free" on the Paint Egg's pane and its promise line ("For 5 Dailies this week!"), or, banked
+  -- but not hatchable today, the line that says it waits (deck.daily.egg.wait / saved)
+  local planned=RackShop.action(self.state,id,self.gift~=nil)
+  if planned.free then self.eggPrice.set(UICopy.get("onbGift.shop.price"),"sticker",View.GiftPink)end
+  if promise and planned.promise then promise.Text=planned.promise end
  end
  self.eggDescription.Text=copy.description or ""
  -- beta 54 note 5: the daily Toy Egg (toy_daily) says what it hatches now
@@ -1683,7 +1695,7 @@ function View:paintEggPane()
   self.oddsLabel.TextTruncate=Enum.TextTruncate.AtEnd;self.oddsPer.TextTruncate=Enum.TextTruncate.AtEnd
  end
  for _,child in ipairs(self.oddsHolder:GetChildren())do child:Destroy()end
- local a=View.hatchAction(id,self.state,statPet)
+ local a=View.hatchAction(id,self.state,statPet,self.gift~=nil)
  if gift then a={text=UICopy.get("onbGift.shop.hatch"),enabled=self.giftLatch==nil,need=nil}end
  local rackLine=if RackShop.isTile(id,self.state)and not gift then(self.rackNote or a.note or odds.note)
   elseif id==RackShop.NamesTile then self.nameNote else nil

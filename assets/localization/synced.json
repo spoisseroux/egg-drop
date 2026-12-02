@@ -3567,6 +3567,66 @@
    "context": "",
    "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
   },
+  "ui.deck.daily.egg.earned": {
+   "source": "5 Dailies! Free egg ready!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.from": {
+   "source": "For 5 Dailies this week!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.go": {
+   "source": "Hatch it",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.r3.help.hatch.c.title"
+  },
+  "ui.deck.daily.egg.help": {
+   "source": "Finish the Daily on 5 days in a week for a free colour egg. Win or miss, it counts.",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.more": {
+   "source": "{count} free eggs waiting",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 free eggs waiting"
+  },
+  "ui.deck.daily.egg.progress": {
+   "source": "Free egg: {count} of 5 days",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Free egg: 3 of 5 days"
+  },
+  "ui.deck.daily.egg.row": {
+   "source": "A free egg for your Dailies",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.saved": {
+   "source": "Your free egg is saved for later.",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.tile": {
+   "source": "Free egg: {count}/5",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Free egg: 3/5"
+  },
+  "ui.deck.daily.egg.tileDone": {
+   "source": "Free egg earned ✓",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.tileFull": {
+   "source": "Hatch your free eggs!",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
+  "ui.deck.daily.egg.wait": {
+   "source": "Your free egg waits for new colours.",
+   "context": "",
+   "example": "Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
+  },
   "ui.deck.daily.empty": {
    "source": "No scores yet. Win the Daily to post one!",
    "context": "",
@@ -8009,11 +8069,6 @@
   },
   "ui.r3.help.hatch.c.line": {
    "source": "Press Hatch and watch it crack. What comes out is yours to keep.",
-   "context": "",
-   "example": "Menu text"
-  },
-  "ui.r3.help.hatch.c.title": {
-   "source": "Hatch it",
    "context": "",
    "example": "Menu text"
   },

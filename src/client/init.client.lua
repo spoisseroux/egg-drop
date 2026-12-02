@@ -2633,6 +2633,17 @@ function clientUI.cycleResultsHeat(delta,wrap)
  request:FireServer("heat",nextKey);clientUI.accepted("tab");if updateHud then task.defer(updateHud)end
  return true
 end
+-- Weekly Daily egg (Fable WEEKLY-DAILY-EGG "Revised 12-03"): the results card's pips for the round that counted today
+-- (DailyEggPips.result); on the 5th day "Hatch it" only when the banked egg can be hatched now (no gift chain egg
+-- waiting, and the Paint Egg not RackDone / ShelfFull: RackShop.dailyBlock), else the plain wait / saved line.
+function clientUI.dailyEggResult(reward)
+ if type(reward)~="table"or type(reward.dailyEgg)~="table"then return nil end
+ local Rack=require(script.RackShop)
+ local g=nurseryState and nurseryState.gifts
+ local giftWaiting=type(g)=="table"and type(g.ready)=="string"and not(type(g.granted)=="table"and g.granted[g.ready]==true)
+ local block=if giftWaiting then "full"else Rack.dailyBlock(nurseryState)
+ return require(script.DailyEggPips).result(reward,block)
+end
 -- Fable PHONE-READABILITY A3: a Daily round's foot chip on a phone ({best, place = "2nd here" | nil}), nil off the Daily.
 function clientUI.dailyChip()
  if board:GetAttribute("DailyRun")==nil or require(ReplicatedStorage.Shared.FeatureFlags).DeckDaily~=true then return nil end
@@ -2768,6 +2779,8 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   newBest=if board:GetAttribute("DailyRun")~=nil then(function()local ok,r=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyResult")or "null")end);return ok and type(r)=="table"and r.improved==true end)()
    elseif require(ReplicatedStorage.Shared.FeatureFlags).DeckBests==true then(board:GetAttribute("DeckNewBest")=="score"or board:GetAttribute("DeckNewBest")=="stars")else board:GetAttribute("NewBest")==true,
   bestNote=clientUI.deckBestNote(score),dailyChip=clientUI.dailyChip(),
+  -- Weekly Daily egg: the pips on the Daily round that counted today (its saved receipt's dailyEgg), else nil
+  dailyEgg=if not pending and board:GetAttribute("DailyRun")~=nil then clientUI.dailyEggResult(runReceipt)else nil,
   strip=if #strip>0 then table.concat(strip,"   ")else(if field then "No quest finished this round"else "Win a round to earn Stars"),
   stripRight=if balance>=egg.cost then "You can hatch an egg"else clientUI.weeklyLine(),
   canLeave=owned>0,level=heat.index,questCount=clientUI.questCount(),canHatch=owned>0,
@@ -3633,6 +3646,13 @@ recap:on("hatch",function()
 	clientUI.eggPick=if type(egg)=="table"then{id=egg.id,at=os.clock()}else nil
 	if visitEggs()then recap:hide();clientUI.accepted("confirm")else clientUI.eggPick=nil end
 end)
+-- Weekly Daily egg: "Hatch it" on the 5th day's card opens Hatch eggs on the Paint Egg (its FREE sticker; the press
+-- is the rack's free pull, which cranks the machine like a bought egg).
+recap:on("dailyEgg",function()
+	if recap.data and recap.data.pending then return end
+	clientUI.eggPick={id=require(script.RackShop).DailyTile,at=os.clock()}
+	if visitEggs()then recap:hide();clientUI.accepted("confirm")else clientUI.eggPick=nil end
+end)
 -- Growth cuts (TomorrowStrip): a "today" chip (today's stamp, a quest to claim) opens Quests over the results.
 recap:on("quests",function()
 	if recap.data and recap.data.pending then return end
@@ -4262,6 +4282,8 @@ function clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)
  if want then
   local ok,pays=pcall(function()return HttpService:JSONDecode(board:GetAttribute("HeatPays")or "{}")end)
   picker:show({selected=clientUI.pickedHeat or board:GetAttribute("NextHeat"),pays=if ok then pays else nil,daily=clientUI.dailyInfo(),
+   -- Weekly Daily egg: this week's days and the bank (the snapshot's dailyEgg; nil while FeatureFlags.DeckDailyEgg is off)
+   dailyEgg=nurseryState and nurseryState.dailyEgg,
    wallet=nurseryState and nurseryState.nectar or 0,goal=clientUI.fieldView and not clientUI.fieldView.empty and clientUI.fieldView.title or nil,
    quest=clientUI.questLine(),questCount=clientUI.questCount(),questReady=clientUI.anyQuestReady()})
   -- An open quest log covers the picker (both are translucent LCD layers).
@@ -6234,6 +6256,8 @@ do
    end
    return{den=false,park=Attract.parkAnchor()~=nil,playDate=state.playDate,finds=finds,dash=dashNow(),prizes=Dash.prizes(),saved=state.dash,new=things.new(),
     gift=clientUI.giftRow, -- the gift chain's parked gift (GiftChain), nil without one
+    -- the weekly Daily egg's row (behind the gift chain; only while the banked egg can be hatched)
+    dailyEgg=if clientUI.giftRow==nil then require(script.RackShop).dailyRow(state,false)else nil,
     learn=learn,
     info=require(script.InfoCard).on()} -- INFO-CARD-BRIEF 5: the new order and a "?" on every row
   end
@@ -6304,6 +6328,13 @@ do
     if not clientUI.gifts then return false end
     closeMenu()
     return clientUI.gifts:resume()==true
+   end
+   -- The weekly Daily egg's row: Hatch eggs on the Paint Egg (its FREE sticker)
+   if id=="dailyEgg"then
+    closeMenu()
+    clientUI.eggPick={id=require(script.RackShop).DailyTile,at=os.clock()}
+    if visitEggs()then return true end
+    clientUI.eggPick=nil;return false
    end
    -- Nothing waiting: no trail to lay, so the page stays.
    if id=="finds"then local finds=findsNow();if not(finds and finds.nearest)then return false end end

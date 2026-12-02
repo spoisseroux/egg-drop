@@ -54,6 +54,8 @@ local BoardConfig=require(ReplicatedStorage.Shared.BoardConfig)
 local DeckStars=require(ReplicatedStorage.Shared.DeckStars)
 -- Deck v2 Daily (DeckDaily): 36-drop rounds; the first Daily finished each game day adds +3 (optional `deckDailyDay`).
 local DeckDaily=require(ReplicatedStorage.Shared.DeckDaily)
+-- Weekly Daily egg (WEEKLY-DAILY-EGG "Revised 12-03"): optional `deckDailyWeek` / `deckDailyEggs`, never part of `valid`.
+local DailyEgg=require(script.Parent.DeckDailyEggState)
 local HeatPayout=require(ReplicatedStorage.Shared.HeatPayout)
 local StampCard=require(ReplicatedStorage.Shared.StampCard)
 local BookCatalog=require(ReplicatedStorage.Shared.BookCatalog)
@@ -624,6 +626,8 @@ function Hatching.public(handle)
 	if Onboard.on("gifts") then public.gifts = Hatching.giftsPublic(handle, { nest = Onboard.on("nest") }) end
 	-- The daily rack (DailyRack "rack"): today's Outfit Egg per owned pet (off: no key, the snapshot as before).
 	if DailyRack.on("rack") then public.rack = Hatching.rackPublic(handle) end
+	-- Weekly Daily egg (FeatureFlags.DeckDailyEgg; off: no key): {days, need, granted, banked} for this quest week.
+	if DailyEgg.on() then public.dailyEgg = DailyEgg.public(state, dayOf(handle.adapter.now())) end
 	-- The Paint Egg's daily splash and no pity (their switches; off: no keys). The client shows LookEggCatalog.odds with
 	-- `lookDay` and sends it back beside the lookBuy quote; `lookNoPity` hides the "charm in N" line.
 	if DailyRack.on("lookdaily") then public.lookDay = DailyRack.today(handle.adapter.now()) end
@@ -1467,6 +1471,10 @@ end
 -- Slice 2 (ROTATION-2-BRIEF, ARCH-REVIEW-ROTATION-2 5): `egg` is "outfit", "toycolour" or "deck" (RackState.Eggs), each
 -- with its own price and switch (rack, rack_toys, rack_deck), the same request shape and one shared write; `petId` is
 -- the pet that is out for the toy and deck eggs (saved in `last.pet`). The outfit candidate freezes rack_wings.
+-- Weekly Daily egg: request.free == true is the free mode (a banked Daily egg): only for egg "paint" at price 0 (else
+-- InvalidRack), refused NotReady while FeatureFlags.DeckDailyEgg is off; `free` is frozen in the candidate and bound in
+-- the digest. RackState.apply spends the bank instead of Stars (NoFreeEgg when none). An older server answers the price-0
+-- request PriceChanged and charges nothing.
 function Hatching.rackEgg(handle, egg, request)
 	if type(egg) ~= "string" or RackState.Eggs[egg] == nil or type(request) ~= "table" then return false, "InvalidRack" end
 	local op, petId, price, mode, poolKey = request.requestId, request.petId, request.price, request.mode, request.poolKey
@@ -1475,6 +1483,8 @@ function Hatching.rackEgg(handle, egg, request)
 		or type(price) ~= "number" or (mode ~= "random" and mode ~= "fixed") or type(poolKey) ~= "string" or #poolKey > 32 then
 		return false, "InvalidRack"
 	end
+	local free = request.free == true
+	if free and (egg ~= "paint" or price ~= 0) then return false, "InvalidRack" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	local signature = "rack:" .. op
 	local resuming = handle.pending and handle.pending.signature == signature
@@ -1488,15 +1498,17 @@ function Hatching.rackEgg(handle, egg, request)
 		-- Beta 54 note 5 (architect review 1): the Toy Colour Egg folds into the daily Toy Egg; a new request is refused
 		-- (no charge) while toy_daily is on, a saved one (RackState.find above) or a resumed one still answers.
 		if egg == "toycolour" and DailyRack.on("toydaily") then return false, "NotReady" end
+		if free and not DailyEgg.on() then return false, "NotReady" end
 		if day ~= DailyRack.today(handle.adapter.now()) then return false, "DayChanged" end
-		if price ~= RackState.price(egg) then return false, "PriceChanged" end
+		if not free and price ~= RackState.price(egg) then return false, "PriceChanged" end
 		local current = RackState.selectionMode(handle.restricted)
 		if mode ~= current then return false, "PolicyChanged" end
 		candidate = table.freeze({ op = op, egg = egg, petId = petId, day = day, price = price, mode = mode, poolKey = poolKey,
 			equip = request.equip == true, unit = if mode == "random" then handle.adapter.random() else nil,
-			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil })
+			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil, free = if free then true else nil })
 	end
 	local digest = "rack:" .. egg .. ":" .. candidate.petId .. ":" .. candidate.day .. ":" .. candidate.price .. ":" .. candidate.mode .. ":" .. candidate.poolKey
+		.. (if candidate.free then ":free" else "")
 	local ok, reason = transact(handle, signature, handle.state.revision, RackState.apply, candidate, candidate.op, nil, digest)
 	if ok then return true, reason, RackState.publicLast(RackState.read(handle.state).last) end
 	if reason == "AlreadySaved" then
@@ -1730,6 +1742,20 @@ function Hatching.betaUnlockAll(handle, env)
 		local ok, why = TestUnlock.apply(state)
 		return ok, why
 	end, table.freeze({}))
+end
+
+-- Weekly Daily egg test commands (beta place or Studio, never live; the owner half is the caller's): action "week"
+-- (`/dailyegg`: this week at EggDays - 1 days, `granted` cleared, today's Daily counting again) or "bank"
+-- (`/dailyegg bank`: one more banked egg, up to the bank's limit). `env` as betaUnlockAll (specs only).
+function Hatching.betaDailyEgg(handle, action, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if not DailyEgg.on() then return false, "NotReady" end
+	if action ~= "week" and action ~= "bank" then return false, "InvalidAction" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local day = dayOf(handle.adapter.now())
+	return transact(handle, "dailyegg:" .. action .. ":" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		return DailyEgg.betaApply(state, c.action, c.day)
+	end, table.freeze({ action = action, day = day }))
 end
 
 -- Robux purchase grant. The purchase id is the durable idempotency key, so a
@@ -2040,7 +2066,9 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 	-- pending transaction when DataStore invokes its callback again later.
 	-- Growth cuts: the Welcome bonus switch is read once here and frozen in the candidate (a retry pays the same way).
 	local starter = FeatureFlags.StarterBonus == true and handle.adapter.starterBonus == true
-	local candidate = { summary = clone(summary), day = dayOf(handle.adapter.now()), multiplier = multiplier, bonus = bonus, userId = handle.userId, petId = petId, starter = starter }
+	-- Weekly Daily egg: its switch read once and frozen too (a retry counts the day the same way).
+	local candidate = { summary = clone(summary), day = dayOf(handle.adapter.now()), multiplier = multiplier, bonus = bonus, userId = handle.userId, petId = petId, starter = starter,
+		dailyEgg = DailyEgg.on() }
 	local signature = "award:" .. runSequence .. ":" .. amount .. ":" .. heat
 	return transact(handle, signature, handle.state.revision, function(state, captured)
 		if runSequence <= state.lastAwardSeq then return false, "AwardChanged" end
@@ -2073,13 +2101,23 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 		local total = paid + starter + dailyBonus
 		if state.nectar + total + credited > 1000000000 then return false, "BalanceLimit" end
 		if dailyBonus > 0 then state.deckDailyDay = captured.day end
+		-- Weekly Daily egg: the day counts in this same write, only where the Daily's +3 pays (finished, win or miss; once a
+		-- game day; a quit never reaches here). The week is the round's day's. Never fails the award: a malformed field, a
+		-- stored newer week or the switch off writes nothing (DeckDailyEggState.countDay -> nil).
+		local eggDay = nil
+		if dailyBonus > 0 and captured.dailyEgg == true then
+			local counted, result = pcall(DailyEgg.countDay, state, captured.day, true)
+			eggDay = if counted then result else nil
+		end
 		state.nectar += total + credited
 		state.lastAwardSeq = runSequence
 		state.lastRunReward = { sequence = runSequence, base = amount, heat = heat, roundStars = roundStars, total = total, bonus = paid - roundStars, missPay = missPay, starter = starter,
 			questAuto = credited, quests = moved, masteryPoints = marks, family = if run then run.family else nil, promotedTo = promoted,
 			-- Deck v2 stars: the stamps themselves (8 no longer means tidy once Sharp pays +2)
 			tidy = if run and run.success then run.clean == true else nil, sharp = if run and run.success then run.sharp == true else nil,
-			dailyBonus = if dailyBonus > 0 then dailyBonus else nil, daily = if run and run.daily == true then true else nil }
+			dailyBonus = if dailyBonus > 0 then dailyBonus else nil, daily = if run and run.daily == true then true else nil,
+			-- the round that counted today: {days, need, earned, banked} for the results card's pips
+			dailyEgg = if eggDay then { days = eggDay.days, need = DailyEgg.Days, earned = eggDay.earned, banked = eggDay.banked, week = eggDay.week } else nil }
 		-- Bond (slice F): a saved round finished with this companion. Ownership is checked
 		-- inside Bond.add against this snapshot; it can never fail the award.
 		if run then Bond.add(state, captured.petId, if run.success then Bond.XP.win else Bond.XP.round) end

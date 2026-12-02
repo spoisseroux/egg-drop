@@ -141,6 +141,38 @@ function Rack.tiles(state)
 	if Rack.eggView(state,"paint")then table.insert(out,"paint")end
 	return out
 end
+-- ── The weekly Daily egg (Fable WEEKLY-DAILY-EGG "Revised 12-03"; FeatureFlags.DeckDailyEgg) ───────────────────────
+-- The snapshot's `dailyEgg` = {days, need, granted, banked} (no key while the switch is off). A banked egg is hatched
+-- through the Paint Egg's free mode (a request with free = true at price 0). The gift chain goes first: while a gift egg
+-- waits (EggHatchView's GiftShop.mode), `gift` is true and nothing here offers the free egg (one FREE sticker at a time).
+Rack.DailyTile="paint"
+-- The banked count (0 when the key is missing or malformed).
+function Rack.dailyBanked(state)
+	local d=type(state)=="table"and state.dailyEgg or nil
+	local n=type(d)=="table"and tonumber(d.banked)or 0
+	return if n and n>=1 and n%1==0 then n else 0
+end
+-- Why a banked egg cannot be hatched right now: "rest" (today's picks all owned: RackDone), "full" (the colour shelf:
+-- ShelfFull), "notReady" (no Paint Egg view, a broken rack), or nil when it can.
+function Rack.dailyBlock(state)
+	local view=Rack.eggView(state,Rack.DailyTile)
+	if not view or view.broken==true or state.rack.broken==true then return "notReady"end
+	if view.rest==true then return "rest"end
+	if view.full==true then return "full"end
+	return nil
+end
+-- The free egg can be hatched now: one banked, no gift chain egg waiting, the Paint Egg sellable. -> the banked count.
+function Rack.dailyOffer(state,gift)
+	if gift then return nil end
+	local banked=Rack.dailyBanked(state)
+	if banked<1 or Rack.dailyBlock(state)~=nil then return nil end
+	return banked
+end
+-- The tile that wears the FREE sticker for the Daily egg (nil: none; the gift chain's own sticker is EggHatchView's).
+function Rack.dailyTile(state,gift)return if Rack.dailyOffer(state,gift)then Rack.DailyTile else nil end
+-- The menu's "Gift waiting" row for the Daily egg: its line, only while the egg can be hatched (WEEKLY-DAILY-EGG revised:
+-- hidden while it cannot, it would lead to a button that says no).
+function Rack.dailyRow(state,gift)return if Rack.dailyOffer(state,gift)then Copy.get("deck.daily.egg.row")else nil end
 -- The colour system: the old Paint Egg's tile ("look") stays on the list beside the new one only while a saved Paint
 -- Egg result is waiting to be opened (pendingHueResult), so it still reaches its reveal and acknowledge (review 7).
 function Rack.keepLook(state)return type(state)=="table"and state.pendingHueResult~=nil end
@@ -318,8 +350,9 @@ function Rack.rarityName(rarity)return Copy.get("rack.rarity."..(if Rack.Rank[ra
 -- What the player saw, bound: {id, egg, petId, day, price, mode, poolKey, equip}. nil when the view cannot be bought
 -- (resting, the closet or shelf full, a malformed snapshot). egg (default outfit): the toy and deck eggs send their own
 -- price (view.price) and the pet that is out (`petId`; their views carry no pet); day and mode are the view's when it
--- has them, else the rack's.
-function Rack.request(rack,view,id,equip,egg,petId)
+-- has them, else the rack's. free (the weekly Daily egg, the Paint Egg only): price 0 and free = true; an older server
+-- answers PriceChanged and charges nothing.
+function Rack.request(rack,view,id,equip,egg,petId,free)
 	egg=kindOf(egg)
 	if type(rack)~="table"or type(view)~="table"or type(id)~="string"or #id<1 or #id>100 then return nil end
 	if view.rest==true or view.full==true or view.broken==true or rack.broken==true then return nil end
@@ -329,10 +362,17 @@ function Rack.request(rack,view,id,equip,egg,petId)
 	local pet=if type(view.pet)=="string"then view.pet else petId
 	if type(pet)~="string"or type(day)~="number"or type(price)~="number"or(mode~="random"and mode~="fixed")
 		or type(view.poolKey)~="string"then return nil end
+	if free==true then
+		if egg~=Rack.DailyTile then return nil end
+		return {id=id,egg=egg,petId=pet,day=day,price=0,mode=mode,poolKey=view.poolKey,equip=equip==true,free=true}
+	end
 	return {id=id,egg=egg,petId=pet,day=day,price=price,mode=mode,poolKey=view.poolKey,equip=equip==true}
 end
--- The pane's button for a rack egg (default the Outfit Egg): {text, enabled, short (the Stars missing, the card asks), note}.
-function Rack.action(state,egg)
+-- The pane's button for a rack egg (default the Outfit Egg): {text, enabled, short (the Stars missing, the card asks), note,
+-- free?, promise?}. The weekly Daily egg (the Paint Egg, `gift` false): "Hatch free!" with free = true and the promise
+-- line deck.daily.egg.from (note: "{count} free eggs waiting" with 2 or 3); banked but RackDone / ShelfFull: the rest /
+-- full state as today with the promise line deck.daily.egg.wait / saved (the egg stays banked).
+function Rack.action(state,egg,gift)
 	egg=kindOf(egg)
 	local K=Rack.Kinds[egg]
 	local view=Rack.eggView(state,egg)
@@ -340,8 +380,15 @@ function Rack.action(state,egg)
 	local rack=state.rack
 	local price=Rack.price(state,egg)or 0
 	if rack.broken==true or view.broken==true then return {text=Copy.get("rack.notReady"),enabled=false}end
-	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=Copy.get(K.rest)}end
-	if view.full==true then return {text=Copy.get(K.fullButton),enabled=false,note=Copy.get(K.full)}end
+	local banked=if egg==Rack.DailyTile and not gift then Rack.dailyBanked(state)else 0
+	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=Copy.get(K.rest),
+		promise=if banked>0 then Copy.get("deck.daily.egg.wait")else nil}end
+	if view.full==true then return {text=Copy.get(K.fullButton),enabled=false,note=Copy.get(K.full),
+		promise=if banked>0 then Copy.get("deck.daily.egg.saved")else nil}end
+	if banked>0 then
+		return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,promise=Copy.get("deck.daily.egg.from"),
+			note=if banked>=2 then Copy.get("deck.daily.egg.more",{count=banked})else nil}
+	end
 	local text=Copy.get("rack.hatch",{count=price})
 	local missing=price-(tonumber(state.nectar)or 0)
 	if missing>0 then return {text=text,enabled=false,short=missing}end
@@ -360,7 +407,9 @@ end
 -- unknown one is "That didn't work. Try again."
 local Retry=table.freeze({Busy=true,Throttled=true,Pending=true,Retrying=true,Unavailable=true})
 local Changed=table.freeze({DayChanged="rack.answer.day",PoolChanged="rack.answer.changed",PriceChanged="rack.answer.changed",
-	PolicyChanged="rack.answer.changed",AlreadyOwned="rack.answer.changed"})
+	PolicyChanged="rack.answer.changed",AlreadyOwned="rack.answer.changed",
+	-- the weekly Daily egg: no egg banked any more (the snapshot was stale): nothing charged, a fresh snapshot
+	NoFreeEgg="rack.answer.changed"})
 local Said=table.freeze({ClosetFull="rack.answer.full",RevealPending="rack.answer.reveal",NotReady="rack.answer.busy",
 	ShelfFull="rack.deck.full",LockedToy="rack.toy.locked",FromDeckEgg="rack.deck.reason",RackBroken="rack.refuse.broken",
 	Unowned="rack.refuse.pet",NotOwned="rack.refuse.skin",InvalidSkin="rack.answer.oops",InvalidRack="rack.answer.oops",
@@ -394,12 +443,15 @@ local Buyer={};Buyer.__index=Buyer
 function Rack.buyer(deps)return setmetatable({d=deps,pending=nil},Buyer)end
 function Buyer:busy()return self.pending~=nil end
 -- petId: the Outfit Egg's pet (nil: the one out); for the toy and deck eggs, the pet that is out (nil: the rack's).
-function Buyer:press(state,petId,equip,egg)
+-- gift: a gift chain egg is waiting (the weekly Daily egg waits behind it: a Paint Egg press then pays Stars as today).
+-- A Paint Egg press with an egg banked (Rack.dailyOffer) is the free pull.
+function Buyer:press(state,petId,equip,egg,gift)
 	if self.pending then return false,"Pending"end
 	egg=kindOf(egg)
 	local outfit=egg=="outfit"
 	local view=Rack.eggView(state,egg,if outfit then petId else nil)
-	local request=view and Rack.request(state.rack,view,self.d.id(),equip,egg,if outfit then nil else(petId or Rack.outPet(state)))
+	local free=egg==Rack.DailyTile and Rack.dailyOffer(state,gift)~=nil
+	local request=view and Rack.request(state.rack,view,self.d.id(),equip,egg,if outfit then nil else(petId or Rack.outPet(state)),free)
 	if not request then return false,"NotReady"end
 	self.pending={request=request,tries=0,at=self.d.clock(),view=view}
 	self.d.send(request)
@@ -865,7 +917,8 @@ function Rack.mount(deps)
 		-- the toy and deck eggs: the server's pet that is out (rack.outfit), else the one the garden shows
 		local state=deps.state()
 		local petId=if egg~="outfit"then Rack.outPet(state,deps.petId and deps.petId()or nil)else nil
-		local ok,request=buyer:press(state,petId,false,egg)
+		local gift=type(deps.view)=="table"and deps.view.gift~=nil
+		local ok,request=buyer:press(state,petId,false,egg,gift)
 		if not ok then return false end
 		waiting=done
 		pcall(deps.arm,request.id,Rack.Kinds[egg].press,egg)

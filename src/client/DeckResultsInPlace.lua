@@ -20,6 +20,7 @@ local Chips=require(script.Parent.TomorrowChips)
 -- Beta 34 QA: the computer text knob (DeckText) on the payout and goals panes, and the goals in words.
 local DeckText=require(script.Parent.DeckText)
 local GoalWords=require(Shared.GoalWords)
+local Pips=require(script.Parent.DailyEggPips)
 local View={};View.__index=View
 local ORDER={1,3,5,2} -- Replay, difficulty, Hatch eggs, Back to garden.
 local function text(parent,name,value,size,color)
@@ -225,6 +226,8 @@ function View.new(owner,v)
   self:buildPhoneStar(m)
  end
  self.saved=labelAt(self.middle,"Saved","",12,"soft",8,m.h-26,m.w-16,18);self.saved.TextXAlignment=Enum.TextXAlignment.Center
+ self.countBaseY=self.count.Position.Y.Offset
+ self:buildDailyEgg(m)
  -- Growth cuts (TomorrowStrip): the strip's tray (a CanvasGroup so it fades as one) and its today-chip hits, which
  -- sit on the root (outside the group's clip) and take input only once the strip has faded in.
  if self.stripRect then
@@ -401,6 +404,97 @@ end
 -- A new results screen in a reused view: the strip waits for this round's count-up, the focus rule runs again.
 function View:reset()
  self.countEnded=nil;self.hatchFocused=nil;self.stampSeq=nil -- code review: a reused view never keeps the last round's stamps
+ self.eggSeq=nil
+end
+-- ── The weekly Daily egg (Fable WEEKLY-DAILY-EGG "Where it shows", "Revised 12-03") ──────────────────────────────────
+-- Only on the Daily round that counted today (data.dailyEgg = DailyEggPips.result: the saved receipt's dailyEgg), once
+-- saved: five pips, the new one stamping in 0.3 s after the last stamp (after the headline on a miss) with
+-- deck_tidy_relight; the 5th sweeps gold with deck_stamp_3 then deck_stamp_perfect (only the stamp cue after a
+-- three-stamp round, held 0.9 s). Phones: the row sits over the Daily chip (or the foot note) and the count moves up one
+-- row; the text drops to the short line, then to the pips alone, never under 13 pt; on the 5th day the row itself is
+-- the "Hatch it ›" tap. Desktop: the row at the pane's foot under the saved line (which moves up a row); on the 5th day
+-- the saved line's slot holds the "Hatch it" button, or the plain wait / saved line when the egg cannot be hatched today.
+function View:buildDailyEgg(m)
+ self.eggRow=Pips.new(self.middle,8,0,m.w-16,{align="center",name="DailyEggPips"})
+ local go=Instance.new("TextButton");go.Name="DailyEggGo";go.AutoButtonColor=true;go.Text=Copy.get("deck.daily.egg.go");go.TextSize=14
+ go.FontFace=BOLD;go.TextColor3=View.Phone.ink;go.BackgroundColor3=View.Phone.gold;go.BorderSizePixel=0;go.Visible=false
+ go.Size=UDim2.fromOffset(math.min(140,m.w-16),26);go.ZIndex=self.middle.ZIndex+6;go.Selectable=false;go.Parent=self.middle
+ Kit.corner(go,13)
+ go:SetAttribute("AccessibleLabel",Copy.get("deck.daily.egg.go"))
+ go.Activated:Connect(function()
+  local open=self.owner.callbacks.dailyEgg
+  if open and self.owner.visible and not(self.data and self.data.pending)then open()end
+ end)
+ self.eggGo=go
+end
+function View:paintDailyEgg(data)
+ local row,go=self.eggRow,self.eggGo
+ if not row then return end
+ local m=self.regions.middle
+ local e=if data.pending then nil else data.dailyEgg
+ row.root.Visible=e~=nil;go.Visible=false
+ if not self.phoneText then self.count.Position=UDim2.fromOffset(self.count.Position.X.Offset,self.countBaseY);self.saved.Visible=true end
+ -- Studio check (beta 75): on a phone the row and the raised count ran into the 3D Star; with the row on, the Star steps
+ -- aside (the stamps and the count carry the card), and comes back on any other round
+ if self.phoneText then self.star.root.Visible=e==nil and not self.starHidden end
+ if not e then self.eggSeq=nil;return end
+ local lift=Pips.Height+4
+ local width=m.w-16
+ local function measure(t,size)return Kit.measure(t,"BodyMedium",size).X end
+ local text
+ if self.phoneText then
+  local PH=View.Phone
+  local chipOn=self.chip~=nil and self.chip.Visible
+  row:place(8,m.h-(if chipOn then PH.chipUp else PH.footUp)-Pips.Height-2,width)
+  self.count.Position=UDim2.fromOffset(self.count.Position.X.Offset,self.count.Position.Y.Offset-lift)
+  if e.go then
+   text=Pips.fit(width,e.need,{e.text.." · "..e.go.." ›",e.go.." ›"},measure)
+   -- the row is the tap (a 32 pt hit over it)
+   go.Text="";go.BackgroundTransparency=1;go.AutoButtonColor=false
+   go.Position=UDim2.fromOffset(0,row.root.Position.Y.Offset-8);go.Size=UDim2.fromOffset(m.w,Pips.Height+16);go.Visible=true
+  elseif e.wait then text=Pips.fit(width,e.need,{e.wait,Copy.get("deck.daily.egg.tileDone")},measure)
+  else text=Pips.fit(width,e.need,{e.text,e.short},measure)end
+ else
+  row:place(8,m.h-Pips.Height-6,width)
+  self.count.Position=UDim2.fromOffset(self.count.Position.X.Offset,self.countBaseY-lift)
+  local two=self.saved.Size.Y.Offset>18
+  local savedY=m.h-(if two then 31 else 26)-lift
+  self.saved.Position=UDim2.fromOffset(8,savedY)
+  text=Pips.fit(width,e.need,{e.text,e.short},measure)
+  if e.go then
+   self.saved.Visible=false
+   go.Text=e.go;go.BackgroundTransparency=0;go.AutoButtonColor=true
+   go.Size=UDim2.fromOffset(math.min(140,width),26)
+   go.Position=UDim2.fromOffset(math.floor((m.w-go.Size.X.Offset)/2),savedY+(if two then 28 else 18)-26)
+   go.Visible=true
+  elseif e.wait then
+   self.saved.Visible=true;self.saved.Text=e.wait;Kit.paint(self.saved,"TextColor3","soft")
+  end
+ end
+ -- The stamp-in, once a round (the sequence of the saved receipt); Reduced Motion: filled at once, the sounds stay.
+ local seq=data.result and data.result.sequence or 0
+ local fifth=e.earned==true
+ local reduced=self:reduced()
+ if self.eggSeq~=seq then
+  self.eggSeq=seq;self.eggStamped=reduced
+  local at,perfect=Pips.stampDelay(data.stamps,self.owner.StampAt,self.owner.StampGap,fifth)
+  local audio=self.owner.options.audio
+  local function play(cue)if audio and audio.play then pcall(function()audio:play(cue[1],1,cue[2])end)end end
+  local function tick(name)pcall(function()require(script.Parent.Haptics).play(name)end)end
+  task.delay(if reduced then 0 else at,function()
+   if self.eggSeq~=seq or not self.root.Parent then return end
+   self.eggStamped=true
+   row:stamp(e.days,fifth,reduced)
+   if fifth then
+    play(Pips.Cue.fifth);tick("merge3")
+    if not perfect then task.delay(Pips.Cue.chordAfter,function()if self.eggSeq==seq then play(Pips.Cue.chord);tick("merge3")end end)end
+   else play(Pips.Cue.day);tick("skip")end
+  end)
+ end
+ -- before the stamp: the days before this one (the new pip still empty); after it (or reduced): all of them
+ local shown=if self.eggStamped then e.days else e.days-1
+ row:set(e.need,shown,text,fifth and self.eggStamped)
+ row.root:SetAttribute("AccessibleLabel",e.text)
 end
 local function chipHit(self,parent,name,x,y,w,h)
  local hit=Instance.new("TextButton");hit.Name=name;hit.Text="";hit.AutoButtonColor=false;hit.BackgroundTransparency=1;hit.BorderSizePixel=0
@@ -777,6 +871,7 @@ function View:paint(data)
   self.saved.Text=Copy.get(if data.pending then "results.saved.pending"else "results.saved.done")
  end
  if self.phoneText then self:paintPhoneStar(data);self:paintPhoneGoals(data)end
+ self:paintDailyEgg(data)
  self.star.setMode(if self.owner.zeroPayout(data)then "glass"else "gold")
  self:paintFocus();self:paintCount(if self.owner.feedback.active then {counted=self.owner.feedback.counted} else nil)
 end

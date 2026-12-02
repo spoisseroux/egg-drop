@@ -24,6 +24,7 @@ local Toys=require(Shared.ToyCatalog)
 local BallThemes=require(Shared.BallThemes)
 local Wearables=require(script.Parent.WearableState)
 local Guard=require(script.Parent.HatchGuard)
+local DailyEgg=require(script.Parent.DeckDailyEggState)
 local State={}
 State.Version=1
 State.StoredV=255 -- frozen: the most `v` a later build may write
@@ -195,6 +196,9 @@ end
 -- a broken rack.toy refuses the toy egg alone), AlreadySaved (the op is in `ops`), Unowned (the pet), PriceChanged,
 -- PoolChanged, RackDone (every pick owned), ClosetFull / ShelfFull (the cap), NeedStars, then the grant's own refusals
 -- (AlreadyOwned, LockedToy, ShelfFull: owned since the view, re-checked on this save).
+-- Weekly Daily egg (WEEKLY-DAILY-EGG "Revised 12-03"): `c.free` (the Paint Egg only, price 0, frozen in the candidate)
+-- spends a banked egg instead of Stars: NoFreeEgg (none banked, or deckDailyEggs malformed) where NeedStars would be,
+-- no nectar debit, deckDailyEggs down by 1 in this same write. Every other refusal is the same as a bought egg.
 function State.apply(state,c)
 	local egg=c.egg or "outfit"
 	local entry=State.Eggs[egg]
@@ -204,26 +208,36 @@ function State.apply(state,c)
 	if read.broken then return false,"RackBroken"end
 	if State.find(state,c.op)then return false,"AlreadySaved"end
 	if not Eggs.isOwned(state.inventoryMask,c.petId)then return false,"Unowned"end
-	if c.price~=entry.price then return false,"PriceChanged"end
+	local free=c.free==true
+	if free and(egg~="paint"or c.price~=0)then return false,"InvalidRack"end
+	if not free and c.price~=entry.price then return false,"PriceChanged"end
 	local view,full=entry.view(state,c)
 	if not view then return false,full end
 	if view.poolKey~=c.poolKey then return false,"PoolChanged"end
 	if view.rest then return false,"RackDone"end
 	if full then return false,full end
-	if state.nectar<c.price then return false,"NeedStars"end
+	if free then
+		if not DailyEgg.canSpend(state)then return false,"NoFreeEgg"end
+	elseif state.nectar<c.price then return false,"NeedStars"end
 	local item,rarity=Rack.roll(view,c.unit)
 	if not item then return false,"InvalidRoll"end
 	rarity=rarity or entry.rarity(c,item)
 	local granted,why=entry.grant(state,c,item)
 	if not granted then return false,why end
-	state.nectar-=c.price
+	if free then
+		local spent,why=DailyEgg.spend(state)
+		if not spent then return false,why end
+	else
+		state.nectar-=c.price
+	end
 	local field=if type(state.rack)=="table"then copy(state.rack)else {}
 	field.v=if integer(field.v,1,State.StoredV)then field.v else State.Version
 	local ops=table.clone(read.ops)
 	table.insert(ops,c.op)
 	while #ops>State.OpsKept do table.remove(ops,1)end
 	field.ops=ops
-	field.last={op=c.op,egg=egg,pet=c.petId,item=item,rarity=rarity,day=c.day,kind=if entry.kind then entry.kind(c,item)else nil}
+	field.last={op=c.op,egg=egg,pet=c.petId,item=item,rarity=rarity,day=c.day,kind=if entry.kind then entry.kind(c,item)else nil,
+		free=if free then true else nil} -- the weekly Daily egg: the committed pull was the free one (analytics, the label)
 	state.rack=field
 	return true
 end
@@ -264,7 +278,8 @@ end
 function State.publicLast(r)
 	if type(r)~="table"then return nil end
 	return {id=r.op,egg=r.egg,pet=r.pet,item=r.item,rarity=r.rarity,day=r.day,seen=r.seen==true,
-		kind=if r.egg=="deck"then DeckRack.kindOf(r.item)elseif r.egg=="paint"and type(r.kind)=="string"then r.kind else nil}
+		kind=if r.egg=="deck"then DeckRack.kindOf(r.item)elseif r.egg=="paint"and type(r.kind)=="string"then r.kind else nil,
+		free=if r.free==true then true else nil}
 end
 -- The snapshot (owner only, the rack switch on). pets: every owned pet with wearables. See DailyRack.view for a view.
 --   {day, price, mode, broken, last?, outfit = view of `outPet` (or nil), pets = {[petId] = view},
