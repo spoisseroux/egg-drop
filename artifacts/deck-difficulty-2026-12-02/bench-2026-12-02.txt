@@ -1,0 +1,60 @@
+AIM easy random  win  72%  stars/round 4.3  tidy  72%  (180 rounds) | bank_pair=14/30 creek_crossing=18/30 lantern_chain=30/30 ripple_relay=30/30 bank_bounce=24/30 mirror_marks=13/30
+AIM easy random    score win p25/p50/p65/p90 860/990/1050/1170  all p50 960  tierV 91%  overflow 0%  height p50/p90 5.7/6.8
+AIM easy random    direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 8/10  clear(V+V) 0%
+AIM easy center  win  13%  stars/round 0.6  tidy   0%  (180 rounds) | bank_pair=0/30 creek_crossing=0/30 lantern_chain=11/30 ripple_relay=12/30 bank_bounce=0/30 mirror_marks=0/30
+AIM easy center    score win p25/p50/p65/p90 1250/1400/1400/1540  all p50 700  tierV 38%  overflow 62%  height p50/p90 17.2/17.7
+AIM easy center    direct p25/p50/p75/p90 5/5/6/8  peakChain p50/p90 9/15  clear(V+V) 0%
+AIM easy sides   win  84%  stars/round 5.1  tidy  83%  (180 rounds) | bank_pair=22/30 creek_crossing=10/30 lantern_chain=30/30 ripple_relay=30/30 bank_bounce=30/30 mirror_marks=30/30
+AIM easy sides     score win p25/p50/p65/p90 770/870/920/1100  all p50 870  tierV 91%  overflow 0%  height p50/p90 6.5/7.3
+AIM easy sides     direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 7/9  clear(V+V) 0%
+AIM easy careful win  88%  stars/round 5.3  tidy  88%  (180 rounds) | bank_pair=10/30 creek_crossing=29/30 lantern_chain=30/30 ripple_relay=30/30 bank_bounce=30/30 mirror_marks=29/30
+AIM easy careful   score win p25/p50/p65/p90 960/1080/1180/1480  all p50 1090  tierV 97%  overflow 0%  height p50/p90 6.2/7.6
+AIM easy careful   direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 9/14  clear(V+V) 0%
+AIM easy expert  win  94%  stars/round 5.7  tidy  94%  (36 rounds) | bank_pair=4/6 creek_crossing=6/6 lantern_chain=6/6 ripple_relay=6/6 bank_bounce=6/6 mirror_marks=6/6
+AIM easy expert    score win p25/p50/p65/p90 1070/1210/1280/1640  all p50 1210  tierV 100%  overflow 0%  height p50/p90 4.9/6.1
+AIM easy expert    direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 9/17  clear(V+V) 0%
+AIM medium random  win  53%  stars/round 4.0  tidy  44%  (180 rounds) | bank_pair=16/30 creek_crossing=19/30 lantern_chain=14/30 ripple_relay=19/30 bank_bounce=13/30 mirror_marks=14/30
+AIM medium random    score win p25/p50/p65/p90 800/880/940/1160  all p50 880  tierV 96%  overflow 0%  height p50/p90 6.6/7.5
+AIM medium random    direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 7/11  clear(V+V) 2%
+AIM medium center  win   0%  stars/round 0.0  tidy   0%  (180 rounds) | bank_pair=0/30 creek_crossing=0/30 lantern_chain=0/30 ripple_relay=0/30 bank_bounce=0/30 mirror_marks=0/30
+AIM medium center    score win p25/p50/p65/p90 0/0/0/0  all p50 400  tierV 23%  overflow 93%  height p50/p90 17.5/17.8
+AIM medium center    direct p25/p50/p75/p90 2/4/5/7  peakChain p50/p90 6/12  clear(V+V) 3%
+AIM medium sides   win  20%  stars/round 1.5  tidy  17%  (180 rounds) | bank_pair=2/30 creek_crossing=11/30 lantern_chain=2/30 ripple_relay=11/30 bank_bounce=6/30 mirror_marks=4/30
+AIM medium sides     score win p25/p50/p65/p90 810/890/970/1150  all p50 850  tierV 98%  overflow 0%  height p50/p90 7.1/8.2
+AIM medium sides     direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 7/10  clear(V+V) 0%
+AIM medium careful win  91%  stars/round 6.9  tidy  73%  (180 rounds) | bank_pair=27/30 creek_crossing=30/30 lantern_chain=28/30 ripple_relay=30/30 bank_bounce=24/30 mirror_marks=25/30
+AIM medium careful   score win p25/p50/p65/p90 810/960/1060/1380  all p50 960  tierV 96%  overflow 0%  height p50/p90 6.5/7.8
+AIM medium careful   direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 8/12  clear(V+V) 11%
+AIM medium expert  win  72%  stars/round 5.7  tidy  69%  (36 rounds) | bank_pair=4/6 creek_crossing=6/6 lantern_chain=4/6 ripple_relay=6/6 bank_bounce=3/6 mirror_marks=3/6
+AIM medium expert    score win p25/p50/p65/p90 960/1000/1150/1560  all p50 1070  tierV 100%  overflow 0%  height p50/p90 6.1/7.3
+AIM medium expert    direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 7/15  clear(V+V) 14%
+AIM hard random  win  32%  stars/round 3.7  tidy  29%  (180 rounds) | bank_pair=5/30 creek_crossing=9/30 lantern_chain=19/30 ripple_relay=17/30 bank_bounce=7/30 mirror_marks=0/30
+AIM hard random    score win p25/p50/p65/p90 1060/1210/1310/1540  all p50 1040  tierV 100%  overflow 37%  height p50/p90 4.2/12.1
+AIM hard random    direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 7/10  clear(V+V) 54%
+AIM hard center  win   0%  stars/round 0.0  tidy   0%  (180 rounds) | bank_pair=0/30 creek_crossing=0/30 lantern_chain=0/30 ripple_relay=0/30 bank_bounce=0/30 mirror_marks=0/30
+AIM hard center    score win p25/p50/p65/p90 0/0/0/0  all p50 140  tierV 13%  overflow 100%  height p50/p90 17.6/18.5
+AIM hard center    direct p25/p50/p75/p90 1/2/3/4  peakChain p50/p90 3/5  clear(V+V) 3%
+AIM hard sides   win  40%  stars/round 4.6  tidy  33%  (180 rounds) | bank_pair=8/30 creek_crossing=7/30 lantern_chain=18/30 ripple_relay=16/30 bank_bounce=17/30 mirror_marks=6/30
+AIM hard sides     score win p25/p50/p65/p90 1030/1230/1310/1430  all p50 820  tierV 99%  overflow 49%  height p50/p90 8.1/13.5
+AIM hard sides     direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 7/12  clear(V+V) 40%
+AIM hard careful win  54%  stars/round 6.2  tidy  44%  (180 rounds) | bank_pair=12/30 creek_crossing=17/30 lantern_chain=17/30 ripple_relay=23/30 bank_bounce=16/30 mirror_marks=13/30
+AIM hard careful   score win p25/p50/p65/p90 1110/1260/1350/1520  all p50 1040  tierV 99%  overflow 41%  height p50/p90 7.2/14.4
+AIM hard careful   direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 8/11  clear(V+V) 49%
+AIM hard expert  win  86%  stars/round 10.2  tidy  81%  (36 rounds) | bank_pair=6/6 creek_crossing=6/6 lantern_chain=5/6 ripple_relay=6/6 bank_bounce=6/6 mirror_marks=2/6
+AIM hard expert    score win p25/p50/p65/p90 1270/1350/1440/1590  all p50 1350  tierV 100%  overflow 8%  height p50/p90 3.8/7.8
+AIM hard expert    direct p25/p50/p75/p90 0/1/1/1  peakChain p50/p90 9/12  clear(V+V) 86%
+AIM daily random  win  71%  stars/round 5.4  tidy  57%  (180 rounds) | bank_pair=21/30 creek_crossing=21/30 lantern_chain=19/30 ripple_relay=21/30 bank_bounce=22/30 mirror_marks=24/30
+AIM daily random    score win p25/p50/p65/p90 1630/1800/1900/2200  all p50 1800  tierV 100%  overflow 4%  height p50/p90 4.7/8.6
+AIM daily random    direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 9/13  clear(V+V) 78%
+AIM daily center  win   0%  stars/round 0.0  tidy   0%  (180 rounds) | bank_pair=0/30 creek_crossing=0/30 lantern_chain=0/30 ripple_relay=0/30 bank_bounce=0/30 mirror_marks=0/30
+AIM daily center    score win p25/p50/p65/p90 0/0/0/0  all p50 400  tierV 23%  overflow 97%  height p50/p90 17.5/17.9
+AIM daily center    direct p25/p50/p75/p90 2/4/5/7  peakChain p50/p90 6/12  clear(V+V) 3%
+AIM daily sides   win  41%  stars/round 3.2  tidy  34%  (180 rounds) | bank_pair=12/30 creek_crossing=17/30 lantern_chain=8/30 ripple_relay=17/30 bank_bounce=12/30 mirror_marks=8/30
+AIM daily sides     score win p25/p50/p65/p90 1630/1750/1840/2010  all p50 1690  tierV 100%  overflow 13%  height p50/p90 5.2/9.5
+AIM daily sides     direct p25/p50/p75/p90 0/0/0/1  peakChain p50/p90 8/11  clear(V+V) 74%
+AIM daily careful win  91%  stars/round 7.1  tidy  82%  (180 rounds) | bank_pair=29/30 creek_crossing=27/30 lantern_chain=26/30 ripple_relay=27/30 bank_bounce=26/30 mirror_marks=28/30
+AIM daily careful   score win p25/p50/p65/p90 1710/1950/2060/2500  all p50 1900  tierV 100%  overflow 9%  height p50/p90 4.7/8.6
+AIM daily careful   direct p25/p50/p75/p90 0/0/1/1  peakChain p50/p90 10/16  clear(V+V) 83%
+AIM daily expert  win  97%  stars/round 7.8  tidy  97%  (36 rounds) | bank_pair=5/6 creek_crossing=6/6 lantern_chain=6/6 ripple_relay=6/6 bank_bounce=6/6 mirror_marks=6/6
+AIM daily expert    score win p25/p50/p65/p90 1850/2000/2170/2470  all p50 2000  tierV 100%  overflow 0%  height p50/p90 4.2/4.7
+AIM daily expert    direct p25/p50/p75/p90 0/1/1/1  peakChain p50/p90 11/17  clear(V+V) 100%

@@ -53,6 +53,20 @@ local GardenPathPlanner=require(ReplicatedStorage.Shared.GardenPathPlanner)
 local PetAppearance = require(script.PetAppearance)
 local StoreService = require(script.StoreService)
 local Economy = require(script.EconomyAnalytics)
+-- 2026-12-02 deck round analytics (DeckEvents; artifacts/deck-live-data-2026-12-02/FINDINGS.md): the server logs each
+-- round's start, end (or quit) and the session's end, so the deck can be tuned on real players.
+local DeckEvents = require(script.DeckEvents)
+local function sendDeckEvents(player, list, now)
+	for _, e in ipairs(list) do
+		pcall(if now then Economy.eventNow else Economy.event, player, e.name, e.value, e.fields)
+	end
+end
+local function deckRoundStarted(player, board, drops)
+	if drops ~= 1 or board.welcome or not board.field then return end
+	local d = board.field.descriptor
+	sendDeckEvents(player, DeckEvents.started(board, { heat = board.runHeat, templateId = d and d.id, variant = d and d.variant,
+		guided = board.heatGuided == true }))
+end
 local HeatPayout = require(ReplicatedStorage.Shared.HeatPayout)
 local HeatRequest = require(script.HeatRequest)
 local BoardItems = require(script.BoardItems)
@@ -939,6 +953,7 @@ end
 -- `sameField` rebuilds the current fresh field (no drops yet) with the newly
 -- chosen heat, keeping its template and seed instead of advancing the rotation.
 local function reset(board, preset, sameField)
+	if board.player and board.sim then sendDeckEvents(board.player, DeckEvents.abandoned(board, board.sim.drops, "restart")) end
 	board.pendingDrop = nil -- a queued drop never carries into a new run (deck network S4)
 	board.folder:ClearAllChildren()
 	table.clear(board.parts)
@@ -1499,6 +1514,9 @@ Players.PlayerRemoving:Connect(function(player)
 	local board = boards[player]
 	if board then
 		Economy.eventNow(player, "SessionRounds", board.sessionRounds or 0)
+		sendDeckEvents(player, DeckEvents.abandoned(board, board.sim and board.sim.drops or 0, "left"), true)
+		local last = DeckEvents.sessionEnd(board.deckFinished or 0, board.deckLastOutcome, board.deckLastHeat)
+		pcall(Economy.eventNow, player, last.name, last.value, last.fields)
 		if board.nursery and board.nursery.state and type(board.nursery.state.nectar) == "number" then
 			Economy.eventNow(player, "SessionEndWallet", board.nursery.state.nectar)
 		end
@@ -1581,6 +1599,7 @@ local function acceptedDrop(board,value,now,isDemo,token)
 	if roundRecorder then roundRecorder.drop(board,value)end
 	if token then local dropped=board.sim.eggs[#board.sim.eggs];if dropped and dropped.id==board.sim.fallingId then dropped.dropToken=token end end
 	board.runDay=RunDay.onDrop(board.runDay,board.sim.drops,Daily.dayOf(board.nursery.adapter.now()))
+	if board.player then deckRoundStarted(board.player,board,board.sim.drops)end
 	if board.welcome and not isDemo then board.welcome:acceptedDrop()end
 	publishState(board)
 	if board.firstSession then
@@ -2925,6 +2944,10 @@ settleReward = function(player, board)
 		-- Slice D: item kinds used this round (bits swap 1, pop 2, bomb 4, magnet 8).
 		itemKinds = bit32.band(board.itemKinds or 0, 15) }
 	board.settledRounds = (board.settledRounds or 0) + 1
+	sendDeckEvents(player, DeckEvents.ended(board, { heat = summary.heat, templateId = summary.templateId,
+		variant = board.field.descriptor and board.field.descriptor.variant, success = summary.success, tidy = summary.clean,
+		reason = board.field.outcome.reason, score = summary.score, chain = summary.chain, clears = summary.clears,
+		maxTier = summary.maxTier, goalsMet = summary.goalsMet, drops = summary.drops }))
 	if board.firstSession then board.firstSession:roundSettled() end
 	-- Slice F: the companion at the end of the round earns the bond XP. It rides in a copy of
 	-- the boost table so the close-drain path (CloseProgress passes payout.boost) carries it too.
@@ -3256,6 +3279,7 @@ lockstepHooks = {
 			require(script.WelcomeLockstep).dropped(board, function(name) if board.firstSession then board.firstSession:record(name) end end)
 		end
 		board.runDay=RunDay.onDrop(board.runDay,drops,Daily.dayOf(board.nursery.adapter.now()))
+		deckRoundStarted(player,board,drops)
 		if board.firstSession then
 			board.firstSession:hit("FirstDrop")
 			if drops==1 then board.firstSession:roundStarted()end

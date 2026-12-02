@@ -25,7 +25,7 @@ LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
 # Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
 V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
-SPECS = ["Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
+SPECS = ["DeckEvents", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
          "DashOffParity", "DashCrossVersion", "CloseProgress", "GardenHour", "GardenHourBook",
          # Beta (12) QA quick fixes: pet catch-up (G1), the fresh-save key switch (T1), finds near the player (G2).
          "PetCatchup", "CatchupConfig", "GardenState", "ProgressKey", "FreshSave", "FindsState", "FindsHost",
