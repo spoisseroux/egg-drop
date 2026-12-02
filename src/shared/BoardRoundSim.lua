@@ -105,14 +105,22 @@ end
 
 -- Server only: a field round's spec, as reset() builds today's board (FieldObjectives options,
 -- the run heat, items on/off). `serial` continues the previous board's ball ids.
-function RoundSim.fieldSpec(preset, serial, descriptor, heat, itemsOn)
+-- `budget` (optional, deck v2 Daily): more drops than RoundSim.Budget; the planned queue repeats to cover them (the
+-- sim's queue is cyclic either way; the host refuses a spec whose budget passes its queue).
+function RoundSim.fieldSpec(preset, serial, descriptor, heat, itemsOn, budget)
 	local options = Objectives.simulationOptions(descriptor, preset, heat)
 	local queue, stars = RoundSim.plan(options.seed, options.bag, heat, itemsOn)
+	budget = if integer(budget, 1, RoundSim.MaxQueue) then budget else RoundSim.Budget
+	local planned = #queue
+	while #queue < budget do
+		local i = (#queue - planned) % planned + 1
+		table.insert(queue, queue[i]);table.insert(stars, stars[i] or false)
+	end
 	return {
 		preset = preset, serial = serial or 0, queue = queue, stars = stars,
 		contactGate = options.contactGate == true, kick = options.kick, bounce = options.bounce, starter = {},
 		heat = Config.heat(heat).key, descriptor = copy(descriptor), itemsOn = itemsOn == true,
-		budget = RoundSim.Budget, bonusHeight = Config.heat(heat).bonusHeight,
+		budget = budget, bonusHeight = Config.heat(heat).bonusHeight,
 	}
 end
 

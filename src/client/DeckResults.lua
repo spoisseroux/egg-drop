@@ -859,7 +859,27 @@ function Results:showInPlace(data,view)
  if not self.feedback.active then self.inPlace:paintCount(nil)end
  if opening then self.stampsCued=nil end
  if not data.pending then self:cueStamps(data)end
+ self:paintDailyBoard(data)
  self.inPlace:start()
+end
+-- Deck v2 Daily: a Daily round's card carries a small "Today's board" button in its top-left corner (pointer and touch;
+-- created once per results root, hidden on other rounds).
+function Results:paintDailyBoard(data)
+ local root=self.root
+ if not root then return end
+ local button=root:FindFirstChild("DailyBoardButton")
+ if not data.dailyRound or not self.options.onDailyBoard then if button then button.Visible=false end;return end
+ if not button then
+  button=Instance.new("TextButton");button.Name="DailyBoardButton";button.AutoButtonColor=true
+  button.Text=UICopy.get("deck.daily.boardButton");button.TextSize=14;button.TextColor3=Color3.new(1,1,1)
+  button.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold)
+  button.BackgroundColor3=Color3.fromHex("#2B2F45");button.BackgroundTransparency=.1
+  button.Size=UDim2.fromOffset(132,30);button.Position=UDim2.fromOffset(10,10);button.ZIndex=200;button.Parent=root
+  local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,10);c.Parent=button
+  local st=Instance.new("UIStroke");st.Color=Color3.fromHex("#FFD86B");st.Thickness=1.5;st.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;st.Parent=button
+  button.Activated:Connect(function()if self.options.onDailyBoard then self.options.onDailyBoard()end end)
+ end
+ button.Visible=true
 end
 -- Deck v2 stars: one rising stamp thunk per earned stamp, .35 s apart, after the headline lands; three of three adds the
 -- chord. Once per results screen (stampsCued), when the stamps are known. Stand-in cues until Fable picks the stamp sound.
@@ -951,6 +971,7 @@ function Results:show(data,compact)
  if data.result then self.feedback:observe(data.result,true)end
  if opening then self.stampsCued=nil end
  if not data.pending then self:cueStamps(data)end
+ self:paintDailyBoard(data)
  local audio=self.options.audio
  -- Losing always has a sound (QA 2026-11-13): the `lose` cue once per results
  -- screen, as soon as the miss is known (on opening, or when a pending save lands).

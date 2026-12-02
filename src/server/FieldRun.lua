@@ -40,7 +40,7 @@ function FieldRun.new(options)
 			dynamics={id="classic",label="Classic banks",kick=6,bounceScale=1},goals=goals})
 	end
 	targets=Objectives.copy(targets)
-	return setmetatable({ budget = FieldRun.Budget, rootStage = 0, phase = "Playing", settleTime = 0,
+	return setmetatable({ budget = if type(options.budget) == "number" and options.budget >= 1 and options.budget <= 64 then math.floor(options.budget) else FieldRun.Budget, rootStage = 0, phase = "Playing", settleTime = 0,
 		minTier = minimum, targets = targets, goalCount = #targets, zoneBound = FieldRun.ZoneBound,
 		descriptor=descriptor,goalProgress=0,lastOrdinal=0,sequence=options.sequence,
 		heat=Config.heat(options.heat or descriptor.heat).key,

@@ -52,6 +52,8 @@ local Fresh=require(ReplicatedStorage.Shared.FreshItems)
 local BoardConfig=require(ReplicatedStorage.Shared.BoardConfig)
 -- Deck v2 stars (2026-12-02): a summary that carries `sharp` is checked against DeckStars, whatever the switch says.
 local DeckStars=require(ReplicatedStorage.Shared.DeckStars)
+-- Deck v2 Daily (DeckDaily): 36-drop rounds; the first Daily finished each game day adds +3 (optional `deckDailyDay`).
+local DeckDaily=require(ReplicatedStorage.Shared.DeckDaily)
 local HeatPayout=require(ReplicatedStorage.Shared.HeatPayout)
 local StampCard=require(ReplicatedStorage.Shared.StampCard)
 local BookCatalog=require(ReplicatedStorage.Shared.BookCatalog)
@@ -263,7 +265,9 @@ local function validV10(state)return validVersion(state,10,false)and Wearables.v
 -- lookCharmMisses and lookFound on v11 (LookState.valid, run inside HueState.valid).
 -- Welcome bonus (growth cuts 2026-11-25): optional additive `starterRounds` on v11, valid when missing (no version bump).
 -- First hello (G2 2026-11-25): optional additive `firstHello` on v11, valid when missing (no version bump).
-local function valid(state)return validVersion(state,11,false)and PaintPots.valid(state)and BallThemes.valid(state)and Lifetime.valid(state)and PlayDate.valid(state)and Coach.valid(state)and TeachMarks.valid(state)and StarterBonus.valid(state)and FirstHello.valid(state)and WelcomeGift.valid(state)and Bond.valid(state)and Stats.valid(state)and Stats.validBoosts(state)and StatEggs.valid(state)and Names.valid(state)and Wearables.valid(state)and QuestState.valid(state.quests)and MaterialState.valid(state)and ToyState.valid(state)and FeatureState.valid(state)and Guard.valid(state)and Purchases.valid(state)and Faceplates.valid(state)end
+-- Deck v2 Daily: optional `deckDailyDay` (the game day the Daily's +3 was last paid), valid when missing.
+local function validDeckDaily(state)return state.deckDailyDay==nil or(type(state.deckDailyDay)=="string"and #state.deckDailyDay<=16)end
+local function valid(state)return validDeckDaily(state)and validVersion(state,11,false)and PaintPots.valid(state)and BallThemes.valid(state)and Lifetime.valid(state)and PlayDate.valid(state)and Coach.valid(state)and TeachMarks.valid(state)and StarterBonus.valid(state)and FirstHello.valid(state)and WelcomeGift.valid(state)and Bond.valid(state)and Stats.valid(state)and Stats.validBoosts(state)and StatEggs.valid(state)and Names.valid(state)and Wearables.valid(state)and QuestState.valid(state.quests)and MaterialState.valid(state)and ToyState.valid(state)and FeatureState.valid(state)and Guard.valid(state)and Purchases.valid(state)and Faceplates.valid(state)end
 Hatching.validV10,Hatching.valid=validV10,valid
 
 -- Upgrade only inside the lease-acquisition UpdateAsync callback. Legacy
@@ -2011,8 +2015,9 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 			or math.abs(tonumber(summary.day)) > 1000000000
 			or type(summary.success) ~= "boolean" or type(summary.clean) ~= "boolean"
 			or not integer(summary.score) or not integer(summary.chain, 10000)
-			or not integer(summary.clears, 10000) or not integer(summary.drops, 24)
-			or (summary.success and summary.drops ~= 24)
+			or (summary.daily ~= nil and type(summary.daily) ~= "boolean")
+			or not integer(summary.clears, 10000) or not integer(summary.drops, if summary.daily == true then DeckDaily.Budget else 24)
+			or (summary.success and summary.drops ~= (if summary.daily == true then DeckDaily.Budget else 24))
 			or (summary.clean and not summary.success)
 			or (summary.heat ~= nil and not BoardConfig.validHeat(summary.heat))
 			or (summary.maxTier ~= nil and not integer(summary.maxTier, 5))
@@ -2063,14 +2068,18 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 		local roundStars = HeatPayout.roundStars(amount, heat) + missPay
 		local paid = roundStars * (captured.multiplier or 1) + (if run then captured.bonus or 0 else 0)
 		-- `total` includes the Welcome bonus; `bonus` keeps its meaning (the pass and Supporter share of the round).
-		local total = paid + starter
+		-- Deck v2 Daily: the first Daily played to its end this game day adds a flat +3 (never the pass or heat).
+		local dailyBonus = if run and run.daily == true and state.deckDailyDay ~= captured.day then DeckDaily.FirstBonus else 0
+		local total = paid + starter + dailyBonus
 		if state.nectar + total + credited > 1000000000 then return false, "BalanceLimit" end
+		if dailyBonus > 0 then state.deckDailyDay = captured.day end
 		state.nectar += total + credited
 		state.lastAwardSeq = runSequence
 		state.lastRunReward = { sequence = runSequence, base = amount, heat = heat, roundStars = roundStars, total = total, bonus = paid - roundStars, missPay = missPay, starter = starter,
 			questAuto = credited, quests = moved, masteryPoints = marks, family = if run then run.family else nil, promotedTo = promoted,
 			-- Deck v2 stars: the stamps themselves (8 no longer means tidy once Sharp pays +2)
-			tidy = if run and run.success then run.clean == true else nil, sharp = if run and run.success then run.sharp == true else nil }
+			tidy = if run and run.success then run.clean == true else nil, sharp = if run and run.success then run.sharp == true else nil,
+			dailyBonus = if dailyBonus > 0 then dailyBonus else nil, daily = if run and run.daily == true then true else nil }
 		-- Bond (slice F): a saved round finished with this companion. Ownership is checked
 		-- inside Bond.add against this snapshot; it can never fail the award.
 		if run then Bond.add(state, captured.petId, if run.success then Bond.XP.win else Bond.XP.round) end

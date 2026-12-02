@@ -134,7 +134,7 @@ local open
 function Host.begin(board, preset, serial, descriptor, itemsOn, fallback)
 	serial = endOld(board, serial)
 	if not descriptor or not Host.enabled(board.player) then return nil end
-	local spec = RoundSim.fieldSpec(preset, serial, descriptor, board.runHeat, itemsOn)
+	local spec = RoundSim.fieldSpec(preset, serial, descriptor, board.runHeat, itemsOn, board.field and board.field.budget or nil)
 	local host, why = RoundSim.new(spec)
 	if not host or spec.budget > #spec.queue then
 		warn("[ClientSim] round host refused its spec:", why or "Budget")

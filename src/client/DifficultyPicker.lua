@@ -107,6 +107,8 @@ function Picker:buildCompact(v)
  self.start=Kit.button(body,"Start",{variant="primary",text="Start",glyph="A",size=Vector2.new(startW,48),textSize=16,selectable=false})
  self.start.Position=UDim2.fromOffset(W-20-startW,ay)
  self.start.Activated:Connect(function()self:confirm()end)
+ -- Deck v2 Daily: today's shared round and its board (shown only while the server publishes DailyInfo)
+ gx=self:buildDaily(body,gx,ay,48,if W<600 then 130 else 170,15)
  local gw=W-20-startW-12-gx
  local target=Kit.icon(body,"target",18,"soft");target.Position=UDim2.fromOffset(gx,ay+15)
  self.goalText=txt(body,"Body","","soft",gx+26,ay,math.max(20,gw-26),48,{TextSize=14,TextWrapped=true})
@@ -168,7 +170,28 @@ function Picker:build(view)
  self.start=Kit.button(root,"Start",{variant="primary",text="Start",glyph="A",size=Vector2.new(200,56),selectable=false})
  self.start.Position=UDim2.fromOffset(624,532)
  self.start.Activated:Connect(function()self:confirm()end)
+ self:buildDaily(root,364,532,56,170,16)
  self.ring=Kit.focusRing(self.overlay.layer)
+end
+-- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): a Daily button (play today's shared round) and a Board button
+-- (Today's board), at x, y; returns the x after them. Hidden until show() gets data.daily.
+function Picker:buildDaily(parent,x,y,h,w,textSize)
+ local daily=Kit.button(parent,"Daily",{text="Daily",size=Vector2.new(w,h),textSize=textSize,selectable=false})
+ daily.Position=UDim2.fromOffset(x,y);daily.Visible=false
+ daily.Activated:Connect(function()if self.dailyInfo and self.dailyInfo.unlocked and self.callbacks.daily then self.callbacks.daily(self.dailyInfo)end end)
+ local board=Kit.button(parent,"DailyBoard",{text="Board",size=Vector2.new(74,h),textSize=textSize-1,selectable=false})
+ board.Position=UDim2.fromOffset(x+w+8,y);board.Visible=false
+ board.Activated:Connect(function()if self.callbacks.dailyBoard then self.callbacks.dailyBoard(self.dailyInfo)end end)
+ self.dailyButton,self.dailyBoardButton=daily,board
+ return x+w+8+74+12
+end
+-- Pure: the Daily button's text and whether it can be pressed.
+function Picker.dailyText(info)
+ local UICopy=require(Shared.UICopy)
+ if type(info)~="table"then return nil,false end
+ if not info.unlocked then return UICopy.get("deck.daily.locked",{count=info.need or 0}),false end
+ if info.chosen then return UICopy.get("deck.daily.chosen"),true end
+ return UICopy.get("deck.daily.button",{title=info.title or ""}),true
 end
 
 function Picker:focus(index)
@@ -194,6 +217,13 @@ function Picker:show(data)
   card.tidy.Text=if pair then "Tidy stack pays "..pair[2]else ""
  end
  self.goalText.Text="Goal this round: "..(data.goal or "…")
+ -- Deck v2 Daily
+ self.dailyInfo=data.daily
+ if self.dailyButton then
+  local text,enabled=Picker.dailyText(data.daily)
+  self.dailyButton.Visible=text~=nil;self.dailyBoardButton.Visible=text~=nil and data.daily.unlocked==true
+  if text then Kit.setText(self.dailyButton,text);Kit.setEnabled(self.dailyButton,enabled)end
+ end
  if self.questText then self.questText.Text=if data.quest then "Quest: "..data.quest else ""end
  if self.questButton then
   Kit.setText(self.questButton,"Quests "..(data.questCount or ""))

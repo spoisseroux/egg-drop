@@ -631,7 +631,9 @@ player.CharacterRemoving:Connect(function()clientUI.shownMode=nil;clientUI.refre
 clientUI.refreshInsets()
 clientUI.deck=DeckScreen.new({parent=clientUI.deckHost,overlayParent=clientUI.deviceRoot,viewRoot=backdrop,audio=audio})
 clientUI.deck.lcd:GetPropertyChangedSignal("BackgroundColor3"):Connect(clientUI.syncLcdMask)
-clientUI.deckResults=require(script.DeckResults).new(clientUI.deck.resultsContent,{audio=audio,reduce=reduceEffects})
+clientUI.deckResults=require(script.DeckResults).new(clientUI.deck.resultsContent,{audio=audio,reduce=reduceEffects,
+ -- deck v2 Daily: a Daily round's card opens Today's board
+ onDailyBoard=function()if clientUI.openDailyBoard then clientUI.openDailyBoard()end end})
 -- DECK-FEEL-BRIEF (Alive deckfeel): the well's side of the feel pass (DeckFeelBoard) and the results' win bounce.
 clientUI.DeckFeel=require(script.DeckFeel)
 clientUI.feelBoard=require(script.DeckFeelBoard).new({overlay=overlay,deck=clientUI.deck,danger=function()return clientUI.danger end,
@@ -2633,6 +2635,15 @@ function clientUI.cycleResultsHeat(delta,wrap)
 end
 -- Deck v2 personal bests: the card's line about this layout's best ("Best 480 → 560", "New best: ★★★", "Best saved: 480").
 function clientUI.deckBestNote(score)
+ -- Deck v2 Daily: "Today: 720 · 2nd here" (the day's best and this server's place) for a Daily round
+ if board:GetAttribute("DailyRun")~=nil and require(ReplicatedStorage.Shared.FeatureFlags).DeckDaily==true then
+  local ok,r=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyResult")or "null")end)
+  local UICopy=require(ReplicatedStorage.Shared.UICopy)
+  local best=if ok and type(r)=="table"then r.best else nil
+  if not best then return nil end
+  local place=require(script.DailyBoardView).placeText(ReplicatedStorage:GetAttribute("DailyHere"),player.UserId)
+  return UICopy.get("deck.daily.today",{best=best})..(if place then "  ·  "..place else "")
+ end
  if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests~=true then return nil end
  if board:GetAttribute("RewardStatus")=="Refused"then return nil end -- code review: no best line over a refused save
  local kind=board:GetAttribute("DeckNewBest")
@@ -2734,7 +2745,7 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   end
  end
  return{outcome=if success==true then "clear"elseif reason=="Overflow"then "overflow"else "missed",
-  title=if objective and not objective.empty and objective.title then objective.title else "Round",difficulty=heat.name,nextDifficulty=clientUI.resultsHeatName(),multiplierLine=heat.name.." "..heatLabel,
+  title=if objective and not objective.empty and objective.title then objective.title else "Round",difficulty=if board:GetAttribute("DailyRun")~=nil then require(ReplicatedStorage.Shared.UICopy).get("deck.daily.name")else heat.name,dailyRound=board:GetAttribute("DailyRun")~=nil,nextDifficulty=clientUI.resultsHeatName(),multiplierLine=heat.name.." "..heatLabel,
   pending=pending,earned=reward and reward.total or 0,total=reward and reward.total or 0,rows=rows,balance=balance,
   -- QA Q5 results strip: Stars from rounds saved today (server snapshot; includes this
   -- round once its receipt is in the same snapshot).
@@ -2742,7 +2753,8 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   loss=not pending and(reward==nil or(reward.total or 0)==0),goals=clientUI.deckGoals(objective,stage or 0),
   score=score,best=best,chain=peakChain,
   -- Deck v2 personal bests (DeckBests): this layout's best (DeckNewBest from the server's settle); else the overall best
-  newBest=if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests==true then(board:GetAttribute("DeckNewBest")=="score"or board:GetAttribute("DeckNewBest")=="stars")else board:GetAttribute("NewBest")==true,
+  newBest=if board:GetAttribute("DailyRun")~=nil then(function()local ok,r=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyResult")or "null")end);return ok and type(r)=="table"and r.improved==true end)()
+   elseif require(ReplicatedStorage.Shared.FeatureFlags).DeckBests==true then(board:GetAttribute("DeckNewBest")=="score"or board:GetAttribute("DeckNewBest")=="stars")else board:GetAttribute("NewBest")==true,
   bestNote=clientUI.deckBestNote(score),
   strip=if #strip>0 then table.concat(strip,"   ")else(if field then "No quest finished this round"else "Win a round to earn Stars"),
   stripRight=if balance>=egg.cost then "You can hatch an egg"else clientUI.weeklyLine(),
@@ -4233,7 +4245,7 @@ function clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)
   and(not clientUI.DeckFeel.switch()or clientUI.DeckFeel.pickerWanted((board:GetAttribute("BestScore")or 0)==0,clientUI.feelPickerAsked==true))
  if want then
   local ok,pays=pcall(function()return HttpService:JSONDecode(board:GetAttribute("HeatPays")or "{}")end)
-  picker:show({selected=clientUI.pickedHeat or board:GetAttribute("NextHeat"),pays=if ok then pays else nil,
+  picker:show({selected=clientUI.pickedHeat or board:GetAttribute("NextHeat"),pays=if ok then pays else nil,daily=clientUI.dailyInfo(),
    wallet=nurseryState and nurseryState.nectar or 0,goal=clientUI.fieldView and not clientUI.fieldView.empty and clientUI.fieldView.title or nil,
    quest=clientUI.questLine(),questCount=clientUI.questCount(),questReady=clientUI.anyQuestReady()})
   -- An open quest log covers the picker (both are translucent LCD layers).
@@ -4241,8 +4253,28 @@ function clientUI.refreshDeckOverlays(over,sheetOpen,fieldActive,drops)
  else picker:hide()end
 end
 clientUI.heatCallbacks.select=function(key)clientUI.pickedHeat=key;audio:play("aim",1.1,.35)end
+-- Deck v2 Daily: the picker's Daily row (play today's shared round) and its board; a difficulty pick leaves the Daily.
+function clientUI.dailyInfo()
+ if require(ReplicatedStorage.Shared.FeatureFlags).DeckDaily~=true then return nil end
+ local ok,info=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyInfo")or "null")end)
+ return if ok and type(info)=="table"then info else nil
+end
+function clientUI.openDailyBoard(info)
+ clientUI.dailyBoard=clientUI.dailyBoard or require(script.DailyBoardView).new(gui)
+ clientUI.dailyBoard:show(info or clientUI.dailyInfo())
+ clientUI.accepted("tab")
+end
+clientUI.heatCallbacks.daily=function(info)
+ clientUI.feelPickerAsked=nil
+ if not(info and info.chosen)then request:FireServer("daily",true)end
+ clientUI.pickedHeat=nil;clientUI.heatStarted=true;clientUI.heatPicker:hide()
+ clientUI.accepted("confirm");if updateHud then task.defer(updateHud)end
+end
+clientUI.heatCallbacks.dailyBoard=function(info)clientUI.openDailyBoard(info)end
 clientUI.heatCallbacks.start=function(key)
  clientUI.feelPickerAsked=nil
+ local daily=clientUI.dailyInfo()
+ if daily and daily.chosen then request:FireServer("daily",false)end
  if board:GetAttribute("Heat")~=key or board:GetAttribute("NextHeat")~=key then request:FireServer("heat",key)end
  clientUI.pickedHeat=nil;clientUI.heatStarted=true;clientUI.heatPicker:hide()
  clientUI.accepted("confirm");if updateHud then task.defer(updateHud)end

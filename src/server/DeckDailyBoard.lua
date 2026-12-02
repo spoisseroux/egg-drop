@@ -1,0 +1,103 @@
+-- Deck v2 Daily boards (2026-12-02, Fable DECK-V2-DESIGN C): each player's best Daily score today, kept in the day's
+-- OrderedDataStore (DeckDaily.storeName: userId -> best, written only on an improvement, at most once per 30 s a player,
+-- as a max so a slower write never lowers a best), a "Here" list (this server's players, live) and a "Top today" list
+-- (the store's top 20, refreshed every 60 s). Every store call is pcall'd (Studio has no DataStore access: the boards
+-- then show this server only). The lists are published as JSON for the client ({n = name, s = score, u = userId}).
+-- deps: store(name) -> OrderedDataStore | nil, now(), names(userIds) -> {[userId] = displayName}, publish(key, json).
+local DeckDaily=require(game:GetService("ReplicatedStorage").Shared.DeckDaily)
+local Board={}
+Board.__index=Board
+Board.WriteGap,Board.TopGap,Board.HereSize=30,60,10
+
+function Board.new(deps)
+	return setmetatable({deps=deps,day=nil,best={},names={},pending={},lastWrite={},top={},topAt=-math.huge,loaded={}},Board)
+end
+local function score(n)return if type(n)=="number"and n==n and n>=0 and n<1e9 then math.floor(n)else 0 end
+-- A new game day starts every list fresh.
+function Board:roll(now)
+	local day=DeckDaily.day(now)
+	if day~=self.day then
+		self.day=day;self.best={};self.pending={};self.lastWrite={};self.top={};self.topAt=-math.huge;self.loaded={}
+	end
+	return day
+end
+function Board:store()
+	local name=DeckDaily.storeName(self.day)
+	if not name or not self.deps.store then return nil end
+	local ok,store=pcall(self.deps.store,name)
+	return if ok then store else nil
+end
+-- A joining player's saved best today (async-safe: never lowers a best recorded meanwhile).
+function Board:load(userId,name)
+	self:roll(self.deps.now())
+	self.names[userId]=name
+	if self.loaded[userId]then return self.best[userId]end
+	self.loaded[userId]=true
+	local store=self:store()
+	if store then
+		local ok,value=pcall(function()return store:GetAsync(tostring(userId))end)
+		if ok and score(value)>(self.best[userId]or 0)then self.best[userId]=score(value)end
+	end
+	return self.best[userId]
+end
+-- A finished Daily round: true when it beats today's best (queued for the store).
+function Board:record(userId,name,value,day)
+	self:roll(self.deps.now())
+	if day~=nil and day~=self.day then return false end -- a round from yesterday counts for yesterday only
+	self.names[userId]=name or self.names[userId]
+	value=score(value)
+	if value<=(self.best[userId]or 0)then return false end
+	self.best[userId]=value
+	self.pending[userId]=value
+	return true
+end
+function Board:bestOf(userId)return self.best[userId]or 0 end
+-- Writes the queued bests (at most once per WriteGap a player), as a max.
+function Board:flush(now)
+	local store=nil
+	for userId,value in pairs(self.pending)do
+		if now-(self.lastWrite[userId]or -math.huge)>=Board.WriteGap then
+			store=store or self:store()
+			self.pending[userId]=nil;self.lastWrite[userId]=now
+			if store then
+				task.spawn(function()
+					pcall(function()store:UpdateAsync(tostring(userId),function(old)return math.max(score(old),value)end)end)
+				end)
+			end
+		end
+	end
+end
+-- Pure: the Here list for these present players (userId -> name), best first, at most HereSize.
+function Board.hereList(best,present,size)
+	local list={}
+	for userId,name in pairs(present)do
+		local s=best[userId]
+		if s and s>0 then table.insert(list,{u=userId,n=name,s=s})end
+	end
+	table.sort(list,function(a,b)if a.s~=b.s then return a.s>b.s end;return a.u<b.u end)
+	while #list>(size or Board.HereSize)do table.remove(list)end
+	return list
+end
+-- A player's place on the Here list (1 = first), or nil.
+function Board.placeOf(list,userId)for i,e in ipairs(list)do if e.u==userId then return i end end;return nil end
+function Board:refreshTop(now)
+	if now-self.topAt<Board.TopGap then return false end
+	self.topAt=now
+	local store=self:store()
+	if not store then return false end
+	local ok,pages=pcall(function()return store:GetSortedAsync(false,DeckDaily.BoardSize)end)
+	if not ok or not pages then return false end
+	local ok2,page=pcall(function()return pages:GetCurrentPage()end)
+	if not ok2 or type(page)~="table"then return false end
+	local ids,list={}, {}
+	for _,entry in ipairs(page)do
+		local userId=tonumber(entry.key)
+		if userId then table.insert(ids,userId);table.insert(list,{u=userId,s=score(entry.value)})end
+	end
+	local names={}
+	if self.deps.names and #ids>0 then local okN,found=pcall(self.deps.names,ids);if okN and type(found)=="table"then names=found end end
+	for _,e in ipairs(list)do e.n=names[e.u]or self.names[e.u]or "Player"end
+	self.top=list
+	return true
+end
+return Board

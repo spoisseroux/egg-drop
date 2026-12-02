@@ -58,6 +58,18 @@ local Economy = require(script.EconomyAnalytics)
 local DeckEvents = require(script.DeckEvents)
 local DeckStars = require(ReplicatedStorage.Shared.DeckStars)
 local DeckBests = require(ReplicatedStorage.Shared.DeckBests)
+local DeckDaily = require(ReplicatedStorage.Shared.DeckDaily)
+-- Deck v2 Daily boards (DeckDailyBoard): today's bests in the day's OrderedDataStore, "Here" and "Top today" lists.
+local dailyBoard = require(script.DeckDailyBoard).new({
+	store = function(name) return game:GetService("DataStoreService"):GetOrderedDataStore(name) end,
+	now = os.time,
+	names = function(ids)
+		local out = {}
+		local infos = game:GetService("UserService"):GetUserInfosByUserIdsAsync(ids)
+		for _, info in ipairs(infos) do out[info.Id] = info.DisplayName end
+		return out
+	end,
+})
 local function sendDeckEvents(player, list, now)
 	for _, e in ipairs(list) do
 		pcall(if now then Economy.eventNow else Economy.event, player, e.name, e.value, e.fields)
@@ -760,6 +772,19 @@ local function publishHeat(board)
 	board.folder:SetAttribute("HeatGuided", board.heatGuided == true)
 	board.folder:SetAttribute("HeatPays", HttpService:JSONEncode(pays))
 	board.folder:SetAttribute("WinPays", HeatPayout.rangeText(board.runHeat or Config.DefaultHeat, boost, FeatureFlags.DeckStars == true))
+	-- Deck v2 Daily: what the picker's Daily button shows (unlocked, chosen, today's layout, rounds to unlock, today's best)
+	if FeatureFlags.DeckDaily == true then
+		local stats = board.nursery and board.nursery.state and board.nursery.state.stats
+		local rounds = stats and stats.rounds or 0
+		local now = os.time()
+		local day = DeckDaily.day(now)
+		local d = DeckDaily.descriptor(day, FeatureFlags.DeckAimGoals == true)
+		board.folder:SetAttribute("DailyInfo", HttpService:JSONEncode({
+			unlocked = DeckDaily.unlocked(rounds), need = math.max(0, DeckDaily.UnlockRounds - rounds),
+			chosen = board.nextDaily == true, title = d and d.title or "", left = DeckDaily.secondsLeft(now), day = day,
+			best = if board.dailyBestDay == day then board.dailyBest or 0 else 0,
+		}))
+	end
 end
 
 local function publishNursery(board)
@@ -964,7 +989,18 @@ local function reset(board, preset, sameField)
 	-- A run's heat is frozen here, before its first drop.
 	board.runHeat = HeatRequest.runHeat(board.heatGuided, board.nextHeat)
 	local descriptor
-	if field then
+	-- Deck v2 Daily (DeckDaily, FeatureFlags.DeckDaily): a player who chose the Daily (and has unlocked it) gets today's
+	-- shared layout and seed on Medium rules with 36 drops; the rotation does not advance. Never a guided round.
+	board.runDaily = nil
+	local dailyOn = field and FeatureFlags.DeckDaily == true and board.nextDaily == true and not board.heatGuided
+		and DeckDaily.unlocked(board.nursery.state.stats and board.nursery.state.stats.rounds)
+	if dailyOn then
+		local day = DeckDaily.day(os.time())
+		board.runHeat = DeckDaily.Heat
+		board.runDaily = day
+		descriptor = DeckDaily.descriptor(day, FeatureFlags.DeckAimGoals == true)
+	end
+	if field and not descriptor then
 		if sameField and board.field then
 			-- "template" (Pocket Menu restart): same field, fresh seed, so the egg queue is new.
 			local seed=if sameField=="template" then Random.new():NextInteger(1,2147483646) else board.field.descriptor.seed
@@ -984,7 +1020,8 @@ local function reset(board, preset, sameField)
 	board.runSequence = board.nursery.nextRunSeq
 	board.folder:SetAttribute("RunSequence", board.runSequence)
 	board.nursery.nextRunSeq += 1
-	board.field=if field then FieldRun.new({descriptor=descriptor,sequence=board.runSequence,heat=board.runHeat})else nil
+	board.field=if field then FieldRun.new({descriptor=descriptor,sequence=board.runSequence,heat=board.runHeat,budget=if board.runDaily then DeckDaily.Budget else nil})else nil
+	board.folder:SetAttribute("DailyRun", board.runDaily) -- deck v2: this round is the Daily (its game day)
 	-- Round items: power-up balls only in real fields (BUILD-PLAN item 7).
 	local itemsOn=BoardItems.enabled({field=field==true,guided=board.heatGuided,totalWins=board.nursery.state.totalWins})
 	local simOptions=nil
@@ -1039,7 +1076,7 @@ local function reset(board, preset, sameField)
 	board.deckBestKey = nil
 	board.folder:SetAttribute("DeckBest", nil)
 	board.folder:SetAttribute("DeckNewBest", nil)
-	if FeatureFlags.DeckBests == true and board.field and board.field.descriptor then
+	if FeatureFlags.DeckBests == true and board.field and board.field.descriptor and not board.runDaily then
 		local d = board.field.descriptor
 		board.deckBestKey = DeckBests.key(d.id, board.runHeat, d.variant)
 		if board.deckBestKey then board.folder:SetAttribute("DeckBest", DeckBests.encode(Progress.deckBest(board.profile, board.deckBestKey))) end
@@ -1056,6 +1093,7 @@ local function reset(board, preset, sameField)
 	board.folder:SetAttribute("FieldSuccess", false)
 	board.folder:SetAttribute("FieldStamps", nil) -- deck v2 stars: never the last round's on the next card
 	board.folder:SetAttribute("FieldStars", nil)
+	board.folder:SetAttribute("DailyResult", nil)
 	board.folder:SetAttribute("FieldReason", "")
 	board.folder:SetAttribute("FieldFinalStage", 0)
 	board.folder:SetAttribute("NectarAward", 0)
@@ -1169,6 +1207,15 @@ local function addPlayer(player)
 	if board.profileReady then board.firstSession = FirstSession.new(player, profile) end
 	board.mode = if hasPet(board) then "Room" else "Board"
 	boards[player] = board
+	if FeatureFlags.DeckDaily == true then
+		task.spawn(function()
+			local best = dailyBoard:load(player.UserId, player.DisplayName)
+			if boards[player] == board then
+				board.dailyBest, board.dailyBestDay = best or 0, dailyBoard.day
+				pcall(publishHeat, board)
+			end
+		end)
+	end
 	board.passes = {}
 	board.nextHeat = if Config.validHeat(profile.lastHeat) then profile.lastHeat else Config.DefaultHeat
 	StoreService.join(board)
@@ -1519,6 +1566,29 @@ StoreService.start({
 	end,
 })
 Players.PlayerAdded:Connect(addPlayer)
+-- Deck v2 Daily boards: every 5 s write queued bests and publish Here; every 60 s refresh Top today (ReplicatedStorage
+-- attributes DailyHere / DailyTop, JSON lists {n, s, u}).
+if FeatureFlags.DeckDaily == true then
+	task.spawn(function()
+		local Board = require(script.DeckDailyBoard)
+		local lastHere, lastTop = nil, nil
+		while true do
+			task.wait(5)
+			pcall(function()
+				local now = os.time()
+				dailyBoard:roll(now)
+				dailyBoard:flush(now)
+				local present = {}
+				for _, p in ipairs(Players:GetPlayers()) do present[p.UserId] = p.DisplayName end
+				local here = HttpService:JSONEncode(Board.hereList(dailyBoard.best, present))
+				if here ~= lastHere then lastHere = here; ReplicatedStorage:SetAttribute("DailyHere", here) end
+				dailyBoard:refreshTop(now)
+				local top = HttpService:JSONEncode(dailyBoard.top)
+				if top ~= lastTop then lastTop = top; ReplicatedStorage:SetAttribute("DailyTop", top) end
+			end)
+		end
+	end)
+end
 -- Slice A analytics: funnel step 8 on any Stars sink; session totals on leave.
 Economy.onSink = function(player)
 	local board = boards[player]
@@ -1962,10 +2032,35 @@ local function onBoardRequest(player, action, value, sticker)
 			runHeat = board.runHeat, cooling = now - board.lastReset < Config.ResetInterval }, value)
 		if decision == "Store" or decision == "Rebuild" then
 			board.nextHeat = value
+			board.nextDaily = nil -- deck v2: picking a difficulty leaves the Daily
 			Progress.setHeat(board.profile, value)
 			if decision == "Rebuild" then
 				board.lastReset = now
 				reset(board, board.sim.preset, true)
+			end
+		end
+		publishHeat(board)
+		return
+	end
+	-- Deck v2 Daily: `value` true plays today's shared Daily, false goes back to the picked difficulty. Same gate as a
+	-- heat change (a fresh field round, no payout pending), plus the unlock; applied by rebuilding the fresh round.
+	if action == "daily" then
+		if FeatureFlags.DeckDaily ~= true or typeof(value) ~= "boolean" then return end
+		if now - (board.lastHeatRequest or -math.huge) < .2 then return end
+		board.lastHeatRequest = now
+		local stats = board.nursery and board.nursery.state and board.nursery.state.stats
+		if value and not DeckDaily.unlocked(stats and stats.rounds) then return end
+		local decision = HeatRequest.decide({ mode = board.mode, ready = canProgress(board), payoutPending = board.payoutPending,
+			over = board.round.over, drops = board.sim.drops, field = board.field ~= nil, guided = board.heatGuided,
+			runHeat = board.runHeat, cooling = now - board.lastReset < Config.ResetInterval }, if value then DeckDaily.Heat else (board.nextHeat or Config.DefaultHeat))
+		if decision == "Store" or decision == "Rebuild" then
+			local changed = (board.nextDaily == true) ~= value
+			board.nextDaily = value
+			-- the Daily is Medium, so decide() may say Store for a fresh Medium round: rebuild a fresh, unstarted round here
+			if changed and board.field and not board.round.over and board.sim.drops == 0
+				and now - board.lastReset >= Config.ResetInterval then
+				board.lastReset = now
+				reset(board, board.sim.preset)
 			end
 		end
 		publishHeat(board)
@@ -2953,6 +3048,8 @@ settleReward = function(player, board)
 		clears = board.round.maxClears, drops = board.sim.drops, heat = board.runHeat,
 		maxTier = math.clamp(board.maxTier or 0, 0, #Config.Tiers), goalsMet = board.field.outcome.rootStage,
 		templateId = board.field.descriptor.id,
+		-- Deck v2 Daily: a 36-drop round (HatchProgress checks drops against DeckDaily.Budget and pays the day's +3)
+		daily = if board.runDaily then true else nil,
 		-- Lifetime counters (play-forever F1): merges this round, accepted item uses (BoardItems).
 		merges = math.clamp(board.merges or 0, 0, 10000), itemsUsed = math.clamp(board.itemSeq or 0, 0, 64),
 		-- Slice D: item kinds used this round (bits swap 1, pop 2, bomb 4, magnet 8).
@@ -2967,6 +3064,13 @@ settleReward = function(player, board)
 		summary.sharp = rated.sharp
 		board.folder:SetAttribute("FieldStamps", DeckStars.encode(rated))
 		board.folder:SetAttribute("FieldStars", rated.stars)
+	end
+	-- Deck v2 Daily: a won Daily's score against today's best (DeckDailyBoard); the card reads DailyResult.
+	if board.runDaily and summary.success and FeatureFlags.DeckDaily == true then
+		local improved = dailyBoard:record(player.UserId, player.DisplayName, summary.score, board.runDaily)
+		board.dailyBest, board.dailyBestDay = dailyBoard:bestOf(player.UserId), dailyBoard.day
+		board.folder:SetAttribute("DailyResult", HttpService:JSONEncode({ best = board.dailyBest, improved = improved, score = summary.score }))
+		pcall(publishHeat, board)
 	end
 	-- Deck v2 personal bests: a won round's score and stamps against this layout's best (the server's own values).
 	if board.deckBestKey and summary.success then
@@ -3658,7 +3762,7 @@ if RunService:IsStudio() then
 		if not board.field and not itemAction then return nil, "NoField" end
 		if action == "plain" or action == "tidy" then
 			board.field.rootStage = board.field.goalCount
-			board.sim.drops = FieldRun.Budget
+			board.sim.drops = board.field.budget or FieldRun.Budget
 			if action == "plain" then board.field.bonusHeight = -1 else table.clear(board.sim.eggs) end
 			publishState(board)
 			return board.runHeat
