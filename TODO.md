@@ -12,6 +12,8 @@ Order: retention before traffic before revenue. The game has ~172 visits in tota
 6. [ ] **Season pass** (once daily players are in the hundreds): a generous free track plus a Robux premium track of exclusive eggs and cosmetics; never power. Event items come as **event eggs with odds shown, not direct cosmetic packs** (gacha rule, 2026-11-27).
 7. [ ] **Async social:** deeper gifting, friend challenges on the compare stats. Matters for D30, after D1 holds.
 
+- [ ] **v4 MGO adaptation scope (2026-12-01, awaiting Spencer's approval; nothing built):** `V4-SCOPE-MGO-ADAPTATION-2026-12-01.md`. Album (Seedlings, Seed Packets), Garden Plots + garden looks, Lucky Blossoms, weekly events, friend boards, Garden Club pass later. 14 open questions; question 1 (direct Robux bundles vs the gacha rule) first. Slots after roadmap steps 1–3.
+
 Declined from the outside notes: renaming the listing (already "Hatch a Handheld Pal" since 2026-11-25); $1–3 direct cosmetic packs (they break the gacha rule); deeper monetization before retention.
 
 Updated November 14, 2026. Published private builds are recorded in [PLAY-BUILD.md](PLAY-BUILD.md). Latest: **private v685 published 2026-11-14** (reviewed runtime70e0440; current v3 music retained for phone QA). Verified source and local Studio evidence do not establish live save or physical-device coverage.
