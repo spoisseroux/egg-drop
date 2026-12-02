@@ -56,6 +56,8 @@ local Economy = require(script.EconomyAnalytics)
 -- 2026-12-02 deck round analytics (DeckEvents; artifacts/deck-live-data-2026-12-02/FINDINGS.md): the server logs each
 -- round's start, end (or quit) and the session's end, so the deck can be tuned on real players.
 local DeckEvents = require(script.DeckEvents)
+local DeckStars = require(ReplicatedStorage.Shared.DeckStars)
+local DeckBests = require(ReplicatedStorage.Shared.DeckBests)
 local function sendDeckEvents(player, list, now)
 	for _, e in ipairs(list) do
 		pcall(if now then Economy.eventNow else Economy.event, player, e.name, e.value, e.fields)
@@ -750,14 +752,14 @@ local function publishHeat(board)
 	local boost = StoreService.boost(board)
 	local pays = {}
 	for _, key in ipairs(Config.HeatOrder) do
-		local low, high = HeatPayout.range(key, boost)
+		local low, high = HeatPayout.range(key, boost, FeatureFlags.DeckStars == true)
 		pays[key] = { low, high }
 	end
 	board.folder:SetAttribute("Heat", board.runHeat or Config.DefaultHeat)
 	board.folder:SetAttribute("NextHeat", board.nextHeat or Config.DefaultHeat)
 	board.folder:SetAttribute("HeatGuided", board.heatGuided == true)
 	board.folder:SetAttribute("HeatPays", HttpService:JSONEncode(pays))
-	board.folder:SetAttribute("WinPays", HeatPayout.rangeText(board.runHeat or Config.DefaultHeat, boost))
+	board.folder:SetAttribute("WinPays", HeatPayout.rangeText(board.runHeat or Config.DefaultHeat, boost, FeatureFlags.DeckStars == true))
 end
 
 local function publishNursery(board)
@@ -1032,6 +1034,16 @@ local function reset(board, preset, sameField)
 	board.round = Round.new(if field then FieldRun.roundOptions(board.runHeat) elseif not hasPet(board) then { safe = true } else nil)
 	board.maxTier = 0
 	board.startBest = board.profile.bestScore
+	-- Deck v2 personal bests (DeckBests, FeatureFlags.DeckBests): this layout's best before the round, for the deck's
+	-- best chip and the card's "New best!" (only a field round with a pet; never the Welcome round).
+	board.deckBestKey = nil
+	board.folder:SetAttribute("DeckBest", nil)
+	board.folder:SetAttribute("DeckNewBest", nil)
+	if FeatureFlags.DeckBests == true and board.field and board.field.descriptor then
+		local d = board.field.descriptor
+		board.deckBestKey = DeckBests.key(d.id, board.runHeat, d.variant)
+		if board.deckBestKey then board.folder:SetAttribute("DeckBest", DeckBests.encode(Progress.deckBest(board.profile, board.deckBestKey))) end
+	end
 	board.folder:SetAttribute("ResetId", board.sim.serial)
 	board.merges = 0
 	board.chain = 0
@@ -1042,6 +1054,8 @@ local function reset(board, preset, sameField)
 	board.payoutPending = false
 	board.earnedPayout = nil
 	board.folder:SetAttribute("FieldSuccess", false)
+	board.folder:SetAttribute("FieldStamps", nil) -- deck v2 stars: never the last round's on the next card
+	board.folder:SetAttribute("FieldStars", nil)
 	board.folder:SetAttribute("FieldReason", "")
 	board.folder:SetAttribute("FieldFinalStage", 0)
 	board.folder:SetAttribute("NectarAward", 0)
@@ -2943,11 +2957,32 @@ settleReward = function(player, board)
 		merges = math.clamp(board.merges or 0, 0, 10000), itemsUsed = math.clamp(board.itemSeq or 0, 0, 64),
 		-- Slice D: item kinds used this round (bits swap 1, pop 2, bomb 4, magnet 8).
 		itemKinds = bit32.band(board.itemKinds or 0, 15) }
+	-- Deck v2 stars (2026-12-02, DeckStars; architect review): the sim still pays 6 or 8; the server rates the round from
+	-- its own verified values (tidy = the sim's 8, score and V+V clears from the server's replay) and pays 6 +2 +2. The
+	-- stamps go out with FieldSuccess so the card shows them in the same update.
+	if FeatureFlags.DeckStars == true and not board.welcome then
+		local tidy = summary.clean
+		local rated = DeckStars.evaluate({ heat = summary.heat, success = summary.success, tidy = tidy, score = summary.score, clears = summary.clears })
+		amount = rated.reward
+		summary.sharp = rated.sharp
+		board.folder:SetAttribute("FieldStamps", DeckStars.encode(rated))
+		board.folder:SetAttribute("FieldStars", rated.stars)
+	end
+	-- Deck v2 personal bests: a won round's score and stamps against this layout's best (the server's own values).
+	if board.deckBestKey and summary.success then
+		local stars = board.folder:GetAttribute("FieldStars") or 1
+		local compared = Progress.recordDeckBest(board.profile, board.deckBestKey, summary.score, stars)
+		if compared then
+			board.folder:SetAttribute("DeckNewBest", if compared.beatScore then "score" elseif compared.beatStars then "stars"
+				elseif compared.first then "first" else "")
+		end
+	end
 	board.settledRounds = (board.settledRounds or 0) + 1
 	sendDeckEvents(player, DeckEvents.ended(board, { heat = summary.heat, templateId = summary.templateId,
 		variant = board.field.descriptor and board.field.descriptor.variant, success = summary.success, tidy = summary.clean,
 		reason = board.field.outcome.reason, score = summary.score, chain = summary.chain, clears = summary.clears,
-		maxTier = summary.maxTier, goalsMet = summary.goalsMet, drops = summary.drops }))
+		maxTier = summary.maxTier, goalsMet = summary.goalsMet, drops = summary.drops,
+		stars = board.folder:GetAttribute("FieldStars"), sharp = summary.sharp }))
 	if board.firstSession then board.firstSession:roundSettled() end
 	-- Slice F: the companion at the end of the round earns the bond XP. It rides in a copy of
 	-- the boost table so the close-drain path (CloseProgress passes payout.boost) carries it too.

@@ -20,6 +20,7 @@ local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local Shared = ReplicatedStorage.Shared
 local Flags = require(Shared.FeatureFlags)
+local DeckStarsRules = require(game:GetService("ReplicatedStorage").Shared.DeckStars) -- deck v2: the stars amount matches too
 local Config = require(Shared.BoardConfig)
 local Sim = require(Shared.BoardSim)
 local RoundSim = require(Shared.BoardRoundSim)
@@ -729,7 +730,7 @@ function Host.stats(board)
 		local r, s = state.result, payout.summary
 		out.payout = { amount = payout.amount, success = s.success, score = s.score, chain = s.chain, clears = s.clears,
 			drops = s.drops, merges = s.merges, maxTier = s.maxTier, itemsUsed = s.itemsUsed, itemKinds = s.itemKinds, goalsMet = s.goalsMet }
-		out.payoutMatch = payout.amount == r.reward and s.success == r.success and s.score == r.score and s.chain == r.peakChain
+		out.payoutMatch = (payout.amount == r.reward or payout.amount == DeckStarsRules.evaluate({ heat = s.heat, success = r.success, tidy = r.tidy, score = r.score, clears = r.clears }).reward) and s.success == r.success and s.score == r.score and s.chain == r.peakChain
 			and s.clears == r.clears and s.drops == r.drops and s.merges == r.merges and s.maxTier == r.maxTier
 			and s.itemsUsed == r.itemsUsed and s.itemKinds == r.itemKinds and s.goalsMet == r.goalsMet and s.heat == r.heat
 			and s.templateId == r.templateId

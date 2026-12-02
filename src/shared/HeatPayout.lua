@@ -42,9 +42,11 @@ function Payout.total(amount, heat, boost)
 	return Payout.roundStars(amount, heat) * multiplier + bonus
 end
 
--- What a win pays at this heat for this player: plain and tidy totals.
-function Payout.range(heat, boost)
-	return Payout.total(Payout.Win, heat, boost), Payout.total(Payout.TidyWin, heat, boost)
+-- What a win pays at this heat for this player: plain and tidy totals. `stars` (deck v2, FeatureFlags.DeckStars): the top
+-- is a three-stamp round (6 +2 +2 = DeckStars.MaxReward).
+Payout.StarsTop = 10
+function Payout.range(heat, boost, stars)
+	return Payout.total(Payout.Win, heat, boost), Payout.total(if stars then Payout.StarsTop else Payout.TidyWin, heat, boost)
 end
 
 -- "×0.8", "×1", "×1.5"
@@ -55,8 +57,8 @@ function Payout.label(heat)
 end
 
 -- "9–12"
-function Payout.rangeText(heat, boost)
-	local low, high = Payout.range(heat, boost)
+function Payout.rangeText(heat, boost, stars)
+	local low, high = Payout.range(heat, boost, stars)
 	return low .. "–" .. high
 end
 

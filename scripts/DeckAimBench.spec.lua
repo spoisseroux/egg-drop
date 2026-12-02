@@ -16,6 +16,7 @@ return function(server)
 	local Config=require(Shared.BoardConfig)
 	local Objectives=require(Shared.FieldObjectives)
 	local Payout=require(Shared.HeatPayout)
+	local DeckStars=require(Shared.DeckStars)
 	local cases={}
 	local function env(name,default)local ok,v=pcall(function()return os.getenv(name)end);return tonumber(ok and v)or default end
 	local SEEDS,EXPERT=env("AIM_SEEDS",30),env("EXPERT_SEEDS",6)
@@ -161,6 +162,7 @@ return function(server)
 			local seeds=if policy=="expert"then EXPERT else SEEDS
 			local wins,tidy,stars,total,overflow,fives=0,0,0,0,0,0
 			local winScores,allScores,heights,directs,chains,clearRounds={},{},{},{},{},0
+			local sharpN,threeN,v2Stars=0,0,0
 			local byTemplate={}
 			for _,id in ipairs(Objectives.Order)do
 				local w=0
@@ -182,6 +184,10 @@ return function(server)
 					if(r.maxTier or 0)>=5 then fives+=1 end
 					table.insert(directs,r.directHits or 0);table.insert(chains,r.peakChain or 0)
 					if(r.clears or 0)>0 then clearRounds+=1 end
+					local e=DeckStars.evaluate({heat=heat,success=r.success,tidy=r.tidy,score=r.score,clears=r.clears})
+					if e.sharp then sharpN+=1 end
+					if e.stars==3 then threeN+=1 end
+					v2Stars+=Payout.roundStars(e.reward,heat)
 				end
 				table.insert(byTemplate,id.."="..w.."/"..seeds)
 			end
@@ -193,6 +199,8 @@ return function(server)
 			table.insert(lines,string.format("%s %-7s   direct p25/p50/p75/p90 %d/%d/%d/%d  peakChain p50/p90 %d/%d  clear(V+V) %d%%",
 				mode,policy,pct(directs,.25),pct(directs,.5),pct(directs,.75),pct(directs,.9),pct(chains,.5),pct(chains,.9),
 				math.floor(clearRounds/total*100+.5)))
+			table.insert(lines,string.format("%s %-7s   v2 stamps: sharp %d%% of rounds  three %d%%  stars/round v2 %.1f (today %.1f)",
+				mode,policy,math.floor(sharpN/total*100+.5),math.floor(threeN/total*100+.5),v2Stars/total,stars/total))
 		end
 	end
 	for _,line in ipairs(lines)do print("AIM "..line);table.insert(cases,line)end

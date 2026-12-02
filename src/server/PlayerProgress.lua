@@ -6,6 +6,8 @@ local Settings = require(game:GetService("ReplicatedStorage").Shared.DeckSetting
 local Backgrounds = require(game:GetService("ReplicatedStorage").Shared.DeckBackgrounds)
 local BoardConfig = require(game:GetService("ReplicatedStorage").Shared.BoardConfig)
 local DeckJuice = require(game:GetService("ReplicatedStorage").Shared.DeckJuiceCatalog)
+-- Deck v2 personal bests (DeckBests): per layout, heat and goal variant; merged as a per-key maximum like bestScore.
+local DeckBests = require(game:GetService("ReplicatedStorage").Shared.DeckBests)
 local PetAppearance=require(script.Parent.PetAppearance)
 local HatchGuard=require(script.Parent.HatchGuard)
 local EggCatalog=require(game:GetService("ReplicatedStorage").Shared.EggCatalog)
@@ -91,6 +93,7 @@ local function decode(key, record, success)
 		rank = rank,
 		charge = chargeOf(record, rank),
 		bestScore = bestOf(record),
+		deckBests = DeckBests.decode(record.deckBests),
 		-- The caller validates against the migrated nursery inventory after loading it.
 		companionId = if companion then companion.id
 			elseif rank > 0 then Pets[1].id else nil,
@@ -202,6 +205,7 @@ flush=function(profile)
 	if profile.loadFailed then return false, "Temporary" end
 	profile.saving = true
 	local rank, charge, best = profile.earnedRank, profile.earnedCharge, profile.earnedBest
+	local deckBests = profile.earnedDeckBests
 	local petChanges=table.clone(profile.petAppearanceChanges or {})
 	local appearance = profile.appearanceChange
 	local theme, sticker, themeAt = if appearance then appearance.theme else profile.theme,
@@ -224,6 +228,9 @@ flush=function(profile)
 		end
 		if best then
 			record.bestScore = math.max(best, bestOf(record))
+		end
+		if deckBests then
+			record.deckBests = DeckBests.merge(record.deckBests, deckBests)
 		end
 		if earnedTrials then
 			local completed = bit32.bor(trialsOf(record), earnedTrials)
@@ -284,6 +291,9 @@ flush=function(profile)
 	end
 	if best == profile.earnedBest then
 		profile.earnedBest = nil
+	end
+	if deckBests and deckBests == profile.earnedDeckBests then
+		profile.earnedDeckBests = nil
 	end
 	if appearance then
 		local verified=type(result)=="table" and result.theme==appearance.theme and result.sticker==appearance.sticker
@@ -388,7 +398,7 @@ flush=function(profile)
 	if juiceChange == profile.juiceChange then
 		profile.juiceChange = nil
 	end
-	if not (profile.earnedRank or profile.earnedBest or profile.themeAt or profile.companionAt or profile.companionChange
+	if not (profile.earnedRank or profile.earnedBest or profile.earnedDeckBests or profile.themeAt or profile.companionAt or profile.companionChange
 		or profile.earnedTrials or profile.soundChange or profile.motionChange or profile.heatChange or profile.greetChange or profile.menuChange or profile.whiteChange or profile.juiceChange or next(profile.petAppearanceChanges or {})) then
 		pending[profile] = nil
 	end
@@ -452,6 +462,27 @@ function Progress.stageCompanion(profile,pet,operationId,fence)
  local candidate=table.freeze({petId=pet.id,expectedOld=profile.companionId,id=operationId,at=at,writer=writer,generation=profile.companionGeneration,
   fence=table.freeze({epoch=fence.epoch,token=fence.token,revision=fence.revision,now=fence.now})})
  profile.lastCompanionAt=at;profile.companionChange=candidate;markDirty(profile);return candidate
+end
+
+-- Deck v2: a settled round's score and stamps against this layout's best (DeckBests.compare); saves an improvement.
+-- Returns the comparison (first / beatScore / beatStars / previous), or nil for an invalid key.
+function Progress.recordDeckBest(profile, key, score, stars)
+	if type(key) ~= "string" then return nil end
+	profile.deckBests = profile.deckBests or {}
+	local result = DeckBests.compare(profile.deckBests[key], score, stars)
+	local prev = profile.deckBests[key]
+	if not prev or result.best.s > prev.s or result.best.t > prev.t then
+		profile.deckBests[key] = result.best
+		-- a fresh table per change: the flush clears it only if no newer best arrived while it saved
+		local earned = table.clone(profile.earnedDeckBests or {})
+		earned[key] = result.best
+		profile.earnedDeckBests = earned
+		markDirty(profile)
+	end
+	return result
+end
+function Progress.deckBest(profile, key)
+	return profile.deckBests and profile.deckBests[key] or nil
 end
 
 function Progress.recordScore(profile, score)

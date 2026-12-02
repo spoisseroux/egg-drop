@@ -469,6 +469,11 @@ function View:paint(data)
  self.headline.set(data.headline or headline,accent,accent)
  self.headlineFit=math.min(1,(self.regions.middle.w-8)/math.max(1,self.headline.root.Size.X.Offset))
  self.subtitle.Text=data.title or "Round"
+ -- Deck v2 stars: a rated win shows its stamps in the round-name line
+ local stamps=self.owner.stampsLine and self.owner.stampsLine(data)
+ if stamps then self.subtitle.Text=stamps end
+ -- Deck v2 personal bests: a new best says so after the stamps
+ if stamps and data.bestNote and data.newBest then self.subtitle.Text=stamps.."  ·  "..data.bestNote end
  self.wallet.set(data.balance or 0)
  local pad=10;local lw=self.view.left.w
  if self.v3 then self:paintPayoutV3(data,pad,lw)else

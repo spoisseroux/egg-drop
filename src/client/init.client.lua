@@ -2619,6 +2619,19 @@ function clientUI.cycleResultsHeat(delta,wrap)
  request:FireServer("heat",nextKey);clientUI.accepted("tab");if updateHud then task.defer(updateHud)end
  return true
 end
+-- Deck v2 personal bests: the card's line about this layout's best ("Best 480 → 560", "New best: ★★★", "Best saved: 480").
+function clientUI.deckBestNote(score)
+ if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests~=true then return nil end
+ local kind=board:GetAttribute("DeckNewBest")
+ local Bests=require(ReplicatedStorage.Shared.DeckBests)
+ local before=Bests.decodeAttr(board:GetAttribute("DeckBest"))
+ local UICopy=require(ReplicatedStorage.Shared.UICopy)
+ if kind=="score"and before then return UICopy.get("deck.best.beat",{old=before.s,new=score or 0})end
+ if kind=="stars"then return UICopy.get("deck.best.stars",{stars=string.rep("★",board:GetAttribute("FieldStars")or 0)})end
+ if kind=="first"then return UICopy.get("deck.best.first",{score=score or 0})end
+ if before then return UICopy.get("deck.best.toBeat",{score=before.s})end
+ return nil
+end
 function clientUI.resultsData(final,runReceipt,score,best,peakChain)
  local owned=board:GetAttribute("OwnedPets")or 0
  local field=board:GetAttribute("HatchActive")==true and owned>0
@@ -2647,7 +2660,17 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   if missPay>0 then table.insert(rows,{name=require(ReplicatedStorage.Shared.UICopy).get(if missPay==1 then "coach.effortPay"else "coach.missPay"),amount=missPay})
   else
   table.insert(rows,{name="Round win",amount=win})
-  if roundStars>win then table.insert(rows,{name="Tidy stack",amount=roundStars-win,signed=true})end
+  if roundStars>win then
+   -- Deck v2 stars: Tidy then Sharp, each its own row (at the heat's rounding: Easy 5 / 6 / 8 shows +1 then +2)
+   if reward.sharp==true then
+    local okT,withTidy=pcall(Payout.roundStars,base-2,heat.key)
+    local tidyPart=if reward.tidy==true and okT then math.max(0,withTidy-win)else 0
+    if tidyPart>0 then table.insert(rows,{name="Tidy stack",amount=tidyPart,signed=true})end
+    table.insert(rows,{name=require(ReplicatedStorage.Shared.UICopy).get("deck.stars.sharpRow"),amount=roundStars-win-tidyPart,signed=true})
+   else
+    table.insert(rows,{name="Tidy stack",amount=roundStars-win,signed=true})
+   end
+  end
   end
   local doubled=(reward.total or roundStars)-roundStars-(reward.bonus or 0)-(if starterRow then starterRow.amount else 0)
   if doubled>0 then table.insert(rows,{name="2× Stars",amount=doubled,signed=true})end
@@ -2671,9 +2694,9 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   local UICopy=require(ReplicatedStorage.Shared.UICopy)
   if success==true then
    local up=({easy="medium",medium="hard"})[heat.key]
-   if up then local low,high=Payout.range(up);nudge=UICopy.get("results.nudge.up",{heat=Config.Heat[up].name,low=low,high=high})end
+   if up then local low,high=Payout.range(up,nil,require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true);nudge=UICopy.get("results.nudge.up",{heat=Config.Heat[up].name,low=low,high=high})end
   else
-   local low,high=Payout.range(heat.key);nudge=UICopy.get("results.nudge.again",{heat=heat.name,low=low,high=high})
+   local low,high=Payout.range(heat.key,nil,require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true);nudge=UICopy.get("results.nudge.again",{heat=heat.name,low=low,high=high})
   end
  end)
  local strip={}
@@ -2704,12 +2727,18 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   -- round once its receipt is in the same snapshot).
   todayEarned=if nurseryState and type(nurseryState.todayEarned)=="number"then nurseryState.todayEarned else nil,
   loss=not pending and(reward==nil or(reward.total or 0)==0),goals=clientUI.deckGoals(objective,stage or 0),
-  score=score,best=best,chain=peakChain,newBest=board:GetAttribute("NewBest")==true,
+  score=score,best=best,chain=peakChain,
+  -- Deck v2 personal bests (DeckBests): this layout's best (DeckNewBest from the server's settle); else the overall best
+  newBest=if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests==true then(board:GetAttribute("DeckNewBest")=="score"or board:GetAttribute("DeckNewBest")=="stars")else board:GetAttribute("NewBest")==true,
+  bestNote=clientUI.deckBestNote(score),
   strip=if #strip>0 then table.concat(strip,"   ")else(if field then "No quest finished this round"else "Win a round to earn Stars"),
   stripRight=if balance>=egg.cost then "You can hatch an egg"else clientUI.weeklyLine(),
   canLeave=owned>0,level=heat.index,questCount=clientUI.questCount(),canHatch=owned>0,
   questDone=clientUI.finishedQuest(reward),
-  tidy=success==true and reward~=nil and(reward.base or 0)>=Payout.TidyWin,eggName=egg.name,eggCost=egg.cost,
+  -- Deck v2 stars: the saved stamps say tidy (8 also pays a Sharp round that was not tidy); an older receipt reads the amount
+  tidy=success==true and reward~=nil and(if reward.tidy~=nil then reward.tidy==true else(reward.base or 0)>=Payout.TidyWin),eggName=egg.name,eggCost=egg.cost,
+  -- code review: a refused save shows no stamps (never "PERFECT ROUND!" over 0 Stars)
+  stamps=if status=="Refused"then nil else require(ReplicatedStorage.Shared.DeckStars).decode(board:GetAttribute("FieldStamps")),heatKey=heat.key,
   -- v2 S3: the round's stat gains (results Stats strip), levels from the pet's XP now.
   stats=require(script.StatToasts).resultsParts(reward and reward.stats,(function()
    local ps=nurseryState and nurseryState.petStats;local e=type(ps)=="table"and type(ps.pets)=="table"and ps.pets[board:GetAttribute("CompanionId")or ""]
@@ -2755,6 +2784,16 @@ updateHud = function()
 		if held>0 then score=math.max(0,score-held);chain=clientUI.netChain or chain end
 	end
 	local best = board:GetAttribute("BestScore") or 0
+	-- Deck v2 personal bests: the deck's BEST chip is this layout's best at this difficulty, "NEW BEST" once passed
+	local bestText = nil
+	if require(ReplicatedStorage.Shared.FeatureFlags).DeckBests == true then
+		local layoutBest = require(ReplicatedStorage.Shared.DeckBests).decodeAttr(board:GetAttribute("DeckBest"))
+		if layoutBest then
+			best = layoutBest.s
+			local UICopy = require(ReplicatedStorage.Shared.UICopy)
+			bestText = if (board:GetAttribute("Score") or 0) > layoutBest.s then UICopy.get("deck.best.chipNew") else UICopy.get("deck.best.chip", { score = layoutBest.s })
+		end
+	end
 	local charge = board:GetAttribute("HatchCharge") or 0
 	local owned = board:GetAttribute("OwnedPets") or 0
 	local mask = board:GetAttribute("TrialMask") or 0
@@ -2952,7 +2991,7 @@ updateHud = function()
 	roomCaption.TextTransparency = if unlocked then 0 else 0.35
 	-- In-LCD HUD (wide deck) and the view's back arrow.
 	local blocked=dropCaption:GetAttribute("BlockedCaption")
-	clientUI.deck:setHud({score=score,best=best,chain=chain,goals=if fieldActive then clientUI.deckGoals(clientUI.fieldView)else {},
+	clientUI.deck:setHud({score=score,best=best,bestText=bestText,chain=chain,goals=if fieldActive then clientUI.deckGoals(clientUI.fieldView)else {},
 		welcome=owned==0 and clientUI.attr("FieldPhase")=="Welcome",
 		message=if not fieldActive then status.Text else nil,statusLabel=if blocked then status.Text else nil,daily=clientUI.dailyRows(),
 		next={nextTier(),clientUI.attr("PreviewTier1")or 1,clientUI.attr("PreviewTier2")or 1},

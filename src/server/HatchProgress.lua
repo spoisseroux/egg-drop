@@ -50,6 +50,8 @@ local PaintRackState=require(script.Parent.PaintRackState)
 -- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh, read on its own and tolerantly.
 local Fresh=require(ReplicatedStorage.Shared.FreshItems)
 local BoardConfig=require(ReplicatedStorage.Shared.BoardConfig)
+-- Deck v2 stars (2026-12-02): a summary that carries `sharp` is checked against DeckStars, whatever the switch says.
+local DeckStars=require(ReplicatedStorage.Shared.DeckStars)
 local HeatPayout=require(ReplicatedStorage.Shared.HeatPayout)
 local StampCard=require(ReplicatedStorage.Shared.StampCard)
 local BookCatalog=require(ReplicatedStorage.Shared.BookCatalog)
@@ -1980,8 +1982,19 @@ Hatching.itemKindBit = Lifetime.itemKindBit
 -- same write (+2, or +3 on a win). Also read from boost.petId, so the close-drain path
 -- (CloseProgress passes payout.boost) carries it. Frozen in the candidate, never in the
 -- signature; an unknown or unowned pet simply earns nothing and the award is unaffected.
+-- The amount a round summary must pay: today's 6 / 8 / 0, or with Deck v2 stars (the summary carries `sharp`) the
+-- DeckStars reward recomputed from its own verified values (never the flag alone).
+function Hatching.expectedAmount(summary)
+	if summary.sharp ~= nil then
+		local e = DeckStars.evaluate({ heat = summary.heat, success = summary.success, tidy = summary.clean,
+			score = summary.score, clears = summary.clears })
+		if e.sharp ~= (summary.sharp == true) then return -1 end
+		return e.reward
+	end
+	return if summary.success then (if summary.clean then 8 else 6) else 0
+end
 function Hatching.award(handle, runSequence, amount, summary, boost, petId)
-	if not integer(runSequence) or runSequence < 1 or (amount ~= 0 and amount ~= 6 and amount ~= 8) then
+	if not integer(runSequence) or runSequence < 1 or (amount ~= 0 and amount ~= 6 and amount ~= 8 and amount ~= DeckStars.MaxReward) then
 		return false, "InvalidReward"
 	end
 	boost = if type(boost) == "table" then boost else {}
@@ -2011,7 +2024,8 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 			or (summary.itemsUsed ~= nil and not integer(summary.itemsUsed, Lifetime.RunItems))
 			-- Slice D: item kinds used this round, a 4-bit mask (swap, pop, bomb, magnet).
 			or (summary.itemKinds ~= nil and not integer(summary.itemKinds, Lifetime.ItemKindsMask))
-			or amount ~= (if summary.success then (if summary.clean then 8 else 6) else 0) then
+			or (summary.sharp ~= nil and (type(summary.sharp) ~= "boolean" or (summary.sharp and not summary.success)))
+			or amount ~= Hatching.expectedAmount(summary) then
 			return false, "InvalidSummary"
 		end
 	end
@@ -2054,7 +2068,9 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 		state.nectar += total + credited
 		state.lastAwardSeq = runSequence
 		state.lastRunReward = { sequence = runSequence, base = amount, heat = heat, roundStars = roundStars, total = total, bonus = paid - roundStars, missPay = missPay, starter = starter,
-			questAuto = credited, quests = moved, masteryPoints = marks, family = if run then run.family else nil, promotedTo = promoted }
+			questAuto = credited, quests = moved, masteryPoints = marks, family = if run then run.family else nil, promotedTo = promoted,
+			-- Deck v2 stars: the stamps themselves (8 no longer means tidy once Sharp pays +2)
+			tidy = if run and run.success then run.clean == true else nil, sharp = if run and run.success then run.sharp == true else nil }
 		-- Bond (slice F): a saved round finished with this companion. Ownership is checked
 		-- inside Bond.add against this snapshot; it can never fail the award.
 		if run then Bond.add(state, captured.petId, if run.success then Bond.XP.win else Bond.XP.round) end

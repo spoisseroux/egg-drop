@@ -60,7 +60,37 @@ function Results.nextDifficulty(order,key,delta,wrap)
  local n=#order;local index=table.find(order,key)or math.min(2,n)
  return order[if wrap then(index-1+delta)%n+1 else math.clamp(index+delta,1,n)]
 end
+-- Deck v2 stars (DeckStars; Fable DECK-V2-DESIGN A): a rated win's headline says how many stamps it earned.
+Results.StarHeadlines={"deck.stars.headline.one","deck.stars.headline.two","deck.stars.headline.three"}
+-- "★ Goals  ★ Tidy  ☆ Sharp" for a rated round (nil without stamps or on a loss).
+function Results.stampsLine(data)
+ local st=data and data.stamps
+ if type(st)~="table"or not st.goals then return nil end
+ local function stamp(on,key)return(if on then "★ "else "☆ ")..UICopy.get("deck.stars."..key)end
+ return stamp(true,"goals").."  "..stamp(st.tidy,"tidy").."  "..stamp(st.sharp,"sharp")
+end
+-- The nearest missed stamp, said as what earns it ("Sharp: 1100 points, or merge two V balls"); nil when none.
+function Results.stampHint(data)
+ local st=data and data.stamps
+ if type(st)~="table"or not st.goals then return nil end
+ local Stars=require(game:GetService("ReplicatedStorage").Shared.DeckStars)
+ local missing=Stars.nextMissing(st,data.heatKey)
+ if missing=="tidy"then return UICopy.get("deck.stars.hint.tidy")end
+ if missing=="sharp"then
+  local heat=data.heatKey or "medium"
+  local score=Stars.sharpScore(heat)
+  local rule=Stars.Sharp[heat]or Stars.Sharp.medium
+  local key=if rule.both then "deck.stars.hint.sharpBoth"elseif rule.clear then "deck.stars.hint.sharpEither"else "deck.stars.hint.sharpScore"
+  return UICopy.get(key,{score=score or 0,got=data.score or 0})
+ end
+ return nil
+end
 function Results.headline(data)
+ local st=data.stamps
+ if data.outcome=="clear"and data.newBest and type(st)=="table"then return UICopy.get("deck.best.headline"),false end
+ if data.outcome=="clear"and type(st)=="table"and st.goals and(st.stars or 0)>=1 then
+  return UICopy.get(Results.StarHeadlines[math.clamp(st.stars,1,3)]),false
+ end
  if data.outcome=="clear"then
   if data.tidy then return "TIDY WIN!",false end
   if data.newBest then return "NEW BEST!",false end
@@ -827,7 +857,29 @@ function Results:showInPlace(data,view)
  end
  if data.result then self.feedback:observe(data.result,true)end
  if not self.feedback.active then self.inPlace:paintCount(nil)end
+ if opening then self.stampsCued=nil end
+ if not data.pending then self:cueStamps(data)end
  self.inPlace:start()
+end
+-- Deck v2 stars: one rising stamp thunk per earned stamp, .35 s apart, after the headline lands; three of three adds the
+-- chord. Once per results screen (stampsCued), when the stamps are known. Stand-in cues until Fable picks the stamp sound.
+Results.StampAt,Results.StampGap=.55,.35
+function Results:cueStamps(data)
+ local st=data and data.stamps
+ local audio=self.options.audio
+ if self.stampsCued==(data and data.result and data.result.sequence)or type(st)~="table"or not st.goals or not(audio and audio.play)then return end
+ self.stampsCued=data.result and data.result.sequence or true
+ local earned={st.goals,st.tidy,st.sharp}
+ local n=0
+ for index,on in ipairs(earned)do
+  if on then
+   n+=1
+   local at=Results.StampAt+(index-1)*Results.StampGap
+   local pitch=1+.12*(n-1) -- code review: each stamp its own pitch (the shared n had moved on when the delays fired)
+   task.delay(at,function()if self.visible then pcall(function()audio:play("goal_tick",pitch,.42)end)end end)
+  end
+ end
+ if n==3 then task.delay(Results.StampAt+3*Results.StampGap,function()if self.visible then pcall(function()audio:play("new_best",1.05,.4)end)end end)end
 end
 function Results:show(data,compact)
  if type(compact)=="table"and compact.inPlace then return self:showInPlace(data,compact)end
@@ -852,9 +904,12 @@ function Results:show(data,compact)
  local accent=Kit.colorFor(self.host,"accent");local grey=Color3.fromHex("#8C949D")
  self.headline.set(headline,if missed then grey else accent,if missed then grey else accent)
  self.subline.Text=(data.title or "Round").."  ·  "..(data.difficulty or "Medium")
+ -- Deck v2 stars: the stamps line takes the subline on a rated win (the round's name is on the goals card)
+ local stamps=Results.stampsLine(data)
+ if stamps then self.subline.Text=stamps end
  self:paintRows(data)
  if self.saved then self.saved.Text=UICopy.get(if data.pending then "results.saved.pending"else "results.saved.done");self.saved.Visible=not self.phone and not self.compact and not loss end
- if self.nudge then self.nudge.Text=data.nudge or "";self.nudge.Position=UDim2.fromOffset(18,if loss then 92 else 214)end
+ if self.nudge then self.nudge.Text=(if data.newBest then data.bestNote else nil)or Results.stampHint(data)or data.bestNote or data.nudge or "";self.nudge.Position=UDim2.fromOffset(18,if loss then 92 else 214)end
  if self.saved and not self.phone and not self.compact then self.saved.Position=UDim2.fromOffset(18,240)end
  self:paintGoals(data)
  if self.statsLine then
@@ -894,6 +949,8 @@ function Results:show(data,compact)
   self.feedback:setBeats(beats)
  else self.feedback:setBeats({})end
  if data.result then self.feedback:observe(data.result,true)end
+ if opening then self.stampsCued=nil end
+ if not data.pending then self:cueStamps(data)end
  local audio=self.options.audio
  -- Losing always has a sound (QA 2026-11-13): the `lose` cue once per results
  -- screen, as soon as the miss is known (on opening, or when a pending save lands).

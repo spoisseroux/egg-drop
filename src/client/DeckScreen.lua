@@ -1874,7 +1874,7 @@ function Screen:setHud(data)
  if h.phone then return self:setCompactHud(data)end
  local compact=self.geometry and self.geometry.compact
  h.score.Text=tostring(data.score or 0);rollScore(h.score,data.score,plain)
- if h.best then h.best.Text="BEST "..tostring(data.best or 0)end
+ if h.best then h.best.Text=data.bestText or("BEST "..tostring(data.best or 0))end
  h.chain.Text="×"..tostring(data.chain or 0);h.chainBar.set(math.min(5,data.chain or 0));self:paintChain(data.chain)
  local goals=data.goals or {}
  local status=data.message

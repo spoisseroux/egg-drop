@@ -7,6 +7,7 @@
 --   DeckRoundEnd    value: score                      fields: heat | layout | win_tidy / win / overflow / incomplete
 --   DeckRoundStats  value: peak chain                 fields: t1-t5 (biggest ball) | g<goals>c<clears, 3+> | drops bucket
 --   DeckRoundQuit   value: drops so far               fields: heat | layout | restart / left
+--   DeckStars       value: stamps 0-3 (deck v2)   fields: heat | layout | sharp / plain
 --   DeckSessionEnd  value: rounds finished            fields: last outcome or none | last heat or none | rounds bucket
 -- `layout` is the goal layout id with ":aim" for Medium's aim goals (FieldObjectives variant), so a change of goals
 -- reads as its own row. RoundWon / RoundLost stay as they are (history stays comparable).
@@ -80,7 +81,13 @@ function Events.ended(board,summary)
 	board.deckFinished=(board.deckFinished or 0)+1
 	board.deckLastOutcome=Events.outcome(summary.success==true,summary.tidy==true,summary.reason)
 	board.deckLastHeat=summary.heat
-	return Events.finish(summary)
+	local list=Events.finish(summary)
+	-- Deck v2 stars: the round's stamps as their own event (DeckRoundEnd is at Roblox's three-field limit).
+	if type(summary.stars)=="number"then
+		table.insert(list,{name="DeckStars",value=math.clamp(math.floor(summary.stars),0,3),
+			fields={heatOf(summary.heat),Events.layout(summary.templateId,summary.variant),if summary.sharp then "sharp"else "plain"}})
+	end
+	return list
 end
 function Events.abandoned(board,drops,cause)
 	local round=type(board)=="table"and board.deckRound
