@@ -4,7 +4,8 @@
 
 Order: retention before traffic before revenue. The game has ~172 visits in total, so read real numbers before building.
 
-1. [ ] **Dec 3: early read** (reminder set). A vs D ads (plays ÷ impressions, CTR, spend). Creator Hub for the ad cohort: play rate, first-session funnel (`FirstSession.lua` steps), D1 retention, session length. Name the worst drop-off.
+1. [x] **Dec 3: early read** (reminder set). A vs D ads (plays ÷ impressions, CTR, spend). Creator Hub for the ad cohort: play rate, first-session funnel (`FirstSession.lua` steps), D1 retention, session length. Name the worst drop-off.
+   - Done: A and D tied at 0.18% play rate; D1 2.6% (2 of 76, thin); worst real drop In the garden → First pet (202 → 107). Funnel steps 7–11 are wrong (Toy given never asked for). [Report](artifacts/growth/2026-12-03-early-read.md).
 2. [ ] **Dec 8: A vs D final + funnel** (reminder set; the ads end Dec 6, and plays lag up to 48 h). Winner: at least 1.3× the other's play rate and 15+ plays (README `artifacts/store-listing/v4-live-1204/`). The winner becomes the Home tile; S goes against it in week two. Then pick the fix for the worst drop-off.
 3. [ ] **Fix the worst drop-off** that Dec 3 and Dec 7 show (onboarding, first hatch, first deck round, whatever the funnel says).
 4. [ ] **Make the existing daily loop visible.** No new systems: the Bonus Egg nap, daily stamps, daily egg racks and This Week already exist. Add a visible streak count and a clear "come back tomorrow for …" at the end of a session.
