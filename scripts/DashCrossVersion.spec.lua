@@ -76,6 +76,9 @@ return function(_,offline)
 				out[i]=string.gsub(line,'("name":"Wardrobe",[^{}]-"total":)(%d+)',function(head,total)return head..tostring(tonumber(total)+retired)end)
 			end
 		end
+		-- Retention R1 (2026-12-03): the lease renew and release now stamp the save's `lastAt` (an additive field the base
+		-- build never writes); everything else must still match byte for byte.
+		for i,line in ipairs(out)do out[i]=string.gsub(line,'"lastAt":%d+,?',"")end
 		return out
 	end
 	test("off: every reply, snapshot and save of a three-day script is the base build's, byte for byte",function()

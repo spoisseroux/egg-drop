@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local FeatureFlags = require(Shared.FeatureFlags)
 local Onboard = require(Shared.Onboard)
+local Economy = require(script.Parent.EconomyAnalytics)
 
 local FirstSession = {}
 FirstSession.__index = FirstSession
@@ -71,6 +72,35 @@ FirstSession.V3StepKeys = table.freeze(v3Keys)
 -- Hooks (hit) that are not a v3 step become a custom event of the same name, once (the plan: First drop is one).
 FirstSession.V3Events = table.freeze({ FirstDrop = true, GardenWalkthrough = true, FirstMachine = true, FirstQuest = true,
 	FirstSpend = true, SecondRound = true })
+-- First session v4 (retention SCOPE R1 + architect review, 2026-12-03): a named funnel "FirstSessionV4" beside the v3
+-- onboarding funnel (kept two weeks for comparison). The chain holds only beats every course order forces (Board ready,
+-- Bear hatched, In the garden, Tutorial complete): a beat a player can skip would hold every later step forever. Every
+-- beat, forced or not, is also once per session the ONE custom event "V4Beat" (Roblox allows 100 event names per
+-- experience, so the beat is a field, never a name): value = the session second it came at, CustomField01 = the course
+-- arm, CustomField02 = the beat ("V4_NN_Name", NN sorts them in the course's usual order). "V4LeftAt" (init.server's
+-- PlayerRemoving, logged there directly: emit drops calls once the player has left) reports the last beat reached.
+-- The named funnel's session id is the player's UserId (one first session per player; code review: unique per session).
+FirstSession.V4Funnel = "FirstSessionV4"
+FirstSession.V4Event = "V4Beat"
+FirstSession.V4LeftAt = "V4LeftAt"
+FirstSession.V4Chain = table.freeze({ BoardReady = 1, BearMet = 2, InGarden = 3, AllSet = 4 })
+FirstSession.V4ChainNames = table.freeze({ "Board ready", "Bear hatched", "In the garden", "Tutorial complete" })
+FirstSession.V4Beats = table.freeze({
+	BoardReady = "V4_01_BoardReady", FirstMerge = "V4_02_FirstMerge", BearMet = "V4_03_BearHatched",
+	InGarden = "V4_04_InGarden", PetOpened = "V4_05_PetOpened", FirstPet = "V4_06_FirstPet",
+	GiftHatched = "V4_07_GiftHatched", MachineOpen = "V4_08_MachineOpen", NestTucked = "V4_09_Tucked",
+	DeckLesson = "V4_10_DeckLesson", AllSet = "V4_11_AllSet", PetBackedOut = "V4_PetBackedOut",
+	Min01 = "V4_Min01", Min03 = "V4_Min03", Min05 = "V4_Min05", Min10 = "V4_Min10",
+})
+FirstSession.V4Minutes = table.freeze({ { 60, "Min01" }, { 180, "Min03" }, { 300, "Min05" }, { 600, "Min10" } })
+-- Timers (and the back-out) are not "where they were" for LeftAt.
+local v4Timer = { Min01 = true, Min03 = true, Min05 = true, Min10 = true, PetBackedOut = true }
+-- The course arm for CustomField01. Until the R5 split ships: the order the switches give, read at each beat.
+function FirstSession.v4Arm()
+	local ok, on = pcall(Onboard.order3On)
+	return if ok and on == true then "order3" else "base"
+end
+
 -- Is Onboarding v3 on for this player's session? All three parts (the 11 steps need the Bear, the needs and the nest).
 -- The follow part is the per-session capture the tour uses (Onboard.sessionFollow), so the funnel and the tour agree.
 function FirstSession.v3On(player)
@@ -108,7 +138,15 @@ function FirstSession.new(player, profile, options)
 		analytics = options.analytics or AnalyticsService, players = options.players or Players,
 		defer = options.defer or task.defer, held = {}, forced = options.v3, waiting = {},
 		ready = options.ready or configReady, delay = options.delay or task.delay,
+		v4 = flags.FirstSessionV4 == true, beats = {}, chain4 = {}, held4 = {}, clock = options.clock or os.clock,
+		arm = options.arm or FirstSession.v4Arm,
 	}, FirstSession)
+	self.startedAt = self.clock()
+	if self.v4 then
+		for _, mark in ipairs(FirstSession.V4Minutes) do
+			pcall(self.delay, mark[1], function() self:beat(mark[2]) end)
+		end
+	end
 	local ok, problem = pcall(self.delay, FirstSession.FiveMinutes, function()
 		self:record("FiveMinutes")
 		if not self:queue("afterFive") then self:afterFive() end
@@ -134,7 +172,8 @@ function FirstSession:emit(kind, ...)
 			self.sink(self.player, kind, ...)
 			return
 		end
-		local method = if kind == "step" then "LogOnboardingFunnelStepEvent" else "LogCustomEvent"
+		local method = if kind == "step" then "LogOnboardingFunnelStepEvent"
+			elseif kind == "funnel" then "LogFunnelStepEvent" else "LogCustomEvent"
 		self.defer(function(...)
 			if self.player.Parent ~= self.players then
 				return
@@ -238,6 +277,11 @@ end
 -- eggs station only. Old table: the hook's step, exactly as before. v3: its step, or a custom event for the hooks that
 -- are not one. Board ready is step 1 in both, so it logs without choosing the table.
 function FirstSession:hit(hook, detail)
+	if hook == "FirstMachine" then
+		if detail == "hatch" then self:beat("MachineOpen") end
+	else
+		self:beat(hook)
+	end
 	if hook == "BoardReady" then return self:advance(1) end
 	if self:queue("hit", hook, detail) then return false end
 	if not self.v3 then
@@ -280,6 +324,7 @@ end
 -- A round began on the board. The Welcome round ends with the Bear, so the first round
 -- started after step 4 is the player's second round (step 9; it logs once step 8 has).
 function FirstSession:roundStarted()
+	if self.beats[FirstSession.V4Beats.BearMet] then self.v4RoundAfterBear = true end
 	if self:queue("roundStarted") then return end
 	if self.v3 then
 		-- v3: a round started after the Bear was met (the custom event SecondRound); its settle is step 9.
@@ -300,6 +345,7 @@ end
 
 -- A round's reward began to settle. v3 only: the first one started after the Bear is SecondRoundDone.
 function FirstSession:roundSettled()
+	if self.v4RoundAfterBear then self:beat("DeckLesson") end
 	if self:queue("roundSettled") then return end
 	if self.v3 and self.roundAfterBear then
 		self:advanceV3(FirstSession.V3Steps.SecondRoundDone)
@@ -308,6 +354,7 @@ end
 
 -- A one-time custom event. In v3, FirstPet, FiveMinutes and TenMinutes are steps too (held until their turn).
 function FirstSession:record(name)
+	self:beat(name)
 	if not self.milestones[name] then
 		self.milestones[name] = true
 		self:emit("event", name, 1)
@@ -319,6 +366,52 @@ function FirstSession:record(name)
 end
 function FirstSession:recordStep(name)
 	if self.v3 then self:advanceV3(FirstSession.V3Steps[name]) end
+end
+
+-- v4: seconds since the session object was made.
+function FirstSession:age()
+	return math.max(0, math.floor(self.clock() - (self.startedAt or self.clock())))
+end
+-- Roblox's custom-field shape for the real call; the specs' sink sees the plain array.
+function FirstSession:pack(fields)
+	if self.sink then return fields end
+	return Economy.customFields(fields)
+end
+function FirstSession:v4Fields(extra)
+	local ok, arm = pcall(self.arm)
+	return { if ok and type(arm) == "string" then arm else "base", extra }
+end
+-- v4: a beat (the hook names in V4Beats; anything else is ignored). Once per session: the custom event, then, for the
+-- forced beats, the chain step (held and flushed in order, like v3).
+function FirstSession:beat(hook)
+	if not self.v4 then return false end
+	local name = FirstSession.V4Beats[hook]
+	if not name or self.beats[name] then return false end
+	self.beats[name] = true
+	if not v4Timer[hook] then self.lastBeat = name end
+	local fields = self:v4Fields()
+	self:emit("event", FirstSession.V4Event, self:age(), self:pack(self:v4Fields(name)))
+	local step = FirstSession.V4Chain[hook]
+	if step then self:advanceV4(step, fields) end
+	return true
+end
+function FirstSession:advanceV4(step, fields)
+	if self.chain4[step] then return false end
+	if step > 1 and not self.chain4[step - 1] then self.held4[step] = fields;return false end
+	repeat
+		local f = self.held4[step] or fields
+		self.held4[step] = nil
+		self.chain4[step] = true
+		self:emit("funnel", FirstSession.V4Funnel, tostring(self.player.UserId or "first"), step, FirstSession.V4ChainNames[step], self:pack(f))
+		step += 1
+	until not self.held4[step]
+	return true
+end
+-- v4: the LeftAt event for the PlayerRemoving handler to log at once (Economy.eventNow): name, value (session seconds),
+-- fields {arm, last beat}. Nil when v4 is off.
+function FirstSession:leftAt()
+	if not self.v4 then return nil end
+	return FirstSession.V4LeftAt, self:age(), self:v4Fields(self.lastBeat or "none")
 end
 
 return FirstSession

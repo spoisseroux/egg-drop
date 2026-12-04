@@ -10,6 +10,22 @@ Social design is Fable's, in `SOCIAL-DESIGN.md`. This file is the engineering sc
 
 Code facts below come from a read of the tree on 2026-12-03. File:line references are at that commit (579623c6).
 
+## Spencer's decisions (2026-12-03)
+
+"Otherwise go forward with all recommended, getting reviews done, and fable reviews for any new ui."
+
+Taken as Fable's recommendation on every call:
+- Days together is a count that never breaks, with eggs on days 3, 7 and 14 and a charm on day 30.
+- The Friend Egg is the invite reward. The inviter is paid only when the friend returns on day 2, with a cap of 3.
+- The invite line is "{displayName} wants you to meet their pal in {experienceName}!". It is shown to him again before it goes into Creator Hub.
+- Treats replace Lucky Blossoms.
+- When a player has no friends present, empty gardens are filled from the Top today board.
+- The Together bonus is on: +1 Star per round, 5 a day.
+
+Every new UI gets a Fable review of real renders. Every slice gets a code review.
+
+Open Cloud (R7): he asked whether we can make it ourselves. The key is created in Creator Hub, and he pastes the secret where it goes, because agents never type API keys. The host is a Cloudflare Worker cron (recommended) unless he says otherwise.
+
 ## Architect review (2026-12-03): changes applied to this plan
 
 Verdict: the shape is mostly right. Two real bugs, both fixed below.

@@ -1122,6 +1122,20 @@ local grantWelcome
 -- grantWelcome: busy-aware, one write at a time, retried every 2 s, stops on close. The
 -- ownership bit is the receipt, so a replay on any server converges; an ambiguous write is
 -- left to the background Nursery.retry loop. With SecondPet off, owed() is empty: no loop.
+-- Return visits (retention SCOPE R1, ReturnVisit): once per board, for a save that has played before. `lastAt` is the
+-- value the save had when it loaded (the caller reads it before any lease renew can stamp a new one).
+local function logReturn(player, board, lastAt)
+	if board.returnLogged or FeatureFlags.ReturnVisit ~= true or not board.profile or board.profile.newSave == true then return end
+	board.returnLogged = true
+	pcall(function()
+		local state = board.nursery.state
+		local now = DateTime.now().UnixTimestampMillis / 1000
+		local name, value, fields = require(script.ReturnVisit).event({ lastAt = lastAt, nest = state.nest,
+			dailyClaimDay = state.dailyClaimDay }, now, { dayOf = require(ReplicatedStorage.Shared.DailyContracts).dayOf,
+			nestReady = require(ReplicatedStorage.Shared.Nest).ready })
+		if name then Economy.event(player, name, value, fields) end
+	end)
+end
 local function grantEarned(player, board)
 	if board.earnedRunning or #EarnedPets.owed(board.nursery.state) == 0 then return end
 	board.earnedRunning = true
@@ -1180,6 +1194,8 @@ local function addPlayer(player)
 	end
 	local profile = Progress.load(player.UserId)
 	local nursery = Nursery.load(player.UserId, profile)
+	-- Return visits (code review): the previous session's lastAt, read before anything can renew the lease
+	local joinLastAt = type(nursery.state) == "table" and nursery.state.lastAt or nil
 	-- v2 S2: the pet that earns stat XP for quests, stamps and book milestones.
 	nursery.statPetOf = function() return profile.companionId end
 	-- Fail closed until PolicyService answers: restricted players get fixed-order eggs.
@@ -1236,6 +1252,8 @@ local function addPlayer(player)
 	publishPetAppearance(board)
 	-- Slice E repair-on-join: a pet already earned but not granted yet.
 	if board.profileReady then grantEarned(player, board) end
+	-- Return visits (retention R1): a save that has played before reports how long it was away and what waited for it.
+	if board.profileReady then logReturn(player, board, joinLastAt) end
 	-- Private beta and Studio: the owner can set the test save's Stars with "/stars N" in chat
 	-- (Stars store access testing, Spencer 2026-11-21). Live: never connected.
 	-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
@@ -1627,6 +1645,14 @@ Players.PlayerRemoving:Connect(function(player)
 	local board = boards[player]
 	if board then
 		Economy.eventNow(player, "SessionRounds", board.sessionRounds or 0)
+		-- First session v4 (retention R1): where a first-session player was when they left. Logged here at once (the
+		-- session's own emit is deferred and drops calls once the player has gone). Best effort; the minute beats back it up.
+		if board.firstSession then
+			pcall(function()
+				local name, value, fields = board.firstSession:leftAt()
+				if name then Economy.eventNow(player, name, value, fields) end
+			end)
+		end
 		sendDeckEvents(player, DeckEvents.abandoned(board, board.sim and board.sim.drops or 0, "left"), true)
 		local last = DeckEvents.sessionEnd(board.deckFinished or 0, board.deckLastOutcome, board.deckLastHeat)
 		pcall(Economy.eventNow, player, last.name, last.value, last.fields)
@@ -2839,7 +2865,11 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 					local called,granted,why,record=pcall(Nursery.giftEgg,board.nursery,kind,{nest=not okNest or nestOn==true,mask=board.coachPending})
 					board.nurseryBusy=false -- always freed, even when the call threw
 					if not called then warn("[Gift] "..tostring(granted));return false,"Unavailable"end
-					if granted and why=="Saved"and type(record)=="table"then Economy.event(player,"EggOpened_gift",1,{kind,tostring(record.item)})end
+					if granted and why=="Saved"and type(record)=="table"then
+						Economy.event(player,"EggOpened_gift",1,{kind,tostring(record.item)})
+						-- First session v4 (retention R1): the first gift hatched (once per session)
+						if board.firstSession then board.firstSession:beat("GiftHatched")end
+					end
 					return granted,why,record
 				end,
 				wait=function(seconds)task.wait(seconds)end,
@@ -3823,6 +3853,8 @@ task.spawn(function()
 							if board.firstSession then board.firstSession:hit("BoardReady") end
 							-- Slice E repair-on-reload: a pet already earned but not granted yet.
 							grantEarned(player, board)
+							-- Return visits (code review): a join that first came up Locked or Unavailable is counted here instead
+							logReturn(player, board, type(replacement.state) == "table" and replacement.state.lastAt or nil)
 						elseif replacement.status == "Ready" then
 							-- Never enable play over a dirty/unhydrated provisional profile.
 							Nursery.release(replacement)

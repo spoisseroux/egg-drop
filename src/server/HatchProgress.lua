@@ -2495,6 +2495,9 @@ local function maintain(handle, releasing)
 		if type(previous) ~= "table" or not fenced(handle, previous.hatching, handle.adapter.now()) then return nil end
 		local root = clone(previous)
 		root.hatching.lease.expiresAt = if releasing then 0 else handle.adapter.now() + Hatching.LeaseSeconds
+		-- Return visits (retention R1, 2026-12-03): the last time this save was in play, on every renew and the release
+		-- (additive and optional; ReturnVisit reads the one the save had at join, before the first renew here).
+		root.hatching.lastAt = math.floor(handle.adapter.now())
 		if seen then
 			local merged = clone(root.hatching)
 			if pcall(Hatching.mergeFresh, merged, seen) then root.hatching = merged; seenWritten = seen
