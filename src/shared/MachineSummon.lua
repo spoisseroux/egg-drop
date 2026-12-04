@@ -12,6 +12,24 @@ Summon.Ahead=4.5     -- the stand spot, machine-local studs in front (+Z) of its
 Summon.Cooldown=1.5  -- a second ask this soon after a move is refused
 Summon.Fresh=3       -- the client treats its own ask as moved for this long (the capsule shot, not the pocket version)
 Summon.Action="machineSummon"
+-- Retention slice 3 (SLICE3-BRIEF R4, Onboard `gifthere`; architect review 4): the first gift's hop. The ask carries
+-- {hop = id} (a client id, HopIdMax characters at most); the server answers that id, moved or not ({moved, reason,
+-- hop}), and brings the Bear along to the machine's BearSpot (EggCorner). A buy's plain ask and its answer are as before.
+Summon.HopIdMax=40
+-- Pure: the hop id an ask carries, or nil (a buy's plain ask, anything malformed).
+function Summon.hopId(value)
+	if type(value)~="table"then return nil end
+	local id=value.hop
+	if type(id)~="string"or #id<1 or #id>Summon.HopIdMax then return nil end
+	return id
+end
+-- Pure (client): does this answer complete the hop asked as `id`? -> "moved" (the move happened, or the player was
+-- already near: straight to the machine), "refused", or nil (not this hop's answer: a buy's {moved = true} never counts).
+function Summon.hopAnswer(packet,id)
+	if type(packet)~="table"or type(id)~="string"or packet.hop~=id then return nil end
+	if packet.moved==true or packet.reason=="Near"then return "moved"end
+	return "refused"
+end
 
 -- Where the character's pivot goes: Ahead in front of the machine's frame (its model pivot, +Z the front), lifted by
 -- `lift` (hip height and half the root), looking flat at the machine.

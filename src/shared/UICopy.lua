@@ -245,7 +245,9 @@ local Table={
  -- G2 (FirstHelloBonus): the first paid pet on a new save, gold over the pet; {count} is the receipt's total.
  pet={star="+1 ★",hello="First hello! +{count} ★",capped="{pet}'s had plenty of pets today",cappedSolo="Plenty of pets today",
   -- The petting screen (ONBOARDING-V3-BRIEF section 4, switch pet2): the bottom hint, the favourite spot's line, Back's label.
-  cuddle={rub="Rub {pet}!",loves="{pet} loves this!",back="Back",friend="your pet"},
+  -- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`): the first visit's hint before the touch, after its burst,
+  -- and the small pill while the first award saves.
+  cuddle={rub="Rub {pet}!",loves="{pet} loves this!",back="Back",friend="your pet",touch="Touch {pet}!",more="Keep rubbing!",saving="Saving…"},
   -- Beta (42) D13: the pet screen's name pill for a pet with no name yet.
   unnamed="Pet"},
  -- Play-forever F2: collection book, stamp card, restricted eggs.
@@ -402,13 +404,16 @@ local Table={
  onbGift={
   -- Beta 42 note 2: the sub-line says where to go ("it says free egg above the bear, but not go to the egg machine").
   paint="A gift for you!",paintSub="Free egg at the machine!",toy="A toy for me?",toySub="Toy Egg at the machine!",
-  snack="A snack for me?",snackSub="Snack Egg at the machine!",pull="You can hatch an egg!",pullSub="Go to the egg machine",
+  snack="A snack for me?",snackSub="Snack Egg at the machine!",pull="Egg time!",pullSub="You have enough Stars",
   park="Let's go play!",parkSub="The Pet Park is open",dash="Race time!",dashSub="Try the Garden Dash",
   nest="It's hatching!",nestSub="Come and see",waiting="Gift waiting!",waitingSub="At the egg machine",
   -- Onboarding part 2 (ONBOARDING-P2-BRIEF 1): at the machine the bubble says tap it (the shop opens on the free egg);
   -- "Turn it!" is gone with the chip. freeEgg is the machine's prompt too while a gift waits.
   -- Beta (50) notes 1 and 3: the pull and the machine step say what to do and where ("You can hatch one!" and "Tap
   -- the machine!" were not specific enough).
+  -- Retention slice 3 (SLICE3-BRIEF R4, Onboard `gifthere`): the first gift opens where the player stands; "Egg time!"
+  -- (pull, above) at the machine.
+  hereSub="Tap to open it!",pullHere="Pick an egg!",pullHereSub="Stars turn the crank",
   atMachine="Open the egg machine!",atMachineSub="Your free egg is inside",nudge="For you!",throw="Throw it!",
   fetch="{pet} learned Fetch!",fetchSub="Throw the ball any time",
   freeEgg="Free egg!",wipe="{pet} is {colour}!",

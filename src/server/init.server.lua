@@ -1454,6 +1454,10 @@ local function addPlayer(player)
 			return petAnchor(state)
 		end,
 		candidate=function(lease)return Nursery.petCandidate(board.nursery,lease.id,lease.petId)end,
+		-- Retention slice 3 (Onboard `petfirst`): a save never paid for a pet pays on its first accepted pulse
+		first=function(state)
+			return type(state)=="table"and state.lastPetAward==nil and require(ReplicatedStorage.Shared.Onboard).on("petfirst")
+		end,
 		award=function(candidate)
 			if boards[player]~=board or board.closing then return end
 			board.nurseryBusy=true;publishNursery(board)
@@ -1901,7 +1905,14 @@ local function onBoardRequest(player, action, value, sticker)
 	elseif action=="onboardEvent"then
 		-- Onboarding v2: a one-time event from the client's list only (Onboard.Events), for a save that owns a pet;
 		-- FirstSession records each name once. Nothing is granted or saved.
-		local ok,known=pcall(function()return require(ReplicatedStorage.Shared.Onboard).Events[value]==true end)
+		local okRoute,route=pcall(function()return require(ReplicatedStorage.Shared.Onboard).route(value)end)
+		-- Retention slice 3 (architect review 7): the petting screen's beats (Onboard.Beats) go to FirstSession:beat ONLY,
+		-- never record() (Roblox caps custom event names at 100; a beat is a field of the one V4Beat event)
+		if okRoute and route=="beat"then
+			if board.firstSession and hasPet(board)then board.firstSession:beat(value)end
+			return
+		end
+		local ok,known=okRoute,route=="record"
 		if type(value)=="string"and ok and known and board.firstSession and hasPet(board)then board.firstSession:record(value)end
 		-- Onboarding guardrails (P0 2): a parked lead to the nest counts toward the tuck waiver (one every 5 s at most)
 		if value=="LeadParked"and ok and known and hasPet(board)and now-(board.leadParkedAt or -math.huge)>=5 then
@@ -2457,8 +2468,23 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	-- the round, the Dash, the character, the distance and that they can hatch now). Sent just before the buy on this
 	-- remote; never its throttle. A move that happened is told back on this remote (the client's shot reads only that).
 	if action=="machineSummon"then
-		local ok,moved=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved})
-		if not ok then warn("[MachineSummon] "..tostring(moved))
+		-- Retention slice 3 (Onboard `gifthere`, architect review 4): the first gift's hop ({hop = id}) brings the Bear too
+		-- and is answered with its id, moved or not (the client falls back to the lead on a refusal; Near is a success).
+		-- The Bear's ground anchor moves only when its carry did (the Tier pattern). A buy's plain ask is as before.
+		local Summon=require(ReplicatedStorage.Shared.MachineSummon)
+		local hopId=Summon.hopId(value)
+		if hopId then
+			local okOn,on=pcall(function()return require(ReplicatedStorage.Shared.Onboard).giftHereOn()end)
+			if not(okOn and on==true)then hopId=nil end
+		end
+		local carry=if hopId then function(b,spot)
+			local carried=garden:carry(player.UserId,spot)==true
+			if carried then b.groundAnchor=spot;b.upAnchor=nil end -- code review: as the tier carry
+			return carried
+		end else nil
+		local ok,moved,reason=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved,carry=carry})
+		if not ok then warn("[MachineSummon] "..tostring(moved));moved,reason=false,"Unavailable"end
+		if hopId then nurseryRequest:FireClient(player,"machineSummon",{moved=moved==true,reason=if moved==true then nil else reason,hop=hopId})
 		elseif moved==true then nurseryRequest:FireClient(player,"machineSummon",{moved=true})end
 		return
 	end
@@ -2918,10 +2944,16 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		-- Onboarding guardrails (P1 9): Skip the tips ends a course that is open whatever the `teach` switch says
 		local skipping=request.kind=="done"and request.reason=="skipped"
 			and require(script.OnboardGuard).open(board.nursery.state,{teach=board.teachPending})
-		if not skipping and not TeachMarks.allows()then return end
+		-- Retention slice 3 (architect review 5): "Egg time!"'s two latches (TeachMarks.AfterDone) ride Onboard
+		-- `gifthere`, not `teach`, and are taken after graduation too (the invite mostly comes after the course)
+		local afterDone=request.kind=="mark"and TeachMarks.AfterDone[request.id]==true
+		if afterDone then
+			local okHere,hereOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).giftHereOn()end)
+			if not(okHere and hereOn==true)then return end
+		elseif not skipping and not TeachMarks.allows()then return end
 		local saved=board.nursery.state
 		local mask=TeachMarks.merge(saved.teachMask,board.teachPending)
-		if TeachMarks.has(mask,"done")then return end -- graduated: nothing more to remember
+		if TeachMarks.has(mask,"done")and not afterDone then return end -- graduated: nothing more to remember
 		-- beta 60 (`order3`): an ignored stamp pointer has no thermometer; it counts toward the guard's stamp waiver (one
 		-- every 5 s at most, as the parked leads)
 		if request.kind=="park"and TeachMarks.GuardParks[request.id]then

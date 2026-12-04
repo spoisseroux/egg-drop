@@ -13,6 +13,13 @@ Contact.PulseInterval=.25
 -- lease, pulse continuity (1.05 s timeout, 0.25 s pulse floor), reach, one begin per 0.5 s, and the
 -- fenced, idempotent award transaction.
 Contact.OpportunitySeconds=1.5
+-- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`; architect review 1): a save never paid for a pet pays on its
+-- first accepted pulse (FirstOpportunity = PulseInterval), and a refused first award (RevealPending, StalePetAward)
+-- never holds the next try for SpacingSeconds. Once per save: lastPetAward is never cleared. options.first(state) says
+-- the switch is on and the save has never been paid; absent (or false): today's rules exactly.
+Contact.FirstOpportunity=.25
+Contact.FirstRetry=1
+Contact.FirstRetries=3 -- code review: fast retries a session at most, then the normal SpacingSeconds
 Contact.AwardChance=1
 Contact.SpacingSeconds=6
 -- A Saved receipt still reaches the owner this long after they let go (same pet).
@@ -45,6 +52,12 @@ function Contact:cancel(reason)
 	if lease and not lease.endedAt then lease.endedAt=self.options.now()end
 	if lease then self:reply({granted=false,requestGeneration=lease.generation,leaseId=lease.id,petId=lease.petId,reason=reason})end
 end
+-- Slice 3: is this the save's first ever paid pet, with Onboard `petfirst` on (options.first)?
+function Contact:first(state)
+	if not self.options.first then return false end
+	local ok,first=pcall(self.options.first,state)
+	return ok and first==true
+end
 function Contact:reconcile()
 	if self.destroyed or not self.issued then return end
 	local issued=self.issued;local state=self.options.read()
@@ -66,6 +79,13 @@ function Contact:reconcile()
 	elseif state and not state.busy and state.pendingId~=issued.candidate.id then
 		self.issued=nil -- A definitive refusal, expiry, or unrecoverable fence loss.
 		if self.lease==issued.lease then self.lease.windowStart=self.options.now()end
+		-- slice 3: a never-paid save's refused first award tries again on the next window, not after the spacing
+		-- (FirstRetry s, not at once: a refusal decided inside the write must not become a write every pulse)
+		-- (code review: at most FirstRetries a session, so a refusal that persists, ClockRollback, never writes every second)
+		if self:first(state)and(self.fastRetries or 0)<Contact.FirstRetries then
+			self.fastRetries=(self.fastRetries or 0)+1
+			self.nextOpportunity=self.options.now()+Contact.FirstRetry
+		end
 	end
 end
 function Contact:update()
@@ -116,7 +136,8 @@ function Contact:pulse(id)
 	if self.issued then return true end
 	local state=self.options.read()
 	if state.capReached then self:cancel("DailyCap");return true end
-	if now-lease.windowStart<Contact.OpportunitySeconds or now<self.nextOpportunity then return true end
+	local opportunity=if self:first(state)then Contact.FirstOpportunity else Contact.OpportunitySeconds
+	if now-lease.windowStart<opportunity or now<self.nextOpportunity then return true end
 	-- Consume the window and player spacing BEFORE RNG or a yielding write.
 	lease.windowStart=now;self.nextOpportunity=now+Contact.SpacingSeconds
 	if self.options.random()>=Contact.AwardChance then return true end

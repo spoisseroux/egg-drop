@@ -46,6 +46,7 @@ local GiftEggs=require(Shared:WaitForChild("GiftEggs")) -- beta (66): the server
 local Toys=require(Shared:WaitForChild("ToyCatalog"))
 local LookEgg=require(Shared:WaitForChild("LookEggCatalog"))
 local StatEgg=require(Shared:WaitForChild("StatEggCatalog"))
+local Summon=require(Shared:WaitForChild("MachineSummon")) -- retention slice 3: the hop's range (Chain.nearFor)
 local Chain={};Chain.__index=Chain
 Chain.PaintDelay=1.5 -- s after the Paint gift turns ready (the tuck toast)
 Chain.NudgeAfter=8   -- s a bubble waits untapped before its one nudge
@@ -59,12 +60,30 @@ Chain.Near=12        -- studs from the machine: the bubble says "Open the egg ma
 -- GiftGuide.Arrive, inside it, so it never ends and restarts on the spot).
 Chain.PrintsNear=6
 Chain.Free=1         -- s free of every other prompt before a bubble shows
-Chain.Stuck=table.freeze({cranking=45,reveal=180}) -- s: a phase that never ended lets the garden go
+Chain.Stuck=table.freeze({cranking=45,reveal=180,hopping=5}) -- s: a phase that never ended lets the garden go
 Chain.LeadPark=20    -- s of a gift's lead with no step closer to the machine: parked (code review: the guide resumes)
 Chain.Progress=2     -- studs closer that count as heading there
 Chain.Away=15        -- studs further than the closest point so far: walking away, parked
 Chain.Locked=table.freeze({outfit=true,paint=true,deck=true}) -- beta (64) row 3: the course's steps (Chain.locked)
 Chain.LockedRest=20  -- s a locked step rests after its tap (the deck invite) or a refused crank, then it asks again
+-- Retention slice 3 (artifacts/retention-2026-12-03/SLICE3-BRIEF.md R4, SLICE3-PLAN.md 3.3; Onboard `gifthere`, live
+-- `giftHere`; architect review 4 to 6):
+--   the first gift (outfit) opens where the player stands: its bubble hangs over the Bear ("Tap to open it!"), a tap
+--   away from the machine (farther than MachineSummon.Range) is the sparkle hop (deps.hop, GiftHop): the player and the
+--   Bear land at the machine and the shop opens on the free egg. A refused hop leads as before ("Free egg at the
+--   machine!", the bubble over the machine). An early hello (Chain.facts `early`) waits HopWait s for the snapshot,
+--   else it leads. Ignored: a hop and "For you!" at NudgeAfter, then a hop every LockedNudge s (locked, never parked).
+--   "Egg time!" (`pull`): the first time Stars cover the cheapest egg after the course (graduated), once per save
+--   (TeachMarks eggTime; eggTimeParked: ignored once, offered once more next session). The Bear looks up and hops
+--   (deps.pullIntro); on a tap, or PullLead s shown, it runs to the machine (the GiftBearRun `pullRun`) with the
+--   machine's glow and prints; at the machine (Near, or within Summon.Range at the start) the bubble moves onto it
+--   ("Pick an egg!") with the machine's hello (deps.hello). The shop opening is the step's end (deps.cheer, latch
+--   eggTime), whatever is bought. Ignored: "Come on!" and a hop at NudgeAfter, parked at NudgeAfter + ParkAfter.
+Chain.LockedNudge=15 -- s between the first gift's later hops with giftHere (8 without)
+Chain.HopWait=1.5    -- s an early hello's hop waits for the snapshot to say the gift is ready, then it leads
+Chain.PullAfter=3    -- s clear (and free) before "Egg time!" (after a deck round's result closes)
+Chain.PullLead=4     -- s "Egg time!" is shown before the Bear starts the run by itself
+Chain.Moving=1.5     -- s after the last step closer that the pull's ignore clock stands still (the player follows)
 -- Pure (code review): ask again after this reply? A giftEgg ask: a busy save, a throttle or a second ask while one
 -- runs, a few times. A giftSeen: also Pending and RevealPending (another write or reveal first), so the card never
 -- replays on the next join for want of a retry.
@@ -133,6 +152,12 @@ Chain.MaxDt=1 -- s: one step never adds more than this to a bubble's own clock (
 -- its card, or it is parked; no prints at the machine (the glow is the way there).
 Chain.GuidePhases=table.freeze({invited=true,nudged=true,leading=true})
 function Chain.guideWant(active,near,showing)
+	-- retention slice 3: "Egg time!" glows from the run's start (prints until near) and at the machine
+	if type(active)=="table"and active.step=="pull"then
+		if active.phase=="here"then return{glow=true,trail=false}end
+		local up=active.lead==true and Chain.GuidePhases[active.phase]==true
+		return{glow=up,trail=up and near~=true}
+	end
 	if type(active)~="table"or active.gift==nil or not Chain.GuidePhases[active.phase]then return{glow=false,trail=false}end
 	local up=active.phase=="leading"or showing==true
 	return{glow=up,trail=up and near~=true}
@@ -184,6 +209,7 @@ end
 -- so it never pops in during the petting screen's exit; the old order's first gift keeps PaintDelay after the tuck toast.
 Chain.HelloBeat=.3
 function Chain.waitFor(step,f)
+	if step=="pull"then return Chain.PullAfter end -- retention slice 3: a full PullAfter s free (never Chain.Free)
 	if step=="outfit"and type(f)=="table"and f.order3==true then return Chain.HelloBeat end
 	if step=="paint"or step=="outfit"then return Chain.PaintDelay end
 	return Chain.Free
@@ -216,7 +242,15 @@ function Chain.facts(state,live)
 		ready,early="outfit",true
 	end
 	local granted=g and type(g.granted)=="table"and g.granted or {}
+	-- retention slice 3 (Onboard `gifthere`): the first gift where the player stands, and "Egg time!" (bits 23, 24)
+	local giftHere=live.giftHere==true
 	return{
+		giftHere=giftHere,
+		eggTime=latched(23),eggTimeParked=latched(24),
+		-- architect review 5: "parked before, so now done" reads the save's mask as this session began, never the live one
+		parkedBefore=bit32.band(tonumber(live.startTeachMask)or 0,2^24)~=0,
+		cheapest=Chain.cheapest(),
+		pullClosed=live.pullClosed==true,
 		course=live.teach==true and g~=nil and g.owed==true and not graduated and not deckDone,
 		-- beta 60 (`order3`): the new order, and the course not over yet (the later invites wait for its end)
 		order3=order3,held=order3 and live.teach==true and g~=nil and g.owed==true and not graduated,
@@ -266,11 +300,38 @@ function Chain.next(f)
 	-- step's words stay in Steps for older callers, but the chain never offers it.
 	if f.ready=="toy"then return "toy"end
 	if f.ready=="snack"then return "snack"end
+	-- retention slice 3 (architect review 6): "Egg time!" after the course's hold and the free gifts
+	if Chain.pullDue(f)then return "pull"end
 	local toyDone=f.granted.toy==true or f.toysLeft==0
 	if toyDone and not f.fetched and f.parkOn then return "park"end
 	if f.fetched and(f.returned or f.teach)and f.dashOn and not f.raced then return "dash"end
 	if f.nestReady then return "nest"end
 	return nil
+end
+-- Pure (retention slice 3, architect review 6): is "Egg time!" due? Onboard `gifthere`, the course finished (graduated),
+-- never done (eggTime), the Stars to cover the cheapest egg and none spent yet.
+function Chain.pullDue(f)
+	if type(f)~="table"or f.giftHere~=true or f.graduated~=true or f.eggTime==true or f.paid==true then return false end
+	-- code review: parked or done this session (the latch may not have landed): it never stands ahead of park, Dash, nest
+	if f.pullClosed==true then return false end
+	return(tonumber(f.stars)or 0)>=(tonumber(f.cheapest)or math.huge)
+end
+-- Pure (retention slice 3): how near the machine counts as "at the machine" for a tap on this step's bubble: the summon's
+-- Range for the first gift with giftHere (no hop that close), else Near.
+function Chain.nearFor(step,f)
+	if step=="outfit"and type(f)=="table"and f.giftHere==true then return Summon.Range end
+	return Chain.Near
+end
+-- Pure (retention slice 3): does a tap on this active step hop? The first gift with giftHere, not refused before.
+function Chain.hops(active,f)
+	return type(active)=="table"and active.step=="outfit"and active.gift~=nil and active.hopRefused~=true
+		and type(f)=="table"and f.giftHere==true
+end
+-- Pure (retention slice 3): the bubble's sub-line for the active step (`a` may be nil: the step's own words).
+function Chain.sub(step,f,a)
+	if step=="outfit"and type(f)=="table"and f.giftHere==true and not(type(a)=="table"and a.hopRefused==true)then return "onbGift.hereSub"end
+	local s=Chain.Steps[step]
+	return s and s.sub or nil
 end
 -- The gift kind a step cranks (paint, toy, snack), or for `unseen` the unseen record's kind; nil for an invite.
 -- Pure (beta 60): the bubble's headline for `step` (the deck invite says "Let's learn to play!" under `order3`).
@@ -300,6 +361,7 @@ function Chain.may(session,step,now,f,teach)
 	if f and f.veteran and not owedTeach then return false end
 	local r=Chain.rules(teach)
 	if r.exempt[step]then return true end
+	if step=="pull"and f~=nil and f.giftHere==true then return true end -- retention slice 3: once per save, exempt
 	if(session.count or 0)>=r.perSession and not(owedTeach and Chain.LessonInvites[step])then return false end
 	return now-(session.lastReveal or -math.huge)>=r.gap
 end
@@ -315,7 +377,14 @@ function Chain.bubbleOptions(active)
 	-- Beta (67) (Spencer: "lets learn how to play over the bears head in the onboarding should have a graphic of a pokcet
 	-- deck, not a wrapped egg"): the deck invite's icon is the Pocket Deck
 	local icon=if type(active)=="table"and active.step=="deck"then "deck"else nil
-	return{locked=locked,machine=locked and active.gift~=nil,icon=icon}
+	-- retention slice 3: the first gift with giftHere hangs over the Bear until its hop is refused; "Egg time!" carries
+	-- the cheapest egg's price (a Star chip) and moves onto the machine there
+	local here=type(active)=="table"and active.here==true and active.hopRefused~=true
+	if type(active)=="table"and active.step=="pull"then
+		local at=active.phase=="here"
+		return{locked=false,machine=at,icon=nil,price=if at then nil else active.price}
+	end
+	return{locked=locked,machine=locked and active.gift~=nil and not here,icon=icon}
 end
 -- Pure (beta (64) row 2): does the Bear run to the machine for this active step (GiftBearRun)? A locked gift's, from its
 -- invite until it cranks (its card's reveal lets the Bear go).
@@ -353,12 +422,18 @@ end
 --   beta (50) (optional): guide({glow, trail}) every step (GiftGuide: the machine's glow and the prints to it)
 --   beta (66) (optional): pet() (the pet that is out), hiAllowed() (specs; else CoachMarks.allows("needHi")); crank's
 --   third argument {early} says the gift was ready on this client's hello only (the ask retries NotDue: retryAsk)
+--   retention slice 3 (optional): giftHere() (Onboard `gifthere`), near(range) (range: nil = Near), hop(done(ok)) -> false
+--   when it cannot start (GiftHop), free() -> the garden is free for the shop (no Dash queued, no round), latch(id)
+--   (TeachMarks: this session at once, the server ORs it in), pullIntro(), hello() (the machine's hello), cheer();
+--   openShop's second argument {direct} opens the screen at once (the hop already played the machine's hello)
 function Chain.new(deps)
 	local self=setmetatable({d=deps,session={closed={},count=0,replayed={},rest={}},active=nil,lastFree=nil,returned=nil,fetchedBefore=nil},Chain)
 	return self
 end
 function Chain:read()
 	local state=self.d.state()
+	-- retention slice 3 (architect review 5): the save's teach mask as this session began
+	if self.startTeachMask==nil and type(state)=="table"then self.startTeachMask=tonumber(state.teachMask)or 0 end
 	if self.returned==nil and type(state)=="table"and type(state.gifts)=="table"then
 		local granted=state.gifts.granted
 		self.returned=type(granted)=="table"and(granted.paint==true or granted.outfit==true)or false
@@ -371,7 +446,10 @@ function Chain:read()
 		teachMask=d.teachMask and d.teachMask(),deckNext=d.deckNext~=nil and d.deckNext()==true,
 		order3=d.order3~=nil and d.order3()==true, -- beta 60 (optional dep): Onboard `order3`
 		-- beta (66) (optional deps): the pet that is out, and whether the server takes the needHi bit (Chain.helloReady)
-		petId=if maybe and d.pet then d.pet()else nil,hiAllowed=maybe and self:hiAllowed()})
+		petId=if maybe and d.pet then d.pet()else nil,hiAllowed=maybe and self:hiAllowed(),
+		-- retention slice 3 (optional dep): Onboard `gifthere`
+		giftHere=d.giftHere~=nil and d.giftHere()==true,startTeachMask=self.startTeachMask,
+		pullClosed=self.session.closed.pull==true}) -- code review: parked or done this session: never due again
 end
 -- Beta (66): does the server take the needHi coach bit (CoachMarks.allows, as its coachMark handler asks)? deps.hiAllowed
 -- overrides (specs); an error reads as no.
@@ -384,6 +462,8 @@ end
 -- count only focused time.
 function Chain:focused()return self.d.focused==nil or self.d.focused()~=false end
 function Chain:teaching()return self.d.teach~=nil and self.d.teach()==true end
+-- At the machine, within `range` studs (nil: Near). Retention slice 3: deps.near takes the range.
+function Chain:near(range)return self.d.near(range)==true end
 -- True while the chain holds the garden's prompts back (BearNeeds and the tips read it through the gate).
 function Chain:holds()
 	if self.dead then return false end
@@ -424,6 +504,9 @@ function Chain:park(why)
 	self.session.closed[a.step]=true
 	self.active=nil
 	self:hide()
+	-- retention slice 3 (architect review 5): "Egg time!" ignored: parked once (offered once more next session), or done
+	-- when it was already parked as this session began
+	if a.step=="pull"then self:latch(if a.parkedBefore then "eggTime"else "eggTimeParked")end
 	self:event("GiftParked")
 	return why
 end
@@ -435,22 +518,80 @@ function Chain:rest(step)
 	self.session.rest[step]=self.d.clock()+Chain.LockedRest
 end
 -- At the machine: an unseen gift comes out again (no shop); any other opens the Hatch eggs screen on it.
-function Chain:atMachine()
+function Chain:atMachine(direct)
 	local a=self.active
 	if not a or not a.gift then return false end
 	if a.step=="unseen"then return self:crank()end
 	self:hide()
 	-- beta 44 note 3 (DIAGNOSIS 3): the shop is open on the gift; no bubble until it closes unpressed ("leading" again)
 	a.phase="shop";a.at=self.d.clock();a.shopSeen=false
-	if self.d.openShop then pcall(self.d.openShop,a.gift)end
+	if self.d.openShop then pcall(self.d.openShop,a.gift,if direct then {direct=true}else nil)end
 	return true
+end
+function Chain:latch(id)if self.d.latch then pcall(self.d.latch,id)end end
+-- Retention slice 3 (architect review 4): the first gift's hop. Hopping: the bubble hides and GiftBearRun stops (the
+-- server carries the Bear). An early hello waits for the snapshot (HopWait s, step()), else it leads.
+function Chain:startHop(a,f)
+	a.phase="hopping";a.at=self.d.clock();a.tapped=true
+	self:hide()
+	if f.early==true then a.hopPending=true;return true end
+	return self:launchHop(a)
+end
+function Chain:launchHop(a)
+	a.hopPending=nil
+	local ok,started=pcall(self.d.hop,function(moved)self:hopped(a,moved)end)
+	if not(ok and started~=false)then self:hopped(a,false)end
+	return true
+end
+-- The hop's end. Moved: the shop opens at once, only if this step is still the one that hopped and the garden is free
+-- (no Dash queued, no round); else its bubble goes back over the machine, no shop. Refused: today's lead.
+function Chain:hopped(a,moved)
+	if self.dead or self.active~=a or a.phase~="hopping"then return end
+	a.at=self.d.clock();a.nearAt=nil;a.best=nil;a.bestAt=nil
+	if moved==true then
+		local free=self.d.free==nil or self.d.free()==true
+		if free then self:atMachine(true);return end
+		a.hopRefused=true;a.phase="leading"
+		return
+	end
+	a.hopRefused=true;a.phase="leading"
+	self.d.lead(Chain.Steps[a.step].target)
+end
+-- Retention slice 3: "Egg time!"'s run starts (a tap, or PullLead s shown); within the summon's range: at the machine.
+function Chain:pullLead(a)
+	a.lead=true;a.tapped=true
+	if self:near(Summon.Range)then self:pullHere(a)end
+end
+function Chain:pullHere(a)
+	if a.phase=="here"then return end
+	a.phase="here";a.held=0;a.nudged=false;a.lead=true
+	if self.d.hello then pcall(self.d.hello)end
+end
+-- The shop opened while "Egg time!" was up: the step's end, whatever is bought.
+function Chain:pullDone(a)
+	self.session.closed.pull=true
+	if self.active==a then self.active=nil end
+	self:hide()
+	self:latch("eggTime")
+	if self.d.cheer then pcall(self.d.cheer)end
+	self:event("GiftDone")
 end
 -- A tap on the bubble: a gift at the machine opens the shop on it; otherwise the lead starts (the bubble stays).
 function Chain:tap()
 	if self.dead then return false end
 	local a=self.active
-	if not a or a.phase=="cranking"or a.phase=="reveal"then return false end
-	if a.gift and self.d.near()then return self:atMachine()end
+	if not a or a.phase=="cranking"or a.phase=="reveal"or a.phase=="hopping"then return false end
+	-- retention slice 3: "Egg time!": at the machine a tap opens the shop; else the run (or at the machine within range)
+	if a.step=="pull"then
+		if a.phase=="here"then
+			if self.d.openShop then pcall(self.d.openShop,nil)end
+		else self:pullLead(a)end
+		return true
+	end
+	local f=self:read()
+	if a.gift and self:near(Chain.nearFor(a.step,f))then return self:atMachine()end
+	-- retention slice 3: the first gift with giftHere hops to the machine
+	if Chain.hops(a,f)and self.d.hop then return self:startHop(a,f)end
 	a.phase="leading";a.tapped=true;a.at=self.d.clock()
 	self.d.lead(Chain.Steps[a.step].target)
 	if not a.gift then
@@ -470,8 +611,9 @@ function Chain:resume()
 	if not kind then return false end
 	local step=if f.unseen then "unseen"else kind
 	self.session.closed[step]=nil
-	self.active={step=step,gift=kind,phase="leading",at=self.d.clock(),tapped=true,locked=Chain.locked(step,f)}
-	if self.d.near()then return self:atMachine()end
+	self.active={step=step,gift=kind,phase="leading",at=self.d.clock(),tapped=true,locked=Chain.locked(step,f),here=f.giftHere and step=="outfit"}
+	if self:near(Chain.nearFor(step,f))then return self:atMachine()end
+	if Chain.hops(self.active,f)and self.d.hop then return self:startHop(self.active,f)end -- retention slice 3
 	self.d.lead("Eggs")
 	return true
 end
@@ -545,6 +687,33 @@ function Chain:revealed()
 	if self.active and(self.active.phase=="reveal"or self.active.phase=="cranking")then self.active=nil end
 	self:event("GiftDone")
 end
+-- Retention slice 3: one frame of "Egg time!" (step()). Away: its bubble over the Bear (the price chip), the run from a
+-- tap or PullLead s shown; at the machine (Near): the bubble on the machine, "Pick an egg!". The shop open: done. The
+-- ignore clock counts the bubble's shown time while the player is not heading there (Moving): "Come on!" and a hop at
+-- NudgeAfter, parked at NudgeAfter + ParkAfter (the clock starts again at the machine).
+function Chain:stepPull(a,f,now,held,look)
+	if self.d.shopOpen~=nil and self.d.shopOpen()==true then self:pullDone(a);return end
+	if a.phase~="here"and a.lead and self:near()then self:pullHere(a);look=Chain.bubbleOptions(a)end
+	local showing=false
+	if self.d.gate()~=nil or self.d.busy()then self.d.bubble.set(false)
+	else
+		local s=Chain.Steps.pull
+		if a.phase=="here"then self.d.bubble.set(true,"onbGift.pullHere","onbGift.pullHereSub",look)
+		else self.d.bubble.set(true,if a.nudged then "onb3.thisWay"else s.head,s.sub,look)end
+		showing=true
+	end
+	a.showing=showing
+	local distance=self.d.distance and self.d.distance()or nil
+	if type(distance)=="number"and(a.best==nil or distance<=a.best-Chain.Progress)then a.best,a.bestAt=distance,now end
+	local moving=a.lead==true and a.phase~="here"and a.bestAt~=nil and now-a.bestAt<Chain.Moving
+	if showing then
+		a.shown=(a.shown or 0)+held
+		if not moving then a.held=(a.held or 0)+held end
+	end
+	if a.phase~="here"and not a.lead and(a.shown or 0)>=Chain.PullLead then self:pullLead(a)end
+	if not a.nudged and(a.held or 0)>=Chain.NudgeAfter then a.nudged=true;self.d.bubble.hop()
+	elseif a.nudged and(a.held or 0)>=Chain.NudgeAfter+Chain.ParkAfter then self:park("ignored")end
+end
 function Chain:step(now)
 	if self.dead then return end
 	local f=self:read()
@@ -574,12 +743,28 @@ function Chain:step(now)
 		if not still then self.active=nil;self:hide();a=nil end
 	end
 	-- beta (64) row 3: locked while the course holds (graduation, or the course's end, lets it go as before)
-	if a then a.locked=Chain.locked(a.step,f)end
+	if a then a.locked=Chain.locked(a.step,f);a.here=f.giftHere==true and a.step=="outfit"end
 	local look=Chain.bubbleOptions(a)
 	-- beta 44 (ARCH-REVIEW-SIMPLIFY 10): the bubble's own clock, focused time only, one step at most MaxDt
 	local dt=math.clamp(now-(self.lastNow or now),0,Chain.MaxDt)
 	self.lastNow=now
 	local held=if self:focused()then dt else 0
+	-- retention slice 3: the hop runs (GiftHop); an early hello waits HopWait s for the snapshot, then it leads
+	if a and a.phase=="hopping"then
+		self.d.bubble.set(false)
+		if a.hopPending then
+			if f.early~=true then self:launchHop(a)
+			elseif now-a.at>=Chain.HopWait then
+				a.hopPending=nil;a.hopRefused=true;a.phase="leading";a.at=now
+				self.d.lead(Chain.Steps[a.step].target)
+			end
+		end
+	end
+	-- retention slice 3: "Egg time!"
+	if a and a.step=="pull"then
+		self:stepPull(a,f,now,held,look)
+		a=self.active
+	end
 	if a and a.phase=="shop"then
 		-- beta 44 note 3: the shop is open on the gift; no bubble. Closed without Hatch free!: leading again.
 		self.d.bubble.set(false)
@@ -587,21 +772,24 @@ function Chain:step(now)
 		if open then a.shopSeen=true
 		elseif a.shopSeen or now-a.at>=3 then a.phase="leading";a.at=now;a.nearAt=nil;a.best=nil;a.bestAt=nil end
 	end
-	if a and(a.phase=="invited"or a.phase=="nudged")then
+	if a and a.step~="pull"and(a.phase=="invited"or a.phase=="nudged")then
 		local showing=false
 		if self.d.gate()~=nil or self.d.busy()then self.d.bubble.set(false)
 		else
 			local s=Chain.Steps[a.step]
-			local near=a.gift~=nil and self.d.near()
-			self.d.bubble.set(true,if near then "onbGift.atMachine"else(Chain.head(a.step,f)or s.head),if near then "onbGift.atMachineSub"else s.sub,look)
+			local near=a.gift~=nil and self:near(Chain.nearFor(a.step,f)) -- retention slice 3: the summon's range with giftHere
+			-- retention slice 3: the first gift's nudge says "For you!" with giftHere
+			local head=if a.phase=="nudged"and a.here then "onbGift.nudge"else(Chain.head(a.step,f)or s.head)
+			self.d.bubble.set(true,if near then "onbGift.atMachine"else head,if near then "onbGift.atMachineSub"else Chain.sub(a.step,f,a),look)
 			showing=true
 		end
 		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock)
 		a.showing=showing
 		if showing then a.held=(a.held or 0)+held end
 		if a.phase=="invited"and a.held>=Chain.NudgeAfter then a.phase="nudged";a.held=0;self.d.bubble.hop()
-		elseif a.phase=="nudged"and a.held>=Chain.ParkAfter then
-			-- beta (64) row 3: a locked bubble is never parked for being ignored: it hops again
+		elseif a.phase=="nudged"and a.held>=(if a.locked and a.here then Chain.LockedNudge else Chain.ParkAfter)then
+			-- beta (64) row 3: a locked bubble is never parked for being ignored: it hops again (retention slice 3: every
+			-- LockedNudge s for the first gift with giftHere)
 			if a.locked then a.held=0;self.d.bubble.hop()else self:park("ignored");a=nil end
 		end
 	elseif a and a.phase=="leading"and a.gift then
@@ -620,7 +808,7 @@ function Chain:step(now)
 			-- straying or stopping never parks it
 			a.nearAt=nil
 			local s=Chain.Steps[a.step]
-			if self.d.gate()==nil and not self.d.busy()then self.d.bubble.set(true,Chain.head(a.step,f)or s.head,s.sub,look)else self.d.bubble.set(false)end
+			if self.d.gate()==nil and not self.d.busy()then self.d.bubble.set(true,Chain.head(a.step,f)or s.head,Chain.sub(a.step,f,a),look)else self.d.bubble.set(false)end
 		else
 			a.nearAt=nil
 			self.d.bubble.set(false)
@@ -641,13 +829,21 @@ function Chain:step(now)
 	if not self.active then
 		local step=Chain.next(f)
 		local free=self.d.gate()==nil and not self.d.busy()
+		-- retention slice 3: "Egg time!" never starts under the shop (its opening would end it unseen)
+		if free and step=="pull"and self.d.shopOpen~=nil and self.d.shopOpen()==true then free=false end
 		if free then self.lastFree=self.lastFree or now else self.lastFree=nil end
 		local wait=Chain.waitFor(step,f) -- beta (66): the hello's gift HelloBeat s, not PaintDelay
 		if step and step~=self.waitingFor then self.waitingFor,self.waitingSince=step,now end
-		if step and free and Chain.may(self.session,step,now,f,f.teach)and now-(self.waitingSince or now)>=wait and now-(self.lastFree or now)>=math.min(wait,Chain.Free)then
-			if not Chain.rules(f.teach).exempt[step]then self.session.count+=1 end
+		-- retention slice 3: "Egg time!" wants its full PullAfter s free (3 s after a round's result closes)
+		local freeFor=if step=="pull"then wait else math.min(wait,Chain.Free)
+		if step and free and Chain.may(self.session,step,now,f,f.teach)and now-(self.waitingSince or now)>=wait and now-(self.lastFree or now)>=freeFor then
+			if not Chain.rules(f.teach).exempt[step]and not(step=="pull"and f.giftHere)then self.session.count+=1 end
 			if step=="park"then self.session.parkLed=true end
-			self.active={step=step,gift=Chain.giftOf(step,f),phase="invited",at=now,locked=Chain.locked(step,f)}
+			self.active={step=step,gift=Chain.giftOf(step,f),phase="invited",at=now,locked=Chain.locked(step,f),here=f.giftHere==true and step=="outfit"}
+			if step=="pull"then
+				self.active.price=f.cheapest;self.active.parkedBefore=f.parkedBefore;self.active.held=0
+				if self.d.pullIntro then pcall(self.d.pullIntro)end
+			end
 			self:event("GiftShown")
 		end
 	end
@@ -656,6 +852,6 @@ function Chain:step(now)
 	self.d.row(parked)
 	-- beta (50) note 3: the machine's glow and the prints to it while the gift's step is up
 	local g=self.active
-	self:guide(g~=nil and g.gift~=nil and Chain.GuidePhases[g.phase]==true and self:printsDone())
+	self:guide(g~=nil and(g.gift~=nil or g.step=="pull")and Chain.GuidePhases[g.phase]==true and self:printsDone())
 end
 return Chain

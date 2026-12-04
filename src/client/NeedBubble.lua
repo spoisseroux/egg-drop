@@ -338,6 +338,18 @@ end
 function Bubble:hop()
 	if not self:reduced()then self.hopAt=self.time end
 end
+-- Retention slice 3 (SLICE3-BRIEF R3: "Pet me!"'s re-ask): the bubble pops in, 0 -> 1.1 -> 1.0 over PopTime s. Reduced
+-- Motion: a plain show.
+Bubble.PopTime=.2
+function Bubble.popScale(t)
+	t=tonumber(t)or 1
+	if t>=1 then return nil end
+	if t<.5 then return 1.1*math.max(0,t)/.5 end
+	return 1.1-.1*(t-.5)/.5
+end
+function Bubble:pop()
+	if not self:reduced()then self.popAt=self.time;self.hopAt=nil end
+end
 -- The parked lead's moon chip over the pet (the v3 brief): on or off. It pulses gently; Reduced Motion: still.
 function Bubble:chip(on)self.chipOn=on==true end
 -- A taken tap (BearNeeds): a squash and a count on the billboard (Taps, beta diagnostics for a phone session).
@@ -442,6 +454,10 @@ function Bubble:step(dt)
 	if self.pressAt then
 		local s=if reduced then nil else Bubble.pressScale(self.time-self.pressAt)
 		if s then squash=s else self.pressAt=nil end
+	end
+	if self.popAt then
+		local s=if reduced then nil else Bubble.popScale((self.time-self.popAt)/Bubble.PopTime)
+		if s then squash*=s else self.popAt=nil end
 	end
 	if self.squash.Scale~=squash then self.squash.Scale=squash;self.lipSquash.Scale=squash end
 	self.gui.Enabled=adornee~=nil and self.alpha<1

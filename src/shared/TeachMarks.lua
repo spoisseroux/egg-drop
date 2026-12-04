@@ -35,7 +35,15 @@ Teach.Bits=table.freeze({
 	-- Beta 60 review (`order3`): the server's own waiver of the deck tour (TourAfter s of garden play, or two ignored deck
 	-- invites), since the tuck and the stamp book now wait behind the tour. Counts as the tour seen; never the client's.
 	tourWaived=22,
+	-- Retention slice 3 (SLICE3-BRIEF R4, Onboard `gifthere`): "Egg time!", the first walk to the machine at the first
+	-- affordable egg, once per save. eggTime: done (the machine opened from it, Stars already spent, or ignored in two
+	-- sessions); eggTimeParked: ignored once (it comes back next session, once). Taken after graduation (AfterDone).
+	eggTime=23,
+	eggTimeParked=24,
 })
+-- Slice 3 (architect review 5): latches the server takes whatever `teach` says and after `done` (graduation refuses
+-- every other latch): the invite mostly comes after the course. Gated on Onboard `gifthere` instead.
+Teach.AfterDone=table.freeze({eggTime=true,eggTimeParked=true})
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.
 -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): the course is the deck tour; everything after it is a Things to do row. The other

@@ -210,7 +210,11 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 		-- first / firstDone: the onboarding fun pass's first petting visit (BearNeeds:firstCuddle, set by init).
 		cuddle={audio=audio,reduced=function()return reduceEffects()==true end,affection=function()return self.affection end,
 			first=function()return self.cuddleFirstVisit==true end,
-			firstDone=function()if self.cuddleFirstDone then pcall(self.cuddleFirstDone)end end},
+			firstDone=function()if self.cuddleFirstDone then pcall(self.cuddleFirstDone)end end,
+			-- retention slice 3 (Onboard `petfirst`, set by init): the first touch pays, its gold plate, the save's answer
+			instant=function()return self.cuddleInstant==true end,
+			hello=function()if self.cuddleHello then pcall(self.cuddleHello)end end,
+			paid=function()local ok,paid=pcall(function()return self.cuddlePaid~=nil and self.cuddlePaid()end);return ok and paid==true end},
 		greet = function()return self:reactPet(false)end,
 		pet = function()return self:reactPet(true)end,
 		petContact=function(active)return self:setPetContact(active)end,
@@ -1310,6 +1314,10 @@ function Room:focusPet(teach)
 	-- pet2's first visit (BearNeeds:firstCuddle, a session latch until the first visit's burst): read once, here
 	local okFirst,first=pcall(function()return self.cuddleFirst~=nil and self.cuddleFirst()end)
 	self.cuddleFirstVisit=okFirst and first==true
+	-- retention slice 3: an instant first visit (Onboard `petfirst`, init's cuddlePetFirst), and this visit's touch
+	local okInstant,instant=pcall(function()return self.cuddlePetFirst~=nil and self.cuddlePetFirst()end)
+	self.cuddleInstant=self.cuddleFirstVisit and okInstant and instant==true
+	self.visitTouched=false
 	self.focusing,self.menuOpen=true,false
 	self.focusMotion,self.followState=nil,nil
 	self.greetButton.Text="Roam"
@@ -1412,6 +1420,7 @@ function Room:setPetContact(active)
 	if self.removingCharacter==Players.LocalPlayer.Character or not self.focusing or self.mode~="Room"or self.busy or self.focusTransitioning or self.menuOpen or self.overlayOpen()or GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox()
 		or not self.pet or not self.greetingCamera or self.greetingCamera.root~=root or self.greetingCamera.camera~=workspace.CurrentCamera then return false end
  self.petContactActive,self.contactPet=true,self.pet;self.pet.petting=true
+ self.visitTouched=true -- retention slice 3: this visit was touched (BearNeeds waits for its answer after a close)
  if self.affection then self.affection:begin(self.reduceEffects())end
  local now=os.clock()
  -- Every touch starts with a boop: a 0.15 s squash (not under Reduced Effects) and
@@ -1427,6 +1436,8 @@ function Room:setPetContact(active)
  return true
 end
 
+-- Retention slice 3: was the last petting visit touched (kept after the close, reset when the next one opens)?
+function Room:cuddleTouched()return self.visitTouched==true end
 function Room:contactEligible(context)
  if not context or self.destroyed or not self.petContactActive or not self.focusing or self.mode~="Room"or self.busy or self.focusTransitioning or self.menuOpen or self.overlayOpen()or GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox()then return false end
  local root,humanoid

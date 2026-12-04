@@ -45,6 +45,13 @@ Needs.TuckWait=6  -- s the parked chip stays away after its "Tuck it in" was sen
 -- rides out a break shorter than Steady s (any reason: the gate, the pet not drawn for a moment, a prompt passed) and
 -- stays up, once, until the Bear is petted; a longer break (a menu, the deck, a card) still hides it as before.
 Needs.Steady=1.5
+-- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`; architect review 2): "Pet me!" closes only on the paid fact
+-- (the save's lastPetAward, or a Saved receipt this session), never on a greeting, a wave or the screen opening. A
+-- back-out (PetVisit: the screen closed, nothing paid) re-asks `first` s after the garden is free (`late` from the
+-- `lateFrom`th), popping in with a chirp whose gain steps down each time (`gains`, then the last) while the Bear faces the
+-- player for `face` s. After `escape` back-outs in a session the old rule closes it (a greeting with the bubble shown), so
+-- a save that can never be paid never waits forever.
+Needs.HiReask=table.freeze({first=2,late=6,lateFrom=3,escape=3,gains=table.freeze({1,.7,.5}),face=1.5})
 
 -- ── Pure rules ───────────────────────────────────────────────────────────────────────────────────────────────────────
 -- What the save (and this session) says. state = the owner snapshot; live = {mask (the coach's, with bits sent this
@@ -78,12 +85,18 @@ function Needs.facts(state,live)
 		course=live.teach==true and type(state.gifts)=="table"and state.gifts.owed==true
 			and not Teach.has(Teach.merge(state.teachMask,live.teachMask),"done"),
 		-- beta 60 (Onboard `order3`, PLAN-ONBOARD-ORDER): the tuck comes after the deck tour
-		order3=live.order3==true}
+		order3=live.order3==true,
+		-- retention slice 3 (`petfirst`): the paid fact, and the escape after HiReask.escape back-outs
+		petFirst=live.petFirst==true,petPaid=state.lastPetAward~=nil or live.petPaid==true,hiEscape=live.hiEscape==true}
 end
 -- Is this need done (its bit saved, or the thing itself already true)?
 function Needs.closed(id,f)
 	if Coach.has(f.mask,id)then return true end
-	if id=="needHi"then return f.saidHi end
+	if id=="needHi"then
+		-- slice 3: paid only (the old rule again after the escape)
+		if f.petFirst==true then return f.petPaid==true or(f.hiEscape==true and f.saidHi==true)end
+		return f.saidHi
+	end
 	if id=="needToy"then return f.toyGiven end
 	if id=="needDeck"then return f.deckDone or f.rounds>=Needs.Rounds or f.deckTour==true end
 	if id=="needNest"then return f.nestTucked or f.tuckWaived==true end
@@ -153,6 +166,16 @@ function Needs.blocked(gate,guide)
 	local why=Tips.blocked(gate,"shown")
 	if why=="away"and guide==true and type(gate)=="table"and gate.windowActive~=false then return nil end
 	return why
+end
+-- Pure (slice 3): the re-ask's wait (s of free garden) after this many back-outs this session.
+function Needs.hiReaskAfter(backouts)
+	local R=Needs.HiReask
+	return if(tonumber(backouts)or 0)>=R.lateFrom then R.late else R.first
+end
+-- Pure (slice 3): the nth chirp's gain (1, .7, .5, then .5).
+function Needs.hiChirpGain(n)
+	local g=Needs.HiReask.gains
+	return g[math.clamp(math.floor(tonumber(n)or 1),1,#g)]
 end
 -- Pure: all three truly done. nestRequired false (the nest is off in this world): Pet and Stars.
 function Needs.trulyDone(f,nestRequired)
@@ -236,9 +259,13 @@ function Needs:saidHi()self.live.saidHi=true end
 -- closed). Owed from the guide's start while "Pet me!" was still open, until a first visit's burst (firstCuddleDone);
 -- never for a returning save, a pet already said hi to, or once the guide is all set.
 function Needs:firstCuddle()
+	-- slice 3 (`petfirst`): every visit until the save is paid is a first visit (a failed first try is tried again)
+	if self.petFirst then return self.guide==true and not self.dead and not self.allSet and self.f~=nil and not Needs.closed("needHi",self.f)end
 	return self.guide==true and self.firstPetOwed==true and not self.dead and not self.allSet
 end
 function Needs:firstCuddleDone()self.firstPetOwed=false end
+-- Slice 3: R3 is on for this session (read once when the garden is ready, with the guide).
+function Needs:petFirstOn()return self.petFirst==true end
 -- The v3 brief's parked chip was tapped. Onboarding guardrails (P0 2): "Tuck it in" from anywhere (deps.tuckNow, the
 -- nest's own tuck, which the server takes at any distance); the snapshot then closes the prompt with the celebration.
 -- No tuckNow, or it could not send (no egg drawn, one in flight): the lead again, as before.
@@ -364,6 +391,21 @@ function Needs:step(now,dt)
 	self.live.order3=d.order3~=nil and d.order3()==true -- beta 60 (optional dep): Onboard `order3`
 	self.live.nest=d.nest()==true
 	if d.park then self.live.park=d.park()~=false end
+	-- slice 3 (`petfirst`): the paid fact this session and the back-outs (PetVisit, deps.visit)
+	local visit=if self.petFirst and d.visit then d.visit()else nil
+	if self.petFirst then
+		self.live.petFirst=true
+		self.live.petPaid=d.petPaid~=nil and d.petPaid()==true
+		local backouts=if visit then visit.backouts or 0 else 0
+		if backouts>(self.seenBackouts or 0)then
+			self.seenBackouts=backouts
+			self.reasking=true
+			if self.shownFor then self.shownFor.needHi=0 end
+			if self.nudgedAt then self.nudgedAt.needHi=nil end
+			-- the escape: the old rule from here, and only a greeting after it counts
+			if backouts>=Needs.HiReask.escape and not self.live.hiEscape then self.live.hiEscape=true;self.live.saidHi=false;self.hiShown=false end
+		end
+	end
 	local f=Needs.facts(state,self.live)
 	self.f=f
 	-- The garden is first ready: the follow switch for this session is read now, never before (the attribute may lag),
@@ -386,6 +428,14 @@ function Needs:step(now,dt)
 			if self.guide then self.order=Needs.GuideOrder;self.skipped={};self.shownFor={};self.nudgedAt={}end
 			-- the fun pass's first petting visit (PetCuddle.First) is owed from here until its burst (Needs:firstCuddle)
 			self.firstPetOwed=self.guide==true and not Needs.closed("needHi",f)
+			-- retention slice 3: the first petting pays at once and "Pet me!" closes on the paid fact (read once, here;
+			-- the facts above were read without it, so they are read again with it)
+			self.petFirst=self.guide==true and d.petFirst~=nil and d.petFirst()==true
+			if self.petFirst then
+				self.live.petFirst=true;self.live.petPaid=d.petPaid~=nil and d.petPaid()==true
+				f=Needs.facts(state,self.live);self.f=f
+				self.firstPetOwed=not Needs.closed("needHi",f)
+			end
 			self.lead=self.guide and leadOn
 			if self.lead and d.leadDeps then self.nestLead=NestLead.new(d.leadDeps)end
 			self.allSet2=self.guide and d.allSet2~=nil and d.allSet2()==true
@@ -456,10 +506,13 @@ function Needs:step(now,dt)
 			local afterPet=self.lead and self.open=="needHi"
 			-- beta (50) note 2: the lead's own nest prompt ("This way!") follows at once (Lead.Quick)
 			local quick=self.lead and id=="needNest"and nestLead~=nil
-			self.restUntil=now+(if afterPet then Lead.AfterPet.rest elseif quick then Lead.Quick elseif self.lead then Lead.Rest else Needs.Rest);d.react(self.open)
+			self.restUntil=now+(if afterPet then Lead.AfterPet.rest elseif quick then Lead.Quick elseif self.lead then Lead.Rest else Needs.Rest)
+			-- slice 3: the paid answer may land with the petting screen still open: the cheer waits for the garden
+			if self.petFirst and self.open=="needHi"then self.reactPending="needHi"else d.react(self.open)end
 			self.quickReturn=if afterPet then Lead.AfterPet.free else nil
-			-- The guide's first pet: the hearts and purr are the petting's own; the settle buzz is the guide's.
-			if self.guide and self.open=="needHi"and Needs.closed("needHi",f)and d.firstPet then pcall(d.firstPet)end
+			-- The guide's first pet: the hearts and purr are the petting's own; the settle buzz is the guide's (slice 3:
+			-- the touch had it).
+			if self.guide and not self.petFirst and self.open=="needHi"and Needs.closed("needHi",f)and d.firstPet then pcall(d.firstPet)end
 		end
 		self.open=id
 		-- The first trail starts by itself after Say hi (the ball bubble), once.
@@ -471,11 +524,17 @@ function Needs:step(now,dt)
 	local leadNest=self.lead and id=="needNest"and nestLead~=nil
 	-- beta (50) note 2: the lead's nest prompt is back Lead.Quick after anything hid it (the others: Needs.Return)
 	local back=self.quickReturn or(if leadNest and not(nestLead and nestLead.parked)then Lead.Quick else Needs.Return)
+	-- slice 3: after a back-out "Pet me!" is back HiReask s after the garden is free (not Needs.Return)
+	local reask=self.petFirst==true and id=="needHi"and self.reasking==true
+	if reask then back=Needs.hiReaskAfter(self.seenBackouts)end
+	if self.reactPending and blocked==nil then local which=self.reactPending;self.reactPending=nil;d.react(which)end
 	-- may show now, but for the wait after a hide (freeFor)
 	local clear=id~=nil and now>=self.restUntil and blocked==nil and not promptNear
 		-- the guide's bubble hangs over the pet: with none drawn (stowed, loading) it waits, its clock stopped (the v3
 		-- brief's nest prompt sits on the nest instead)
 		and not(self.guide and not leadNest and d.petShown~=nil and d.petShown()~=true)
+		-- slice 3: a touched visit's close waits for the save's answer (PetVisit.Wait) before it may ask again
+		and not(self.petFirst and id=="needHi"and visit~=nil and visit:waiting())
 	local show=clear and freeFor>=back
 	-- beta 61 row 5: "Pet me!" already up rides out a short break (Needs.Steady): it never hid, so no wait to come back,
 	-- no second pop; a break that lasts Steady s hides it as before
@@ -488,6 +547,17 @@ function Needs:step(now,dt)
 		end
 	else self.steadyFrom=nil end
 	if show then self.quickReturn=nil end
+	-- slice 3: the re-ask pops in with one chirp (its gain steps down) and the Bear turns to the player
+	if show and reask then
+		self.reasking=false
+		local bubble=d.bubble
+		if bubble.pop then pcall(bubble.pop,bubble)else bubble:hop()end
+		self.hiChirps=(self.hiChirps or 0)+1
+		d.chirp(Needs.hiChirpGain(self.hiChirps))
+		if d.faceOwner then pcall(d.faceOwner,Needs.HiReask.face)end
+		if self.nudgedAt then self.nudgedAt.needHi=nil end
+		if self.shownFor then self.shownFor.needHi=0 end
+	end
 	-- The v3 brief: the lead runs (or pauses) while the nest prompt is open; a prompt in reach only hides the bubble.
 	local view=nil
 	if leadNest then
@@ -510,7 +580,9 @@ function Needs:step(now,dt)
 		if not ownNudges and not self.steadyHeld and V2.nudgeDue(self.shownFor[id],self.nudgedAt[id],now)then
 			self.nudgedAt[id]=now
 			self.nudges=(self.nudges or 0)+1
-			d.bubble:hop();d.chirp()
+			-- slice 3: "Pet me!"'s chirps step down (HiReask.gains)
+			if self.petFirst and id=="needHi"then self.hiChirps=(self.hiChirps or 0)+1;d.bubble:hop();d.chirp(Needs.hiChirpGain(self.hiChirps))
+			else d.bubble:hop();d.chirp()end
 			-- one hop and chirp at a time: the idle hint waits its own gap after a nudge
 			if self.track.key~=id then self.track.key,self.track.count=id,0 end
 			self.track.lastAt=now

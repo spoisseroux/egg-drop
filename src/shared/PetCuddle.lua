@@ -15,6 +15,12 @@ C.Fill=table.freeze({seconds=6,favourite=2,drain=.05,burstTo=.2})
 -- twice as fast (3 s), and the happy burst closes the screen by itself `close` s later (the pet's wave and the camera's
 -- ease out follow, then the Bear runs out of it on the lead). Every later visit is as above.
 C.First=table.freeze({seconds=3,close=.8})
+-- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`): the first visit pays on the first touch ("instant"). The heart
+-- jumps to full in `fill` s (no stage stops) and bursts, the gold plate at `plate` s; then it drops to burstTo and the
+-- screen stays open (the rub is the bonus, a normal 6 s heart). No 0.8 s close: Back pulses once `pulse` s after the
+-- burst (not under Reduced Motion) and the screen closes itself after `idle` s with no rub. No answer `saving` s after
+-- the touch: the "Saving..." pill (dots every `dots` s).
+C.Instant=table.freeze({fill=.25,plate=.35,pulse=2.5,pulseScale=1.12,pulseTime=.4,idle=4,saving=2.5,dots=.4})
 -- Stage thresholds: 1 small hearts, 2 bigger hearts + blush + purr up, 3 the burst.
 C.Stages=table.freeze({.33,.66,1})
 -- Hearts rise from the hand while rubbing: from stage 1 one small heart every .5 s, from stage 2 a bigger one every .4 s.
@@ -51,13 +57,41 @@ C.CameraCloser=.15
 C.FramedCloser=.25
 
 -- Pure: a fresh visit (the heart starts empty every time the screen opens). first: the guide's first pet (C.First).
+-- first "instant" (slice 3): the first touch pays (C.Instant); still a first visit (state.first).
 function C.new(first)
- return{fill=0,stage=0,bursts=0,rubbed=0,elsewhere=0,lovedShown=false,first=first==true,
+ local instant=first=="instant"
+ return{fill=0,stage=0,bursts=0,rubbed=0,elsewhere=0,lovedShown=false,first=first==true or instant,
+  instant=instant,instantVisit=instant,
   seconds=if first==true then C.First.seconds else C.Fill.seconds}
 end
--- Pure: does a first visit close itself now? burstAt: when its first burst played (nil: none yet).
+-- Pure: does a first visit close itself now? burstAt: when its first burst played (nil: none yet). Never an instant
+-- visit (it closes on C.idleCloseDue).
 function C.closeDue(state,burstAt,now)
- return type(state)=="table"and state.first==true and type(burstAt)=="number"and type(now)=="number"and now-burstAt>=C.First.close
+ return type(state)=="table"and state.first==true and state.instantVisit~=true and type(burstAt)=="number"and type(now)=="number"and now-burstAt>=C.First.close
+end
+-- Slice 3: does an instant visit close itself now? burstAt: its first burst; lastRubAt: the last rubbing frame (nil:
+-- none since). Idle C.Instant.idle s after the later of the two.
+function C.idleCloseDue(state,burstAt,lastRubAt,now)
+ if type(state)~="table"or state.instantVisit~=true or type(burstAt)~="number"or type(now)~="number"then return false end
+ local from=if type(lastRubAt)=="number"and lastRubAt>burstAt then lastRubAt else burstAt
+ return now-from>=C.Instant.idle
+end
+-- Slice 3: Back's one pulse, C.Instant.pulse s after an instant visit's burst; done: already pulsed. Never reduced.
+function C.backPulseDue(state,burstAt,now,done,reduced)
+ return type(state)=="table"and state.instantVisit==true and done~=true and reduced~=true and type(burstAt)=="number"
+  and type(now)=="number"and now-burstAt>=C.Instant.pulse
+end
+-- Slice 3: the gold plate's moment (C.Instant.plate s after the touch); shown: already.
+function C.helloDue(touchAt,now,shown)
+ return shown~=true and type(touchAt)=="number"and type(now)=="number"and now-touchAt>=C.Instant.plate
+end
+-- Slice 3: the "Saving..." pill: no answer C.Instant.saving s after the touch.
+function C.savingDue(touchAt,paid,now)
+ return paid~=true and type(touchAt)=="number"and type(now)=="number"and now-touchAt>=C.Instant.saving
+end
+-- Slice 3: the pill's dots (1 to 3), `t` s into it.
+function C.savingDots(t)
+ return 1+math.floor(math.max(0,tonumber(t)or 0)/C.Instant.dots)%3
 end
 -- Pure: the stage for a fill: 0 under 33%, 1 from 33%, 2 from 66%, 3 at full.
 function C.stageOf(fill)
@@ -69,9 +103,26 @@ function C.stageOf(fill)
 end
 -- Pure: one step of the heart. rubbing: a rub this frame; favourite: on the favourite spot. Returns the events:
 -- {stage = the new stage when it went up, burst = true when it filled}. Mutates `state`.
-function C.step(state,dt,rubbing,favourite)
+-- Slice 3: an instant visit (C.new("instant")) waits, undrained, for the first touch (`contact` or a rub): the fill
+-- jumps to full (event `touched`; no stage events) and C.Instant.fill s later the normal burst; after it, every frame
+-- is a normal visit's.
+function C.step(state,dt,rubbing,favourite,contact)
  dt=math.clamp(tonumber(dt)or 0,0,.25)
  local events={}
+ if state.instant then
+  if state.touchAge==nil then
+   if contact~=true and rubbing~=true then return events end
+   state.touchAge=0;state.fill=1;state.stage=2;events.touched=true
+   return events
+  end
+  state.touchAge+=dt
+  if rubbing then state.rubbed+=dt end
+  if state.touchAge>=C.Instant.fill then
+   events.burst=true;state.bursts+=1;state.instant=false
+   state.fill=C.Fill.burstTo;state.stage=C.stageOf(state.fill)
+  end
+  return events
+ end
  local before=state.stage or C.stageOf(state.fill)
  if rubbing then
   state.rubbed+=dt

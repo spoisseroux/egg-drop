@@ -329,5 +329,39 @@ return function(server)
 		assert(C.sideSign(1,-.1)==1 and C.sideSign(-1,.1)==-1,"held through the dead band")
 		assert(C.sideSign(1,-.3)==-1 and C.sideSign(-1,.3)==1,"past it: flips")
 	end)
+	-- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`): the first petting pays on the first touch
+	test("slice 3: an instant visit waits undrained, the touch fills it, the burst .25 s later, no stage events",function()
+		local s=C.new("instant")
+		assert(s.instant and s.instantVisit and s.first==true,"instant is a first visit")
+		for _=1,120 do local e=C.step(s,1/60,false,false,false);assert(next(e)==nil)end
+		assert(s.fill==0 and s.bursts==0,"no touch: nothing, never drained")
+		local e=C.step(s,1/60,false,false,true)
+		assert(e.touched and not e.burst and not e.stage and s.fill==1,"the touch: full at once")
+		local t,burstAt=0,nil
+		while t<1 do
+			t+=1/60
+			local ev=C.step(s,1/60,false,false,true)
+			assert(not ev.stage,"no stage events on the way")
+			if ev.burst then burstAt=t;break end
+		end
+		assert(burstAt and math.abs(burstAt-C.Instant.fill)<=1/30 and s.bursts==1 and not s.instant,"the burst at .25 s")
+		assert(s.fill==C.Fill.burstTo,"then a normal visit from burstTo")
+		local rub=C.new("instant");assert(C.step(rub,1/60,true,false,false).touched,"a rub counts as the touch")
+		local old=C.new(true);assert(old.first==true and not old.instant and not old.instantVisit,"C.new(true): today's first visit")
+	end)
+	test("slice 3: the instant visit's closes, pulse, plate and Saving pill",function()
+		local s=C.new("instant")
+		assert(not C.closeDue(s,0,100),"an instant visit never closes on the first-visit timer")
+		assert(not C.idleCloseDue(s,0,nil,C.Instant.idle-.01)and C.idleCloseDue(s,0,nil,C.Instant.idle),"idle 4 s after the burst")
+		assert(not C.idleCloseDue(s,0,3,C.Instant.idle+1)and C.idleCloseDue(s,0,3,3+C.Instant.idle),"a rub resets it")
+		assert(not C.idleCloseDue(C.new(true),0,nil,100),"only instant visits")
+		assert(not C.backPulseDue(s,0,C.Instant.pulse-.01)and C.backPulseDue(s,0,C.Instant.pulse),"Back pulses at 2.5 s")
+		assert(not C.backPulseDue(s,0,10,true)and not C.backPulseDue(s,0,10,false,true),"once, never reduced")
+		assert(not C.helloDue(0,C.Instant.plate-.01)and C.helloDue(0,C.Instant.plate)and not C.helloDue(0,1,true),"the plate at .35 s, once")
+		assert(not C.savingDue(0,false,C.Instant.saving-.01)and C.savingDue(0,false,C.Instant.saving),"Saving at 2.5 s")
+		assert(not C.savingDue(0,true,10)and not C.savingDue(nil,false,10),"paid or untouched: no pill")
+		assert(C.savingDots(0)==1 and C.savingDots(C.Instant.dots)==2 and C.savingDots(C.Instant.dots*2)==3 and C.savingDots(C.Instant.dots*3)==1)
+		assert(UICopy.get("pet.cuddle.touch",{pet="Bear"})=="Touch Bear!"and UICopy.get("pet.cuddle.more")=="Keep rubbing!"and UICopy.get("pet.cuddle.saving")=="Saving\u{2026}","the words")
+	end)
 	return{passed=#cases,cases=cases}
 end

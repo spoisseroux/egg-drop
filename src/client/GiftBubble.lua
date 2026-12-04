@@ -20,6 +20,8 @@
 -- (pinned at the screen's top left, shot-02). It now floats over the Bear until the player is in the plaza
 -- (EggCorner.inPlaza, GiftBearRun's test, held to PlazaLeave once in so the edge never flickers), then over the machine,
 -- and back over the Bear when the player leaves; each hand-off glides (Glide s, eased out; Reduced Motion: a snap).
+-- Retention slice 3 (SLICE3-BRIEF R4 "Egg time!"): set's fourth argument may carry `price` (a number): a small Star chip
+-- with the cheapest egg's price at the pill's top left (Bubble.priceText); none without it.
 -- options: {parent, adornee() -> the pet's part (fallback), origin() -> the pet's ground point (Vector3) or nil,
 --   onTap(), onClose(), reduced() -> bool, text(key) -> words, hidden() -> true under a menu, card or the Deck,
 --   ribbon(on), machine() -> the point over the egg machine (Vector3) or nil, root() -> the player's position (Vector3)
@@ -82,6 +84,12 @@ function Bubble.glideK(t)
 end
 -- Pure (beta (64) row 3): is the "x" drawn? Not on a locked bubble.
 function Bubble.closable(look)return not(type(look)=="table"and look.locked==true)end
+-- Pure (retention slice 3): the price chip's words, or nil (no chip).
+function Bubble.priceText(look)
+	local price=type(look)=="table"and tonumber(look.price)or nil
+	if not price or price<=0 then return nil end
+	return "\u{2605} "..tostring(math.floor(price))
+end
 -- Pure: the anchor's next height, easing from `current` toward `target` over dt (exact when there is no current).
 function Bubble.easeY(current,target,dt)
 	if type(current)~="number"then return target end
@@ -116,6 +124,11 @@ function Bubble.new(options)
 	local close=node("TextButton",pill,{Name="Close",Text="×",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,4,0,-4),Size=UDim2.fromOffset(28,28),
 		BackgroundColor3=Bubble.Ink,TextColor3=Bubble.Fill,Font=Enum.Font.GothamBold,TextSize=20,AutoButtonColor=true,BorderSizePixel=0,Selectable=true})
 	round(close)
+	-- retention slice 3: the price chip ("Egg time!"), hidden unless set's look has a price
+	self.price=node("TextLabel",pill,{Name="Price",AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,6,0,6),Size=UDim2.fromOffset(52,20),
+		BackgroundColor3=Bubble.Ink,TextColor3=Color3.fromRGB(255,229,138),Font=Enum.Font.GothamBold,TextSize=13,Text="",BorderSizePixel=0,
+		Visible=false,ZIndex=5})
+	round(self.price)
 	-- Beta 49 note 4: an Active billboard in PlayerGui; never through the Pocket Deck or a full screen (WorldInput).
 	local function free()return not require(script.Parent.WorldInput).blocked() end
 	on(pill.Activated,function()if self.shown and options.onTap and free()then options.onTap()end end)
@@ -142,6 +155,8 @@ function Bubble:set(visible,head,sub,look)
 	if self.shown then
 		-- beta (64) rows 2 and 3: no "x" on a locked bubble; a machine bubble hangs over the machine (snapped on a change)
 		self.close.Visible=Bubble.closable(look)
+		local priceText=Bubble.priceText(look)
+		if self.price then self.price.Visible=priceText~=nil;self.price.Text=priceText or ""end
 		-- beta (67): the deck invite's picture is the Pocket Deck; every other bubble keeps the wrapped egg
 		local deck=type(look)=="table"and look.icon=="deck"
 		if self.deckIcon then

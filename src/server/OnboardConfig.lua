@@ -28,9 +28,10 @@ function Config.new(deps)
 	deps.label="Onboard"
 	local things=deps.things or function()return Things.on()end
 	deps.switch={Features=Onboard.Features,attribute=Onboard.attribute,key=Onboard.key,
-		resolve=function(_,value,override,ceiling)
+		resolve=function(feature,value,override,ceiling)
 			if not self.loaded and type(override)~="boolean"then return false end
-			return Onboard.resolve(value,override,ceiling and things())
+			-- slice 3: the feature, so a default-off part (Onboard.Defaults) stays off with no key
+			return Onboard.resolve(value,override,ceiling and things(),feature)
 		end}
 	local set,hold=deps.set,deps.hold
 	local features={}

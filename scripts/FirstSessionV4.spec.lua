@@ -95,5 +95,20 @@ return function(server)
 		assert(f[1]=="4-24h"and f[2]=="none","a malformed save never throws")
 	end)
 
+	-- Retention slice 3 (architect review 7): the petting screen's beats reach FirstSession:beat only, never record()
+	test("slice 3: PetOpened and PetBackedOut route to beat only; the events still record; anything else is dropped",function()
+		local Onboard=require(game:GetService("ReplicatedStorage").Shared.Onboard)
+		assert(Onboard.route("PetOpened")=="beat"and Onboard.route("PetBackedOut")=="beat")
+		for name in pairs(Onboard.Events or {})do
+			if not Onboard.Beats[name]then assert(Onboard.route(name)=="record",name)end
+		end
+		assert(Onboard.route("Nope")==nil and Onboard.route(nil)==nil and Onboard.route(5)==nil)
+		local s,log=session()
+		s:hit("BoardReady");s:beat("PetOpened");s:beat("PetOpened");s:beat("PetBackedOut")
+		local n=0;for _,e in ipairs(log)do if e[1]=="event"and e[2]=="V4Beat"and e[4][2]=="V4_05_PetOpened"then n+=1 end end
+		assert(n==1,"PetOpened: one V4Beat a session")
+		assert(named(log,"V4_PetBackedOut")~=nil,"PetBackedOut: its V4Beat")
+		for _,e in ipairs(log)do assert(not(e[1]=="event"and(e[2]=="PetOpened"or e[2]=="PetBackedOut")),"never an event named for the beat")end
+	end)
 	return {passed=#cases,cases=cases}
 end

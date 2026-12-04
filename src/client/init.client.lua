@@ -752,6 +752,12 @@ roomView.petContactIntent=clientUI.PetContactIntent.new({now=os.clock,
   -- G2: any saved pet ends the paw prints; the first hello (FirstHelloBonus) shows the receipt's own total, and the
   -- garden pills wait out its moment (Nothing else speaks for HelloQuiet s).
   clientUI.petSavedAt=os.clock()
+  -- retention slice 3 (Onboard `petfirst`): the plate already showed at the touch for this visit: no second plate (the
+  -- HUD's count is the truth)
+  if clientUI.helloShownAt and os.clock()-clientUI.helloShownAt<=8 then
+   clientUI.helloShownAt=nil;clientUI.helloQuietUntil=os.clock()+2.5
+   return
+  end
   local hello=type(receipt)=="table"and receipt.hello or nil
   local Hello=require(ReplicatedStorage.Shared.FirstHello)
   if require(ReplicatedStorage.Shared.FeatureFlags).FirstHelloBonus==true and Hello.integer(hello,Hello.Stored)and hello>0 then
@@ -769,6 +775,41 @@ roomView.petContactIntent=clientUI.PetContactIntent.new({now=os.clock,
   roomView.affection:showCapped(if pet then UICopy.get("pet.capped",{pet=pet.name})else UICopy.get("pet.cappedSolo"),reduceEffects())
  end})
 clientUI.petContactConnection=clientUI.petContactRemote.OnClientEvent:Connect(function(packet)roomView.petContactIntent:receive(packet)end)
+-- Retention slice 3 (SLICE3-BRIEF R3, Onboard `petfirst`; architect review 1, 2 and 7). The paid fact: the save's
+-- lastPetAward, or a Saved receipt this session.
+clientUI.petPaid=function()
+ return(type(nurseryState)=="table"and nurseryState.lastPetAward~=nil)or clientUI.petSavedAt~=nil
+end
+-- The first hold of a never-paid save asks again after a refused begin (PetContactIntent.RetryGap)
+roomView.petContactIntent.d.retryFirst=function()
+ return roomView.focusing==true and roomView.cuddleInstant==true and not clientUI.petPaid()
+end
+roomView.cuddlePaid=function()return clientUI.petPaid()end
+-- The gold plate at the touch (PetCuddle.Instant.plate s), when the first hello is predicted from the snapshot (the
+-- receipt's own total otherwise, as before)
+roomView.cuddleHello=function()
+ local Hello=require(ReplicatedStorage.Shared.FirstHello)
+ local state=nurseryState
+ local stats=type(state)=="table"and state.stats or nil
+ if require(ReplicatedStorage.Shared.FeatureFlags).FirstHelloBonus~=true or type(state)~="table"or state.lastPetAward~=nil
+  or state.firstHello~=nil or type(stats)~="table"or(tonumber(stats.rounds)or 0)~=0 or clientUI.petSavedAt~=nil then return end
+ if roomView.affection and roomView.affection:showHello(1+Hello.Bonus,roomView.pet and roomView.pet.secondaryColor,reduceEffects())then
+  clientUI.helloShownAt=os.clock();clientUI.helloQuietUntil=os.clock()+2.5
+ end
+end
+-- The petting screen's visits (PetVisit): the funnel beats PetOpened and PetBackedOut, whatever the switches say (a
+-- baseline; the server passes them to FirstSession:beat only), and the back-outs "Pet me!" re-asks after.
+do
+ local Visit=require(script.PetVisit)
+ clientUI.petVisit=Visit.new()
+ local visitBeat=RunService.Heartbeat:Connect(function()
+  local ok,beats=pcall(function()
+   return clientUI.petVisit:step(os.clock(),roomView.focusing==true,clientUI.petPaid(),roomView:cuddleTouched())
+  end)
+  if ok then for _,name in ipairs(beats)do request:FireServer("onboardEvent",name)end end
+ end)
+ gui.Destroying:Connect(function()visitBeat:Disconnect()end)
+end
 gui.Destroying:Connect(function()clientUI.petContactConnection:Disconnect();roomView.petContactIntent:destroy()end)
 local function stationContext()
 	local character=player.Character
@@ -5892,8 +5933,11 @@ function clientUI.eggCornerMount(Onboard)
   end})
  clientUI.eggMachine=machine
  -- Beta 61 row 12 (code review): the server tells a move that happened; only then does the shot read the player as near.
+ -- Retention slice 3 (architect review 4): a hop's answer ({hop = id}) goes to the gift's hop (GiftHop), never the shot's.
  local summonReply=nurseryRequest.OnClientEvent:Connect(function(action,value)
-  if action==require(ReplicatedStorage.Shared.MachineSummon).Action and type(value)=="table"and value.moved==true then machine:summonMoved()end
+  if action~=require(ReplicatedStorage.Shared.MachineSummon).Action or type(value)~="table"then return end
+  if value.hop~=nil then if clientUI.giftHop then pcall(clientUI.giftHop.answer,clientUI.giftHop,value)end;return end
+  if value.moved==true then machine:summonMoved()end
  end)
  gui.Destroying:Connect(function()summonReply:Disconnect()end)
  require(script.HatchItemStage).hold=function()return machine:stageAmount()end
@@ -6786,6 +6830,17 @@ do
      ring.Grow.Scale=1+.2*u;ring.Line.Transparency=u -- beta (51) note 2: grows inside the 12 px the dock keeps from the edge
     end,
     firstPet=function()pcall(function()require(script.Haptics).play("settle")end)end,
+    -- retention slice 3 (Onboard `petfirst`): read once with the guide; the paid fact, the visits (back-outs), the Bear
+    -- turning to the player for the re-ask
+    petFirst=function()return Onboard.petFirstOn()end,
+    petPaid=function()return clientUI.petPaid~=nil and clientUI.petPaid()==true end,
+    visit=function()return clientUI.petVisit end,
+    faceOwner=function(seconds)
+     local pet=roomView.pet
+     if not pet or pet.destroyed or reduceEffects()then return end
+     pet.faceOwner=true;pet.poseDirty=true
+     task.delay(seconds or 1.5,function()if roomView.pet==pet and not pet.destroyed then pet.faceOwner=nil;pet.poseDirty=true end end)
+    end,
     allSet=function()
      request:FireServer("onboardEvent","AllSet")
      -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4, notes 11 and 12): in the course (`teach` on, owed the chain, not graduated)
@@ -6818,7 +6873,7 @@ do
     trail=function(target)return trail:start(target)end,trailActive=function()return trail:active()end,trailTarget=function()return trail.target end,
     sayHi=function()return interact(roomView)end,playDeck=function()return things.act("deck")end,
     quiet=function(on)if clientUI.firstSpend then clientUI.firstSpend:setQuiet(on)end end,
-    chirp=function()local shown=roomView.shownPet;if shown and shown.cue then audio:play(shown.cue,1.1,.3)end end,
+    chirp=function(gain)local shown=roomView.shownPet;if shown and shown.cue then audio:play(shown.cue,1.1,.3*(tonumber(gain)or 1))end end,
     react=function(id)if id=="needHi"or id=="needPark"then roomView:cheerPet("cheer")end end})
    local due=things.due
    local intent=roomView.petContactIntent
@@ -6875,6 +6930,8 @@ do
    -- itself closes "Pet me!", so the open prompt is never read here: beta 39)
    roomView.cuddleFirst=function()return needs:firstCuddle()end
    roomView.cuddleFirstDone=function()needs:firstCuddleDone()end
+   -- retention slice 3: the first visit pays on the touch (Onboard `petfirst`, read once by the needs)
+   roomView.cuddlePetFirst=function()return needs:petFirstOn()end
    -- The gift chain (ONBOARDING-FUN-PASS section 2, Onboard "gifts"; GiftChain): one idea at a time, every step ends in
    -- a hatch. Off (no `gifts` in the snapshot): a look twice a second and nothing drawn.
    local okGifts,giftsProblem=pcall(function()
@@ -7074,6 +7131,25 @@ do
       w.done(packet.status,packet.reason)
      end
     end)
+    -- Retention slice 3 (SLICE3-BRIEF R4, architect review 4): the first gift's sparkle hop (GiftHop). The answer comes on
+    -- nurseryRequest (the machine's summon reply hands a {hop} answer here: clientUI.giftHop).
+    local Summon=require(ReplicatedStorage.Shared.MachineSummon)
+    local giftHop=require(script.GiftHop).new({clock=os.clock,reduced=reducedNow,gui=function()return playerGui end,
+     id=function()return HttpService:GenerateGUID(false)end,
+     send=function(id)nurseryRequest:FireServer(Summon.Action,{hop=id})end,
+     arrived=function()
+      local at=clientUI.eggCornerPlace and clientUI.eggCornerPlace()
+      local from=rootPosition()
+      return typeof(at)=="Vector3"and from~=nil and(at-from).Magnitude<=Summon.Range
+     end,
+     start=function()
+      pcall(function()giftBubble:hop()end)
+      pcall(function()roomView:cheerPet("cheer")end)
+      local shown=roomView.shownPet;if shown and shown.cue then audio:play(shown.cue,1.1,.3)end
+     end,
+     sound=function()audio:play("spin_whoosh",1,.3)end, -- the lightest whoosh in the kit (Fable: swap for the poof)
+     land=function()local m=machine();if m then pcall(m.openCrank,m)end end})
+    clientUI.giftHop=giftHop
     local shopDone=nil -- the Hatch eggs screen's done while its gift ask is out
     chain=Chain.new({state=function()return nurseryState end,clock=os.clock,
      gate=function()
@@ -7087,10 +7163,11 @@ do
      bubble={set=function(visible,head,sub,look)giftBubble:set(visible,head,sub,look)end,hop=function()giftBubble:hop()end,chip=function(value)giftBubble:chip(value)end},
      ribbon=function(value)giftBubble:ribbon(value)end,
      row=function(kind)clientUI.giftRow=kind end,
-     near=function()
+     -- retention slice 3: `range` (the summon's for the first gift with giftHere), else Chain.Near
+     near=function(range)
       local at=clientUI.eggCornerPlace and clientUI.eggCornerPlace()
       local from=rootPosition()
-      return typeof(at)=="Vector3"and from~=nil and(at-from).Magnitude<=Chain.Near
+      return typeof(at)=="Vector3"and from~=nil and(at-from).Magnitude<=(tonumber(range)or Chain.Near)
      end,
      distance=function()
       local at=clientUI.eggCornerPlace and clientUI.eggCornerPlace()
@@ -7098,8 +7175,9 @@ do
       return if typeof(at)=="Vector3"and from~=nil then(at-from).Magnitude else nil
      end,
      -- Onboarding part 2: at the machine the shop opens on the free egg (the machine's own open crank first)
-     openShop=function()
-      if clientUI.eggCornerTurn and clientUI.eggCornerTurn(visitEggs)then return end
+     -- retention slice 3: {direct}: the hop already played the machine's hello, so the screen opens at once
+     openShop=function(_,options)
+      if not(type(options)=="table"and options.direct==true)and clientUI.eggCornerTurn and clientUI.eggCornerTurn(visitEggs)then return end
       if visitEggs()then clientUI.accepted("confirm")end
      end,
      revealOpen=function()
@@ -7170,7 +7248,29 @@ do
      end,
      event=function(name)request:FireServer("onboardEvent",name)end,
      mask=function()return clientUI.coach.mask end,
-     pet=petId}) -- beta (66): the pet that is out (Chain.helloReady's Outfit block)
+     pet=petId, -- beta (66): the pet that is out (Chain.helloReady's Outfit block)
+     -- Retention slice 3 (SLICE3-BRIEF R4, Onboard `gifthere`): the first gift's hop and "Egg time!"
+     giftHere=function()return OnboardSwitch.giftHereOn()end,
+     hop=function(done)return giftHop:start(done)end,
+     free=function()
+      local dash=clientUI.dash
+      return board:GetAttribute("Mode")=="Room"and not(dash~=nil and(dash.seat~=nil or dash.queued==true))
+     end,
+     latch=function(id)if clientUI.teach then clientUI.teach:latch(id)end end,
+     pullIntro=function()
+      -- the Bear looks up and at the player, then two hops and a chirp (SLICE3-BRIEF R4 "Egg time!" step 1)
+      local pet=roomView.pet
+      if pet and not pet.destroyed then
+       pet.faceOwner=true;pet.poseDirty=true
+       task.delay(1.2,function()if roomView.pet==pet and not pet.destroyed then pet.faceOwner=nil;pet.poseDirty=true end end)
+      end
+      task.delay(.4,function()
+       pcall(function()roomView:cheerPet("win")end)
+       local shown=roomView.shownPet;if shown and shown.cue then audio:play(shown.cue,1.1,.3)end
+      end)
+     end,
+     hello=function()local m=machine();if m then pcall(m.openCrank,m)end end,
+     cheer=function()request:FireServer("petLead",{kind="cheer"})end})
     clientUI.gifts=chain
     -- Beta (64) row 2 (Spencer: "the bear should run to it when we enter the plaza area?"): while the course's first gift
     -- is owed, the player in the plaza sends the Bear to its spot by the machine (GiftBearRun, the nest lead's run)
@@ -7185,6 +7285,23 @@ do
       spot=function()return clientUI.eggCornerBearSpot and clientUI.eggCornerBearSpot()end,
       actor=L.actor,send=function(body)request:FireServer("petLead",body)end,plan=L.plan,shape=Run.shapeWith(L),
       busy=function()local lead=needs.nestLead;return lead~=nil and(lead.leading==true or lead.planning==true)end})
+    end)()
+    -- Retention slice 3 (SLICE3-PLAN.md 3.5): "Egg time!"'s run, from anywhere (no plaza test), while its lead is on and
+    -- it is not at the machine yet; never beside the first gift's run or the nest lead
+    local pullRun=(function()
+     local L=needs and needs.d and needs.d.leadDeps
+     if type(L)~="table"then return nil end
+     local Run=require(script.GiftBearRun)
+     return Run.new({on=function()return require(ReplicatedStorage.Shared.Onboard).leadOn()end,anywhere=true,
+      want=function()local a=chain.active;return not chain.dead and type(a)=="table"and a.step=="pull"and a.lead==true and a.phase~="here"end,
+      root=rootPosition,pet=function()return(L.pet())end,
+      hub=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Hub end,
+      spot=function()return clientUI.eggCornerBearSpot and clientUI.eggCornerBearSpot()end,
+      actor=L.actor,send=function(body)request:FireServer("petLead",body)end,plan=L.plan,shape=Run.shapeWith(L),
+      busy=function()
+       local lead=needs.nestLead
+       return(lead~=nil and(lead.leading==true or lead.planning==true))or(bearRun~=nil and bearRun.state~="idle")
+      end})
     end)()
     -- The Hatch eggs screen in gift mode (ONBOARDING-P2-BRIEF 1, ARCH-REVIEW-P2 2): the chain's offer, its pet, its press.
     nurseryView.giftSource=function()return chain:offer()end
@@ -7245,10 +7362,16 @@ do
       if os.clock()<nextLook then return end
       nextLook=os.clock()+.5
      end
-     if chain.dead then pcall(function()giftBubble:step(dt)end);if bearRun then pcall(bearRun.step,bearRun,os.clock())end;return end
+     if chain.dead then
+      pcall(function()giftBubble:step(dt)end);if bearRun then pcall(bearRun.step,bearRun,os.clock())end
+      if pullRun then pcall(pullRun.step,pullRun,os.clock())end;pcall(giftHop.step,giftHop,os.clock())
+      return
+     end
      local good,why=pcall(function()
+      giftHop:step(os.clock()) -- retention slice 3: the hop (its done lands in the chain before its step)
       chain:step(os.clock());giftBubble:step(dt)
       if bearRun then bearRun:step(os.clock())end
+      if pullRun then pullRun:step(os.clock())end
       syncPrompt(Chain.parked(chain:read(),nil)~=nil)
       stepShopPointer(dt)
      end)
@@ -7263,7 +7386,7 @@ do
       end
      end
     end)
-    gui.Destroying:Connect(function()beatGifts:Disconnect();giftBubble:destroy();shopPointer:destroy()end)
+    gui.Destroying:Connect(function()beatGifts:Disconnect();giftBubble:destroy();shopPointer:destroy();giftHop:destroy()end)
    end)
    if not okGifts then warn("[Gift] not mounted: "..tostring(giftsProblem))end
    -- The daily rack's Outfit Egg (RackShop; ROTATION-BRIEF 3, switch daily_rack): the press (a fresh request id each,

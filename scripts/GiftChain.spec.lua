@@ -398,7 +398,8 @@ return function(client)
 	test("beta (50): the pull and the machine step name the egg and the machine; short and kid-friendly",function()
 		local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 		local function say(key)local t=UICopy.get(key,{pet="Bear"});assert(t~=key and not string.find(t,"{",1,true),key);return t end
-		assert(say(Chain.Steps.pull.head)=="You can hatch an egg!"and say(Chain.Steps.pull.sub)=="Go to the egg machine")
+		-- retention slice 3 (SLICE3-BRIEF R4 copy): "Egg time!" / "You have enough Stars"
+		assert(say(Chain.Steps.pull.head)=="Egg time!"and say(Chain.Steps.pull.sub)=="You have enough Stars")
 		assert(say("onbGift.atMachine")=="Open the egg machine!"and say("onbGift.atMachineSub")=="Your free egg is inside")
 		for _,key in ipairs({Chain.Steps.pull.head,"onbGift.atMachine"})do assert(#say(key)<=24,key)end
 		for _,key in ipairs({Chain.Steps.pull.sub,"onbGift.atMachineSub"})do assert(#say(key)<=28,key)end

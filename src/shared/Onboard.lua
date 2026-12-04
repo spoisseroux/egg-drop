@@ -54,6 +54,13 @@
 --                           the tuck and its Bonus Egg card, the stamp book lesson (Menu, Quests, Stamp), then
 --                           "Tutorial complete!" with the +5 welcome gift; the toy, snack, park, Dash and nest invites
 --                           wait for the course's end. Off is today's order (hi, tuck, gift, deck, all set).
+-- Retention slice 3 (artifacts/retention-2026-12-03/SLICE3-BRIEF.md, SLICE3-PLAN.md; architect review applied). Both
+-- are OFF when their key is missing (Onboard.Defaults): live never opens them by accident.
+--   Onboard.on("petfirst")  R3: the first touch of the petting screen pays at once (the heart full, the burst, the
+--                           award asked at once and retried); "Pet me!" closes only on the paid fact (lastPetAward) and
+--                           re-asks 2 s after a back-out. Rides the guide (Onboard.petFirstOn).
+--   Onboard.on("gifthere")  R4: the first gift's tap hops the player (and the Bear) to the egg machine and opens Hatch
+--                           eggs there; the later "Egg time!" lead at the first affordable egg, once per save.
 -- ConfigService keys `onboard_follow`, `onboard_needs`, `onboard_nest` (server OnboardConfig): off until the config has
 -- loaded once, then missing or malformed = on. The server publishes `Onboard_<feature>` as its own value AND Things.on()
 -- and republishes when Things changes, so the attribute alone is the truth for clients; on() checks Things too, so a
@@ -65,11 +72,13 @@ local Flags=require(script.Parent.FeatureFlags)
 local Things=require(script.Parent.Things)
 local Onboard={}
 local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Onboard.PlaceId, the beta alone)
-Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3"})
+Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere"})
 Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",nest="Onboard_nest",corner="Onboard_corner",landmark="Onboard_landmark",capsule="Onboard_capsule",opener="Onboard_opener",crack="Onboard_crack",nestfirst="Onboard_nestfirst",
-	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3"})
+	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3",
+	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
-	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3"})
+	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3",
+	petfirst="onboard_petfirst",gifthere="onboard_gifthere"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
 -- for a save that owns a pet). EggTapped, BearMet, FirstPet and NestTucked are already recorded where they happen.
 -- Onboarding v3 brief (switch `lead`): LeadStarted, LeadParked, NestReached.
@@ -80,6 +89,19 @@ Onboard.Events=table.freeze({StorkShown=true,EggSetDown=true,AllSet=true,Onboard
 	GiftShown=true,GiftParked=true,GiftCranked=true,GiftDone=true,PeekShown=true,TeachShown=true,TeachDone=true,TourShown=true,TourDone=true,
 	-- beta 44 (ONBOARD-SIMPLIFY-BRIEF): the tour skipped, the deck closed by itself after it, the all-set card at its end
 	TourSkipped=true,TourClosed=true,AllSetTour=true})
+-- Retention slice 3 (architect review 7): the petting screen's funnel beats. Sent whatever the switches say (a baseline);
+-- the server passes them to FirstSession:beat ONLY, never record() (Roblox caps custom event names at 100: a beat is a
+-- field of the one V4Beat event).
+Onboard.Beats=table.freeze({PetOpened=true,PetBackedOut=true})
+-- Pure: how the server takes an onboardEvent name: "beat", "record" or nil (unknown).
+function Onboard.route(name)
+	if type(name)~="string"then return nil end
+	if Onboard.Beats[name]then return "beat"end
+	if Onboard.Events[name]then return "record"end
+	return nil
+end
+-- What a missing or malformed config value means where it is not on (the Alive.Defaults pattern).
+Onboard.Defaults=table.freeze({petfirst=false,gifthere=false})
 function Onboard.attribute(feature)return Onboard.Attributes[feature]end
 function Onboard.key(feature)return Onboard.Keys[feature]end
 
@@ -100,17 +122,18 @@ function Onboard.open(env)
 	if env then return env.things~=false end
 	return Things.on()
 end
--- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default, on.
-function Onboard.resolve(configValue,override,ceiling)
+-- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default: on, or
+-- Onboard.Defaults[feature] (slice 3: petfirst and gifthere are off). `feature` nil: on, as before.
+function Onboard.resolve(configValue,override,ceiling,feature)
 	if ceiling==nil then ceiling=Onboard.open()end
 	if not ceiling then return false end
 	if type(override)=="boolean"then return override end
 	if type(configValue)=="boolean"then return configValue end
-	return true
+	return Onboard.Defaults[feature or ""]~=false
 end
 -- Server only (OnboardConfig): the resolved values every server check reads. Off until they are set.
 local switches={follow=false,needs=false,nest=false,corner=false,landmark=false,capsule=false,opener=false,crack=false,nestfirst=false,
-	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false}
+	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false,petfirst=false,gifthere=false}
 function Onboard.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true
@@ -136,13 +159,21 @@ end
 -- Is this part on right now? An unknown feature is off.
 function Onboard.on(feature)
 	if Onboard.Attributes[feature]==nil then return false end
-	if injected then return injected[feature]~=false and Onboard.open(injected)end
+	-- (slice 3 review: a feature that defaults off is off in a spec's env unless it says true)
+	if injected then
+		local value=injected[feature]
+		local on=if Onboard.Defaults[feature]==false then value==true else value~=false
+		return on and Onboard.open(injected)
+	end
 	return Onboard.open()and Onboard.switch(feature)
 end
 -- Onboarding v2 steps 2 and 3 need the Welcome opener (the egg hatches on 3 combos) and the crack (three taps).
 function Onboard.storyOn()return Onboard.on("stork")and Onboard.on("opener")and Onboard.on("crack")end
 -- Beta 60: the new order rides the lessons (the deck lesson, the stamp book, the course's end): `order3` and `teach` on.
 function Onboard.order3On()return Onboard.on("order3")and Onboard.on("teach")end
+-- Slice 3: R3 rides the guide's "Pet me!"; R4 rides the gift chain and the egg corner (the machine it hops to).
+function Onboard.petFirstOn()return Onboard.on("petfirst")and Onboard.on("guide")end
+function Onboard.giftHereOn()return Onboard.on("gifthere")and Onboard.on("gifts")and Onboard.on("corner")end
 -- The v3 brief's lead rides the v2 guide's prompts (BearNeeds reads both once a session).
 function Onboard.leadOn()return Onboard.on("lead")and Onboard.on("guide")end
 -- May a coach card that belongs to this part be shown and saved now? (CoachMarks.allows)

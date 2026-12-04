@@ -13,6 +13,8 @@
 --   garden actor snapshot: lead = {seq, phase, lost}), send(body) (the petLead remote), plan(from, to, done(points))
 --   (the trail's route; may yield), shape(points) -> points (NestLead's fit, path and keep-out pass), busy() -> another
 --   lead runs (the nest's).
+-- Retention slice 3 (SLICE3-PLAN.md 3.5): deps.anywhere (true: "Egg time!"'s run, `pullRun`) skips the plaza test, so the
+--   Bear leads from wherever the player is.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Corner=require(Shared:WaitForChild("EggCorner"))
 local Run={};Run.__index=Run
@@ -30,11 +32,11 @@ local function call(fn,...)if fn then local ok,a,b=pcall(fn,...);if ok then retu
 function Run.inPlaza(at,hub,was)
 	return Corner.inPlaza(at,hub,was)
 end
--- Pure: should a run be asked now? c = {want, root, hub, pet, spot, busy}
+-- Pure: should a run be asked now? c = {want, root, hub, pet, spot, busy, anywhere}
 function Run.wanted(c)
 	if type(c)~="table"or c.want~=true or c.busy==true then return false end
 	if typeof(c.pet)~="Vector3"or typeof(c.spot)~="Vector3"then return false end
-	if not Run.inPlaza(c.root,c.hub)then return false end
+	if c.anywhere~=true and not Run.inPlaza(c.root,c.hub)then return false end
 	return flat(c.pet,c.spot)>Run.Home
 end
 
@@ -122,7 +124,7 @@ function Run:step(now)
 	elseif self.state=="idle"and now>=self.retryAt and self.starts<Run.MaxStarts then
 		local pet=call(self.d.pet)
 		local spot=call(self.d.spot)
-		if Run.wanted({want=true,root=call(self.d.root),hub=call(self.d.hub),pet=pet,spot=spot,busy=call(self.d.busy)==true})then
+		if Run.wanted({want=true,root=call(self.d.root),hub=call(self.d.hub),pet=pet,spot=spot,busy=call(self.d.busy)==true,anywhere=self.d.anywhere==true})then
 			self:ask(now,pet,spot)
 		end
 	end

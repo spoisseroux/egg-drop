@@ -102,5 +102,38 @@ return function(server)
 		assert(not good and reason=="NoMachine","the corner off: no machine, no move")
 		Host.pivot=pivot
 	end)
+	-- Retention slice 3 (Onboard `gifthere`, architect review 4): the first gift's hop
+	test("the hop: its id, only that id's answer counts (Near is a success), a buy's reply never does",function()
+		assert(Summon.hopId({hop="abc"})=="abc"and Summon.hopId({hop=""})==nil and Summon.hopId({hop=string.rep("x",Summon.HopIdMax+1)})==nil)
+		assert(Summon.hopId(nil)==nil and Summon.hopId("hop")==nil and Summon.hopId({})==nil and Summon.hopId({hop=5})==nil)
+		assert(Summon.hopAnswer({moved=true,hop="a"},"a")=="moved")
+		assert(Summon.hopAnswer({moved=false,reason="Near",hop="a"},"a")=="moved","already near: straight to the machine")
+		assert(Summon.hopAnswer({moved=false,reason="Seated",hop="a"},"a")=="refused")
+		assert(Summon.hopAnswer({moved=true},"a")==nil,"a buy's plain {moved = true} never completes a hop")
+		assert(Summon.hopAnswer({moved=true,hop="b"},"a")==nil,"another hop's answer")
+		assert(Summon.hopAnswer(nil,"a")==nil and Summon.hopAnswer({moved=true,hop="a"},nil)==nil)
+	end)
+	test("the hop's carry: the Bear to the BearSpot after the move; a carry error never undoes the move; none without it",function()
+		local lounge=Instance.new("Folder");lounge.Name="EggDropLounge"
+		local model=Instance.new("Model");model.Name="EggMachine"
+		local body=Instance.new("Part");body.Name="Body";body.Position=Vector3.new(-41,7.7,2);body.Parent=model
+		model:SetAttribute("EggMachine",true);model.Parent=lounge
+		local pivot=Host.pivot
+		Host.pivot=function()return Corner.frame(4.13)end
+		local placed,carried=0,{}
+		local function deps(carry)
+			return {room=function()return lounge end,clock=function()return 100 end,
+				read=function()return {position=Vector3.new(-41,4,40),lift=3,alive=true,seated=false}end,
+				place=function()placed+=1 end,canHatch=function()return true end,carry=carry}
+		end
+		assert(Host.summon({},{mode="Room"},deps(function(_,spot)table.insert(carried,spot);return true end)))
+		local want=(Corner.frame(4.13)*CFrame.new(Corner.BearSpot)).Position
+		assert(placed==1 and #carried==1 and(carried[1]-want).Magnitude<1e-3,"carried to the BearSpot")
+		assert(Host.summon({},{mode="Room"},deps(function()error("carry broke")end))==true and placed==2,"a carry error: still moved")
+		assert(Host.summon({},{mode="Room"},deps(nil))==true and placed==3 and #carried==1,"a buy's ask: no carry")
+		local ok,why=Host.summon({},{mode="Board"},deps(function()table.insert(carried,true)end))
+		assert(not ok and why=="InRound"and #carried==1,"refused: nothing carried")
+		Host.pivot=pivot
+	end)
 	return {passed=#cases,cases=cases}
 end
