@@ -1012,13 +1012,16 @@ ui.onbGift.dashSub,Try the Garden Dash,,Menu text
 ui.onbGift.fetch,{pet} learned Fetch!,,Menu text; e.g. Bear learned Fetch!
 ui.onbGift.fetchSub,Throw the ball any time,,Menu text
 ui.onbGift.freeEgg,Free egg!,,Menu text
+ui.onbGift.hereSub,Tap to open it!,,Menu text
 ui.onbGift.nestSub,Come and see,,Menu text
 ui.onbGift.nudge,For you!,,Menu text
 ui.onbGift.paintSub,Free egg at the machine!,,Menu text
 ui.onbGift.park,Let's go play!,,Menu text
 ui.onbGift.parkSub,The Pet Park is open,,Menu text
-ui.onbGift.pull,You can hatch an egg!,,Menu text
-ui.onbGift.pullSub,Go to the egg machine,,Menu text
+ui.onbGift.pull,Egg time!,,Menu text
+ui.onbGift.pullHere,Pick an egg!,,Menu text
+ui.onbGift.pullHereSub,Stars turn the crank,,Menu text
+ui.onbGift.pullSub,You have enough Stars,,Menu text
 ui.onbGift.room,Make room in the pouch first.,,Menu text
 ui.onbGift.row.line,A free egg at the egg machine,,Menu text
 ui.onbGift.row.lineSnack,A free Snack Egg at the machine,,Menu text
@@ -1163,7 +1166,9 @@ ui.park.waitIdle,Pets are playing,,Pet Park chip
 ui.pet.capped,{pet}'s had plenty of pets today,,Petting reward; e.g. Bear's had plenty of pets today
 ui.pet.cappedSolo,Plenty of pets today,,Petting reward
 ui.pet.cuddle.loves,{pet} loves this!,,Petting reward; e.g. Bear loves this!
+ui.pet.cuddle.more,Keep rubbing!,,Petting reward
 ui.pet.cuddle.rub,Rub {pet}!,,Petting reward; e.g. Rub Bear!
+ui.pet.cuddle.touch,Touch {pet}!,,Petting reward; e.g. Touch Bear!
 ui.pet.hello,First hello! +{count} ★,,Petting reward; e.g. First hello! +3 ★
 ui.pet.star,+1 ★,,Petting reward
 ui.phoneDeck.b.items,Items,,Menu text

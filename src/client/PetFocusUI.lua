@@ -259,6 +259,10 @@ function Focus:toggleSnacks()if self:snacksOpen()then self:closeSnacks()else sel
 -- Bottom centre, clear of the Stats / Snacks column on the left (FocusRow). Tall enough for the
 -- tiles and the Feed key with its lip (Spencer 2026-11-20: Feed hung out of the card).
 Focus.TrayHeight=158
+-- Retention slice 3 (Studio check 2026-12-05): on the first visit's instant heart a press IS the touch. Before, a still
+-- press or a quick tap needed a 9 px stroke and only greeted, so "Touch {pet}!" could fail. Contact holds this long
+-- from the press (a tap's release included) so the server's first pulse (PetContact.FirstOpportunity) lands.
+Focus.FirstTouchHold=1.5
 function Focus:layoutTray()
 	if not self.trayCard then return end
 	local size=self.root.AbsoluteSize
@@ -395,7 +399,7 @@ function Focus:cancelPointer(released)
 		self.contactAttempted=false
 		if self.callbacks.petContact then self.callbacks.petContact(false)end
 	end
- self.heldGreet=nil
+ self.heldGreet=nil;self.lingerContact=false;self.firstTouch=nil
 	self.pointer,self.previousPoint,self.strokeDistance,self.contactDeadline=nil,nil,0,nil
 	self.wasRub,self.rubAccepted=false,false
 	self.glove.Visible=false
@@ -425,7 +429,7 @@ function Focus:checkContactDeadline()
 	if self.contactDeadline and self:now()>=self.contactDeadline then
 		-- A brief rest ends the reward lease, not ownership of this finger. Only
 		-- fresh deliberate motion can restart it; idle updates never do.
-		self.contactDeadline=nil;self.strokeDistance=0;self.rubAccepted=false
+		self.contactDeadline=nil;self.strokeDistance=0;self.rubAccepted=false;self.lingerContact=false;self.firstTouch=nil
 		if self.contactAttempted then self.contactAttempted=false;if self.callbacks.petContact then self.callbacks.petContact(false)end end
 		self.glove.Visible=false
 		return true
@@ -458,7 +462,29 @@ function Focus:beginPointer(input)
  if self.heldGreet then self:cancelPointer()end
 	self.pointer,self.previousPoint,self.strokeDistance=input,point,0
 	self.pointerStartedAt,self.wasRub,self.rubAccepted=self:now(),false,false
-	self:movePointer(input,true);return true
+	self.lingerContact=false
+	self:movePointer(input,true)
+	if self:instantFirst()then self:touchFirst()end
+	return true
+end
+-- Slice 3: is the petting screen on the first visit's instant heart, before its burst (PetCuddle state.instant)?
+function Focus:instantFirst()
+ local cuddle=self.cuddleOn and self.cuddle
+ return cuddle~=nil and cuddle~=false and type(cuddle.state)=="table"and cuddle.state.instant==true
+end
+-- Slice 3: the press is the touch: contact now, held Focus.FirstTouchHold s (not a greet on release).
+function Focus:touchFirst()
+ if not self.pointer then return end
+ -- code review: a press during the first touch's hold (tap, tap) takes the lease over: no greet, no early end
+ if self.contactAttempted then self.wasRub=true;self.firstTouch=true;return end
+ self.wasRub=true
+ if not self.rubAccepted then
+  self.rubAccepted=self.callbacks.pet()==true
+  if self.rubAccepted then self:retireFocusHint()end
+ end
+ if not self.rubAccepted then return end
+ self.firstTouch=true;self.contactAttempted=true;self.contactDeadline=self:now()+Focus.FirstTouchHold
+ if self.callbacks.petContact then self.callbacks.petContact(true,"pointer")end
 end
 function Focus:movePointer(input,began)
  if input.UserInputState==Enum.UserInputState.Cancel then self:endPointer(input);return end
@@ -484,7 +510,7 @@ function Focus:movePointer(input,began)
 			if self.callbacks.petContact then self.callbacks.petContact(true,"pointer")end
 		end
 	end
-	if self.contactAttempted and traveled>.5 then self.contactDeadline=self:now()+.8 end
+	if self.contactAttempted and traveled>.5 then self.contactDeadline=math.max(self.contactDeadline or 0,self:now()+.8)end
 end
 function Focus:endPointer(input)
 	if input.UserInputType==Enum.UserInputType.MouseButton1 then self.openingMouse=false;self.retiredMouse=false end
@@ -492,6 +518,13 @@ function Focus:endPointer(input)
 	if self.openingTouches then self.openingTouches[input]=nil end
 	local matches=input==self.pointer or(self.pointer and self.pointer.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseButton1)
 	if not matches then return end
+	-- slice 3: the first touch's release keeps its contact to the deadline (checkContactDeadline ends it)
+	if self.firstTouch and self.contactAttempted and self.contactDeadline and self:now()<self.contactDeadline then
+		self.firstTouch=nil;self.lingerContact=true
+		self.pointer,self.previousPoint,self.strokeDistance=nil,nil,0
+		self.wasRub,self.rubAccepted=false,false
+		return
+	end
 	local point=Vector2.new(input.Position.X,input.Position.Y)-self.root.AbsolutePosition
 	local distance=(self.strokeDistance or 0)+(if self.previousPoint then(point-self.previousPoint).Magnitude else 0)
 	if input.UserInputState~=Enum.UserInputState.Cancel and not self.wasRub and distance<9 and self:now()-(self.pointerStartedAt or 0)<=.45 and self.active and self:canOwnInput()and self.callbacks.canReact()and self:inside(point)then
@@ -731,7 +764,7 @@ end
 
 function Focus:contactValid()
  if self.windowActive==false or not self.contactAttempted or not self.active or not self:canOwnInput()or not self.callbacks.canReact()then return false end
- return(self.heldGreet~=nil and self.heldGreet.active)or(self.pointer~=nil and self.contactDeadline~=nil and self:now()<self.contactDeadline)
+ return(self.heldGreet~=nil and self.heldGreet.active)or((self.pointer~=nil or self.lingerContact==true)and self.contactDeadline~=nil and self:now()<self.contactDeadline)
 end
 function Focus:handleGreet(state,input)
  local device=if input then input.UserInputType else Enum.UserInputType.Keyboard

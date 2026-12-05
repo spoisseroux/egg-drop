@@ -7127,6 +7127,11 @@
    "context": "",
    "example": "Menu text"
   },
+  "ui.onbGift.hereSub": {
+   "source": "Tap to open it!",
+   "context": "",
+   "example": "Menu text"
+  },
   "ui.onbGift.nestSub": {
    "source": "Come and see",
    "context": "",
@@ -7153,12 +7158,22 @@
    "example": "Menu text"
   },
   "ui.onbGift.pull": {
-   "source": "You can hatch an egg!",
+   "source": "Egg time!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.pullHere": {
+   "source": "Pick an egg!",
+   "context": "",
+   "example": "Menu text"
+  },
+  "ui.onbGift.pullHereSub": {
+   "source": "Stars turn the crank",
    "context": "",
    "example": "Menu text"
   },
   "ui.onbGift.pullSub": {
-   "source": "Go to the egg machine",
+   "source": "You have enough Stars",
    "context": "",
    "example": "Menu text"
   },
@@ -7877,10 +7892,20 @@
    "context": "",
    "example": "Petting reward; e.g. Bear loves this!"
   },
+  "ui.pet.cuddle.more": {
+   "source": "Keep rubbing!",
+   "context": "",
+   "example": "Petting reward"
+  },
   "ui.pet.cuddle.rub": {
    "source": "Rub {pet}!",
    "context": "",
    "example": "Petting reward; e.g. Rub Bear!"
+  },
+  "ui.pet.cuddle.touch": {
+   "source": "Touch {pet}!",
+   "context": "",
+   "example": "Petting reward; e.g. Touch Bear!"
   },
   "ui.pet.hello": {
    "source": "First hello! +{count} ★",

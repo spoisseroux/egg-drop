@@ -97,6 +97,7 @@ function Bubble.easeY(current,target,dt)
 	return current+(target-current)*k
 end
 
+Bubble.TapGap=.3 -- s: Activated and a press's end on one click are one tap
 function Bubble.new(options)
 	local self=setmetatable({options=options,time=0},Bubble)
 	local gui=node("BillboardGui",options.parent,{Name="EggDropGiftBubble",Size=UDim2.fromOffset(268,Bubble.H+8),AlwaysOnTop=true,Active=true,
@@ -131,7 +132,28 @@ function Bubble.new(options)
 	round(self.price)
 	-- Beta 49 note 4: an Active billboard in PlayerGui; never through the Pocket Deck or a full screen (WorldInput).
 	local function free()return not require(script.Parent.WorldInput).blocked() end
-	on(pill.Activated,function()if self.shown and options.onTap and free()then options.onTap()end end)
+	-- Retention slice 3 Studio check (2026-12-05): a billboard button can miss its first Activated (the first click on
+	-- "A gift for you!" did nothing; NeedBubble's beta 14 B3b saw it for touches). A press that begins and ends on the pill
+	-- counts too; one tap a press (Bubble.TapGap).
+	local function tapped()
+		if self.shown and options.onTap and free()and os.clock()-(self.tappedAt or -math.huge)>=Bubble.TapGap then
+			self.tappedAt=os.clock();options.onTap()
+		end
+	end
+	on(pill.Activated,tapped)
+	local function press(input)
+		return input.UserInputType==Enum.UserInputType.Touch or input.UserInputType==Enum.UserInputType.MouseButton1
+	end
+	on(pill.InputBegan,function(input)if press(input)then self.pressing={at=os.clock(),from=input.Position}end end)
+	on(pill.InputEnded,function(input)
+		if not press(input)then return end
+		local hold=self.pressing;self.pressing=nil
+		if not(hold and os.clock()-hold.at<=.6 and(input.Position-hold.from).Magnitude<=24)then return end
+		-- never the "x" (a child button: its press may reach the pill too; billboard AbsolutePosition is not screen space)
+		if self.closePressAt and os.clock()-self.closePressAt<=.6 then return end
+		tapped()
+	end)
+	on(close.InputBegan,function(input)if press(input)then self.closePressAt=os.clock()end end)
 	on(close.Activated,function()if self.shown and close.Visible and options.onClose and free()then options.onClose()end end)
 	self.gui,self.pill,self.close=gui,pill,close
 	-- The un-animated anchor: a client-only part (never replicated, never hit by a ray), moved every rendered frame.

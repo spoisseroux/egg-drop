@@ -78,6 +78,41 @@ return function(client, _parent)
 			assert(fake.glove.Position == UDim2.fromOffset(188, 92) and reacted == 0,
 				"petting glove has an extra GUI-inset displacement")
 		end)
+		-- Retention slice 3 (Studio check 2026-12-05): a still press or a quick tap only greeted, so "Touch Bear!" failed
+		test("slice 3: on the instant first heart a press is the touch; a tap's release keeps contact to the hold", function()
+			local t, contacts, pets = 0, {}, 0
+			local fake = setmetatable({ active = true, clock = function() return t end, cuddleOn = true,
+				cuddle = { state = { instant = true }, blocks = function() return false end },
+				root = { AbsolutePosition = Vector2.new(0, 0) }, glove = {}, helper = {},
+				hit = { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(400, 250) },
+				callbacks = { canReact = function() return true end, pet = function() pets += 1; return true end,
+					greet = function() error("the first touch never greets") end,
+					petContact = function(on) table.insert(contacts, on) end },
+			}, Focus)
+			local input = { Position = Vector3.new(200, 100, 0), UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+			assert(fake:beginPointer(input))
+			assert(pets == 1 and contacts[1] == true and fake:contactValid(), "a still press is contact")
+			t = .1; input.UserInputState = Enum.UserInputState.End; fake:endPointer(input)
+			assert(fake.pointer == nil and fake:contactValid(), "the tap's release keeps contact")
+			t = Focus.FirstTouchHold - .1; fake:checkContactDeadline(); assert(fake:contactValid() and #contacts == 1)
+			t = Focus.FirstTouchHold + .1; fake:checkContactDeadline()
+			assert(not fake:contactValid() and contacts[2] == false and #contacts == 2, "contact ends at the hold")
+			-- code review: tap, tap inside the hold: the second press takes the lease over (no greet, no early end)
+			local tap1 = { Position = Vector3.new(200, 100, 0), UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+			table.clear(contacts); t = 10
+			assert(fake:beginPointer(tap1) and contacts[1] == true)
+			t = 10.05; tap1.UserInputState = Enum.UserInputState.End; fake:endPointer(tap1)
+			local tap2 = { Position = Vector3.new(205, 100, 0), UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+			t = 10.2; assert(fake:beginPointer(tap2))
+			t = 10.25; tap2.UserInputState = Enum.UserInputState.End; fake:endPointer(tap2)
+			t = 10.3; fake:checkContactDeadline()
+			assert(#contacts == 1 and fake:contactValid(), "the second tap kept the first touch's contact")
+			t = 10 + Focus.FirstTouchHold + .1; fake:checkContactDeadline()
+			assert(#contacts == 2 and contacts[2] == false and not fake:contactValid())
+			fake.cuddle.state.instant = false
+			local again = { Position = Vector3.new(200, 100, 0), UserInputType = Enum.UserInputType.Touch, UserInputState = Enum.UserInputState.Begin }
+			assert(fake:beginPointer(again) and not fake:contactValid() and #contacts == 2, "after the burst a press needs a stroke again")
+		end)
 		test("other modals suspend focus UI and receive Back/movement/Greet input", function()
 			local modal, backs, greets = true, 0, 0
 			ui = Focus.new(host, { back = function() backs += 1 end, greet = function() greets += 1 end,
