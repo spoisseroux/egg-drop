@@ -16,6 +16,32 @@ Summon.Action="machineSummon"
 -- {hop = id} (a client id, HopIdMax characters at most); the server answers that id, moved or not ({moved, reason,
 -- hop}), and brings the Bear along to the machine's BearSpot (EggCorner). A buy's plain ask and its answer are as before.
 Summon.HopIdMax=40
+-- Fable render review fix 2 (SLICE3-RENDER-REVIEW.md): the hop lands the Bear in the landing shot (at the BearSpot it
+-- stood behind the globe). The camera keeps its garden heading through the move, so the client sends that heading with
+-- the ask ({hop, look}); the Bear goes HopBear.distance studs beside the stand spot, at 90 degrees off the line to the
+-- machine, on the side nearer the camera. No heading: Fable's fallback, toward the camera of a player facing the
+-- machine (machine-local +Z), HopBear.angle off that line.
+Summon.HopBear=table.freeze({distance=3,angle=math.rad(30)})
+-- Pure: a flat unit heading from the ask's `look` (a finite Vector3 with some flat length), or nil.
+function Summon.look(value)
+	local v=type(value)=="table"and value.look or nil
+	if typeof(v)~="Vector3"or v.X~=v.X or v.Z~=v.Z or math.abs(v.X)>1e3 or math.abs(v.Z)>1e3 then return nil end
+	local flat=Vector3.new(v.X,0,v.Z)
+	if flat.Magnitude<.1 then return nil end
+	return flat.Unit
+end
+-- Pure: the Bear's hop spot, machine-local. machine: the machine's frame (only its rotation is read), look: a flat
+-- camera heading (world) or nil.
+function Summon.hopBearOffset(machine,look)
+	local h=Summon.HopBear
+	if typeof(machine)=="CFrame"and typeof(look)=="Vector3"then
+		-- the camera looks along `look`: the side whose offset points back at the camera (most negative dot) is in front
+		local right=machine:VectorToWorldSpace(Vector3.new(1,0,0))
+		local side=if right:Dot(look)<=0 then 1 else -1
+		return Vector3.new(side*h.distance,0,Summon.Ahead)
+	end
+	return Vector3.new(math.sin(h.angle)*h.distance,0,Summon.Ahead+math.cos(h.angle)*h.distance)
+end
 -- Pure: the hop id an ask carries, or nil (a buy's plain ask, anything malformed).
 function Summon.hopId(value)
 	if type(value)~="table"then return nil end

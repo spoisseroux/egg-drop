@@ -2482,7 +2482,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 			if carried then b.groundAnchor=spot;b.upAnchor=nil end -- code review: as the tier carry
 			return carried
 		end else nil
-		local ok,moved,reason=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved,carry=carry})
+		local look=if hopId then Summon.look(value)else nil -- Fable render review fix 2: the camera's heading
+		local ok,moved,reason=pcall(require(script.MachineSummonHost).summon,player,board,{moved=Lounge.moved,carry=carry,look=look})
 		if not ok then warn("[MachineSummon] "..tostring(moved));moved,reason=false,"Unavailable"end
 		if hopId then nurseryRequest:FireClient(player,"machineSummon",{moved=moved==true,reason=if moved==true then nil else reason,hop=hopId})
 		elseif moved==true then nurseryRequest:FireClient(player,"machineSummon",{moved=true})end

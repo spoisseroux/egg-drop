@@ -288,6 +288,7 @@ function Cuddle:finish()
  self:syncUnder()
  self.hand.Visible=false
  if self.savingPill then self.savingPill.Visible=false end
+ if self.helloPlateNode then self.helloPlateNode.Visible=false end;self.helloUntil=nil
  if self.hidCursor then self.hidCursor=false;UserInputService.MouseIconEnabled=true end
  local back=self.focus.back
  self.backFace.Visible=false
@@ -404,6 +405,44 @@ function Cuddle:saving(on,t)
  word=string.gsub(word,"%.+$","")
  self.savingText.Text=word..string.rep(".",C.savingDots(t))
  self.savingPill.Visible=true
+end
+-- Slice 3 (Fable render review fix 1, SLICE3-RENDER-REVIEW.md): the first hello's gold plate on screen, centred in the
+-- name pill's slot (the pill hides for C.Instant.helloHold s); 20 px ExtraBold on a computer, 16 on a phone; it pops
+-- 0 -> 1.1 -> 1 in .2 s (none under Reduced Motion). The world plate beside the pet read as a label and the +3 was missed.
+function Cuddle:helloPlate(text,reduced)
+ if not self.active or type(text)~="string"then return false end
+ if not self.helloPlateNode then
+  local plate=round(frame(self.over,"HelloPlate",46,{BackgroundColor3=GOLD,AnchorPoint=Vector2.new(.5,0),Visible=false}),UDim.new(.5,0))
+  outline(plate,INK,2,0)
+  local words=label(plate,"Words",47,20);words.AutoLocalize=false
+  make("UIScale",plate,{Name="Pop"})
+  self.helloPlateNode,self.helloWords=plate,words
+ end
+ local L=self.sizes or C.layout(800,400)
+ local size=if L.phone then 16 else 20
+ local plate=self.helloPlateNode
+ self.helloWords.TextSize=size;self.helloWords.Text=text
+ plate.Size=UDim2.fromOffset(width(text,size)+36,L.pill);plate.Position=UDim2.new(.5,0,0,L.edge)
+ plate.Visible=true;self.pill.Visible=false
+ self.helloUntil=os.clock()+C.Instant.helloHold
+ local pop=plate:FindFirstChild("Pop")
+ if pop then
+  if reduced then pop.Scale=1 else
+   pop.Scale=0
+   local up=TweenService:Create(pop,TweenInfo.new(.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=1.1})
+   up.Completed:Connect(function()TweenService:Create(pop,TweenInfo.new(.08,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Scale=1}):Play()end)
+   up:Play()
+  end
+ end
+ return true
+end
+-- The hello plate's hold: the pill stays hidden under it, and comes back when it ends.
+function Cuddle:stepHello()
+ if not self.helloUntil then return end
+ if os.clock()<self.helloUntil then self.pill.Visible=false;return end
+ self.helloUntil=nil
+ if self.helloPlateNode then self.helloPlateNode.Visible=false end
+ self.pill.Visible=self.pillName.Text~=""
 end
 -- Slice 3: Back's face pulses once (1 -> 1.12 -> 1 over .4 s).
 function Cuddle:pulseBack()
@@ -545,6 +584,7 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
   self.pet=pet
  end
  self:layout(false)
+ self:stepHello()
  self:syncUnder()
  local size=focus.root.AbsoluteSize
  local can=focus.active and focus.panel.Visible and focus:canOwnInput()

@@ -33,3 +33,10 @@ Fixes 1 and 2 land before the beta publish. Fixes 3 to 6 can follow in the next 
 ## Hop sound
 
 There is no `poof` in the kit. Keep `spin_whoosh` at 0.3 on the way out. Add `bear_boop` at 0.4 on the landing. Neither is heard yet; confirm by ear on the beta.
+
+## Re-check of fixes 1 and 2 (frames 13 to 16)
+
+- **Fix 1, gold plate: pass.** It is centred in the name pill's slot, gold, and readable at 0.45 s and 0.85 s; the pill is back at 1.7 s. Still needs one phone frame for check 2.
+- **Fix 2, Bear in the landing shot: pass for the beta.** The Bear is on screen right of the player at 0.75 s. Two things to watch, neither blocking: it is white on white tile and small, so the landing squash and ring (fix 5) matter more now; and only one camera heading was captured with no ray test, so try the hop from two other garden headings on the beta.
+
+Beta publish: go. Fixes 3 to 6 stay for the next beta build.

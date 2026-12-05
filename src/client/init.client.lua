@@ -793,7 +793,11 @@ roomView.cuddleHello=function()
  local stats=type(state)=="table"and state.stats or nil
  if require(ReplicatedStorage.Shared.FeatureFlags).FirstHelloBonus~=true or type(state)~="table"or state.lastPetAward~=nil
   or state.firstHello~=nil or type(stats)~="table"or(tonumber(stats.rounds)or 0)~=0 or clientUI.petSavedAt~=nil then return end
- if roomView.affection and roomView.affection:showHello(1+Hello.Bonus,roomView.pet and roomView.pet.secondaryColor,reduceEffects())then
+ -- Fable render review fix 1: on the petting screen the plate is drawn on screen in the name pill's slot
+ local focusUI=roomView.focusUI
+ local cuddle=roomView.focusing==true and focusUI and focusUI.cuddleOn and focusUI.cuddle or nil
+ local onScreen=if cuddle then function(text)return cuddle:helloPlate(text,reduceEffects())end else nil
+ if roomView.affection and roomView.affection:showHello(1+Hello.Bonus,roomView.pet and roomView.pet.secondaryColor,reduceEffects(),onScreen)then
   clientUI.helloShownAt=os.clock();clientUI.helloQuietUntil=os.clock()+2.5
  end
 end
@@ -7136,7 +7140,11 @@ do
     local Summon=require(ReplicatedStorage.Shared.MachineSummon)
     local giftHop=require(script.GiftHop).new({clock=os.clock,reduced=reducedNow,gui=function()return playerGui end,
      id=function()return HttpService:GenerateGUID(false)end,
-     send=function(id)nurseryRequest:FireServer(Summon.Action,{hop=id})end,
+     -- Fable render review fix 2: the camera's heading, so the server lands the Bear on the camera's side
+     send=function(id)
+      local camera=workspace.CurrentCamera
+      nurseryRequest:FireServer(Summon.Action,{hop=id,look=camera and camera.CFrame.LookVector or nil})
+     end,
      arrived=function()
       local at=clientUI.eggCornerPlace and clientUI.eggCornerPlace()
       local from=rootPosition()

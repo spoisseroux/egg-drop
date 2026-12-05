@@ -127,10 +127,24 @@ return function(server)
 				place=function()placed+=1 end,canHatch=function()return true end,carry=carry}
 		end
 		assert(Host.summon({},{mode="Room"},deps(function(_,spot)table.insert(carried,spot);return true end)))
-		local want=(Corner.frame(4.13)*CFrame.new(Corner.BearSpot)).Position
-		assert(placed==1 and #carried==1 and(carried[1]-want).Magnitude<1e-3,"carried to the BearSpot")
-		assert(Host.summon({},{mode="Room"},deps(function()error("carry broke")end))==true and placed==2,"a carry error: still moved")
-		assert(Host.summon({},{mode="Room"},deps(nil))==true and placed==3 and #carried==1,"a buy's ask: no carry")
+		local want=(Corner.frame(4.13)*CFrame.new(Summon.hopBearOffset())).Position
+		assert(placed==1 and #carried==1 and(carried[1]-want).Magnitude<1e-3,"carried to the hop spot")
+		-- Fable render review fix 2: no heading: toward the camera of a player facing the machine, 3 studs from the stand
+		local o=Summon.hopBearOffset()
+		assert(o.Z>Summon.Ahead and o.X>0 and math.abs((o-Vector3.new(0,0,Summon.Ahead)).Magnitude-3)<1e-6,"behind the player, to the right")
+		-- a heading: beside the stand spot, on the side nearer the camera
+		local m=CFrame.new(10,0,0)*CFrame.Angles(0,math.rad(40),0)
+		local right=m:VectorToWorldSpace(Vector3.new(1,0,0))
+		local a=Summon.hopBearOffset(m,right) -- the camera looks along the machine's +X: the -X side faces it
+		local b=Summon.hopBearOffset(m,-right)
+		assert(a==Vector3.new(-3,0,Summon.Ahead)and b==Vector3.new(3,0,Summon.Ahead),"the side facing the camera")
+		assert(Summon.look({look=Vector3.new(0,-1,0)})==nil and Summon.look({look=Vector3.new(0/0,0,1)})==nil and Summon.look({})==nil
+			and Summon.look({look="x"})==nil and(Summon.look({look=Vector3.new(2,-1,0)})-Vector3.new(1,0,0)).Magnitude<1e-6,"look is sanitised")
+		local seen
+		assert(Host.summon({},{mode="Room"},(function()local d=deps(function(_,spot)seen=spot;return true end);d.look=right;return d end)()))
+		assert((seen-(Corner.frame(4.13)*CFrame.new(Summon.hopBearOffset(Corner.frame(4.13),right))).Position).Magnitude<1e-3,"the heading reaches the carry")
+		assert(Host.summon({},{mode="Room"},deps(function()error("carry broke")end))==true and placed==3,"a carry error: still moved")
+		assert(Host.summon({},{mode="Room"},deps(nil))==true and placed==4 and #carried==1,"a buy's ask: no carry")
 		local ok,why=Host.summon({},{mode="Board"},deps(function()table.insert(carried,true)end))
 		assert(not ok and why=="InRound"and #carried==1,"refused: nothing carried")
 		Host.pivot=pivot

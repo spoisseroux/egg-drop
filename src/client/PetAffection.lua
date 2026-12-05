@@ -223,10 +223,17 @@ end
 -- "First hello! +{count} ★" (count = the receipt's total), the sparkle and chime, and the six bond hearts in the
 -- pet's secondary colour (none under Reduced Effects: the text carries it). Returns whether the plate showed.
 Affection.HelloSeconds=1.6
-function Affection:showHello(count,secondary,reduced)
+-- onScreen(text) (slice 3, Fable render review fix 1): the petting screen draws the plate itself (PetCuddleUI:helloPlate)
+-- and the world plate stays hidden; the sparkle, chime and bond hearts play as before.
+function Affection:showHello(count,secondary,reduced,onScreen)
  if self.destroyed or not self.pet or not self.pet.model.Parent then return false end
  local text=UICopy.get("pet.hello",{count=count})
- local shown=self:showPlate(text,Affection.HelloSeconds,reduced)
+ local shown
+ if onScreen then
+  local ok,drawn=pcall(onScreen,text)
+  shown=ok and drawn==true
+ end
+ if not shown then shown=self:showPlate(text,Affection.HelloSeconds,reduced)end
  self.label:SetAttribute("AccessibleLabel",text)
  if shown then
   self.lastBurst=self:burst(reduced)

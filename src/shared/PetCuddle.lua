@@ -20,7 +20,8 @@ C.First=table.freeze({seconds=3,close=.8})
 -- screen stays open (the rub is the bonus, a normal 6 s heart). No 0.8 s close: Back pulses once `pulse` s after the
 -- burst (not under Reduced Motion) and the screen closes itself after `idle` s with no rub. No answer `saving` s after
 -- the touch: the "Saving..." pill (dots every `dots` s).
-C.Instant=table.freeze({fill=.25,plate=.35,pulse=2.5,pulseScale=1.12,pulseTime=.4,idle=4,saving=2.5,dots=.4})
+-- helloHold: the on-screen gold plate's hold (Fable render review fix 1; the world plate's Affection.HelloSeconds).
+C.Instant=table.freeze({fill=.25,plate=.35,helloHold=1.6,pulse=2.5,pulseScale=1.12,pulseTime=.4,idle=4,saving=2.5,dots=.4})
 -- Stage thresholds: 1 small hearts, 2 bigger hearts + blush + purr up, 3 the burst.
 C.Stages=table.freeze({.33,.66,1})
 -- Hearts rise from the hand while rubbing: from stage 1 one small heart every .5 s, from stage 2 a bigger one every .4 s.

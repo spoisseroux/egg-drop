@@ -84,15 +84,20 @@ function Host.summon(player,board,deps)
 	-- Retention slice 3 (gifthere's hop): the Bear comes too, to its spot by the machine (EggCorner.BearSpot, GiftBearRun's
 	-- own spot). Its own pcall (architect review 4): a carry error never swallows the move that already happened.
 	if deps.carry then
-		local okSpot,spot=pcall(Host.bearSpot,frame)
+		local okSpot,spot=pcall(Host.hopBearSpot,frame,deps.look)
 		if okSpot and typeof(spot)=="Vector3"then pcall(deps.carry,board,spot)end
 	end
 	return true
 end
--- The Bear's spot by the machine (machine-local EggCorner.BearSpot) for the hop's carry.
+-- The Bear's spot by the machine (machine-local EggCorner.BearSpot), GiftBearRun's own.
 function Host.bearSpot(frame)
 	local Corner=require(Shared.EggCorner)
 	return(frame*CFrame.new(Corner.BearSpot)).Position
+end
+-- The hop's carry (Fable render review fix 2): in the landing shot, beside the player on the camera's side (look: the
+-- client's flat camera heading, Summon.look, or nil).
+function Host.hopBearSpot(frame,look)
+	return(frame*CFrame.new(Summon.hopBearOffset(frame,look))).Position
 end
 
 return Host
