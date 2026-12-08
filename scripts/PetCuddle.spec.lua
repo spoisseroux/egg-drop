@@ -368,6 +368,13 @@ return function(server)
 		local rub=C.new("instant");assert(C.step(rub,1/60,true,false,false).touched,"a rub counts as the touch")
 		local old=C.new(true);assert(old.first==true and not old.instant and not old.instantVisit,"C.new(true): today's first visit")
 	end)
+	test("Fable fix 3: the heart's clip goes through the drawn heart by area: empty 0, full 1, 20% well above the tip",function()
+		assert(C.heartClip(0)==0 and C.heartClip(-1)==0 and C.heartClip(1)==1 and C.heartClip(2)==1 and C.heartClip(nil)==0)
+		local rest=C.heartClip(C.Fill.burstTo)
+		assert(rest>C.HeartBand.bottom+.2 and rest<.6,"20% shows a fifth of the heart, not the padding under its tip")
+		local last=0
+		for i=1,100 do local h=C.heartClip(i/100);assert(h>last,"rises with the fill");last=h end
+	end)
 	test("slice 3: the instant visit's closes, pulse, plate and Saving pill",function()
 		local s=C.new("instant")
 		assert(not C.closeDue(s,0,100),"an instant visit never closes on the first-visit timer")

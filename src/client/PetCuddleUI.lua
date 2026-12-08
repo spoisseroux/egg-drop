@@ -715,7 +715,7 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
   s.lovedShown=true;self:showLoved(Cuddle.callName(focus.bondInfo))
  end
  self.shownFill=C.ease(self.shownFill,s.fill,dt,if s.instant then C.Instant.fill else .15) -- slice 3: full in .25 s
- self.heart.clip.Size=UDim2.fromScale(1,math.clamp(self.shownFill,0,1))
+ self.heart.clip.Size=UDim2.fromScale(1,C.heartClip(self.shownFill)) -- fix 3: through the drawn heart, by area
  -- Hearts from the hand while rubbing, from 33%.
  local every,heartSize=C.heartEvery(s.stage)
  if rubbing and every and at and not reduced then

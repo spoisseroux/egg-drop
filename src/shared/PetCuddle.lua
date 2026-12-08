@@ -86,6 +86,18 @@ function C.backPulseDue(state,burstAt,now,done,reduced)
  return type(state)=="table"and state.instantVisit==true and done~=true and reduced~=true and type(burstAt)=="number"
   and type(now)=="number"and now-burstAt>=C.Instant.pulse
 end
+-- Fable render review fix 3 (Studio check 2026-12-08): the heart image's drawn heart spans about 12% to 91% of its
+-- height (padding below the tip and above the lobes), and its tip is narrow, so a 20% clip showed only padding and a
+-- sliver: "empty". Pure: the fill clip's height for a fill, through that band and by area (fill^0.6: 20% of the heart's
+-- area sits under ~38% of its height). 0 is empty and 1 is full as before.
+C.HeartBand=table.freeze({bottom=.12,top=.09,area=.6})
+function C.heartClip(fill)
+ fill=tonumber(fill)or 0
+ if fill<=0 then return 0 end
+ if fill>=1 then return 1 end
+ local B=C.HeartBand
+ return B.bottom+(1-B.bottom-B.top)*fill^B.area
+end
 -- Fable render review fix 6: "Keep rubbing!"'s moment (C.Instant.more s after the touch); shown: already.
 function C.moreDue(touchAt,now,shown)
  return shown~=true and type(touchAt)=="number"and type(now)=="number"and now-touchAt>=C.Instant.more
