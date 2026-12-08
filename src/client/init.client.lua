@@ -7156,7 +7156,22 @@ do
       local shown=roomView.shownPet;if shown and shown.cue then audio:play(shown.cue,1.1,.3)end
      end,
      sound=function()audio:play("spin_whoosh",1,.3)end, -- the lightest whoosh in the kit (Fable: swap for the poof)
-     land=function()local m=machine();if m then pcall(m.openCrank,m)end end})
+     -- Fable render review fixes 4 and 5: the landing's boop; the machine's dial at .8 s (the shop at 1.5); the ring
+     -- around the character; the machine's "Free egg!" plate held off (LoungeStations rewrites Enabled every frame)
+     land=function()audio:play("bear_boop",1,.4)end,
+     nudge=function()local m=machine();if m then pcall(m.openCrank,m)end end,
+     anchor=function()
+      local camera=workspace.CurrentCamera
+      local character=player.Character
+      local root=character and character:FindFirstChild("HumanoidRootPart")
+      if not(camera and root and root:IsA("BasePart"))then return nil end
+      local at=camera:WorldToViewportPoint(root.Position)
+      if at.Z<=0 then return nil end
+      local side=camera:WorldToViewportPoint(root.Position+camera.CFrame.RightVector)
+      return Vector2.new(at.X,at.Y),math.abs(side.X-at.X)
+     end,
+     hidePrompt=function(on)LoungeStations.hold("Eggs","giftHop",on==true)end,
+     covered=function()return game:GetService("ProximityPromptService").Enabled==false end}) -- not the top-level local: the 200-register limit
     clientUI.giftHop=giftHop
     local shopDone=nil -- the Hatch eggs screen's done while its gift ask is out
     chain=Chain.new({state=function()return nurseryState end,clock=os.clock,

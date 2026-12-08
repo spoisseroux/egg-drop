@@ -28,6 +28,9 @@ local UICopy=require(Shared.UICopy)
 local Cuddle={};Cuddle.__index=Cuddle
 Cuddle.CloseRetry=.25 -- s between tries of a refused first-visit close
 Cuddle.CloseGiveUp=3   -- s of refusals before it leaves the screen open
+-- Fable render review fix 6: "Keep rubbing!" stays at full until the player has rubbed this long (s, in total, with a
+-- finger or the mouse button down, or E / X held) after it shows; else until the screen closes.
+Cuddle.MoreRub=.25
 -- STAND-INS (marked): the brief's new `fur_brush` loop and the belly squeak are not made yet. EMPTY SLOT: BrushId = 0
 -- plays the stand-in below, an existing placeholder loop (shimmer_loop, assets/audio/placeholder) slowed right down.
 Cuddle.BrushId=0
@@ -74,15 +77,16 @@ function Cuddle:syncUnder()
  gui.Enabled=on==true
 end
 
--- Slice 3: the hint's words for this visit: an instant visit says "Touch {pet}!" until the touch and "Keep rubbing!"
--- after its burst; every other visit "Rub {pet}!".
-function Cuddle.hintKey(state,touched,burst)
+-- Slice 3: the hint's words for this visit: an instant visit says "Touch {pet}!" (faded from the touch) and "Keep
+-- rubbing!" once `more` (fix 6: C.Instant.more s after the touch); every other visit "Rub {pet}!".
+function Cuddle.hintKey(state,touched,more)
  if type(state)=="table"and state.instantVisit==true then
-  if burst then return "pet.cuddle.more"end
-  if not touched then return "pet.cuddle.touch"end
+  return if more then "pet.cuddle.more"else "pet.cuddle.touch"
  end
  return "pet.cuddle.rub"
 end
+-- Fix 6: has "Keep rubbing!" been rubbed away? rubFor: s rubbed (pointer down or a key held) since it showed.
+function Cuddle.hintGone(rubFor)return(tonumber(rubFor)or 0)>=Cuddle.MoreRub end
 
 local function make(class,parent,props)
  local node=Instance.new(class)
@@ -249,7 +253,9 @@ function Cuddle:begin()
  local firstVisit=okFirst and first==true
  self.active=true;self.state=C.new(if firstVisit and okInstant and instant==true then "instant"else firstVisit)
  self.firstBurstAt,self.closing=nil,false
- self.touchAt,self.helloShown,self.pulsed,self.lastRubAt=nil,false,false,nil
+ -- petTouchAt: the clock time of the first touch (architect review: never the finger's position, `touchAt`)
+ self.touchAt,self.petTouchAt,self.helloShown,self.pulsed,self.lastRubAt=nil,nil,false,false,nil
+ self.moreAt,self.moreRub,self.moreGone=nil,0,false
  if self.savingPill then self.savingPill.Visible=false end
  self.closeRetryAt,self.closeFirstTry,self.closeGaveUp=nil,nil,nil
  self.hinted=false;self.hintUntil=nil;self.lovedUntil=nil;self.spot=nil;self.spotAge=0;self.burstAge=nil;self.heartClock=0
@@ -377,19 +383,19 @@ function Cuddle:layout(force)
  if chipRoot then chipRoot.AnchorPoint=Vector2.new(1,.5);chipRoot.Position=UDim2.new(1,-14,.5,0)end
  -- The hint: bottom centre.
  self.hintText.TextSize=L.text
- if not self.lovedUntil then self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.touchAt~=nil,self.firstBurstAt~=nil),{pet=Cuddle.callName(info)}))end
+ if not self.lovedUntil then self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.petTouchAt~=nil,self.moreAt~=nil),{pet=Cuddle.callName(info)}))end
 end
 -- Slice 3: the hint's words changed (the touch, the burst): shown again at full.
 function Cuddle:rehint()
  if self.lovedUntil then return end
- self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.touchAt~=nil,self.firstBurstAt~=nil),{pet=Cuddle.callName(self.focus.bondInfo)}))
+ self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.petTouchAt~=nil,self.moreAt~=nil),{pet=Cuddle.callName(self.focus.bondInfo)}))
  self.hinted=false
  self.hint.BackgroundTransparency=.15;self.hintText.TextTransparency=0
  local stroke=self.hint:FindFirstChildOfClass("UIStroke");if stroke then stroke.Transparency=.35 end
 end
 -- Slice 3: the last visit's first touch happened (an instant visit; kept after the close, reset by the next open), for
 -- RoomView and BearNeeds.
-function Cuddle:touched()return self.touchAt~=nil end
+function Cuddle:touched()return self.petTouchAt~=nil end
 -- Slice 3: the "Saving..." pill (14 px Bold, ink 70% on white 90%), under the gold plate's spot; never over the pet.
 function Cuddle:saving(on,t)
  if not on then if self.savingPill then self.savingPill.Visible=false end;return end
@@ -592,7 +598,7 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
  -- The hint hides under the snack tray and a save notice; "loves this" comes and goes.
  if self.lovedUntil and os.clock()>=self.lovedUntil then
   self.lovedUntil=nil;self.hinted=false
-  self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.touchAt~=nil,self.firstBurstAt~=nil),{pet=Cuddle.callName(focus.bondInfo)}))
+  self:setHint(UICopy.get(Cuddle.hintKey(self.state,self.petTouchAt~=nil,self.moreAt~=nil),{pet=Cuddle.callName(focus.bondInfo)}))
   self:fadeHint()
  end
  self.hint.Visible=not tray and focus.saveNotice==nil
@@ -637,9 +643,14 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
  end
  -- The heart.
  local rubbing=C.rubbing(contact,speed,held)
- -- slice 3: an instant visit's hint stays until a moment after its burst ("Keep rubbing!")
- local hintHeld=self.state.instantVisit==true and(self.firstBurstAt==nil or os.clock()-self.firstBurstAt<1.5)
- if rubbing and not hintHeld then self:fadeHint()end
+ -- fix 6: an instant visit's "Keep rubbing!" stays at full until it is rubbed away (a real rub: a pointer down or a key
+ -- held, never the hand's lingering contact after a tap's release); before it, the touch faded "Touch {pet}!"
+ if self.state.instantVisit==true then
+  if self.moreAt and not self.moreGone and rubbing and(focus.pointer~=nil or held)then
+   self.moreRub+=dt
+   if Cuddle.hintGone(self.moreRub)then self.moreGone=true;self:fadeHint()end
+  end
+ elseif rubbing then self:fadeHint()end
  if rubbing then self.lastRubAt=os.clock()end
  local u,v
  if at and boxAt and boxSize.X>0 and boxSize.Y>0 then u,v=(at.X-boxAt.X)/boxSize.X,(at.Y-boxAt.Y)/boxSize.Y end
@@ -657,7 +668,8 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
  if events.stage then pop(self.heart.pop,1.18);pcall(function()require(script.Parent.Haptics).play("settle")end)end
  -- slice 3: the first touch (an instant visit): the settle buzz and the heart's pop now; full in C.Instant.fill s
  if events.touched then
-  self.touchAt=os.clock()
+  self.petTouchAt=os.clock()
+  if s.instantVisit then self:fadeHint()end -- fix 6: "Touch {pet}!" goes; "Keep rubbing!" at C.Instant.more s
   pop(self.heart.pop,1.18);pcall(function()require(script.Parent.Haptics).play("settle")end)
  end
  local centre=if boxAt then boxAt+boxSize*Vector2.new(.5,.45)else size*.5
@@ -665,9 +677,7 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
   self:burst(centre,reduced)
   -- the first visit's burst spends it: every later visit is a normal one (deps.firstDone)
   if s.first and not self.firstBurstAt and self.deps.firstDone then pcall(self.deps.firstDone)end
-  local wasBurst=self.firstBurstAt~=nil
   self.firstBurstAt=self.firstBurstAt or os.clock()
-  if s.instantVisit and not wasBurst then self:rehint()end
  end
  -- the first visit: C.First.close s after the burst the screen closes by itself (as Back: the wave, the ease out). A
  -- refused close (back() false: the camera mid-transition, a respawn) tries again every CloseRetry s, and after
@@ -675,14 +685,15 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
  local now=os.clock()
  -- slice 3: an instant visit: the gold plate at .35 s, Back's pulse, the saving pill; it closes when idle 4 s
  if s.instantVisit then
-  if C.helloDue(self.touchAt,now,self.helloShown)then
+  if C.moreDue(self.petTouchAt,now,self.moreAt~=nil)then self.moreAt=now;self:rehint()end
+  if C.helloDue(self.petTouchAt,now,self.helloShown)then
    self.helloShown=true
    if self.deps.hello then pcall(self.deps.hello)end
   end
   if C.backPulseDue(s,self.firstBurstAt,now,self.pulsed,reduced)then self.pulsed=true;pcall(self.pulseBack,self)end
   local okPaid,paid=pcall(function()return self.deps.paid~=nil and self.deps.paid()end)
-  local due=self.touchAt~=nil and C.savingDue(self.touchAt,okPaid and paid==true,now)
-  self:saving(due,if due then now-self.touchAt-C.Instant.saving else 0)
+  local due=self.petTouchAt~=nil and C.savingDue(self.petTouchAt,okPaid and paid==true,now)
+  self:saving(due,if due then now-self.petTouchAt-C.Instant.saving else 0)
  end
  local closeNow=C.closeDue(s,self.firstBurstAt,now)or C.idleCloseDue(s,self.firstBurstAt,self.lastRubAt,now)
  if not self.closing and not self.closeGaveUp and now>=(self.closeRetryAt or 0)and closeNow then
@@ -699,7 +710,8 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
    end
   end)end
  end
- if onFavourite and not s.lovedShown then
+ -- fix 6: an instant visit's favourite line waits until "Keep rubbing!" is rubbed away
+ if onFavourite and not s.lovedShown and not(s.instantVisit and not self.moreGone)then
   s.lovedShown=true;self:showLoved(Cuddle.callName(focus.bondInfo))
  end
  self.shownFill=C.ease(self.shownFill,s.fill,dt,if s.instant then C.Instant.fill else .15) -- slice 3: full in .25 s

@@ -21,7 +21,11 @@ C.First=table.freeze({seconds=3,close=.8})
 -- burst (not under Reduced Motion) and the screen closes itself after `idle` s with no rub. No answer `saving` s after
 -- the touch: the "Saving..." pill (dots every `dots` s).
 -- helloHold: the on-screen gold plate's hold (Fable render review fix 1; the world plate's Affection.HelloSeconds).
-C.Instant=table.freeze({fill=.25,plate=.35,helloHold=1.6,pulse=2.5,pulseScale=1.12,pulseTime=.4,idle=4,saving=2.5,dots=.4})
+-- Fable render review fix 3: the full heart holds `hold` s after the burst before it drops to burstTo, and an instant
+-- visit's heart never drains below burstTo (it rests at 20%, never empty). Fix 6: "Keep rubbing!" from `more` s after
+-- the touch.
+C.Instant=table.freeze({fill=.25,hold=.25,more=.6,plate=.35,helloHold=1.6,pulse=2.5,pulseScale=1.12,pulseTime=.4,idle=4,
+ saving=2.5,dots=.4})
 -- Stage thresholds: 1 small hearts, 2 bigger hearts + blush + purr up, 3 the burst.
 C.Stages=table.freeze({.33,.66,1})
 -- Hearts rise from the hand while rubbing: from stage 1 one small heart every .5 s, from stage 2 a bigger one every .4 s.
@@ -82,6 +86,10 @@ function C.backPulseDue(state,burstAt,now,done,reduced)
  return type(state)=="table"and state.instantVisit==true and done~=true and reduced~=true and type(burstAt)=="number"
   and type(now)=="number"and now-burstAt>=C.Instant.pulse
 end
+-- Fable render review fix 6: "Keep rubbing!"'s moment (C.Instant.more s after the touch); shown: already.
+function C.moreDue(touchAt,now,shown)
+ return shown~=true and type(touchAt)=="number"and type(now)=="number"and now-touchAt>=C.Instant.more
+end
 -- Slice 3: the gold plate's moment (C.Instant.plate s after the touch); shown: already.
 function C.helloDue(touchAt,now,shown)
  return shown~=true and type(touchAt)=="number"and type(now)=="number"and now-touchAt>=C.Instant.plate
@@ -119,7 +127,18 @@ function C.step(state,dt,rubbing,favourite,contact)
   state.touchAge+=dt
   if rubbing then state.rubbed+=dt end
   if state.touchAge>=C.Instant.fill then
+   -- fix 3: the burst now, the full heart held C.Instant.hold s (holdLeft), then burstTo; never drains below it after
    events.burst=true;state.bursts+=1;state.instant=false
+   state.holdLeft=C.Instant.hold;state.floor=C.Fill.burstTo
+  end
+  return events
+ end
+ -- fix 3: the burst's full heart holds (no fill, no second burst: this returns before the stage check)
+ if(state.holdLeft or 0)>0 then
+  if rubbing then state.rubbed+=dt end
+  state.holdLeft-=dt
+  if state.holdLeft<=0 then
+   state.holdLeft=nil
    state.fill=C.Fill.burstTo;state.stage=C.stageOf(state.fill)
   end
   return events
@@ -130,7 +149,7 @@ function C.step(state,dt,rubbing,favourite,contact)
   if favourite then state.elsewhere=0 else state.elsewhere+=dt end
   state.fill=math.min(1,state.fill+dt/(state.seconds or C.Fill.seconds)*(if favourite then C.Fill.favourite else 1))
  else
-  state.fill=math.max(0,state.fill-C.Fill.drain*dt)
+  state.fill=math.max(math.min(state.floor or 0,state.fill),state.fill-C.Fill.drain*dt)
  end
  local now=C.stageOf(state.fill)
  if now==3 then

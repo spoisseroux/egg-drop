@@ -18,5 +18,15 @@ return function(client)
 		assert(Cuddle.underOrder(40)==39 and Cuddle.underOrder(9)==8 and Cuddle.underOrder(0)==0 and Cuddle.underOrder(nil)==0)
 	end)
 
+	test("Fable fix 6: an instant visit says Touch until Keep rubbing (from .6 s), held until .25 s of real rubbing",function()
+		local C=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PetCuddle"))
+		local instant=C.new("instant")
+		assert(Cuddle.hintKey(instant,false,false)=="pet.cuddle.touch"and Cuddle.hintKey(instant,true,false)=="pet.cuddle.touch")
+		assert(Cuddle.hintKey(instant,true,true)=="pet.cuddle.more","Keep rubbing! once more")
+		assert(Cuddle.hintKey(C.new(false),true,true)=="pet.cuddle.rub"and Cuddle.hintKey(C.new(true),false,false)=="pet.cuddle.rub","other visits: Rub")
+		assert(not C.moreDue(10,10.59)and C.moreDue(10,10.61)and not C.moreDue(10,11,true)and not C.moreDue(nil,11),"Keep rubbing! at .6 s, once")
+		assert(not Cuddle.hintGone(0)and not Cuddle.hintGone(.24)and Cuddle.hintGone(.25)and not Cuddle.hintGone(nil))
+	end)
+
 	return{passed=#cases,cases=cases}
 end

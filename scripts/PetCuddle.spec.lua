@@ -345,7 +345,26 @@ return function(server)
 			if ev.burst then burstAt=t;break end
 		end
 		assert(burstAt and math.abs(burstAt-C.Instant.fill)<=1/30 and s.bursts==1 and not s.instant,"the burst at .25 s")
-		assert(s.fill==C.Fill.burstTo,"then a normal visit from burstTo")
+		assert(s.fill==1,"fix 3: the full heart holds at the burst")
+		local held=0
+		while s.fill==1 and held<1 do
+			held+=1/60
+			local ev=C.step(s,1/60,false,false,true)
+			assert(not ev.burst,"the held full heart never bursts again")
+		end
+		assert(math.abs(held-C.Instant.hold)<=1/30 and s.fill==C.Fill.burstTo,"held .25 s, then burstTo")
+		for _=1,600 do C.step(s,1/60,false,false,false)end
+		assert(s.fill==C.Fill.burstTo,"fix 3: an instant visit rests at 20%, never drains empty")
+		for _=1,60 do C.step(s,1/60,true,false,true)end
+		assert(s.fill>C.Fill.burstTo and s.bursts==1,"a rub after it fills as a normal visit")
+		local fav=C.new("instant");C.step(fav,1/60,true,true,true)
+		for _=1,30 do C.step(fav,1/60,true,true,true)end
+		assert(fav.bursts==1 and fav.fill==1 and fav.holdLeft~=nil,"rubbing the favourite through the hold: one burst, still full")
+		for _=1,30 do C.step(fav,1/60,true,true,true)end
+		assert(fav.bursts==1 and fav.holdLeft==nil and fav.fill<1,"then the normal fill from burstTo")
+		local plain=C.new(false);plain.fill=.2
+		for _=1,600 do C.step(plain,1/60,false,false,false)end
+		assert(plain.fill<.2 and plain.holdLeft==nil,"a normal visit still drains")
 		local rub=C.new("instant");assert(C.step(rub,1/60,true,false,false).touched,"a rub counts as the touch")
 		local old=C.new(true);assert(old.first==true and not old.instant and not old.instantVisit,"C.new(true): today's first visit")
 	end)

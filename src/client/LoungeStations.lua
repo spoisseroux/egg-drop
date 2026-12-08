@@ -98,6 +98,21 @@ function Stations.yields(id,position,part)
 	local ok,yes=pcall(claim,position,part)
 	return ok and yes==true
 end
+-- Fable render review fix 4 (retention slice 3, GiftHop): a station's prompt held off for a moment, by reason (the
+-- first gift's hop holds "Eggs" from the tap until Hatch eggs covers it). refresh() rewrites Enabled every frame, so a
+-- hold lives here (architect review: a local Enabled=false lasted one frame). Module state, shared by every require.
+Stations.Held={}
+function Stations.hold(id,reason,on)
+	local set=Stations.Held[id]
+	if on then
+		if not set then set={};Stations.Held[id]=set end
+		set[reason]=true
+	elseif set then
+		set[reason]=nil
+		if next(set)==nil then Stations.Held[id]=nil end
+	end
+end
+function Stations.held(id)return Stations.Held[id]~=nil end
 function Stations:eligible(prompt,state)
 	local lounge=self.lounge
 	local part=prompt.Parent
@@ -107,6 +122,7 @@ function Stations:eligible(prompt,state)
 		and prompt:IsDescendantOf(lounge) and part~=nil and part:IsA("BasePart") and part:IsDescendantOf(lounge)
 		and (id~="Eggs" or Stations.canVisitEggs(state.snapshot,state.rank,state.trials))
 		and not Stations.yields(id,state.position,part)
+		and not Stations.held(id)
 end
 function Stations:nearest(state)
 	if not state.position or not Stations.canRoam(state) then return nil end
