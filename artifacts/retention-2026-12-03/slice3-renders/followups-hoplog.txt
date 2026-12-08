@@ -1,0 +1,16 @@
+Follow-ups 1-2 phone run (iPhone emulation 750x381, top bar 58 px), 2026-12-08. os.clock, white opacity, top sparkle's
+AbsolutePosition.Y (Roblox reports it 58 px above screen space in an IgnoreGuiInset gui: add 58 for the screen).
+1310.871 squash (first white)
+1311.023 white 0.83 / 1311.039 white 0.85 (peak, top dot at screen 156: ring tight)
+1311.091 MOVED (character root jumps), white 0.85: the move is fully under the white
+1311.173 land: white falls, ring opens; 0 by 1311.472
+first ring frame: top dot screen 74 (centre 88): below the 58 px bar plus the diamond's 17 px reach
+
+Fix (c) + anchor fix, harness frames 36-40 (Hop:draw at fixed t on the phone, the deck GUI hidden, camera from the deck):
+Studio found `self.d.anchor and self.d.anchor()` dropped the second return (px per stud), so the ring never followed the
+character: it sat at the screen centre at 40 px/stud, capped. Now Hop.readAnchor: centre (375,223), 22 px/stud.
+t=.36 top dot screen 89 (centre 103), size 26 | t=.42 size 19 | t=.50 tight radius 48 px, size 16 | t=.695 size 21 | t=.82 size 28
+
+Real run after the code review fixes (stale-anchor frame skipped; start floor 48 px), frames 41-45. RenderStepped log,
+ring = mean sparkle position, root = the character's projection: ring 374,225 vs root 375,225 at every frame from the
+first ring (.346) through the move and the opening to 1.05 s; no jump at the court. Sizes 26 -> 16 tight -> 28 by .77.

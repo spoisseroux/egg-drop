@@ -3,14 +3,16 @@
 -- player (and the Bear, the server's carry) to the machine under a white dip, then the Hatch eggs screen opens on the
 -- free egg. Fable's timeline (s from the tap):
 --   0.00-0.35  the bubble squashes, the Bear chirps and hops once
---   0.35       the ask goes ("machineSummon" {hop = id}); the ring of Ring gold sparkles closes, the screen dips to
---              white (Peak) by 0.60; the poof at .3 gain
---   0.60       the move happens under the white (held until the answer, at most Hold s more)
---   0.60-0.90  the white clears, the ring opens outward (to 1.05), the landing boop
+--   0.35       the poof at .3 gain; the ring of Ring gold sparkles closes, the screen dips to white (Peak) by 0.50
+--   0.52       the ask goes ("machineSummon" {hop = id}): the server's move lands under the held white (Fable fixes
+--              review 1: the move showed through a half white when it went at 0.35)
+--   0.62       the land (held until the answer, at most Hold s more)
+--   0.62-0.92  the white clears, the ring opens outward (to 1.07), the landing boop
 --   0.80       the machine's dial (nudge: openCrank; Fable render review fix 4: the machine seen before the screen)
 --   1.50       done(true): the chain opens the shop on the free egg (fix 4: was 1.1, the scrim hid the machine)
 -- Fable render review fix 5: the ring is Ring gold sparkles (Sparkle px) around the player's character, 6 studs closing
--- to 1 (projected each frame, d.anchor), and it opens again from 1 to 6 at the landing over `open` s.
+-- to 1 (projected each frame, d.anchor), and it opens again from 1 to 6 at the landing over `open` s. Fixes review 2:
+-- its 6 studs never span more than StartCap of the screen's height nor reach above the top bar (Hop.ringScale).
 -- Fix 4: the machine's "Free egg!" prompt plate is held off (d.hidePrompt) from the tap until the shop covers the
 -- prompts (d.covered) or PromptCap s after a landing; a fallback lets it go at once.
 -- Only the answer carrying this hop's id counts (MachineSummon.hopAnswer: a buy's {moved = true} never does); "Near" is a
@@ -24,12 +26,21 @@
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Summon=require(Shared:WaitForChild("MachineSummon"))
 local Hop={};Hop.__index=Hop
-Hop.T=table.freeze({squash=.35,dip=.6,clear=.9,open=.45,nudge=.8,shop=1.5,hold=1.2,white=.85,ring=12,fade=.2})
+Hop.T=table.freeze({squash=.35,peak=.5,ask=.52,dip=.62,clear=.92,open=.45,nudge=.8,shop=1.5,hold=1.2,white=.85,ring=12,
+	fade=.2})
 Hop.RingColor=Color3.fromRGB(255,229,138) -- #FFE58A
 Hop.RingStuds=table.freeze({wide=6,tight=1}) -- studs around the character: where the ring closes from and to
 Hop.Sparkle=28 -- px, each sparkle (fix 5: was 14)
+-- code review nit 1: a sparkle is a 45-degree rounded square, so its tip sits (half-6)*sqrt2+6 px from its centre
+Hop.SparkleReach=(Hop.Sparkle/2-6)*math.sqrt(2)+6
 Hop.PxPerStud=40 -- no character on screen: the screen centre at this scale
 Hop.PromptCap=2 -- s after a landing the prompt plate comes back even if no shop covered it
+Hop.StartCap=.35 -- the ring's 6-stud start radius: at most this share of the screen's height
+-- Fable follow-ups review (c): twelve 28 px sparkles round a ~25 px ring read as a gold blob. The closed ring keeps a
+-- 48 px radius on screen, and the sparkles shrink to 16 px as it closes, growing back over the first Grow s of the opening.
+Hop.TightPx=48
+Hop.SparkleTight=16
+Hop.Grow=.15
 
 local T=Hop.T
 local function clamp01(x)return math.clamp(x,0,1)end
@@ -42,11 +53,11 @@ function Hop.white(t,landAt,reduced)
 		local span=if reduced==true then T.fade else T.clear-T.dip
 		return T.white*(1-clamp01((t-landAt)/span))
 	end
-	local span=if reduced==true then T.fade else T.dip-T.squash
+	local span=if reduced==true then T.fade else T.peak-T.squash
 	return T.white*clamp01((t-T.squash)/span)
 end
 -- Pure: the ring at `t` -> nil (none) or {phase = "close" | "open", k (0..1, eased), radius (studs), fade (0 solid ..
--- 1 gone)}. Opening: solid for the first half of T.open, fading over the second. Never with Reduced Motion.
+-- 1 gone), size (px, each sparkle)}. Opening: solid for the first half of T.open, fading over the second. Never with Reduced Motion.
 function Hop.ring(t,landAt,reduced)
 	if reduced==true or type(t)~="number"then return nil end
 	local R=Hop.RingStuds
@@ -54,14 +65,43 @@ function Hop.ring(t,landAt,reduced)
 		local raw=(t-landAt)/T.open
 		if raw>=1 then return nil end
 		local k=ease(raw)
-		return{phase="open",k=k,radius=R.tight+(R.wide-R.tight)*k,fade=math.max(0,(raw-.5)*2)}
+		local grow=clamp01((t-landAt)/Hop.Grow)
+		return{phase="open",k=k,radius=R.tight+(R.wide-R.tight)*k,fade=math.max(0,(raw-.5)*2),
+			size=Hop.SparkleTight+(Hop.Sparkle-Hop.SparkleTight)*grow}
 	end
 	if t<T.squash then return nil end
-	local k=ease((t-T.squash)/(T.dip-T.squash))
-	return{phase="close",k=k,radius=R.wide-(R.wide-R.tight)*k,fade=0}
+	local k=ease((t-T.squash)/(T.peak-T.squash)) -- closed at the peak, held tight until the land
+	return{phase="close",k=k,radius=R.wide-(R.wide-R.tight)*k,fade=0,size=Hop.Sparkle-(Hop.Sparkle-Hop.SparkleTight)*k}
 end
--- Pure: what happens now. c = {t, asked, answer ("moved" | "refused" | nil), arrived, landAt, nudged}.
---   "ask"      the ask goes (once, at `squash`)
+-- Pure (fixes review 2): px per stud for the ring. per: the projection's; viewH: the screen's height; centreY: the ring's
+-- centre; inset: the top bar's height. The 6-stud start fits within StartCap of the height and below the top bar.
+function Hop.ringScale(per,viewH,centreY,inset)
+	per=tonumber(per)or Hop.PxPerStud
+	local cap=math.huge
+	if type(viewH)=="number"and viewH>0 then cap=viewH*Hop.StartCap end
+	if type(centreY)=="number"then cap=math.min(cap,centreY-(tonumber(inset)or 0)-Hop.SparkleReach)end
+	cap=math.max(cap,Hop.TightPx) -- code review: the same floor as ringPx's wide end
+	return math.min(per,cap/Hop.RingStuds.wide)
+end
+-- Pure: the ring's radius on screen (px) for `radius` studs at `scale` px per stud. The tight end never goes under
+-- TightPx; the wide end is the scaled 6 studs (at least TightPx), and between them it runs straight.
+function Hop.ringPx(radius,scale)
+	local R=Hop.RingStuds
+	local wide=math.max(R.wide*(tonumber(scale)or Hop.PxPerStud),Hop.TightPx)
+	local f=clamp01(((tonumber(radius)or R.tight)-R.tight)/(R.wide-R.tight))
+	return Hop.TightPx+(wide-Hop.TightPx)*f
+end
+-- The anchor dep's answer -> (Vector2 on screen, px per stud) or nil. Studio check: `anchor and anchor()` keeps only the
+-- first return, which lost `per`, so the ring never followed the character (it sat at the screen centre).
+function Hop.readAnchor(anchor)
+	if type(anchor)~="function"then return nil end
+	local ok,at,per=pcall(anchor)
+	if ok and typeof(at)=="Vector2"and type(per)=="number"and per>0 then return at,per end
+	return nil
+end
+-- Pure: what happens now. c = {t, sounded, asked, answer ("moved" | "refused" | nil), arrived, landAt, nudged}.
+--   "sound"    the poof (once, at `squash`)
+--   "ask"      the ask goes (once, at `ask`, the white at its peak)
 --   "fallback" refused, or no move by dip + hold
 --   "land"     moved and the character there (or the hold's end with the server's moved): the white clears
 --   "nudge"    the machine's dial, once, T.nudge - T.dip s after the land (.8 s on time)
@@ -70,7 +110,8 @@ end
 function Hop.next(c)
 	if type(c)~="table"or type(c.t)~="number"then return "wait"end
 	local t=c.t
-	if not c.asked then return if t>=T.squash then "ask"else "wait"end
+	if c.sounded~=true and t>=T.squash then return "sound"end
+	if not c.asked then return if t>=T.ask then "ask"else "wait"end
 	if type(c.landAt)=="number"then
 		if c.nudged~=true and t>=c.landAt+(T.nudge-T.dip)then return "nudge"end
 		return if t>=c.landAt+(T.shop-T.dip)then "shop"else "wait"
@@ -138,11 +179,17 @@ function Hop:step(now)
 		return "idle"
 	end
 	local t=now-r.at
-	local what=Hop.next({t=t,asked=r.asked,answer=r.answer,arrived=r.answer=="moved"and call(self.d.arrived)==true,landAt=r.landAt,
-		nudged=r.nudged})
-	if what=="ask"then
-		r.asked=true
+	local arrived=r.answer=="moved"and call(self.d.arrived)==true
+	-- code review: step runs on Heartbeat, before the camera follows the moved root, so the first frame it has arrived
+	-- projects through the garden's camera; draw keeps the last point that one frame
+	if arrived and not r.wasArrived then r.wasArrived=true;r.staleAnchor=true end
+	local what=Hop.next({t=t,sounded=r.sounded,asked=r.asked,answer=r.answer,arrived=arrived,
+		landAt=r.landAt,nudged=r.nudged})
+	if what=="sound"then
+		r.sounded=true
 		call(self.d.sound)
+	elseif what=="ask"then
+		r.asked=true
 		call(self.d.send,r.id)
 	elseif what=="land"then
 		r.landAt=math.max(t,T.dip)
@@ -174,8 +221,9 @@ function Hop:draw(t)
 	if ring then
 		-- around the character (architect review: on the screen in offsets; a lost projection keeps the last point, and
 		-- a new phase snaps to its own point, so the ring never jumps to the centre and back)
-		local okA,at,per=pcall(function()return self.d.anchor and self.d.anchor()end)
-		if okA and typeof(at)=="Vector2"and type(per)=="number"and per>0 then
+		local at,per=nil,nil
+		if r.staleAnchor then r.staleAnchor=nil else at,per=Hop.readAnchor(self.d.anchor)end
+		if at then
 			-- code review: snap on the first point of a phase (ringAtPhase), even when that phase's first frames had none
 			if r.ringAtPhase~=ring.phase or not r.ringAt then r.ringAt=at;r.ringAtPhase=ring.phase
 			else r.ringAt=r.ringAt:Lerp(at,math.min(1,(t-(r.ringT or t))*20))end
@@ -183,12 +231,15 @@ function Hop:draw(t)
 		end
 		r.ringT=t
 		centre=r.ringAt or self.gui.AbsoluteSize*.5
-		scale=r.ringScale or Hop.PxPerStud
+		local okI,inset=pcall(function()return game:GetService("GuiService"):GetGuiInset().Y end)
+		scale=Hop.ringScale(r.ringScale or Hop.PxPerStud,self.gui.AbsoluteSize.Y,centre.Y,if okI then inset else 0)
 	end
 	for i,dot in ipairs(self.dots)do
 		if ring then
 			local angle=(i-1)/T.ring*math.pi*2+(if ring.phase=="open"then ring.k*.6 else -ring.k*.6)
-			local px=ring.radius*scale
+			local px=Hop.ringPx(ring.radius,scale)
+			local size=ring.size or Hop.Sparkle
+			dot.Size=UDim2.fromOffset(size,size)
 			dot.Position=UDim2.fromOffset(centre.X+math.cos(angle)*px,centre.Y+math.sin(angle)*px)
 			dot.BackgroundTransparency=ring.fade
 			dot.Visible=true
