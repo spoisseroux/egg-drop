@@ -78,7 +78,9 @@ Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",n
 	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
 	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3",
-	petfirst="onboard_petfirst",gifthere="onboard_gifthere"})
+	petfirst="onboard_petfirst",gifthere="onboard_gifthere",
+	-- retention slice 4: the R5 split's share (a number, Onboard.share), never a switch: not in Features or Attributes
+	order4="onboard_order4"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
 -- for a save that owns a pet). EggTapped, BearMet, FirstPet and NestTucked are already recorded where they happen.
 -- Onboarding v3 brief (switch `lead`): LeadStarted, LeadParked, NestReached.
@@ -93,10 +95,25 @@ Onboard.Events=table.freeze({StorkShown=true,EggSetDown=true,AllSet=true,Onboard
 -- the server passes them to FirstSession:beat ONLY, never record() (Roblox caps custom event names at 100: a beat is a
 -- field of the one V4Beat event).
 Onboard.Beats=table.freeze({PetOpened=true,PetBackedOut=true})
+-- Retention slice 4 (SLICE4-PLAN 4, architect review): the Favourite step's beats. FavShown is a plain beat; the result
+-- comes as "FavResult:<result>", the result checked against this fixed list (anything else is refused) and logged as a
+-- field of the FavResult beat. Never a reward.
+Onboard.FavResults=table.freeze({Success=true,PermissionDenied=true,Failed=true,Error=true,Timeout=true})
+-- Pure: an onboardEvent beat's hook and its detail ("FavResult:Success" -> "FavResult", "Success"), or nil.
+function Onboard.beatParts(name)
+	if type(name)~="string"or #name>40 then return nil end
+	local result=string.match(name,"^FavResult:(%a+)$")
+	if result then
+		if Onboard.FavResults[result]then return "FavResult",result end
+		return nil
+	end
+	if name=="FavShown"or Onboard.Beats[name]then return name,nil end
+	return nil
+end
 -- Pure: how the server takes an onboardEvent name: "beat", "record" or nil (unknown).
 function Onboard.route(name)
 	if type(name)~="string"then return nil end
-	if Onboard.Beats[name]then return "beat"end
+	if Onboard.beatParts(name)~=nil then return "beat"end
 	if Onboard.Events[name]then return "record"end
 	return nil
 end
@@ -174,6 +191,91 @@ function Onboard.order3On()return Onboard.on("order3")and Onboard.on("teach")end
 -- Slice 3: R3 rides the guide's "Pet me!"; R4 rides the gift chain and the egg corner (the machine it hops to).
 function Onboard.petFirstOn()return Onboard.on("petfirst")and Onboard.on("guide")end
 function Onboard.giftHereOn()return Onboard.on("gifthere")and Onboard.on("gifts")and Onboard.on("corner")end
+-- ── Retention slice 4: the R5 split (SLICE4-PLAN, "Revised after the architect review") ──────────────────────────────
+-- order4 = pet -> the first gift -> the Bonus Egg card and its tuck -> the Favourite -> the deck tour -> the stamp book.
+-- It builds on order3 (every order3 site stays as it is) and only for a save whose arm says so. The arm is saved once, in
+-- the hello's own write (the needHi bit or the first pet award: both orders are the same up to it), never switched.
+--   state.onboardArm   "order4" | "order3" | nil (not picked yet: the hello's write picks it)
+Onboard.Arms=table.freeze({order4=true,order3=true})
+Onboard.Salt="r5-2026-12"
+-- Pure: the share of new saves in order4, 0..1, from a config value: a number 0..1; 1 < n <= 100 read as a percent;
+-- true -> 1; false, nil, NaN, a negative, over 100 or anything else -> 0 (never through resolve: any non-boolean there
+-- reads as on).
+function Onboard.share(raw)
+	if raw==true then return 1 end
+	if type(raw)~="number"or raw~=raw or raw<0 or raw>100 then return 0 end
+	if raw<=1 then return raw end
+	return raw/100
+end
+-- 32-bit maths in doubles (no precision lost: each product stays under 2^53).
+local function mul32(a,b)
+	local al,ah=a%65536,a//65536
+	local bl,bh=b%65536,b//65536
+	return((((ah*bl+al*bh)%65536)*65536)+al*bl)%4294967296
+end
+-- Pure: the userId's salted hash in [0, 1) (FNV-1a over "<salt>:<userId>", then murmur3's finaliser).
+function Onboard.unit(userId)
+	local text=Onboard.Salt..":"..tostring(userId)
+	local h=2166136261
+	for i=1,#text do h=mul32(bit32.bxor(h,string.byte(text,i)),16777619)end
+	h=bit32.bxor(h,bit32.rshift(h,16));h=mul32(h,0x85EBCA6B)
+	h=bit32.bxor(h,bit32.rshift(h,13));h=mul32(h,0xC2B2AE35)
+	h=bit32.bxor(h,bit32.rshift(h,16))
+	return h/4294967296
+end
+-- Pure: the arm for this userId at this share. Same user, same arm, every server.
+function Onboard.pickArm(userId,share)
+	return if Onboard.unit(userId)<Onboard.share(share)then "order4"else "order3"
+end
+-- Server only (OnboardConfig): the share every pick reads; 0 until the config has loaded (or an owner override).
+local order4Share=0
+function Onboard.setShare(value)
+	if not RunService:IsServer()then return false end
+	order4Share=Onboard.share(value)
+	return true
+end
+function Onboard.order4Share()return if RunService:IsServer()then order4Share else 0 end
+-- Pure: has the save met its hello (the needHi bit saved, or a pet award)?
+function Onboard.helloDone(state)
+	if type(state)~="table"then return false end
+	if state.lastPetAward~=nil then return true end
+	local ok,has=pcall(function()return require(script.Parent.CoachMarks).has(state.coachMask,"needHi")end)
+	return ok and has==true
+end
+function Onboard.armValid(state)return type(state)~="table"or state.onboardArm==nil or Onboard.Arms[state.onboardArm]==true end
+-- Pure: the arm a write sets on `state`, or nil (none). hello: this write is the hello; order3: Onboard.order3On() and
+-- picked: pickArm's answer, both frozen with the write's candidate. Only on a save in the course (owed the gift chain,
+-- not graduated) with no arm: past the hello already (an older build's, or order3 off then) it is "order3", never a
+-- switch mid-course; at the hello it is the pick.
+function Onboard.armAt(state,hello,order3,picked)
+	if order3~=true or type(state)~="table"or state.onboardArm~=nil then return nil end
+	local ok,open=pcall(function()
+		local view=require(script.Parent.GiftEggs).read(state)
+		return view.owed==true and not require(script.Parent.TeachMarks).has(state.teachMask,"done")
+	end)
+	if not(ok and open==true)then return nil end
+	if Onboard.helloDone(state)then return "order3"end
+	if hello==true and Onboard.Arms[picked]then return picked end
+	return nil
+end
+-- Is this save in order4 now? Its arm, and order3 on (off: the base order, whatever the arm).
+function Onboard.order4For(state)
+	return type(state)=="table"and state.onboardArm=="order4"and Onboard.order3On()
+end
+-- The one read of the orders for a save (every server context: the guard's and the gift's). -> order3, order4.
+function Onboard.orders(state)
+	local ok,order3=pcall(Onboard.order3On)
+	order3=ok and order3==true
+	return order3,order3 and type(state)=="table"and state.onboardArm=="order4"
+end
+-- Pure: the arm as the client's divergence sites read it (the owner snapshot): "order4" or "order3" from the save;
+-- "order3" for a save past the hello with none (the server's armAt can only ever give it that); "wait" before the hello
+-- (the hello's write picks it): order4-only steps wait, they never fall back to order3.
+function Onboard.armOf(state)
+	local arm=type(state)=="table"and state.onboardArm or nil
+	if Onboard.Arms[arm or ""]then return arm end
+	return if Onboard.helloDone(state)then "order3"else "wait"
+end
 -- The v3 brief's lead rides the v2 guide's prompts (BearNeeds reads both once a session).
 function Onboard.leadOn()return Onboard.on("lead")and Onboard.on("guide")end
 -- May a coach card that belongs to this part be shown and saved now? (CoachMarks.allows)

@@ -499,6 +499,11 @@ local Table={
   deckLearn="Let's learn to play!",stampQuests="Stamps! Get one every day you visit.",stampTap="Tap to stamp!",
   -- beta 61 row 3: why (every stamp pays Stars, the 7th on a card pays 12: StampCard.Rewards)
   stampDaily="Fill the card for a big ★ prize!"},
+ -- Retention slice 4 (artifacts/retention-2026-12-03/SLICE4-BRIEF.md, Onboard `order4`): the Bonus Egg card before the
+ -- tuck (its button tucks the nest egg in) and the Favourite line before Roblox's prompt. Never "tomorrow": the egg naps
+ -- {hours} h (InfoCards.Pressure).
+ onb4={card={title="A second egg!",line="It hatches while you're away.",button="Tuck it in"},
+  fav="Favourite the game to find your egg again."},
  -- Section 3 (Onboard "allset2"): the celebration card.
  -- gift: the one-time welcome gift's pill under the stamps, its Stars landing one by one up to 5 (shown only once the
  -- server paid it); giftSub replaces `sub` with it. hatch: the button when the Stars cover the cheapest egg (the fun pass).

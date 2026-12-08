@@ -40,6 +40,9 @@ Teach.Bits=table.freeze({
 	-- sessions); eggTimeParked: ignored once (it comes back next session, once). Taken after graduation (AfterDone).
 	eggTime=23,
 	eggTimeParked=24,
+	-- Retention slice 4 (SLICE4-PLAN 4, Onboard `order4`): the Favourite prompt was shown (FavPrompt marks it on show,
+	-- before Roblox's prompt, so it never repeats once saved). Once per save.
+	favAsked=25,
 })
 -- Slice 3 (architect review 5): latches the server takes whatever `teach` says and after `done` (graduation refuses
 -- every other latch): the invite mostly comes after the course. Gated on Onboard `gifthere` instead.

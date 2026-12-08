@@ -94,6 +94,13 @@ function Rail.hidden()
  local ok,hide=pcall(Rail.hider)
  return ok and hide==true
 end
+-- Retention slice 4 (Fable render review 3): a quiet spell, by reason (Order4 holds "order4" from its card until the
+-- Favourite step ends). New timed lines wait unless they carry data.through; lines already showing, the status line
+-- and every clock carry on. Module state, shared by every require.
+Rail.Quiet={}
+function Rail.quiet(reason,on)Rail.Quiet[reason]=if on then true else nil end
+function Rail.quieted()return next(Rail.Quiet)~=nil end
+function Rail.admits(data)return type(data)=="table"and data.through==true end
 function Rail.tappable(data)return type(data)=="table"and(data.activate~=nil or type(data.detail)=="table")end
 -- A tap on a ticket: its own action, else its notice card. True when something answered.
 -- The ticket then dissolves; if a card opened (Rail.held) it waits under it until it closes.
@@ -160,6 +167,14 @@ function Rail.measure(data,textSize)
  local content=w+(if amount then 4+aw else 0)
  measured[data]={size=textSize,text=text,textW=w,amount=amount,amountW=aw,content=content}
  return text,w,amount,aw,content
+end
+-- Retention slice 4 (Fable render review 1): a line with data.fit shrinks, then wraps, to show whole (RailFit). Pure
+-- on widthAt(textSize) -> the content width at that size. -> textSize, wrapped.
+function Rail.fitText(size,widthAt,barW,barH,tappable)
+ if type(size)~="table"then return 14,false end
+ return require(script.Parent.RailFit).size(size.text,size.face-Rail.TimerRoom,function(textSize)
+  return Rail.geometry(barW,barH,widthAt(textSize),tappable).full
+ end)
 end
 local owners=setmetatable({},{__mode="k"})
 local tickets={} -- [queue item] = ticket
@@ -304,7 +319,11 @@ end
 -- Lays a ticket out for its data and the bar (only when either changed).
 local function configure(t,data,size,barW,barH)
  local tappable=Rail.tappable(data)
- local text,textW,amount,amountW,content=Rail.measure(data,size.text)
+ local textSize,wrapped=size.text,false
+ if data.fit==true then
+  textSize,wrapped=Rail.fitText(size,function(at)local _,_,_,_,c=Rail.measure(data,at);return c end,barW,barH,tappable)
+ end
+ local text,textW,amount,amountW,content=Rail.measure(data,textSize)
  local g=Rail.geometry(barW,barH,content,tappable)
  t.data,t.size,t.w,t.tappable=data,size,g.width,tappable
  t.lipDepth=size.lip;t.discSize=size.disc
@@ -320,11 +339,11 @@ local function configure(t,data,size,barW,barH)
  local x=8+size.disc+8
  local room=g.room-(if amount then 4+amountW else 0)
  local shownW=math.max(0,math.min(math.ceil(textW),room))
- t.message.Text=text;t.message.TextSize=size.text
+ t.message.Text=text;t.message.TextSize=textSize;t.message.TextWrapped=wrapped
  t.message.Position=UDim2.fromOffset(x,drop);t.message.Size=UDim2.fromOffset(shownW+1,textH)
  t.amount.Visible=amount~=nil
  if amount then
-  t.amount.Text=amount;t.amount.TextSize=size.text
+  t.amount.Text=amount;t.amount.TextSize=textSize
   t.amount.Position=UDim2.fromOffset(x+shownW+4,drop);t.amount.Size=UDim2.fromOffset(math.ceil(amountW)+1,textH)
  end
  t.more.Visible=tappable
@@ -375,7 +394,7 @@ local function frame(dt)
  local held=Rail.held()
  local reduced=GuiService.ReducedMotionEnabled
  local springs=Kit.alive~=nil and Kit.alive("menus")
- local list=queue:step(dt,if drawable then fitsYes else fitsNo,held)
+ local list=queue:step(dt,if drawable then fitsYes else fitsNo,held,if Rail.quieted()then Rail.admits else nil)
  local key=barW*1000+barH
  local resized=key~=barKey;barKey=key
  -- Reconcile: every listed item has a ticket; the rest dissolve.

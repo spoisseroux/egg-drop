@@ -1227,7 +1227,8 @@ local function addPlayer(player)
 		firstSession = nil,
 	}
 	board.profileReady = SessionProfile.hydrate(profile, nursery)
-	if board.profileReady then board.firstSession = FirstSession.new(player, profile) end
+	-- retention slice 4: the funnel's arm is this save's (FirstSession.v4Arm), read at each beat
+	if board.profileReady then board.firstSession = FirstSession.new(player, profile, { state = function() return board.nursery and board.nursery.state end }) end
 	board.mode = if hasPet(board) then "Room" else "Board"
 	boards[player] = board
 	if FeatureFlags.DeckDaily == true then
@@ -1909,7 +1910,9 @@ local function onBoardRequest(player, action, value, sticker)
 		-- Retention slice 3 (architect review 7): the petting screen's beats (Onboard.Beats) go to FirstSession:beat ONLY,
 		-- never record() (Roblox caps custom event names at 100; a beat is a field of the one V4Beat event)
 		if okRoute and route=="beat"then
-			if board.firstSession and hasPet(board)then board.firstSession:beat(value)end
+			-- retention slice 4: "FavResult:<result>" is the FavResult beat with its result (Onboard.FavResults only)
+			local okParts,hook,detail=pcall(function()return require(ReplicatedStorage.Shared.Onboard).beatParts(value)end)
+			if okParts and hook and board.firstSession and hasPet(board)then board.firstSession:beat(hook,detail)end
 			return
 		end
 		local ok,known=okRoute,route=="record"
@@ -1917,11 +1920,10 @@ local function onBoardRequest(player, action, value, sticker)
 		-- Onboarding guardrails (P0 2): a parked lead to the nest counts toward the tuck waiver (one every 5 s at most)
 		if value=="LeadParked"and ok and known and hasPet(board)and now-(board.leadParkedAt or -math.huge)>=5 then
 			board.leadParkedAt=now
-			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
 			local Guard=require(script.OnboardGuard)
 			board.onbGuard=board.onbGuard or Guard.new()
-			local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
-			board.onbGuard:parked(board.nursery.state,{nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true})
+			-- retention slice 4: the one guard context (HatchProgress.guardContext)
+			board.onbGuard:parked(board.nursery.state,Nursery.guardContext(board.nursery,{coach=board.coachPending,teach=board.teachPending}))
 		end
 		return
 	elseif action=="windowFocus"then
@@ -2413,9 +2415,8 @@ local function guardOnboarding(player,board,dt)
 	if board.closing or not board.profileReady or not board.nursery or type(board.nursery.state)~="table"then return end
 	local Guard=require(script.OnboardGuard)
 	board.onbGuard=board.onbGuard or Guard.new()
-	local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
-	local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
-	local ctx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending,order3=okOrder and order3==true}
+	-- retention slice 4: the one guard context (HatchProgress.guardContext: order3, order4 from the save, outfitWaiting)
+	local ctx=Nursery.guardContext(board.nursery,{coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending})
 	local playing=board.windowAway~=true and canProgress(board)
 	-- the welcome gift owed on an ended course: asked once no other ask of it is running (a card's own ask may be)
 	if board.welcomeGiftEnded and not board.welcomeGiftRunning then board.welcomeGiftEnded=nil;askWelcomeGift(player,board,true)end
@@ -2961,11 +2962,10 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 			board.guardParkedAt=board.guardParkedAt or {}
 			if os.clock()-(board.guardParkedAt[request.id]or -math.huge)<5 then return end
 			board.guardParkedAt[request.id]=os.clock()
-			local okNest,nestOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end)
-			local okOrder,order3=pcall(function()return require(ReplicatedStorage.Shared.Onboard).order3On()end)
 			local Guard=require(script.OnboardGuard)
 			board.onbGuard=board.onbGuard or Guard.new()
-			local guardCtx={nest=not okNest or nestOn==true,coach=board.coachPending,teach=board.teachPending,order3=okOrder and order3==true}
+			-- retention slice 4: the one guard context (HatchProgress.guardContext)
+			local guardCtx=Nursery.guardContext(board.nursery,{coach=board.coachPending,teach=board.teachPending})
 			if request.id=="tour"then board.onbGuard:tourParked(saved,guardCtx)else board.onbGuard:stampParked(saved,guardCtx)end
 			return
 		end
@@ -3864,7 +3864,7 @@ task.spawn(function()
 						if board.profileReady then
 							publishPetAppearance(board)
 							board.folder:SetAttribute("SaveStatus", nil)
-							board.firstSession = board.firstSession or FirstSession.new(player, board.profile)
+							board.firstSession = board.firstSession or FirstSession.new(player, board.profile, { state = function() return board.nursery and board.nursery.state end })
 							board.selectedFamily = NurseryCatalog.family(board.profile.companionId) or "pip"
 							board.mode = if hasPet(board) then "Room" else "Board"
 							reset(board, board.sim.preset)

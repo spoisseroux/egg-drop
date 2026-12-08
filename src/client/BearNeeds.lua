@@ -86,6 +86,8 @@ function Needs.facts(state,live)
 			and not Teach.has(Teach.merge(state.teachMask,live.teachMask),"done"),
 		-- beta 60 (Onboard `order3`, PLAN-ONBOARD-ORDER): the tuck comes after the deck tour
 		order3=live.order3==true,
+		-- retention slice 4 (`order4`, optional dep order4()): the save's arm and the first gift behind (Order4)
+		arm=live.arm,giftBehind=live.giftBehind==true,
 		-- retention slice 3 (`petfirst`): the paid fact, and the escape after HiReask.escape back-outs
 		petFirst=live.petFirst==true,petPaid=state.lastPetAward~=nil or live.petPaid==true,hiEscape=live.hiEscape==true}
 end
@@ -107,6 +109,11 @@ end
 -- egg already ready only hatches, its prompt says Hatch, so "Tuck the egg in!" could never be done), needPark only
 -- with a park.
 function Needs.available(id,f)
+	-- retention slice 4 (`order4`): in the course, "Tuck the egg in!" waits for the first gift behind (or none coming),
+	-- not the deck tour
+	if id=="needNest"and f.order3==true and f.course==true and f.arm=="order4"then
+		return f.giftBehind==true and f.nestShown==true and f.nestReady~=true
+	end
 	-- beta 60 (`order3`): in the course, "Tuck the egg in!" waits for the deck tour (or a round played)
 	if id=="needNest"and f.order3==true and f.course==true and f.deckTour~=true and(f.rounds or 0)<Needs.Rounds then return false end
 	if id=="needNest"then return f.nestShown==true and f.nestReady~=true end
@@ -389,6 +396,10 @@ function Needs:step(now,dt)
 	self.live.teach=d.teach~=nil and d.teach()==true
 	self.live.teachMask=if d.teachMask then d.teachMask()else nil
 	self.live.order3=d.order3~=nil and d.order3()==true -- beta 60 (optional dep): Onboard `order3`
+	-- retention slice 4 (optional dep): order4() -> {arm, giftBehind} (Order4.needsNow), read with order3 on
+	local order4=if self.live.order3 and d.order4 then d.order4()else nil
+	self.live.arm=if type(order4)=="table"then order4.arm else nil
+	self.live.giftBehind=type(order4)=="table"and order4.giftBehind==true
 	self.live.nest=d.nest()==true
 	if d.park then self.live.park=d.park()~=false end
 	-- slice 3 (`petfirst`): the paid fact this session and the back-outs (PetVisit, deps.visit)

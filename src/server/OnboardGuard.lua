@@ -18,6 +18,11 @@
 --                 for StampAfter s of play, or StampParks ignored pointers this session: TeachMarks `stampWaived`.
 --                 Tour waiver (beta 60 review): the tour step owed for TourAfter s of play, or TourParks ignored deck
 --                 invites or pointers this session: TeachMarks `tourWaived` (the tuck and the stamp book wait behind it).
+-- Retention slice 4 (SLICE4-PLAN, architect review; ctx.order4, built on order3): hi -> tuck (the first gift comes inside
+--                 it, through the score) -> tour -> stamp -> allset -> gifts. The tuck's clock (TuckAfter) counts only once
+--                 the Outfit gift is given or none can come (ctx.outfitWaiting false): the walk, crank and reveal never
+--                 waive it before the Bonus Egg card shows (capped: after OutfitWaitMax s on the step it counts anyway).
+--                 Every other rule is order3's.
 -- "Play" is time in the server with the window focused (the client says when it is not: alt-tab never counts).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Coach=require(Shared.CoachMarks)
@@ -28,12 +33,14 @@ local Guard={}
 Guard.__index=Guard
 Guard.TuckParks=2     -- parked leads to the nest this session
 Guard.TuckAfter=300   -- s of play on the tuck step (5 minutes)
+Guard.OutfitWaitMax=600 -- s on the tuck step after which order4's outfitWaiting pause ends (the clock counts anyway)
 Guard.StallAfter=1200 -- s of play with no step advanced (20 minutes)
 Guard.StallSessions=3 -- the third session stuck on one step ends the course
 Guard.StallMinimum=60 -- s of play on a step before this session counts as stuck on it
 Guard.MaxDt=1         -- one tick counts at most this much (a stalled server never jumps a clock)
 Guard.Ladder=table.freeze({"hi","tuck","tour","allset"})
 Guard.Ladder3=table.freeze({"hi","tour","tuck","stamp","allset"}) -- Onboard `order3`
+Guard.Ladder4=table.freeze({"hi","tuck","tour","stamp","allset"}) -- retention slice 4 (`order4`, with order3)
 Guard.StampParks=2    -- ignored stamp pointers this session (the client's "park:stamp")
 Guard.StampAfter=180  -- s of play on the stamp step (3 minutes)
 Guard.TourParks=math.huge -- beta 64 row 3: ignored deck invites never waive the lesson; was 2     -- ignored deck invites or deck pointers this session (the client's "park:tour"), order3 only
@@ -43,7 +50,9 @@ Guard.TourParks=math.huge -- beta 64 row 3: ignored deck invites never waive the
 Guard.TourAfter=600   -- s of play on the tour step (10 minutes), order3 only
 
 -- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
---        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order)}
+--        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order), order4 (slice 4: the save's arm
+--        is order4, order3 on), outfitWaiting (slice 4: the Outfit gift can still come)}. HatchProgress.guardContext
+--        builds it for every server site.
 local function masks(state,ctx)
 	ctx=ctx or {}
 	return Coach.merge(state.coachMask,ctx.coach),Teach.merge(state.teachMask,ctx.teach),Teach.merge(state.teachParked,ctx.parked)
@@ -82,7 +91,7 @@ function Guard.step(state,ctx)
 	if not Guard.open(state,ctx)then return nil end
 	local f=Guard.facts(state,ctx)
 	if type(ctx)=="table"and ctx.order3==true then
-		for _,step in ipairs(Guard.Ladder3)do
+		for _,step in ipairs(if ctx.order4==true then Guard.Ladder4 else Guard.Ladder3)do
 			local fact=if step=="tuck"then f.tucked else f[step]
 			if not fact then return step end
 		end
@@ -151,7 +160,10 @@ function Guard:tick(dt,state,ctx,playing)
 		act("stall",step)
 	end
 	if step=="tuck"then
-		self.tuckFor+=dt
+		-- slice 4: order4's tuck clock waits for the Outfit gift (given, or none can come)
+		-- code review: the pause is capped (Guard.OutfitWaitMax s on the step), so a gift that never comes cannot hold it
+		local paused=type(ctx)=="table"and ctx.order4==true and ctx.outfitWaiting==true and self.stepFor<Guard.OutfitWaitMax
+		if not paused then self.tuckFor+=dt end
 		if not self.waived and(self.parks>=Guard.TuckParks or self.tuckFor>=Guard.TuckAfter)then
 			self.waived=true
 			act("waive")

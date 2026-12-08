@@ -6700,6 +6700,7 @@ do
     mask=function()return clientUI.coach.mask end,mark=function(id)clientUI.coach:mark(id)end,finishIntro=function()clientUI.coach:finishGarden()end,
     teach=function()return Onboard.on("teach")end,teachMask=function()return clientUI.teach and clientUI.teach.live and clientUI.teach.live()end,
     order3=function()return Onboard.order3On()end, -- beta 60: the tuck waits for the deck tour
+    order4=function()return require(script.Order4).needsNow()end, -- retention slice 4: order4's tuck waits for the gift only
     follow=function()return Onboard.sessionFollow()end,needs=function()return Onboard.on("needs")end,returning=function()return things.returning==true end,
     nestFirst=function()return Onboard.on("nestfirst")and Onboard.on("needs")and Onboard.on("nest")end, -- the First Hatch
     -- Onboarding v2 step 5 (Onboard "guide"): the worded prompts, the trail to the far nest, the deck button's pulse,
@@ -6754,9 +6755,13 @@ do
        pcall(function()require(script.Haptics).play("settle")end)
       end,
       toast=function(key,vars)
+       -- retention slice 4 (order4 only): one tuck toast (Order4 toasts a card tuck the lead did not); it fits and enters
+       -- the quiet spell
+       local options=require(script.Order4).leadToast(clientUI,key)
+       if options==false then return end
        toaster=toaster or require(script.DeckKit).toaster(overlayGui)
        local with={pet=petName()};for k,v in pairs(vars or {})do with[k]=v end
-       toaster.show(Copy.get(key,with))
+       toaster.show(Copy.get(key,with),nil,nil,nil,nil,options)
       end,
       -- beta (51) note 6: after the first tuck, the Bonus Egg's card (the nest's own "?" card, "Got it"), once a save
       -- (TeachMarks `bonusEgg`). The garden's prompts wait under it (the gate's `card`); the deck opening closes it.
@@ -7219,7 +7224,11 @@ do
      deckIgnored=function()if require(ReplicatedStorage.Shared.Onboard).order3On()then nurseryRequest:FireServer("teachMark","park:tour")end end,
      guide=require(script.GiftGuide).hook({trail=trail,machine=machine,place=function()return clientUI.eggCornerPlace and clientUI.eggCornerPlace()end,name=function()return Copy.get("r5.station.Eggs.name")end,reduced=reducedNow}), -- beta (50) note 3: the machine glows, prints lead there
      lead=function(target)
-      if target=="Deck"then if not things.act("deck")then clientUI.playDeck()end;return end
+      if target=="Deck"then
+       -- retention slice 4: order4 asks again while the server cannot take it yet (Order4.openDeck); else once as before
+       require(script.Order4).openDeck(function()if not things.act("deck")then clientUI.playDeck()end end,function()return clientUI.roomOverlayOpen()and true or false end)
+       return
+      end
       if target=="Eggs"then
        local at=clientUI.eggCornerPlace and clientUI.eggCornerPlace()
        if typeof(at)=="Vector3"then trail:start({position=at,name=Copy.get("r5.station.Eggs.name"),guide=true})end
@@ -7293,8 +7302,17 @@ do
       end)
      end,
      hello=function()local m=machine();if m then pcall(m.openCrank,m)end end,
-     cheer=function()request:FireServer("petLead",{kind="cheer"})end})
+     cheer=function()request:FireServer("petLead",{kind="cheer"})end,
+     deckWait=function()return require(script.Order4).deckWaitNow()end}) -- retention slice 4: order4's deck step waits
     clientUI.gifts=chain
+    -- Retention slice 4 (Onboard `order4`, Order4): the Bonus Egg card before the tuck, the camera cut, the Favourite step
+    local okOrder4,order4Problem=pcall(function()require(script.Order4).start({state=function()return nurseryState end,ui=clientUI,teach=teachOn,
+     free=function()local since=clientUI.coach.roomSince;return Needs.blocked(Needs.gate(gate(if since then os.clock()-since else 0,true),Things.on()),true)==nil and not Reveal.isOpen()end,
+     mode=function()return board:GetAttribute("Mode")end,send=function(...)nurseryRequest:FireServer(...)end,
+     event=function(name)request:FireServer("onboardEvent",name)end,reduced=reducedNow,playerGui=playerGui,
+     -- the deck invite's re-ask (Order4.openDeck): the request alone, latched on the Mode attribute
+     ask=function()request:FireServer("mode","Board")end,modeChanged=function(fn)return board:GetAttributeChangedSignal("Mode"):Connect(fn)end})end)
+    if not okOrder4 then warn("[Order4] not started: "..tostring(order4Problem))end
     -- Beta (64) row 2 (Spencer: "the bear should run to it when we enter the plaza area?"): while the course's first gift
     -- is owed, the player in the plaza sends the Bear to its spot by the machine (GiftBearRun, the nest lead's run)
     local bearRun=(function()
@@ -7521,6 +7539,7 @@ do
      focused=function()return require(script.WindowFocus).focused()end, -- beta 44 note 13: alt-tab never parks a lesson
      -- beta 60 (PLAN-ONBOARD-ORDER): the new order and its stamp book lesson; the nest off counts as tucked
      order3=function()return OnboardSwitch.order3On()end,nestOn=function()return OnboardSwitch.on("nest")end,
+     deckWait=function()return require(script.Order4).deckWaitNow()end, -- retention slice 4: order4's deck lesson waits
      -- beta 61 row 3: the stamp landed and the book is saved: the quest log and the menu close for "Tutorial complete!"
      stampDone=function()if wiring then wiring:stampDone()end end,
      target=function(id,f)

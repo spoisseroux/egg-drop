@@ -1077,7 +1077,9 @@ function Machine:takeCamera(shot)
 	local camera=self.d.cameraObject and self.d.cameraObject()
 	if not camera then return end
 	if not shot.camera then
-		shot.camera={object=camera,savedType=camera.CameraType,savedCFrame=camera.CFrame}
+		-- retention slice 4 (code review 2): taken during the nest's cut, hand back Custom, not the cut's Scriptable
+		local okType,savedType=pcall(function()return require(script.Parent.DeckCameraLock).savedType(camera.CameraType)end)
+		shot.camera={object=camera,savedType=if okType then savedType else camera.CameraType,savedCFrame=camera.CFrame}
 		pcall(function()camera.CameraType=Enum.CameraType.Scriptable end)
 		if self.d.ghost then pcall(self.d.ghost,1)end
 	end

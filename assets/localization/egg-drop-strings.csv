@@ -983,6 +983,10 @@ ui.onb3.tip.park,Pets play together in here.,,"First-session onboarding: pet bub
 ui.onb3.tip.style,Dress up your Pocket Deck here.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.week.line,{pet} loves the garden. A new egg naps in the nest after every hatch.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear loves the garden. A new egg naps in the nest after every hatch."
 ui.onb3.week.title,Welcome week done!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+ui.onb4.card.button,Tuck it in,,Menu text
+ui.onb4.card.line,It hatches while you're away.,,Menu text
+ui.onb4.card.title,A second egg!,,Menu text
+ui.onb4.fav,Favourite the game to find your egg again.,,Menu text
 ui.onbAllSet.done,Tutorial complete!,,Menu text
 ui.onbAllSet.gift,+{count} ★ Welcome gift!,,Menu text; e.g. +3 ★ Welcome gift!
 ui.onbAllSet.giftSub,A welcome gift from {pet}.,,Menu text; e.g. A welcome gift from Bear.

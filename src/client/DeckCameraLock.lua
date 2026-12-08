@@ -40,12 +40,22 @@ function Lock.parkCFrame(origin,hub,look)
  return CFrame.lookAt(position,position+dir-Vector3.new(0,Lock.ParkTilt,0))
 end
 
+-- Retention slice 4 (code review 2): the type to hand back later. Frozen during the nest's camera cut (NestCut.active),
+-- the camera reads the cut's Scriptable: save Custom instead, or the release would leave it stuck (as RoomView does).
+function Lock.savedType(current)
+ if current~=Enum.CameraType.Scriptable then return current end
+ local module=script.Parent:FindFirstChild("NestCut")
+ if not module then return current end
+ local ok,active=pcall(function()return require(module).active()end)
+ return if ok and active==true then Enum.CameraType.Custom else current
+end
+
 -- Freezes `camera` (idempotent). Returns true when the camera is frozen after the call.
 function Lock:freeze(camera)
  if not camera then return false end
  if self.frozen and self.camera==camera then return true end
  self:release()
- self.camera,self.previous,self.frozen=camera,camera.CameraType,true
+ self.camera,self.previous,self.frozen=camera,Lock.savedType(camera.CameraType),true
  self.home=nil
  if camera.CameraType~=Enum.CameraType.Scriptable then camera.CameraType=Enum.CameraType.Scriptable end
  -- A held right-drag or shift lock must not leave the mouse locked behind the deck.

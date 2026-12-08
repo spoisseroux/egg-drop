@@ -269,7 +269,7 @@ local function validV10(state)return validVersion(state,10,false)and Wearables.v
 -- First hello (G2 2026-11-25): optional additive `firstHello` on v11, valid when missing (no version bump).
 -- Deck v2 Daily: optional `deckDailyDay` (the game day the Daily's +3 was last paid), valid when missing.
 local function validDeckDaily(state)return state.deckDailyDay==nil or(type(state.deckDailyDay)=="string"and #state.deckDailyDay<=16)end
-local function valid(state)return validDeckDaily(state)and validVersion(state,11,false)and PaintPots.valid(state)and BallThemes.valid(state)and Lifetime.valid(state)and PlayDate.valid(state)and Coach.valid(state)and TeachMarks.valid(state)and StarterBonus.valid(state)and FirstHello.valid(state)and WelcomeGift.valid(state)and Bond.valid(state)and Stats.valid(state)and Stats.validBoosts(state)and StatEggs.valid(state)and Names.valid(state)and Wearables.valid(state)and QuestState.valid(state.quests)and MaterialState.valid(state)and ToyState.valid(state)and FeatureState.valid(state)and Guard.valid(state)and Purchases.valid(state)and Faceplates.valid(state)end
+local function valid(state)return validDeckDaily(state)and validVersion(state,11,false)and Onboard.armValid(state)and PaintPots.valid(state)and BallThemes.valid(state)and Lifetime.valid(state)and PlayDate.valid(state)and Coach.valid(state)and TeachMarks.valid(state)and StarterBonus.valid(state)and FirstHello.valid(state)and WelcomeGift.valid(state)and Bond.valid(state)and Stats.valid(state)and Stats.validBoosts(state)and StatEggs.valid(state)and Names.valid(state)and Wearables.valid(state)and QuestState.valid(state.quests)and MaterialState.valid(state)and ToyState.valid(state)and FeatureState.valid(state)and Guard.valid(state)and Purchases.valid(state)and Faceplates.valid(state)end
 Hatching.validV10,Hatching.valid=validV10,valid
 
 -- Upgrade only inside the lease-acquisition UpdateAsync callback. Legacy
@@ -403,9 +403,16 @@ function Hatching.load(userId, profile, adapter)
 		if type(state) == "table" then
 			if state.teachMask ~= nil then state.teachMask = TeachMarks.sanitize(state.teachMask) end
 			if state.teachParked ~= nil then state.teachParked = TeachMarks.sanitize(state.teachParked) end
+			-- Retention slice 4 (Onboard `order4`): a malformed arm is dropped (read as not picked), never a failed load; a
+			-- save in the course already past its hello with no arm is "order3" (Onboard.armAt: never a pick here)
+			if not Onboard.armValid(state) then state.onboardArm = nil end
+			local okArm, arm = pcall(Onboard.armAt, state, false, Onboard.order3On(), nil)
+			if okArm and arm then state.onboardArm = arm end
 			if TeachMarks.allows() then
 				-- beta 60 (Onboard `order3`): the new order's load rules (no tuck waiver from a gift; stamp 1 is the book seen)
-				local backfilled, problem = pcall(TeachMarks.backfill, state, { order3 = Onboard.order3On() })
+				-- slice 4 (architect review): a save with an arm keeps them during a config reload too (else chainPastTuck
+				-- would waive an order4 tuck for good)
+				local backfilled, problem = pcall(TeachMarks.backfill, state, { order3 = Onboard.order3On() or state.onboardArm == "order4" })
 				if not backfilled then warn("Egg Drop: dropped teach marks at load:", problem); state.teachMask = nil; state.teachParked = nil end
 			end
 		end
@@ -639,6 +646,9 @@ function Hatching.public(handle)
 	if DailyRack.on("looknopity") then public.lookNoPity = true end
 	-- The welcome gift's state (Onboard "allset2"), so the client can ask again while the save is still owed.
 	if Onboard.on("allset2") then public.welcomeGift = WelcomeGift.sanitize(state.welcomeGift) end
+	-- Retention slice 4: the save's course arm ("order4" | "order3"; no key until the hello picks it), read by the client's
+	-- divergence sites from the same message as the state they gate
+	if Onboard.Arms[state.onboardArm or ""] then public.onboardArm = state.onboardArm end
 	return public
 end
 
@@ -1155,6 +1165,9 @@ function Hatching.awardPet(handle,candidate)
 	-- resumes the pending candidate, so it pays the same way).
 	local fixed=clone(candidate)
 	fixed.hello=FeatureFlags.FirstHelloBonus==true and handle.adapter.firstHello==true
+	-- Retention slice 4: the R5 arm the hello picks, frozen with the candidate as the hello (a retry picks the same)
+	fixed.order3=Onboard.order3On()
+	fixed.arm=if fixed.order3 then Onboard.pickArm(handle.userId,Onboard.order4Share())else nil
 	fixed=table.freeze(fixed)
 	return transact(handle,"pet:"..fixed.id,handle.state.revision,function(state,captured)
 		local current=dayOf(handle.adapter.now())
@@ -1169,6 +1182,9 @@ function Hatching.awardPet(handle,candidate)
 		if state.nectar+1+hello>1000000000 then hello=0 end -- never refuse the pet itself for the hello
 		if state.nectar+1>1000000000 then return false,"BalanceLimit"end
 		if hello>0 then FirstHello.apply(state)end
+		-- slice 4: the arm, read before lastPetAward (the hello's marker) is written; never switched once saved
+		local arm=Onboard.armAt(state,true,captured.order3,captured.arm)
+		if arm then state.onboardArm=arm end
 		state.nectar+=1+hello;state.petDay=current;state.petCount=count+1
 		state.lastPetAward={id=captured.id,sequence=state.operationSeq+1,day=current,petId=captured.petId,hello=if hello>0 then hello else nil}
 		-- Bond (slice F): +1 XP per paid pet, so at most PetDailyCap a day. Never fails.
@@ -1423,7 +1439,28 @@ end
 -- gift's buy checked due with an empty one, so a save with no Paint record waited for the tuck and every buy was NotDue).
 function Hatching.giftContext(handle, petId, nest)
 	if nest == nil then nest = Onboard.on("nest") end
-	return table.freeze({ nest = nest, rack = DailyRack.on("rack"), petId = petId or statPet(handle) or "pip", order3 = Onboard.order3On() })
+	-- slice 4: the orders from the one helper (Onboard.orders), order4 from the save's arm
+	local order3, order4 = Onboard.orders(handle.state)
+	return table.freeze({ nest = nest, rack = DailyRack.on("rack"), petId = petId or statPet(handle) or "pip", order3 = order3, order4 = order4 })
+end
+-- Retention slice 4 (architect review): the ONE guard context (OnboardGuard's ctx) every server site builds: the
+-- LeadParked count, the guard's tick, the tour and stamp parks. held = {coach, teach, parked}: the board's queued bits.
+-- order3 and order4 from the save (Onboard.orders); with order4, outfitWaiting: the Outfit gift can still come (due
+-- now and not given), so the tuck's waiver clock waits for it (TuckAfter would else count the walk, crank and reveal).
+function Hatching.guardContext(handle, held)
+	held = if type(held) == "table" then held else {}
+	local state = handle.state
+	local okNest, nestOn = pcall(Onboard.on, "nest")
+	local order3, order4 = Onboard.orders(state)
+	local ctx = { nest = not okNest or nestOn == true, coach = held.coach, teach = held.teach, parked = held.parked, order3 = order3, order4 = order4 }
+	if order4 and type(state) == "table" then
+		local ok, due = pcall(function()
+			return Onboard.on("gifts") and GiftEggs.due(state, "outfit", dayOf(handle.adapter.now()), { nest = ctx.nest, mask = held.coach,
+				teach = held.teach, rack = DailyRack.on("rack"), petId = statPet(handle) or "pip", order3 = true }) == true
+		end)
+		ctx.outfitWaiting = ok and due == true
+	end
+	return ctx
 end
 function Hatching.giftReady(handle, ctx)
 	ctx = if type(ctx) == "table" then ctx else {}
@@ -1685,8 +1722,14 @@ function Hatching.coachMark(handle, bits, teach, parked)
 	local signature = if teach == 0 and parked == 0 then "coach:" .. bits else "coach:" .. bits .. ":" .. teach .. ":" .. parked
 	local pending = handle.pending
 	if pending and pending.signature ~= signature then return false, "Pending" end
-	local candidate = if pending then pending.candidate else table.freeze({ bits = bits, teach = teach, parked = parked })
+	-- Retention slice 4: the needHi bit is the hello too, so its write picks the R5 arm (frozen with the candidate)
+	local order3 = Onboard.order3On()
+	local candidate = if pending then pending.candidate else table.freeze({ bits = bits, teach = teach, parked = parked,
+		order3 = order3, arm = if order3 then Onboard.pickArm(handle.userId, Onboard.order4Share()) else nil })
 	return transact(handle, signature, handle.state.revision, function(state, captured)
+		-- slice 4: read before the bits are merged (a save past its hello with no arm gets "order3", never a pick)
+		local arm = Onboard.armAt(state, Coach.has(captured.bits or 0, "needHi"), captured.order3, captured.arm)
+		if arm then state.onboardArm = arm end
 		if (captured.bits or 0) > 0 then state.coachMask = Coach.merge(state.coachMask, captured.bits) end
 		if (captured.teach or 0) > 0 then state.teachMask = TeachMarks.merge(state.teachMask, captured.teach) end
 		if (captured.parked or 0) > 0 then state.teachParked = TeachMarks.merge(state.teachParked, captured.parked) end

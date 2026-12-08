@@ -1971,10 +1971,14 @@ local toastSerial=0
 function Kit.toaster(host,rail)
  local Rail=rail or require(script.Parent.NotificationRail)
  local api={root=host}
- function api.show(message,stars,eventKey,detail,activate)
+ -- options (optional, retention slice 4): fit (Rail.fitText: shrink or wrap to show the whole line), through (enters
+ -- during a Rail.quiet spell).
+ function api.show(message,stars,eventKey,detail,activate,options)
   toastSerial+=1
+  local fit=type(options)=="table"and options.fit==true or nil
+  local through=type(options)=="table"and options.through==true or nil
   return Rail.enqueue(host,if eventKey~=nil then eventKey else "toast:"..toastSerial,{text=message,amount=stars,detail=detail,
-   activate=if type(activate)=="function"then activate else nil})
+   activate=if type(activate)=="function"then activate else nil,fit=fit,through=through})
  end
  return api
 end

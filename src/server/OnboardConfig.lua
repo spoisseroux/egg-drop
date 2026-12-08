@@ -10,25 +10,43 @@ local Onboard=require(Shared.Onboard)
 local Things=require(Shared.Things)
 local Publisher=require(script.Parent.AliveConfig)
 local Config={}
+-- Retention slice 4 (SLICE4-PLAN 1): the R5 split's share rides the same publisher on key `onboard_order4`, a number
+-- (Onboard.share: 0..1, or a percent), taken through AliveConfig's accept hook (as WelcomeSimConfig). It is not one of
+-- Onboard.Features (no switch, no `all`): the server holds it (Onboard.setShare) and publishes `Onboard_order4` = the
+-- share for a look in Studio. 0 until the config has loaded; `/onboard order4 on|off|clear` forces 1 / 0 / the config.
+Config.Order4="order4"
+Config.Order4Attribute="Onboard_order4"
+Config.Features=table.freeze((function()local list=table.clone(Onboard.Features);table.insert(list,Config.Order4);return list end)())
 
 -- Pure: {features, value} of a chat command (value true, false, or nil for clear); nil when it is not one.
 function Config.parse(message)
 	if type(message)~="string"then return nil end
-	local name,verb=string.match(string.lower(message),"^%s*/onboard%s+(%a+)%s+(%a+)%s*$")
+	-- slice 4: a name may carry a digit (order3, order4); `%a+` alone never matched them
+	local name,verb=string.match(string.lower(message),"^%s*/onboard%s+([%a%d]+)%s+(%a+)%s*$")
 	if verb~="on"and verb~="off"and verb~="clear"then return nil end
-	local features=if name=="all"then Onboard.Features elseif table.find(Onboard.Features,name)then{name}else nil
+	local features=if name=="all"then Onboard.Features elseif table.find(Onboard.Features,name)or name==Config.Order4 then{name}else nil
 	if not features then return nil end
 	return{features=features,value=if verb=="clear"then nil else verb=="on"}
 end
 -- deps as AliveConfig.new (switch and label are filled in), plus hold(feature, value): the server's own value,
+-- share(value) (slice 4, optional): the server's own order4 share (default Onboard.setShare),
 -- things(): Things to do is on, and watch(fn): call fn when Things changes (both default to the real Things).
 function Config.new(deps)
 	deps=table.clone(deps)
 	local self
 	deps.label="Onboard"
 	local things=deps.things or function()return Things.on()end
-	deps.switch={Features=Onboard.Features,attribute=Onboard.attribute,key=Onboard.key,
+	deps.switch={Features=Config.Features,key=Onboard.key,
+		attribute=function(feature)return if feature==Config.Order4 then Config.Order4Attribute else Onboard.attribute(feature)end,
+		-- slice 4: the share is a number (anything else non-boolean is dropped, as before)
+		accept=function(feature,value)return feature==Config.Order4 and type(value)=="number"end,
 		resolve=function(feature,value,override,ceiling)
+			if feature==Config.Order4 then
+				if not(ceiling and things())then return 0 end
+				if type(override)=="boolean"then return if override then 1 else 0 end
+				if not self.loaded then return 0 end
+				return Onboard.share(value)
+			end
 			if not self.loaded and type(override)~="boolean"then return false end
 			-- slice 3: the feature, so a default-off part (Onboard.Defaults) stays off with no key
 			return Onboard.resolve(value,override,ceiling and things(),feature)
@@ -36,9 +54,10 @@ function Config.new(deps)
 	local set,hold=deps.set,deps.hold
 	local features={}
 	for _,feature in ipairs(Onboard.Features)do features[Onboard.attribute(feature)]=feature end
+	local share=deps.share or Onboard.setShare
 	-- The server's own value first: an attribute that cannot be written never leaves the server on.
 	deps.set=function(name,value)
-		hold(features[name],value)
+		if name==Config.Order4Attribute then share(value)else hold(features[name],value)end
 		set(name,value)
 	end
 	self=Publisher.new(deps)

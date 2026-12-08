@@ -173,6 +173,8 @@ local function ensureGui()
  state.shade=Kit.modalShade(root,"HowItWorksShade",10)
  state.shade.InputBegan:Connect(function(input)
   if not state.open then return end
+  -- slice 4: the Bonus Egg's compact card (spec.noOutside) closes from its x and B / Backspace only
+  if state.info and state.info.spec.noOutside==true then return end
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then How.close("outside")end
  end)
  root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()if state.open then How.build()end end)
@@ -475,7 +477,7 @@ function How.accept()
   local spec,run=state.info.spec,state.info.run
   local primary=spec.primary or {}
   if primary.off then return false end
-  if primary.action~="go"and primary.action~="hatch"or not run then return How.close("done")end
+  if primary.action~="go"and primary.action~="hatch"and primary.action~="tuck"or not run then return How.close("done")end
   How.close("go")
   task.defer(run,primary.action)
   return true
@@ -513,6 +515,9 @@ function How.more()
  end)
  return true
 end
+-- Slice 4: spec.halfShade draws the shade at half its strength (the garden shows round the compact card); every other
+-- open puts it back.
+How.HalfShade=1-(1-Kit.ShadeAlpha)/2
 -- Opens an info card (InfoCard.open): spec from Shared.InfoCards. options: run(action), more(set), refresh() -> spec,
 -- onClosed(id, reason). A tour or How it works set already showing is left alone; another info card is replaced.
 -- While it shows the world takes no clicks (WorldInput "infocard"; the card's root says BlocksWorld).
@@ -524,6 +529,7 @@ function How.openInfo(spec,options)
  state.id=spec.id;state.onClosed=options.onClosed;state.notice=nil;state.list=nil
  state.infoSerial=(state.infoSerial or 0)+1
  state.info={spec=spec,run=options.run,more=options.more,refresh=options.refresh}
+ if state.shade then state.shade:SetAttribute("ShadeAlpha",if spec.halfShade==true then How.HalfShade else Kit.ShadeAlpha)end
  if not state.open then
   state.previous=GuiService.SelectedObject
   state.open=true
@@ -553,6 +559,7 @@ function How.open(id,options)
  -- a set opening over an info card takes its place
  if state.info then
   state.info=nil;state.infoBuilt=nil
+  if state.shade then state.shade:SetAttribute("ShadeAlpha",Kit.ShadeAlpha)end
   require(script.Parent.WorldInput).set("infocard",false)
   if state.root then state.root:SetAttribute("BlocksWorld",nil)end
  end

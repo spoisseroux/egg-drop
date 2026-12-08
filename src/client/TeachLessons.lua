@@ -110,6 +110,9 @@ function Lessons.facts(state,live)
 		-- beta 60 (`order3`): the new order's facts. hello: the snapshot's own (saved) hello, so its gifts.ready already
 		-- reflects it; gift: a gift the hello opens is ready or waiting to be seen (the egg machine first)
 		order3=live.order3==true,
+		-- retention slice 4 (`order4`, optional dep deckWait(): Order4.deckWaitNow): the deck lesson waits for the tuck and
+		-- the Favourite's answer (order4), or for the arm (none yet in the course)
+		deckWait=live.deckWait==true,
 		hello=Coach.has(state.coachMask,"needHi")or state.lastPetAward~=nil,
 		gift=g~=nil and(g.ready=="outfit"or g.ready=="paint"or unseen~=nil),
 		tucked=live.nestOn==false or Teach.tucked(state,live.teachMask),
@@ -152,6 +155,8 @@ function Lessons.ready(id,f,session)
 	-- the daily rack: the Outfit gift seen opens the deck lesson too (the Paint gift then waits for two rounds, which need
 	-- the deck: without this the course would wait for a later day)
 	if id=="deck"then
+		-- retention slice 4: first, above every early answer (architect review)
+		if f.deckWait==true then return false end
 		if Lessons.done("dress",f)or skipped.dress==true or asked.deck==true or f.outfitSeen==true then return true end
 		-- beta 60 (`order3`): after the hello with no gift coming (a blocked Outfit never stalls the deck)
 		if f.order3==true then return f.hello==true and f.gift~=true end
@@ -235,7 +240,8 @@ function Lessons:read()
 	local d=self.d
 	return Lessons.facts(d.state(),{teach=self:teaching(),mask=d.mask and d.mask(),park=d.park and d.park(),
 		teachMask=self.live,wipe=d.wipe~=nil and d.wipe()==true,visit=d.visit and d.visit(),
-		order3=d.order3~=nil and d.order3()==true,nestOn=if d.nestOn then d.nestOn()~=false else nil})
+		order3=d.order3~=nil and d.order3()==true,nestOn=if d.nestOn then d.nestOn()~=false else nil,
+		deckWait=d.deckWait~=nil and d.deckWait()==true})
 end
 function Lessons:current()return Lessons.next(self:read(),self.session)end
 -- One request to the server, once a session (it ORs bits in, so a repeat would cost nothing anyway).

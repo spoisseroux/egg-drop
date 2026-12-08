@@ -75,6 +75,14 @@ Client.Pending=8        -- a claim with no answer this long settles back
 Client.BusyWait=2       -- a refused claim: the prompt returns after this long
 Client.TuckSeconds=2.6
 Client.TuckedLabel=4
+-- Retention slice 4 (Fable render review 3): while holdSay() is true the "Tucked in!" line waits (Order4 sets it to
+-- the Favourite step's hold: until 0.5 s after Roblox's prompt closes). nil, every other arm: says on time as before.
+Client.holdSay=nil
+function Client.sayHeld()
+	if Client.holdSay==nil then return false end
+	local ok,held=pcall(Client.holdSay)
+	return ok and held==true
+end
 Client.TuckedFirstLabel=6 -- the first tuck-in ever holds its line longer (GARDEN-LIFE-NEST-LOOK 5)
 Client.NextLabel=5 -- beta 14 Q2: a new egg's beat holds 5 s (was 3)
 Client.HatchSeconds=2
@@ -1234,6 +1242,11 @@ function Client:tuckFromChip()
 	self:play("pet_coo_1",.85,.35)
 	return true
 end
+-- Retention slice 4 (NestCut): the nest's root frame and its sign's root-local X, for the camera cut; nil while unseen.
+function Client:cutAnchor()
+	if not self.isOpen or typeof(self.root)~="CFrame"then return nil end
+	return self.root,if self.landmark then Land.Sign.centre.X else Client.SignAt.X
+end
 -- The gift peek over the egg on Tuck in: what is inside, and its Stars.
 -- Peek (beta 17 U3): a 1.6 s look, no card, no camera: the egg stirs (lifts .15, tilts 8 degrees toward the player,
 -- three Zzz puffs, the tuck-in rustle quietly), the gift tile fades in at .1, holds to 1.3 and fades by 1.6; the pill
@@ -1647,7 +1660,7 @@ function Client:pose(dt)
 		local t=self.tuck.t
 		if t<.25 and not reduced then sink=-.12*math.sin(t/.25*math.pi)end
 		if t<.6 then haloBoost=math.max(0,.9-halo)*(1-t/.6)end
-		if t>=Client.TuckSeconds and not self.tuck.said then
+		if t>=Client.TuckSeconds and not self.tuck.said and not Client.sayHeld()then
 			self.tuck.said=true
 			-- Beta 14 Q2: the pill says it once; no rail toast (the pill is in front of the player, the chip keeps it).
 			if self.tuck.first then self:say(UICopy.get(Client.Copy.tuckedFirst,{hours=Nest.Hours}),Client.TuckedFirstLabel,1)

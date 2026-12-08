@@ -90,13 +90,19 @@ FirstSession.V4Beats = table.freeze({
 	InGarden = "V4_04_InGarden", PetOpened = "V4_05_PetOpened", FirstPet = "V4_06_FirstPet",
 	GiftHatched = "V4_07_GiftHatched", MachineOpen = "V4_08_MachineOpen", NestTucked = "V4_09_Tucked",
 	DeckLesson = "V4_10_DeckLesson", AllSet = "V4_11_AllSet", PetBackedOut = "V4_PetBackedOut",
+	-- retention slice 4 (order4): the Favourite line shown, and Roblox's prompt's result (its third field, checked
+	-- against Onboard.FavResults by the server); never a reward
+	FavShown = "V4_FavShown", FavResult = "V4_FavResult",
 	Min01 = "V4_Min01", Min03 = "V4_Min03", Min05 = "V4_Min05", Min10 = "V4_Min10",
 })
 FirstSession.V4Minutes = table.freeze({ { 60, "Min01" }, { 180, "Min03" }, { 300, "Min05" }, { 600, "Min10" } })
 -- Timers (and the back-out) are not "where they were" for LeftAt.
 local v4Timer = { Min01 = true, Min03 = true, Min05 = true, Min10 = true, PetBackedOut = true }
--- The course arm for CustomField01. Until the R5 split ships: the order the switches give, read at each beat.
-function FirstSession.v4Arm()
+-- The course arm for CustomField01 (retention slice 4: per player): the save's R5 arm ("order4" | "order3", saved in
+-- its hello); with none saved, the old global read (code review): "order3" with Onboard order3 on, else "base".
+function FirstSession.v4Arm(state)
+	local arm = if type(state) == "table" then state.onboardArm else nil
+	if arm == "order4" or arm == "order3" then return arm end
 	local ok, on = pcall(Onboard.order3On)
 	return if ok and on == true then "order3" else "base"
 end
@@ -120,7 +126,8 @@ end
 -- replaces AnalyticsService (kind is "step" or "event"); {analytics = service} is a stand-in
 -- AnalyticsService; {defer = fn, delay = fn} replace task.defer / task.delay; {flags = table}
 -- replaces FeatureFlags; {players = service} is the Players the player must still be in;
--- {v3 = true|false} picks the table; {ready = fn} replaces the config-loaded check.
+-- {v3 = true|false} picks the table; {ready = fn} replaces the config-loaded check; {state = fn} the save (slice 4:
+-- the beats' arm, FirstSession.v4Arm).
 function FirstSession.new(player, profile, options)
 	options = options or {}
 	local flags = options.flags or FeatureFlags
@@ -139,7 +146,11 @@ function FirstSession.new(player, profile, options)
 		defer = options.defer or task.defer, held = {}, forced = options.v3, waiting = {},
 		ready = options.ready or configReady, delay = options.delay or task.delay,
 		v4 = flags.FirstSessionV4 == true, beats = {}, chain4 = {}, held4 = {}, clock = options.clock or os.clock,
-		arm = options.arm or FirstSession.v4Arm,
+		-- slice 4: options.state() is the save (init.server passes the board's); options.arm still wins (specs)
+		arm = options.arm or function()
+			local ok, state = pcall(options.state or function() return nil end)
+			return FirstSession.v4Arm(if ok then state else nil)
+		end,
 	}, FirstSession)
 	self.startedAt = self.clock()
 	if self.v4 then
@@ -383,14 +394,17 @@ function FirstSession:v4Fields(extra)
 end
 -- v4: a beat (the hook names in V4Beats; anything else is ignored). Once per session: the custom event, then, for the
 -- forced beats, the chain step (held and flushed in order, like v3).
-function FirstSession:beat(hook)
+-- detail (slice 4, optional): a third field (the FavResult beat's result).
+function FirstSession:beat(hook, detail)
 	if not self.v4 then return false end
 	local name = FirstSession.V4Beats[hook]
 	if not name or self.beats[name] then return false end
 	self.beats[name] = true
 	if not v4Timer[hook] then self.lastBeat = name end
 	local fields = self:v4Fields()
-	self:emit("event", FirstSession.V4Event, self:age(), self:pack(self:v4Fields(name)))
+	local event = self:v4Fields(name)
+	if type(detail) == "string" then table.insert(event, detail) end
+	self:emit("event", FirstSession.V4Event, self:age(), self:pack(event))
 	local step = FirstSession.V4Chain[hook]
 	if step then self:advanceV4(step, fields) end
 	return true

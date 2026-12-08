@@ -72,7 +72,9 @@ function Queue:list()
  for _,item in ipairs(self.shown)do table.insert(view,item)end
  return view
 end
-function Queue:step(dt,fits,held)
+-- admit (optional, retention slice 4): a timed item enters only when admit(data) is true (a quiet spell); the shown
+-- lines, the status line and the clocks are not touched.
+function Queue:step(dt,fits,held,admit)
  dt=math.max(0,dt or 0)
  local shown=self.shown
  -- Cancelled, switched off or no longer fitting: off the row (it may come back later).
@@ -102,7 +104,7 @@ function Queue:step(dt,fits,held)
  if #shown<self.maxShown and self.since>=self.spacing then
   local candidate
   for _,item in ipairs(self.items)do
-   if not item.cancelled and not item.showing and item.data.active~=false and fits(item.data)then
+   if not item.cancelled and not item.showing and item.data.active~=false and fits(item.data)and(admit==nil or admit(item.data))then
     if not candidate or(item.data.priority or 0)>(candidate.data.priority or 0)then candidate=item end
    end
   end

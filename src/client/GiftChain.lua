@@ -255,6 +255,9 @@ function Chain.facts(state,live)
 		-- beta 60 (`order3`): the new order, and the course not over yet (the later invites wait for its end)
 		order3=order3,held=order3 and live.teach==true and g~=nil and g.owed==true and not graduated,
 		deckNext=live.deckNext==true,
+		-- retention slice 4 (`order4`, optional dep deckWait(): Order4.deckWaitNow): the deck step waits for the tuck and
+		-- the Favourite's answer (order4), or for the arm (none yet in the course)
+		deckWait=live.deckWait==true,
 		on=g~=nil and g.owed==true,
 		ready=ready,
 		early=early, -- beta (66): `ready` is this client's own (the snapshot has not said so yet)
@@ -293,7 +296,7 @@ function Chain.next(f)
 	if not(f.granted.paint or f.granted.outfit or f.order3 or f.opened)then return nil end
 	-- beta 44: the deck lesson next (after the Paint gift and its lesson): the deck invite; "You can hatch an egg!" waits
 	-- for the course to be over (the tour seen)
-	if f.course and f.deckNext then return "deck"end
+	if f.course and f.deckNext and not f.deckWait then return "deck"end
 	-- beta 60 (`order3`): the toy, snack, park, Dash and nest invites wait for the course's end ("Tutorial complete!")
 	if f.held then return nil end
 	-- beta 58 (Spencer: "get rid of the you can hatch an egg! over the pet after onboarding"): no "pull" invite; the
@@ -445,6 +448,7 @@ function Chain:read()
 	return Chain.facts(state,{returned=self.returned,mask=d.mask and d.mask(),park=d.park and d.park(),teach=self:teaching(),
 		teachMask=d.teachMask and d.teachMask(),deckNext=d.deckNext~=nil and d.deckNext()==true,
 		order3=d.order3~=nil and d.order3()==true, -- beta 60 (optional dep): Onboard `order3`
+		deckWait=d.deckWait~=nil and d.deckWait()==true, -- retention slice 4 (optional dep): Order4.deckWaitNow
 		-- beta (66) (optional deps): the pet that is out, and whether the server takes the needHi bit (Chain.helloReady)
 		petId=if maybe and d.pet then d.pet()else nil,hiAllowed=maybe and self:hiAllowed(),
 		-- retention slice 3 (optional dep): Onboard `gifthere`

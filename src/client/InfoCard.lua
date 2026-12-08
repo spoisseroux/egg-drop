@@ -94,6 +94,38 @@ function Card.layout(W,H,o)
 		tagline=tagline,facts=facts,factGap=gap,disc=disc,factText=S.fact,key=key,more=more,icon=S.icon,subject=math.floor(hero.w*.7)}
 end
 
+-- Retention slice 4 (SLICE4-BRIEF 1, Onboard `order4`): the compact card (spec.compact), the Bonus Egg before the tuck.
+-- 420 x 168 phone / 500 x 208 desktop, centred, top never under 52: the hero window on the left, the title, one line of up
+-- to two lines and the green key on the right; no pill, facts or "More". A 2 px ink rim; the close x cream.
+Card.Compact=table.freeze({
+	desktop=table.freeze({w=500,h=208,radius=20,pad=20,heroW=168,heroH=168,gap=20,title=30,tagline=17,keyW=180,keyH=48,keyText=18,close=40,hit=44}),
+	phone=table.freeze({w=420,h=168,radius=16,pad=16,heroW=132,heroH=136,gap=16,title=24,tagline=15,keyW=148,keyH=44,keyText=16,close=32,hit=44}),
+})
+Card.CompactInk=Color3.fromHex("#15143A")
+Card.CompactLine=Color3.fromHex("#DCE5FF")
+Card.CompactClose=Color3.fromHex("#FFF4DC")
+-- Pure: the compact card's rects (the same shape Card.layout returns, with no facts).
+function Card.compactLayout(W,H)
+	local class=if Card.sizeClass(W,H)=="desktop"then "desktop"else "phone"
+	local S=Card.Compact[class]
+	local cw,ch=S.w,S.h
+	local scale=math.min(1,(W-16)/cw,(H-8)/ch)
+	local drawnH=ch*scale
+	local top=math.max(math.floor((H-drawnH)/2),math.min(Card.PhoneTop,math.floor(H-drawnH-4)))
+	top=math.max(4,top)
+	local hero={x=S.pad,y=math.floor((ch-S.heroH)/2),w=S.heroW,h=S.heroH,radius=S.radius-6}
+	local col={x=S.pad+S.heroW+S.gap};col.w=cw-col.x-S.pad
+	local close={x=cw-Card.Inset-S.close,y=Card.Inset,size=S.close}
+	close.hit={x=close.x-(S.hit-S.close)/2,y=close.y-(S.hit-S.close)/2,w=S.hit,h=S.hit}
+	local titleH=math.ceil(S.title*1.2)
+	local title={x=col.x,y=S.pad,w=col.w-(S.hit+4),h=titleH,size=S.title}
+	local lineH=math.ceil(S.tagline*1.25)
+	local tagline={x=col.x,y=title.y+titleH+4,w=col.w,h=2*lineH,lines=2,size=S.tagline}
+	local key={x=cw-S.pad-S.keyW,y=ch-S.pad-S.keyH-Card.Ledge,w=S.keyW,h=S.keyH,text=S.keyText}
+	return{class=class,compact=true,sizes=S,w=cw,h=ch,scale=scale,top=top,radius=S.radius,hero=hero,col=col,close=close,pill=nil,
+		title=title,tagline=tagline,facts={},factGap=0,disc=0,factText=14,key=key,more=nil,icon=72,subject=math.floor(hero.w*.7)}
+end
+
 -- ── The Hatch eggs tile's "?" (beta 54 note 4) ──────────────────────────────────────────────────────────────────
 -- Spencer: the "?" on each egg tile, "vertically centred, in the same style as the other '?' buttons" (the header's
 -- round cream key, Kit.roundMarkKey). Drawn 32 (28 on a phone) at the tile's right edge, `inset` in, centred on the
@@ -229,13 +261,13 @@ Card.reduced=reducedNow
 -- The pad is a transparent TextButton, never Selectable (the screen's own focus walk reaches it, or it stays a tap).
 -- The close x (the card's, and the Today's picks sheet's, beta 58): a light glass disc (white -> #DDEBFA, ink x, 1 px
 -- white rim) of `c.size` on its hit pad c.hit {x, y, w, h} (44 px). -> the pad's TextButton ("Close").
-function Card.closeX(parent,c,z)
+function Card.closeX(parent,c,z,cream)
 	local hit=node("TextButton",parent,{Name="Close",Text="",AutoButtonColor=false,BackgroundTransparency=1,Selectable=false,
 		Position=UDim2.fromOffset(c.hit.x,c.hit.y),Size=UDim2.fromOffset(c.hit.w,c.hit.h),ZIndex=z})
 	hit:SetAttribute("AccessibleLabel",require(Shared.UICopy).get("info.close"))
 	local face=frame(hit,"Face",{BackgroundTransparency=0,BackgroundColor3=WHITE,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
 		Size=UDim2.fromOffset(c.size,c.size)})
-	corner(face,UDim.new(.5,0));vgrad(face,WHITE,Card.KeyBottom)
+	corner(face,UDim.new(.5,0));vgrad(face,cream or WHITE,cream or Card.KeyBottom)
 	node("UIStroke",face,{Color=WHITE,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 	for i,angle in ipairs({45,-45})do
 		local bar=frame(face,"Bar"..i,{BackgroundTransparency=0,BackgroundColor3=Card.Ink,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
@@ -468,7 +500,9 @@ function Card.build(root,spec,cb)
 	local Lfirst=Card.layout(W,H,{facts=#facts,pill=spec.status~=nil and(spec.status.text or "")~="",tagLines=1,more=spec.more~=nil})
 	-- the tagline takes two lines where it needs them (and the layout allows them)
 	local tagW=Kit.measure and Kit.measure(spec.tagline or "","BodyMedium",Lfirst.tagline.size).X or 0
-	local L=if tagW>Lfirst.tagline.w then Card.layout(W,H,{facts=#facts,pill=Lfirst.pill~=nil,tagLines=2,more=spec.more~=nil})else Lfirst
+	local L=if spec.compact then Card.compactLayout(W,H)
+		elseif tagW>Lfirst.tagline.w then Card.layout(W,H,{facts=#facts,pill=Lfirst.pill~=nil,tagLines=2,more=spec.more~=nil})else Lfirst
+	if spec.compact then facts={}end
 	local reduced=reducedNow()
 	-- the holder carries the fit and pop scale, so the glass card's shadow sibling (DeckGlassUI) scales with the card
 	local holder=node("Frame",root,{Name="InfoCard",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(math.floor(W/2),math.floor(L.top+L.h*L.scale/2)),
@@ -478,13 +512,18 @@ function Card.build(root,spec,cb)
 	local fit=node("UIScale",holder,{Name="Fit",Scale=L.scale})
 	local card=node("Frame",holder,{Name="Card",Size=UDim2.fromScale(1,1),BackgroundColor3=WHITE,BorderSizePixel=0,Active=true,ZIndex=21})
 	UI.card(card,{radius=L.radius})
+	if L.compact then
+		local rim=frame(card,"InkRim",{Size=UDim2.fromScale(1,1),ZIndex=card.ZIndex+8})
+		corner(rim,L.radius)
+		node("UIStroke",rim,{Color=Card.CompactInk,Thickness=2,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	end
 	local _,subject,subjectScale,idle=buildHero(card,L,spec,p,reduced)
 	-- the words
 	local pill,pillLabel,pillFit=nil,nil,nil
 	if L.pill then pill,pillLabel,pillFit=buildPill(card,L,spec.status,p)end
 	line(card,"Title",spec.title,L.title.size,WHITE,Kit.DisplayFace or sans(Enum.FontWeight.Bold),
 		{Position=UDim2.fromOffset(L.title.x,L.title.y),Size=UDim2.fromOffset(L.title.w,L.title.h)})
-	line(card,"Tagline",spec.tagline,L.tagline.size,p.soft,sans(Enum.FontWeight.Medium),
+	line(card,"Tagline",spec.tagline,L.tagline.size,if L.compact then Card.CompactLine else p.soft,sans(Enum.FontWeight.Medium),
 		{Position=UDim2.fromOffset(L.tagline.x,L.tagline.y),Size=UDim2.fromOffset(L.tagline.w,L.tagline.h),TextWrapped=L.tagline.lines>1,
 			TextYAlignment=Enum.TextYAlignment.Top})
 	local rows={}
@@ -522,7 +561,7 @@ function Card.build(root,spec,cb)
 		moreKey.Activated:Connect(function()cb.more()end)
 	end
 	-- the close x: a light glass disc (white -> #DDEBFA, ink x, 1 px white rim) on a 44 px pad
-	local hit=Card.closeX(card,L.close,card.ZIndex+6)
+	local hit=Card.closeX(card,L.close,card.ZIndex+6,if L.compact then Card.CompactClose else nil)
 	hit.Activated:Connect(function()cb.close("close")end)
 	-- motion (brief section 2): none at all under Reduced Motion or a stepped-down budget
 	if not reduced then
