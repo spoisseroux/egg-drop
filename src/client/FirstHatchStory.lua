@@ -361,11 +361,20 @@ function Story:storkRoots()
 	local start=if self.route then self.route.start else land+self.right*S.out+Vector3.new(0,S.up,0)-self.toPlayer*8
 	return start,hoverRoot,hoverKnot
 end
+-- Retention slice 5 (SLICE5-PLAN 4, Fable's lane): the first session's stork pace (OnboardV2.Stork.pace; 5/3 makes the
+-- 5 s flight 3 s; Skip stays on the real clock). 1 today: the switch is never even read. Not on Settings' replay.
+function Story:storkPace()
+	local pace=V2.Stork.pace
+	if type(pace)~="number"or pace==1 or pace<=0 or self.replaying then return 1 end
+	return if require(script.Parent.OnboardHandoff).session()then pace else 1
+end
 function Story:bow()return if self.route then self.route.bow else Vector3.new(0,5,0)-self.toPlayer*6 end
 function Story:stepStork(dt)
 	if self.reducedStart then return self:stepStorkReduced()end
 	local S=V2.Stork
 	local t=self.since
+	local pace=self:storkPace()
+	if pace~=1 then t*=pace end -- slice 5's knob (OnboardV2.Stork.pace, 1: unchanged)
 	local start,hoverRoot,hoverKnot=self:storkRoots()
 	local phase=V2.storkPhase(t)
 	local root
@@ -439,7 +448,7 @@ function Story:stepStork(dt)
 		self.blanket:open(self.land,u,facing)
 		self.egg:pose(ground*CFrame.new(0,V2.Blanket.thick,0),V2.rock(t-S.hover),1,nil,0)
 	end
-	self.skip.Visible=t>=S.skipAt
+	self.skip.Visible=self.since>=S.skipAt -- the real clock (slice 5: whatever the pace; pace 1: t)
 	self:aimCamera(dt,"stork",root.Position)
 	if t>=S.total then self.stork:destroy();self.stork=nil;self:toCrack()end
 end
@@ -498,7 +507,10 @@ function Story:aimCamera(dt,mode,focus)
 	local want,fov
 	local pin=0
 	if mode=="stork"then
-		local eye,look,f,p=V2.storkCamera(self.since,land,self.toPlayer,self.right,focus,self.bundleAt,self.reducedStart==true)
+		local at=self.since
+		local pace=self:storkPace()
+		if pace~=1 then at*=pace end -- slice 5's knob, as stepStork
+		local eye,look,f,p=V2.storkCamera(at,land,self.toPlayer,self.right,focus,self.bundleAt,self.reducedStart==true)
 		want,fov,pin=CFrame.lookAt(eye,look),f,p
 	else
 		local C=V2.Crack
@@ -524,7 +536,12 @@ function Story:toCrack()
 	self.pill.Visible=false;self.skip.Visible=false
 	self:enter("crack")
 	local Ritual=require(script.Parent.CrackRitual)
-	self.ritual=Ritual.new(V2.Crack.stops,os.clock,V2.Crack.auto)
+	-- Retention slice 5 (Onboard `handoff`, captured here for the session): the untapped egg opens itself after one stop
+	-- (never on Settings' replay); off, today's ritual
+	local through=nil
+	if not self.replaying and require(script.Parent.OnboardHandoff).session()then through={through=true}end
+	self.ritual=Ritual.new(V2.Crack.stops,os.clock,V2.Crack.auto,through)
+	self.aloneSent=false
 	self.age=0;self.fired=0;self.tapAt={};self.tapT={};self.soundT={};self.closer=0
 	self.cameraFrom=self.cameraAt;self.cameraFov=self.camera and self.camera.FieldOfView or 70
 	self.fx:reset()
@@ -581,6 +598,8 @@ function Story:stepCrack(dt)
 	if ritual and not ritual:done()or(self.age<(C.stops[#C.stops]or 0)+.01)then
 		local step=if ritual then ritual:cap(self.age,dt)else dt
 		if not(ritual and ritual:hold(self.age))then self.age+=step end
+		-- slice 5: the egg opened itself (no tap): its funnel beat, once (Story:event: never on a replay)
+		if ritual and ritual.alone and not self.aloneSent then self.aloneSent=true;self:event("EggOpenedAlone")end
 	else self.age+=dt end
 	for i=self.fired+1,#C.stops do
 		if self.age>=C.stops[i]then self.fired=i;self.tapT[i]=self.clock else break end
@@ -830,7 +849,9 @@ end
 function Story:handOff(bear,hidden,land)
 	local d=self.d
 	pcall(d.stand,land,V2.Stand.hold)
+	self.handingOff=true -- slice 5: Story:handing()
 	local function reveal()
+		self.handingOff=false
 		for p in pairs(hidden or {})do if p.Parent then p.LocalTransparencyModifier=0 end end
 		hidden=nil
 		if bear then pcall(function()bear:destroy()end);bear=nil end
@@ -857,6 +878,9 @@ function Story:handOff(bear,hidden,land)
 		if not good or swap then link:Disconnect();reveal()end
 	end)
 end
+-- Retention slice 5 (architect review): is the hand-off running (the garden Bear still hidden under ours, up to
+-- V2.Stand.wait s after Meet)? "Pet me!"'s first show waits for it (BearNeeds, Onboard `handoff`).
+function Story:handing()return self.handingOff==true end
 -- The replay's end: no card, the garden back.
 function Story:finish()
 	self:cleanup()

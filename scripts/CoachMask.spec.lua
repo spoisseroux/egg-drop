@@ -206,7 +206,7 @@ return function(server)
 		assert(Coach.Gated.menuSeen=="teach"and Coach.GateOwner.teach=="Onboard","refused while the teach switch is off")
 		local Onboard=require(Shared.Onboard)
 		-- (beta 60: `order3` is appended after it)
-		assert(table.find(Onboard.Features,"teach")==table.find(Onboard.Features,"order3")-1 and table.find(Onboard.Features,"order3")==#Onboard.Features-2 and Onboard.Features[#Onboard.Features-1]=="petfirst"and Onboard.Features[#Onboard.Features]=="gifthere"and Onboard.attribute("teach")=="Onboard_teach"and Onboard.key("teach")=="onboard_teach",
+		assert(table.find(Onboard.Features,"teach")==table.find(Onboard.Features,"order3")-1 and table.find(Onboard.Features,"order3")==#Onboard.Features-3 and Onboard.Features[#Onboard.Features-2]=="petfirst"and Onboard.Features[#Onboard.Features-1]=="gifthere"and Onboard.Features[#Onboard.Features]=="handoff"and Onboard.attribute("teach")=="Onboard_teach"and Onboard.key("teach")=="onboard_teach",
 			"appended, nothing renumbered")
 		assert(Onboard.Events.TeachShown and Onboard.Events.TeachDone)
 		assert(Onboard.inject({flags={OnboardingV3=true},place=107705084891479,studio=true,teach=false}))

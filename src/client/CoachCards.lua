@@ -66,6 +66,7 @@ local Pets=require(Shared:WaitForChild("PetCatalog"))
 local Eggs=require(Shared:WaitForChild("EggCatalog"))
 local Kit=require(script.Parent.DeckKit)
 local Notices=require(script.Parent.NoticeCards)
+local Handoff=require(script.Parent.OnboardHandoff) -- retention slice 5 (Onboard `handoff`): the held Stars toast
 -- Slice E (overnight 2026-11-14): the earned-pet gate (lane S). Guarded: without the module
 -- the arrival card simply never shows.
 local function earnedPets()
@@ -275,8 +276,33 @@ local function card(parent,name,z,interactive)
  return{root=root,stroke=stroke,disc=disc,title=title,line=line,bar=bar,scale=scale,icon=nil,iconName=nil}
 end
 
+-- Retention slice 5 (SLICE5-PLAN cut 2, architect review; Onboard `handoff`): the Welcome round's Stars toast ("First
+-- round cleared") is told through tellStars. While options.holdStars() (BearNeeds:hiPending: "Pet me!" owed, or its
+-- petting screen open) it is held (starsPending, from starsWantedAt) and stepStars tells it once that ends or after
+-- Handoff.StarsHold s. No holdStars, or it says false: told at once, as before.
+Cards.starsHeld=Handoff.starsHeld
+function Cards:tellStars(now)
+ if not self.starterStars or self.toldStars or self.starsPending then return end
+ local hold=self.options.holdStars
+ if hold then
+  local ok,held=pcall(hold)
+  if ok and held==true then self.starsPending=true;self.starsWantedAt=self.starsWantedAt or now;return end
+ end
+ self.toldStars=true;self.toaster.show(UICopy.get("coach.firstStars.toast"),self.starterStars,nil,Notices.detail("firstStars"))
+end
+function Cards:stepStars(now)
+ if not self.starsPending then return end
+ if self.toldStars or not self.starterStars then self.starsPending=false;return end
+ local hold=self.options.holdStars
+ local ok,held=false,false
+ if hold then ok,held=pcall(hold)end
+ if Cards.starsHeld(self.starsWantedAt,now,ok and held==true)then return end
+ self.starsPending=false
+ self.toldStars=true;self.toaster.show(UICopy.get("coach.firstStars.toast"),self.starterStars,nil,Notices.detail("firstStars"))
+end
 -- options: {gui = PlayerGui parent, boardParent = the deck's device root, z = board z,
---   send = function(id) (the coachMark remote), toaster = optional Kit.toaster host}
+--   send = function(id) (the coachMark remote), toaster = optional Kit.toaster host,
+--   holdStars = optional (slice 5): true while the Stars toast should wait}
 function Cards.new(options)
  options=options or {}
  local self=setmetatable({options=options,mask=0,totalWins=0,owned=0,seen={},beat=nil,garden=nil,boardCard=nil,
@@ -642,6 +668,8 @@ function Cards:step(now,ctx)
   if self.boardView then self:stepBoard(now,ctx,base)end
   return
  end
+ -- slice 5: a held "First round cleared" toast, outside the branch chain (gardenDone never strands it)
+ self:stepStars(now)
  -- Garden ----------------------------------------------------------------
  local current=self.garden
  if current then
@@ -692,9 +720,7 @@ function Cards:step(now,ctx)
    else
     self:showGarden("sayHi","sayHi",vars,now)
    end
-   if self.starterStars and not self.toldStars then
-    self.toldStars=true;self.toaster.show(UICopy.get("coach.firstStars.toast"),self.starterStars,nil,Notices.detail("firstStars"))
-   end
+   self:tellStars(now)
   elseif not self.gardenDone and(self.replaying or (self.flags or Cards.NoFlags).GardenTourCut~=true)and Cards.beatMayStart(base,roomFor,self.replaying)
    and(self.replaying or Cards.stage(base,self:following())=="garden")then
    if not self:openTour()then
@@ -702,17 +728,16 @@ function Cards:step(now,ctx)
     if self.beat then self:showGarden(self.beat,"beat",vars,now)end
    end
    -- The Welcome round's Stars, said once as the garden step opens (under the card).
-   if self.starterStars and not self.toldStars then
-    self.toldStars=true;self.toaster.show(UICopy.get("coach.firstStars.toast"),self.starterStars,nil,Notices.detail("firstStars"))
-   end
+   self:tellStars(now)
   elseif (self.flags or Cards.NoFlags).PetTrail==true and not self.followTrailRaised and not self.replaying and not self.gardenDone
    and Cards.sayHiMayStart(base,roomFor)and Coach.stage(base)=="garden"and self:following()and self:bubbles()then
    -- G2 (PetTrail) on the beta: following the Bear with the need bubbles, the prints lead to the pet as the step
    -- would have opened (the needHi bubble asks for the hello). Once a session; the next frame goes on below.
    self.followTrailRaised=true;self.trailDue=true
-  elseif self.starterStars and not self.toldStars and not self.gardenDone and Cards.beatMayStart(base,roomFor,false)then
+  elseif self.starterStars and not self.toldStars and not self.starsPending and not self.gardenDone and Cards.beatMayStart(base,roomFor,false)then
    -- Follow the Bear: no tour, but the Welcome round's Stars are still said once, when the garden step would open.
-   self.toldStars=true;self.toaster.show(UICopy.get("coach.firstStars.toast"),self.starterStars,nil,Notices.detail("firstStars"))
+   -- (slice 5: a held toast never takes this branch again: it would fire every frame and block the ones below)
+   self:tellStars(now)
   elseif Cards.arrivalDue(base)~=nil and Cards.arrivalReady(base,roomFor)then
    -- Slice E: a friend arrived (the 7th-stamp pet). Already the companion (the player
    -- switched in Companions first): nothing to offer, just save the bit.

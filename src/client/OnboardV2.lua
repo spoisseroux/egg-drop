@@ -391,6 +391,8 @@ V2.Stork=table.freeze({
 	flapDeg=35,flapFast=3,flapSlow=1.5,                    -- wings
 	open=1.2,rockDeg=6,clacks=2,                           -- the blanket's radius, the egg's settle rock
 	skipAt=.5,skipH=44,fov=55,reducedFade=.3,               -- Skip from 0.5 s (was 1)
+	pace=1,                                                -- retention slice 5 (Onboard `handoff`; Fable's to set): the
+	                                                       -- first session's flight runs this much faster (1: unchanged)
 	body=hex("#F6F3EA"),tips=hex("#2E3440"),beak=hex("#F28C28"),cap=hex("#5B8DEF"),band=hex("#FFD86B"),
 	blanket=hex("#8FD3FF"),dots=hex("#FFFFFF"),
 })

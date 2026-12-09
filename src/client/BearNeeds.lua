@@ -21,6 +21,7 @@ local Tips=require(script.Parent.ThingsTips)
 local V2=require(script.Parent.OnboardV2)
 local Lead=require(Shared:WaitForChild("PetLead"))
 local NestLead=require(script.Parent.NestLead)
+local Handoff=require(script.Parent.OnboardHandoff) -- retention slice 5 (Onboard `handoff`): the first "Pet me!" sooner
 local Needs={};Needs.__index=Needs
 Needs.Order=table.freeze({"needHi","needToy","needDeck","needNest","needPark"})
 -- The First Hatch (Onboard "nestfirst"): tomorrow's egg straight after the first hello. Read once when the garden is
@@ -230,6 +231,8 @@ end
 --   The v3 brief (all optional): lead() (Onboard.leadOn), allSet2() (Onboard "allset2"), nestOn() (Onboard "nest"),
 --   copy(key) (UICopy with {pet}), leadDeps (NestLead's deps); the bubble's chip(on) and set's fourth argument (the
 --   sub-line). Needs.bubbleOn says where the bubble hangs ("pet" or "nest"); Needs:chipTap() is the parked chip's tap.
+--   Retention slice 5 (all optional): handoff() (OnboardHandoff.session: read last, only once the reveal was seen this
+--   session), handing() (the story's hand-off is running: FirstHatchStory:handing).
 function Needs.new(deps)
 	return setmetatable({d=deps,live={},track={},restUntil=0,gardenFor=0,retryAt=0},Needs)
 end
@@ -273,6 +276,31 @@ end
 function Needs:firstCuddleDone()self.firstPetOwed=false end
 -- Slice 3: R3 is on for this session (read once when the garden is ready, with the guide).
 function Needs:petFirstOn()return self.petFirst==true end
+-- ── Retention slice 5 (SLICE5-PLAN cut 2, architect review; Onboard `handoff`) ──────────────────────────────────────
+-- Does the cut apply to "Pet me!" now (before its first show)? The reveal card was up this session (a rejoin with the
+-- reveal's ack still pending counts too: the cut's 0.3 s, by design), the guide, not returning, needHi open; the switch
+-- read last (a session capture).
+function Needs:handoffHiOn(returning,f)
+	if not self.revealSeen or self.hiFirstShown or returning or self.dead then return false end
+	local d=self.d
+	if not(d.guide~=nil and d.guide()==true)or Needs.closed("needHi",f)then return false end
+	return d.handoff~=nil and d.handoff()==true
+end
+-- s since the story's hand-off last ran (0 while it runs; nil: never seen this session).
+function Needs:handedAgo(now)
+	local d=self.d
+	if d.handing~=nil and d.handing()==true then self.handingAt=now end
+	return if self.handingAt then now-self.handingAt else nil
+end
+-- CoachCards' holdStars: the "First round cleared" toast waits while "Pet me!" is owed and until the petting screen it
+-- opens has closed (Handoff.starsHeld caps it at Handoff.StarsHold s). Only with the cut on for this session.
+function Needs:hiPending()
+	if not self.handoffHi or self.dead then return false end
+	local greeting=self.d.greeting()==true
+	if greeting then self.hiPetOpened=true end
+	if self.hiPetOpened then return greeting end
+	return self.f~=nil and not Needs.closed("needHi",self.f)
+end
 -- The v3 brief's parked chip was tapped. Onboarding guardrails (P0 2): "Tuck it in" from anywhere (deps.tuckNow, the
 -- nest's own tuck, which the server takes at any distance); the snapshot then closes the prompt with the celebration.
 -- No tuckNow, or it could not send (no egg drawn, one in flight): the lead again, as before.
@@ -425,8 +453,15 @@ function Needs:step(now,dt)
 		local returning=d.returning()==true or self.began==true
 		-- The pill stays away while the bubbles are on, from the first frame (the bubble takes its place).
 		d.quiet(d.needs()==true and not returning)
-		if owned>0 and not gate.revealPending and blocked==nil and(gate.roomFor or 0)>=Tips.Settle then
+		-- retention slice 5 (Onboard `handoff`): the reveal card seen this session; with the cut, the first ready waits
+		-- Handoff.HiSettle s after the card and the story's hand-off (off: Tips.Settle, as before)
+		if gate.revealPending then self.revealSeen=true end
+		local roomFor=gate.roomFor or 0
+		local cut=self:handoffHiOn(returning,f)
+		if cut then roomFor=Handoff.calmFor(roomFor,self:handedAgo(now))end
+		if owned>0 and not gate.revealPending and blocked==nil and roomFor>=Handoff.hiWait(cut,self.revealSeen,self.hiFirstShown,Tips.Settle)then
 			self.ready=true
+			self.handoffHi=cut -- read once, here (Needs:hiPending, the first show)
 			self.follow=d.follow()==true
 			self.returning=returning
 			self.roundsAt=f.rounds
@@ -538,6 +573,13 @@ function Needs:step(now,dt)
 	-- slice 3: after a back-out "Pet me!" is back HiReask s after the garden is free (not Needs.Return)
 	local reask=self.petFirst==true and id=="needHi"and self.reasking==true
 	if reask then back=Needs.hiReaskAfter(self.seenBackouts)end
+	-- slice 5: the first "Pet me!" Handoff.HiSettle s after the story's hand-off (no show while it runs)
+	local free=freeFor
+	if self.handoffHi and id=="needHi"and not reask and not self.hiFirstShown then
+		back=Handoff.hiWait(true,self.revealSeen,false,back)
+		free=Handoff.calmFor(freeFor,self:handedAgo(now))
+	end
+	if self.handoffHi and d.greeting()==true then self.hiPetOpened=true end
 	if self.reactPending and blocked==nil then local which=self.reactPending;self.reactPending=nil;d.react(which)end
 	-- may show now, but for the wait after a hide (freeFor)
 	local clear=id~=nil and now>=self.restUntil and blocked==nil and not promptNear
@@ -546,7 +588,7 @@ function Needs:step(now,dt)
 		and not(self.guide and not leadNest and d.petShown~=nil and d.petShown()~=true)
 		-- slice 3: a touched visit's close waits for the save's answer (PetVisit.Wait) before it may ask again
 		and not(self.petFirst and id=="needHi"and visit~=nil and visit:waiting())
-	local show=clear and freeFor>=back
+	local show=clear and free>=back
 	-- beta 61 row 5: "Pet me!" already up rides out a short break (Needs.Steady): it never hid, so no wait to come back,
 	-- no second pop; a break that lasts Steady s hides it as before
 	self.steadyHeld=false
@@ -623,7 +665,7 @@ function Needs:step(now,dt)
 		local icon=if self.guide then(self.shownIcon or V2.GuideIcon[id]or Needs.icon(id,f))else Needs.icon(id,f)
 		if not self.guide and(not self.shown or self.shownIcon~=icon)then d.bubble:set(icon,true,nil)end
 		self.shown,self.shownIcon=true,icon
-		if id=="needHi"then self.hiShown=true end
+		if id=="needHi"then self.hiShown=true;self.hiFirstShown=true end
 		if self.autoPending and icon=="ball"and self:trailFree()then
 			self.autoPending=false
 			self.autoTrail=self:trailTo("Eggs","auto")

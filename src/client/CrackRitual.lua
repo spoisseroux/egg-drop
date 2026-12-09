@@ -31,10 +31,14 @@ end
 -- auto (optional): this ritual's own wait before a stop lets go by itself. Onboarding v2 step 3 (the egg in the garden)
 -- waits FirstHatchStory's 7 s (ONBOARDING-V2: "Ritual.Auto = 1.1 on the first hatch" was too fast for the taps to
 -- matter); the reveal's own ritual keeps Ritual.Auto.
-function Ritual.new(stops,clock,auto)
+-- options (optional; retention slice 5, Onboard `handoff`): {through = true}: when a stop lets go by its own clock and
+-- nothing was tapped yet, every stop lets go (the egg plays its three cracks at the clock's pace and pops); `alone` is
+-- then true. Any tap first: today's ritual (a later untapped stop still waits `auto`).
+function Ritual.new(stops,clock,auto,options)
 	if type(stops)~="table"or #stops==0 then return nil end
 	return setmetatable({stops=stops,index=1,since=nil,taps=0,clock=clock or os.clock,released={},
-		auto=if type(auto)=="number"and auto>0 then auto else nil},Ritual)
+		auto=if type(auto)=="number"and auto>0 then auto else nil,
+		through=type(options)=="table"and options.through==true,alone=false},Ritual)
 end
 -- How long the clock has waited at the stop it is held at (0 when not held).
 function Ritual:waited()return if self.since then self.clock()-self.since else 0 end
@@ -45,7 +49,14 @@ function Ritual:hold(age)
 	if self.released[self.index]then self.index+=1;self.since=nil;return self:hold(age)end
 	local now=self.clock()
 	self.since=self.since or now
-	if now-self.since>=(self.auto or Ritual.Auto)then self.released[self.index]=true;self.index+=1;self.since=nil;return false end
+	if now-self.since>=(self.auto or Ritual.Auto)then
+		-- slice 5: untapped, `through` lets every stop go at once
+		if self.through and self.taps==0 then
+			for i=self.index,#self.stops do self.released[i]=true end
+			self.alone=true
+		else self.released[self.index]=true end
+		self.index+=1;self.since=nil;return false
+	end
 	return true
 end
 -- Waiting for a tap right now (the "Tap the egg" prompt)?

@@ -24,6 +24,7 @@ local UserInputService=game:GetService("UserInputService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local C=require(Shared.PetCuddle)
 local UICopy=require(Shared.UICopy)
+local Handoff=require(script.Parent.OnboardHandoff) -- retention slice 5 (Onboard `handoff`): the close after the plate
 
 local Cuddle={};Cuddle.__index=Cuddle
 Cuddle.CloseRetry=.25 -- s between tries of a refused first-visit close
@@ -252,6 +253,11 @@ function Cuddle:begin()
  local okInstant,instant=pcall(function()return self.deps.instant and self.deps.instant()end)
  local firstVisit=okFirst and first==true
  self.active=true;self.state=C.new(if firstVisit and okInstant and instant==true then "instant"else firstVisit)
+ -- retention slice 5 (Onboard `handoff`, deps.handoff read once, only for an instant visit): Handoff.petCloseDue
+ local okHandoff,handoff=false,false
+ if self.state.instantVisit==true then okHandoff,handoff=pcall(function()return self.deps.handoff~=nil and self.deps.handoff()end)end
+ self.handoffOn=okHandoff and handoff==true
+ self.plateAt,self.paidAt,self.lastContactAt=nil,nil,nil
  self.firstBurstAt,self.closing=nil,false
  -- petTouchAt: the clock time of the first touch (architect review: never the finger's position, `touchAt`)
  self.touchAt,self.petTouchAt,self.helloShown,self.pulsed,self.lastRubAt=nil,nil,false,false,nil
@@ -417,6 +423,7 @@ end
 -- 0 -> 1.1 -> 1 in .2 s (none under Reduced Motion). The world plate beside the pet read as a label and the +3 was missed.
 function Cuddle:helloPlate(text,reduced)
  if not self.active or type(text)~="string"then return false end
+ self.plateAt=os.clock() -- slice 5: the plate showed (helloUntil is cleared at the hold's end)
  if not self.helloPlateNode then
   local plate=round(frame(self.over,"HelloPlate",46,{BackgroundColor3=GOLD,AnchorPoint=Vector2.new(.5,0),Visible=false}),UDim.new(.5,0))
   outline(plate,INK,2,0)
@@ -619,6 +626,8 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
  end
  local held=focus.heldGreet~=nil and focus.heldGreet.active==true
  local contact=focus:contactValid()
+ -- slice 5: a hand on the pet (contact, a finger or the mouse down even resting, E or X held) holds the handoff close
+ if self.handoffOn and(contact or focus.pointer~=nil or held)then self.lastContactAt=os.clock()end
  if at and held and kind=="gamepad"and self.stickAt.Magnitude<.15 and not reduced then
   -- X held with the stick still: the mitten rubs in a small circle on its own.
   local t=os.clock()*9;at=at+Vector2.new(math.cos(t)*7,math.sin(t*2)*3)
@@ -692,10 +701,15 @@ function Cuddle:step(dt,camera,pet,boxAt,boxSize)
   end
   if C.backPulseDue(s,self.firstBurstAt,now,self.pulsed,reduced)then self.pulsed=true;pcall(self.pulseBack,self)end
   local okPaid,paid=pcall(function()return self.deps.paid~=nil and self.deps.paid()end)
+  if self.handoffOn and okPaid and paid==true then self.paidAt=self.paidAt or now end -- slice 5
   local due=self.petTouchAt~=nil and C.savingDue(self.petTouchAt,okPaid and paid==true,now)
   self:saving(due,if due then now-self.petTouchAt-C.Instant.saving else 0)
  end
  local closeNow=C.closeDue(s,self.firstBurstAt,now)or C.idleCloseDue(s,self.firstBurstAt,self.lastRubAt,now)
+ -- slice 5 (Onboard `handoff`): an instant visit also closes Handoff.PetClose s after its plate, paid and untouched
+ if not closeNow and self.handoffOn then
+  closeNow=Handoff.petCloseDue({on=true,instant=s.instantVisit==true,plateAt=self.plateAt,paidAt=self.paidAt,lastContactAt=self.lastContactAt,now=now})
+ end
  if not self.closing and not self.closeGaveUp and now>=(self.closeRetryAt or 0)and closeNow then
   self.closing=true
   self.closeFirstTry=self.closeFirstTry or now

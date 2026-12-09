@@ -214,7 +214,9 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 			-- retention slice 3 (Onboard `petfirst`, set by init): the first touch pays, its gold plate, the save's answer
 			instant=function()return self.cuddleInstant==true end,
 			hello=function()if self.cuddleHello then pcall(self.cuddleHello)end end,
-			paid=function()local ok,paid=pcall(function()return self.cuddlePaid~=nil and self.cuddlePaid()end);return ok and paid==true end},
+			paid=function()local ok,paid=pcall(function()return self.cuddlePaid~=nil and self.cuddlePaid()end);return ok and paid==true end,
+			-- retention slice 5 (Onboard `handoff`, read once in focusPet): the close after the plate
+			handoff=function()return self.cuddleHandoff==true end},
 		greet = function()return self:reactPet(false)end,
 		pet = function()return self:reactPet(true)end,
 		petContact=function(active)return self:setPetContact(active)end,
@@ -1317,6 +1319,12 @@ function Room:focusPet(teach)
 	-- retention slice 3: an instant first visit (Onboard `petfirst`, init's cuddlePetFirst), and this visit's touch
 	local okInstant,instant=pcall(function()return self.cuddlePetFirst~=nil and self.cuddlePetFirst()end)
 	self.cuddleInstant=self.cuddleFirstVisit and okInstant and instant==true
+	-- retention slice 5: the handoff cut (init's cuddleHandoffOn: OnboardHandoff.session), only for an instant visit
+	self.cuddleHandoff=false
+	if self.cuddleInstant and self.cuddleHandoffOn~=nil then
+		local okHandoff,handoff=pcall(self.cuddleHandoffOn)
+		self.cuddleHandoff=okHandoff and handoff==true
+	end
 	self.visitTouched=false
 	self.focusing,self.menuOpen=true,false
 	self.focusMotion,self.followState=nil,nil

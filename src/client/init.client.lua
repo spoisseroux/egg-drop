@@ -3795,7 +3795,9 @@ do
   -- customize, the Menu); closing it ends the step.
   tour=function(done)return require(script.HowItWorks).open("garden",{onClosed=done})end,
   -- Live growth cuts on the beta (PORT-TO-BETA.md): the Sleepy Nest on owns the "tomorrow" moment (no Tomorrow line).
-  v3Tomorrow=function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end})
+  v3Tomorrow=function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end,
+  -- Retention slice 5 (Onboard `handoff`): "First round cleared" waits while "Pet me!" is owed or its screen is open
+  holdStars=function()local needs=clientUI.needs;return needs~=nil and needs.hiPending~=nil and needs:hiPending()==true end})
  clientUI.coach:place(viewport.Position,viewport.Size)
  local stopCoachSnapshot=clientUI.ownerSnapshot.subscribe(function(state)clientUI.coach:sync(state);clientUI.coach:learned()end)
  local function beltCount()
@@ -6868,6 +6870,9 @@ do
     greeting=function()return roomView.focusing==true end,inPark=function()return Attract.parkMember(rootPosition())end,
     nest=function()return nestAt()~=nil end,park=function()return Attract.parkAnchor()~=nil end,
     petShown=function()return petPart()~=nil end, -- beta (37) note 3: the guide waits for a drawn pet
+    -- retention slice 5 (Onboard `handoff`): the switch (a session capture) and the story's hand-off (FirstHatchStory)
+    handoff=function()return require(script.OnboardHandoff).session()end,
+    handing=function()local story=clientUI.firstHatchStory;return story~=nil and story:handing()end,
     prompt=function()return roomView:stationInReach()==true end,
     place=function(where)
      if where=="Eggs"then
@@ -6941,6 +6946,8 @@ do
    roomView.cuddleFirstDone=function()needs:firstCuddleDone()end
    -- retention slice 3: the first visit pays on the touch (Onboard `petfirst`, read once by the needs)
    roomView.cuddlePetFirst=function()return needs:petFirstOn()end
+   -- retention slice 5 (Onboard `handoff`): the instant visit closes 1.6 s after its plate (read once in focusPet)
+   roomView.cuddleHandoffOn=function()return require(script.OnboardHandoff).session()end
    -- The gift chain (ONBOARDING-FUN-PASS section 2, Onboard "gifts"; GiftChain): one idea at a time, every step ends in
    -- a hatch. Off (no `gifts` in the snapshot): a look twice a second and nothing drawn.
    local okGifts,giftsProblem=pcall(function()

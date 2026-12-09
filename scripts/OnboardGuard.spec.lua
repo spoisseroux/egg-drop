@@ -232,7 +232,7 @@ return function(server)
 		-- Beta 60 rows 12 and 13 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the server half of the new order.
 		test("beta 60 order3: the ladder hi -> tour -> tuck -> stamp -> allset, the gift at the hello, the +5 after the stamp",function()
 			Onboard.inject({flags={OnboardingV3=true},studio=true}) -- the beta: a missing key is on
-			assert(Onboard.on("order3")and table.find(Onboard.Features,"order3")==#Onboard.Features-2) -- retention slice 3 appends petfirst, gifthere
+			assert(Onboard.on("order3")and table.find(Onboard.Features,"order3")==#Onboard.Features-3) -- retention slices 3 and 5 append petfirst, gifthere, handoff
 			local ctx,old={nest=true,order3=true},{nest=true}
 			local tuckedNest={at=1700000000,n=0,tucked=true,pet="pip"}
 			local tour=Teach.with(0,"deckTour")

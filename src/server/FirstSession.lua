@@ -93,11 +93,14 @@ FirstSession.V4Beats = table.freeze({
 	-- retention slice 4 (order4): the Favourite line shown, and Roblox's prompt's result (its third field, checked
 	-- against Onboard.FavResults by the server); never a reward
 	FavShown = "V4_FavShown", FavResult = "V4_FavResult",
+	-- retention slice 5 (Onboard `handoff`, architect review): the untapped first egg opened itself (no tap: the
+	-- EggTapped rate reads against it)
+	EggOpenedAlone = "V4_EggOpenedAlone",
 	Min01 = "V4_Min01", Min03 = "V4_Min03", Min05 = "V4_Min05", Min10 = "V4_Min10",
 })
 FirstSession.V4Minutes = table.freeze({ { 60, "Min01" }, { 180, "Min03" }, { 300, "Min05" }, { 600, "Min10" } })
--- Timers (and the back-out) are not "where they were" for LeftAt.
-local v4Timer = { Min01 = true, Min03 = true, Min05 = true, Min10 = true, PetBackedOut = true }
+-- Timers (and the back-out, and slice 5's auto-open: the egg did it, not the player) are not "where they were" for LeftAt.
+local v4Timer = { Min01 = true, Min03 = true, Min05 = true, Min10 = true, PetBackedOut = true, EggOpenedAlone = true }
 -- The course arm for CustomField01 (retention slice 4: per player): the save's R5 arm ("order4" | "order3", saved in
 -- its hello); with none saved, the old global read (code review): "order3" with Onboard order3 on, else "base".
 function FirstSession.v4Arm(state)
