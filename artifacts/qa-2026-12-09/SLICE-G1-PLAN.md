@@ -150,3 +150,19 @@ On the beta, with the switches on:
 - Two camera writers. PetCamera must not fight CameraClamp or ModalCursor; the order is pinned in a spec.
 - The server stillness check adds per-player work in `decide`. It's one position sample per tick, which is cheap.
 - init.client.lua is at the 200-register limit. New wiring goes into RoomView and its own modules, never new top-level locals in init.
+
+## Revised after the architect review (2026-12-09, GO WITH CHANGES)
+
+| Plan said | Revised | Why (review) |
+|---|---|---|
+| Call runs `leadBack`'s path at Catchup speed | No `leadBack`. A **come anchor** in `decide`'s Room branch (after catchUp/toy/pair) replaces `input.anchor` wherever it is used (`:397`, leash); `transition` already runs at CatchupSpeed past 4 studs with `resolveTarget` floors. Feet spot computed in `gardenInput` via `groundAnchor`/`petAnchor` (`init.server.lua:338,614`). While the owner moves, the call targets the normal follow anchor; the feet spot only once still | `GardenState:159-164` releases any non-follow pet when the owner moves; leadBack needs lead points |
+| Server stillness detector, new | Reuse: record `ownerStillSince` where `lastOwner` resets (`:159`). Skip the 3.5 s wander and the SitEvery settle while a come is pending; one walk-over latched per still spell | The wander fires before 6 s |
+| Client `Sit.fromOwner` takes over at the feet | Server ends with a `rest` action `comeSit` (≥4 s) so `Sit.fromActivity` drives every client; `fromOwner` off for your own pet while `alive_come` is on; `LifePet.free` (`LifePet.lua:58`) refuses `comeSit` | Same-moment sit/stand/walk/sit flicker; local snack trot would drag the pet |
+| `called=true` in the snapshot | Replicated `action`/`actionId`: `comeRun`, `comeSit` (as `leadRun`) | `called` isn't in `snapshot()` (`:893`) |
+| PetCamera RenderStep at Camera+0.5 | The offset lives **inside `CameraClamp:step`** (`CameraClamp.lua:58`): shift CFrame and Focus, then the existing cast | Priorities are integers (collide at 200/201); Poppercam ran already, a 3-stud shift could sit in a prop |
+| Edge chip `Active=true` calls | A new `PetCome.lua` (created by RoomView) owns the whistle button and its own edge button reusing `Trail.edge` | The trail chip only lives in the first session and is a Frame |
+| Rebuild on `pet_scale` change via showPet | Rebuild deferred until out of focus, care, dash, deck and park; RoomCompanions adds the scale to its rebuild key; `FirstHatchStory.lua:719`'s .72 uses the knob too | showPet drops focus (`RoomView:537`); RoomCompanions has no showPet; the first-hatch pet would pop in size |
+| Studio scale check: park gear, dash, cuddle | Plus care-bay docks and nooks (equipment doesn't scale; `KeepOut.Clearance=.6`) | |
+| Guards | Call and walk-over also skip `standUntil` (first-hatch stand), `actor.lead` (incl. GiftBearRun), Focus and Board modes; seated and at-the-machine need new input flags; the arrival run latches per session **on the board**, not per actor (`characterId` changes on respawn) | |
+| FeatureFlags ceilings keep live safe | `Places.on` includes Live; live safety = `Alive.Defaults` mine/come/petcam false and `PetScale.Default` 1, pinned by a spec | |
+| Call intent | `kind=="call"` handled in `init.server.lua:1689` before the focus-only early return, through a new garden method | |
