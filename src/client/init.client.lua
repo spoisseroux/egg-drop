@@ -636,6 +636,7 @@ clientUI.deckResults=require(script.DeckResults).new(clientUI.deck.resultsConten
  onDailyBoard=function()if clientUI.openDailyBoard then clientUI.openDailyBoard()end end})
 -- DECK-FEEL-BRIEF (Alive deckfeel): the well's side of the feel pass (DeckFeelBoard) and the results' win bounce.
 clientUI.DeckFeel=require(script.DeckFeel)
+clientUI.DeckFeel2=require(script.DeckFeel2) -- deck feel 2 (DECK-FEEL2-PLAN; its pieces read it through AeroJuice)
 clientUI.feelBoard=require(script.DeckFeelBoard).new({overlay=overlay,deck=clientUI.deck,danger=function()return clientUI.danger end,
  zones=fieldZones,pattern=function()return Art.boardPatternObject(overlay)end,reduced=reduceEffects})
 clientUI.deckResults.feelBounce=function()clientUI.deck.feel:kick(0,require(script.DeckFeel).Results.bounce)end
@@ -3099,7 +3100,7 @@ updateHud = function()
 		next={nextTier(),clientUI.attr("PreviewTier1")or 1,clientUI.attr("PreviewTier2")or 1},
 		eggsLeft=remaining,budget=budget,difficulty=clientUI.heatInfo(board:GetAttribute("Heat")).name,multiplier=select(2,clientUI.heatInfo(board:GetAttribute("Heat"))),
 		winPays=board:GetAttribute("WinPays")or "…",input=clientUI.inputKind(),
-		stepper=clientUI.feelStepper(drops,over),levelHint=clientUI.feelLevelHint(drops,over),
+		stepper=clientUI.feelStepper(drops,over),levelHint=clientUI.feelLevelHint(drops,over),over=over,
 		-- Deck v2 tier ladder: during a field round (not the Welcome round, not once it is over); Easy has no burst pip
 		ladder=if require(ReplicatedStorage.Shared.FeatureFlags).DeckStars==true and fieldActive and not final
 			and not(clientUI.mirror and clientUI.mirror.state and clientUI.mirror.state.host and clientUI.mirror.state.host.welcome)
@@ -4766,7 +4767,7 @@ end
 -- appears when the clock reaches its first sample and leaves when it passes its last,
 -- not when the reliable Part happens to arrive or leave. Clock off: at once, as before.
 clientUI.boardNet=require(script.BoardNetClient)
-board:GetAttributeChangedSignal("ResetId"):Connect(function()clientUI.netChain=nil end)
+board:GetAttributeChangedSignal("ResetId"):Connect(function()clientUI.netChain=nil;clientUI.f2Chain=nil end)
 -- Measured (v854 profile): a full updateHud per merge played on the clock was the top
 -- per-event client cost (1.2-2.3 ms). A played merge changes only score and chain.
 function clientUI.netScoreKick()
@@ -4843,12 +4844,18 @@ if clientUI.dropIntent and require(ReplicatedStorage.Shared.FeatureFlags).DeckNe
    if not rendererPresentation.canPresent(serial)then return end
    local now,id,reduced=os.clock(),-P.result.token,reduceEffects()
    if not clientUI.aero:mergeSound(P.tier,1,id,false,"body")then audio:play(if P.tier==2 then "merge_bubble"else "merge_jelly",audio:mergePitch(1,id),.56)end
-   clientUI.haptics.merge(P.tier,1,false)
+   -- Deck feel 2 (code review 1): the f2_ map at the chain this merge will most likely be (its heartbeat rides it);
+   -- the confirmation plays only what the guess missed.
+   if clientUI.aero.feel2 then
+    clientUI.f2Chain=clientUI.f2Chain or {}
+    P.f2Chain=clientUI.DeckFeel2.chainGuess(clientUI.f2Chain,now)
+    clientUI.haptics.merge(P.tier,P.f2Chain,false,true)
+   else clientUI.haptics.merge(P.tier,1,false)end
    if lcdEnabled()and not reduced then
     if #pixelMerges>=6 then table.remove(pixelMerges,1)end
     table.insert(pixelMerges,{first=pixelPoint(Vector2.new(P.fromX,P.fromY)),second=pixelPoint(Vector2.new(P.otherX,P.otherY)),point=pixelPoint(Vector2.new(P.x,P.y)),
      radius=Config.Tiers[P.tier-1].radius*JellyLCD.Width/(Config.Width+.8),resultRadius=Config.Tiers[P.tier].radius*JellyLCD.Width/(Config.Width+.8),
-     color=clientUI.JellyPalette.byTier[P.tier].body,tier=P.tier,start=now,id=id,hold=clientUI.aero:mergeHold(P.tier)})
+     color=clientUI.JellyPalette.byTier[P.tier].body,tier=P.tier,start=now,id=id,hold=clientUI.aero:mergeHold(P.tier),white=clientUI.aero:mergeWhite()})
    end
    rendererPresentation.setFieldOwner(true,serial,reduced)
    rendererPresentation.fx:emit("merge",project(Vector2.new(P.x,P.y)),Config.Tiers[P.tier].radius*viewport.AbsoluteSize.X/(Config.Width+.8),clientUI.JellyPalette.byTier[P.tier].body,P.tier,1,serial,now,nil,false,nil)
@@ -5093,7 +5100,7 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  clientUI.ballFaces:merged(id,now)
  -- Deck juice: the layered merge (body by tier, the sub, the sparkle in place of the chain accent); off, today's cues.
  if not clientUI.aero:mergeSound(tier,chain,id,cleared,"body",.68^mergeBurst)then audio:play(if tier==2 then "merge_bubble"else "merge_jelly",audio:mergePitch(chain,id),.56*.68^mergeBurst)end
- clientUI.haptics.merge(tier,chain,cleared) -- a light tick that grows with the tier and the chain (beta only; capped)
+ clientUI.haptics.merge(tier,chain,cleared,clientUI.aero.feel2) -- a light tick that grows with the tier and the chain (beta only; capped; deck feel 2: the f2_ map)
  -- G1: every chain step pings (0.09 s guard, was 0.18), one note higher and a little louder.
  if(chain>1 or cleared)and now-lastChainAccent>=.09 then
   lastChainAccent=now
@@ -5104,7 +5111,7 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
   if #pixelMerges>=6 then table.remove(pixelMerges,1)end
   table.insert(pixelMerges,{first=pixelPoint(first),second=pixelPoint(second),point=pixelPoint(position),
    radius=Config.Tiers[tier-1].radius*JellyLCD.Width/(Config.Width+.8),resultRadius=Config.Tiers[tier].radius*JellyLCD.Width/(Config.Width+.8),
-   color=clientUI.JellyPalette.byTier[tier].body,tier=tier,start=now,id=id,hold=clientUI.aero:mergeHold(tier)})
+   color=clientUI.JellyPalette.byTier[tier].body,tier=tier,start=now,id=id,hold=clientUI.aero:mergeHold(tier),white=clientUI.aero:mergeWhite()})
  end
  rendererPresentation.setFieldOwner(true,serial,reduced)
  rendererPresentation.fx:emit("merge",project(position),Config.Tiers[tier].radius*viewport.AbsoluteSize.X/(Config.Width+.8),clientUI.JellyPalette.byTier[tier].body,tier,chain,serial,now,nil,cleared,Config.mergeScore(tier,chain,cleared))
@@ -5115,6 +5122,7 @@ function clientUI.playMerge(position,tier,chain,first,second,id,cleared,serial)
  -- G1: the kick is sized for a 420 px board and shrinks with a smaller (phone) one.
  rendererPresentation.jolt.scale=viewport.AbsoluteSize.Y/420
  rendererPresentation.jolt:emit(serial,id,tier,chain,cleared,now)
+ clientUI.aero:tierFive(tier,rendererPresentation.jolt,clientUI.deck,now) -- deck feel 2: V recoils 6 px, its LED flashes
  -- G1: the new ball lands with a squash that grows with its tier. Under the LCD the
  -- merge blob plays first and hands over when it ends (render loop below).
  if not reduced and not cleared and not lcdEnabled()and viewsById[id]then viewsById[id]:impact(Vector2.yAxis,6+2*tier)end
@@ -5143,7 +5151,9 @@ table.insert(rendererPresentation.connections,feedback.OnClientEvent:Connect(fun
  -- B3 code review: after a takeover the server replays merges the mirror already played.
  if clientUI.mirror and clientUI.mirror:alreadyPlayed(serial,firstId,secondId)then return end
  -- v890 QA: confirm (or undo) a predicted merge as soon as the event arrives, not on its tick.
- local predicted=clientUI.ghosts~=nil and serial==board:GetAttribute("ResetId")and clientUI.ghosts:confirm(firstId,secondId,id)
+ local predicted,guess=false,nil
+ if clientUI.ghosts~=nil and serial==board:GetAttribute("ResetId")then predicted,guess=clientUI.ghosts:confirm(firstId,secondId,id)end
+ guess=guess and guess.f2Chain -- deck feel 2: the chain the predicted buzz played (nil when not guessed)
  if not rendererPresentation.canPresent(serial)then return end
  -- S2b: the merge (blob, jolt, sounds, faces, cheer) plays when the snapshot clock
  -- reaches its tick, where the balls visibly meet; the HUD holds its score until then.
@@ -5151,6 +5161,7 @@ table.insert(rendererPresentation.connections,feedback.OnClientEvent:Connect(fun
  clientUI.boardNet.schedule(tick,function(late)
  if clientUI.ghosts then clientUI.ghosts:mergedAway(firstId,secondId)end
  clientUI.netChain=chain
+ if clientUI.aero.feel2 then clientUI.f2Chain=clientUI.f2Chain or {};clientUI.DeckFeel2.chainSeen(clientUI.f2Chain,chain,guess,os.clock())end
  if clientUI.boardNet.active()then clientUI.netScoreKick()end
  if late>clientUI.boardNet.LateLimit or not rendererPresentation.canPresent(serial)then clientUI.ballFaces:merged(id,os.clock());return end
  local now=os.clock()
@@ -5165,7 +5176,9 @@ table.insert(rendererPresentation.connections,feedback.OnClientEvent:Connect(fun
   end
   clientUI.aero:playCombo({chain=chain,tier=tier,cleared=cleared,now=now})
   -- The predicted buzz was a plain merge: a chain climbs and a clear thumps now (the server's chain; capped).
-  if chain>1 or cleared then clientUI.haptics.merge(tier,chain,cleared)end
+  -- Deck feel 2: only the heartbeat's second tick from chain 3 (or the clear's swell); the merge itself already buzzed.
+  if clientUI.aero.feel2 then clientUI.haptics.confirm2(tier,chain,cleared,guess)
+  elseif chain>1 or cleared then clientUI.haptics.merge(tier,chain,cleared)end
   rendererPresentation.fx:pop(project(position),Config.Tiers[tier].radius*viewport.AbsoluteSize.X/(Config.Width+.8),clientUI.JellyPalette.byTier[tier].body,Config.mergeScore(tier,chain,cleared),now)
   return
  end
@@ -5241,6 +5254,7 @@ board:GetAttributeChangedSignal("Mode"):Connect(function()
 	local mode = board:GetAttribute("Mode")
 	-- beta 41 review: back to the room, no drawn key stays held (a touch still down as the deck went)
 	if mode == "Room" then pcall(function() clientUI.deck:releaseHolds() end) end
+	if mode ~= "Board" then pcall(function() clientUI.deck:flushBank() end) end -- deck feel 2: no bank ticks after leaving
 	if nurseryView then nurseryView:close("forced") end
     if clientUI.hueView then clientUI.hueView:close("forced")end
 	if clientUI.stats then clientUI.stats.close("forced")end
@@ -5454,6 +5468,7 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
 	local faceMood=clientUI.faceMood or {};clientUI.faceMood=faceMood
 	faceMood.dangerY,faceMood.pressure,faceMood.graceLeft=board:GetAttribute("DangerY")or Config.OverflowY,pressure,graceLeft
 	faceMood.itemsOpen,faceMood.reduced=clientUI.items~=nil and clientUI.items.isOpen==true,reduced
+	faceMood.feel2=clientUI.aero:faceFeel() -- deck feel 2: reach 1.2, the 0.4 s smile, the lean (nil while off)
 	table.clear(clientUI.faceList)
 	for source,view in pairs(eggViews)do local input=view.faceInput;input.x,input.y=source.Position.X,source.Position.Y;table.insert(clientUI.faceList,input)end
 	clientUI.ballFaces:update(now,clientUI.faceList,faceMood)
@@ -5527,6 +5542,8 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
 				-- Deck juice: the glint twinkle, the overshoot, the land squash and the fresh drop's stretch (1 while off).
 				face.twinkle=clientUI.aero:twinkle(view.id,now)
 				local kx,ky=clientUI.aero:shape(view.id,view.born,now)
+				-- Deck feel 2: the push and the lean (only while on; its gates are read once a frame, aero:frameOffsets).
+				if clientUI.aero.feel2 then center += clientUI.aero:offset(view.id, now) end
 				lcd:draw(center, radius * widthScale * kx, radius * heightScale * ky, angle, source.Color, ripple, view.id == rendererPresentation.matchId, face)
 			end
 		end
@@ -5542,7 +5559,7 @@ rendererConnection=RunService.RenderStepped:Connect(function(dt)
 	if drawLCD then
 		for _, merge in ipairs(pixelMerges) do
 			lcd:merge(merge.first, merge.second, merge.point, merge.radius, merge.resultRadius,
-				merge.color, now - merge.start, merge.tier, merge.hold)
+				merge.color, now - merge.start, merge.tier, merge.hold, merge.white)
 		end
 		if lcd:finishFrame() then
 			lcd.label.Visible = true

@@ -182,6 +182,9 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- own pet (PetMineMarker), the pet coming to me (call, stand still, arrival: GardenCome, PetCome) and the pet-weighted
  -- camera (PetCamera inside CameraClamp). Their switches' missing value is OFF (Alive.Defaults), so live is unchanged.
  AliveMine=true,AliveCome=true,AlivePetcam=true,
+ -- AliveDeckFeel2 (DECK-FEEL2-PLAN, qa-2026-12-09): the merge feel pass (DeckFeel2); beta and Studio only, needs
+ -- AliveDeckJuice too. Its switch's missing value is OFF (Alive.Defaults).
+ AliveDeckFeel2=true,
  -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
  PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,

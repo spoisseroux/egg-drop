@@ -123,6 +123,10 @@ return function(server)
    assert(not r.config.command(odd),odd)
   end
   assert(not r.config.command(nil)and not r.config.command(5)and not r.config.command({}))
+  -- DECK-FEEL2-PLAN: names with digits switch from chat too (the parser read (%a+): pet2, music2, deckfeel2 could not).
+  assert(r.config.command("/alive deckfeel2 on")and r.get("deckfeel2")==true)
+  assert(r.config.command("/alive pet2 off")and r.get("pet2")==false and r.config.command("/alive music2 on")and r.get("music2")==true)
+  assert(not r.config.command("/alive deckfeel3 on"))
   assert(r.get("wind")==true)
  end)
  test("a set that throws never reaches the caller; start twice is once",function()

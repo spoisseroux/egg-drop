@@ -26,6 +26,8 @@ local Themes=require(Shared.BallThemes)
 local UICopy=require(Shared.UICopy)
 local Config=require(Shared.BoardConfig)
 local Budget=require(script.Parent.AliveBudget)
+-- Deck feel 2 (DECK-FEEL2-PLAN, Alive deckfeel2 with deckjuice): its numbers and pickers. Off, nothing below changes.
+local Feel2=require(script.Parent.DeckFeel2)
 
 local Juice={};Juice.__index=Juice
 Juice.Feature="deckjuice"
@@ -58,14 +60,20 @@ Juice.Scan=table.freeze({every=7,travel=.9,alpha=.05,height=2})
 Juice.MaxWrites=40
 
 -- What runs at an AliveBudget level and under Reduced Motion (pure).
+-- Deck feel 2's pieces are here too (architect review): ladder (the hold by tier), white (the impact frame), lean, glance,
+-- push, crunch, thunk, fuse (the pips), chainbank (the HUD score's bank; not `banks`, the bead banks), flights (the "+N"
+-- to the score), recoil and led (tier V). Level 2 keeps none of them (the buzz map rides on `haptics`); Reduced Motion
+-- keeps sound, buzz, colour and faces: white, glance, crunch, thunk and led.
 local LevelTwo=table.freeze({body=true,overshoot=true,haptics=true})
 local LevelOneOff=table.freeze({caustics=true,bubbles=true,echo=true})
 local ReducedOff=table.freeze({hold=true,squash=true,overshoot=true,beads=true,nudge=true,banks=true,sweep=true,breath=true,
  stretch=true,landsquash=true,dust=true,drift=true,twinkle=true,bubbles=true,counters=true,caustics=true,scanline=true,
- glint=true,press=true,chips=true,punch=true,echo=true})
+ glint=true,press=true,chips=true,punch=true,echo=true,
+ ladder=true,lean=true,push=true,fuse=true,chainbank=true,flights=true,recoil=true})
 Juice.Features=table.freeze({"hold","squash","overshoot","echo","beads","nudge","body","sparkle","sub","duck","haptics",
  "tint","banks","praise","punch","sweep","breath","stretch","landsquash","dust","landcue","drift","twinkle","pulse",
- "bubbles","counters","caustics","scanline","glint","press","chips"})
+ "bubbles","counters","caustics","scanline","glint","press","chips",
+ "ladder","white","lean","glance","push","crunch","thunk","fuse","chainbank","flights","recoil","led"})
 function Juice.allows(feature,level,reduced)
  if not table.find(Juice.Features,feature)then return false end
  level=level or 0
@@ -205,8 +213,8 @@ function Juice.new(options)
  local self=setmetatable({parent=options.parent,audio=options.audio,faces=options.faces,haptics=options.haptics,
   deckOf=options.deck or function()return nil end,reducedOf=options.reduced or function()return false end,
   random=options.random or function()return rng:NextNumber()end,
-  isOn=false,level=0,reduced=false,checkedAt=-math.huge,
-  born={},landed={},seen={},seenCount=0,nudgeOut={},
+  isOn=false,feel2=false,level=0,reduced=false,checkedAt=-math.huge,
+  born={},landed={},seen={},seenCount=0,nudgeOut={},pushOut={},pushById={},
   lastDrop=-math.huge,lastBubble=-math.huge,twinkleId=nil,twinkleUntil=0,nextTwinkleAt=0,lastSparkle=nil,nextScan=0,
   stats={writes=0,frame=0,peak=0,beads=0,bubbles=0,skipped=0}},Juice)
  return self
@@ -215,15 +223,59 @@ function Juice:refresh(now)
  if now-self.checkedAt<.5 then return end
  self.checkedAt=now
  self.isOn=Juice.switch()
+ self.feel2=self.isOn and Feel2.switch()
  self.level=Budget.level()
  local ok,reduced=pcall(self.reducedOf);self.reduced=ok and reduced==true
 end
 function Juice:can(feature)return self.isOn and Juice.allows(feature,self.level,self.reduced)end
--- The hold a merge of `tier` is drawn with: nil while the switch is off (JellyLCD draws it as before).
+-- Deck feel 2: a piece of it (its switch, the juice's and the level / Reduced Motion lists).
+function Juice:can2(feature)return self.feel2 and self:can(feature)end
+-- The hold a merge of `tier` is drawn with: nil while the switch is off (JellyLCD draws it as before). Deck feel 2: the
+-- ladder (II 0, III 25, IV 45, V 70 ms).
 function Juice:mergeHold(tier)
  if not self.isOn then return nil end
- if self:can("hold")then return Juice.holdFor(tier)end
+ if self:can("hold")then return if self:can2("ladder")then Feel2.holdFor(tier)else Juice.holdFor(tier)end
  return if self:can("squash")then 0 else nil -- level 2 and Reduced Motion: the classic blob
+end
+-- Deck feel 2: the impact frame is white for JellyLCD.FlashFor (true), else nil (today's light frame).
+function Juice:mergeWhite()return if self:can2("white")then true else nil end
+-- Deck feel 2: what BallFaces reads from the mood (the reach, the smile, the lean), nil while off.
+-- Called once a frame before the balls draw (code review 4): it also caches the lean's gate for Juice:offset.
+function Juice:faceFeel()
+ self.leanOn=self.feel2==true and self:can2("lean")==true
+ if not self.feel2 then return nil end
+ return if self.leanOn then Feel2.FaceFeel.lean else Feel2.FaceFeel.still
+end
+-- Deck feel 2: ball `id`'s drawn offset (LCD px, y down): the push and the lean. Vector2.zero while off or still.
+function Juice:offset(id,now)
+ if not self.feel2 then return Vector2.zero end
+ local x,y=0,0
+ local p=self.pushById[id]
+ if p then
+  local k=Feel2.pushCurve(now-p.at)
+  if k then x+=p.ux*p.px*k;y+=p.uy*p.px*k else self.pushById[id]=nil end
+ end
+ if self.leanOn and self.faces and self.faces.lean then -- the frame's gate (Juice:faceFeel), never per ball
+  local ux,uy,amount=self.faces:lean(id,now)
+  if amount>0 then x+=ux*Feel2.Lean.px*amount;y-=uy*Feel2.Lean.px*amount end -- world y is up, the LCD's down
+ end
+ if x==0 and y==0 then return Vector2.zero end
+ return Vector2.new(x,y)
+end
+-- Deck feel 2, tier V (8a): the handheld recoils 6 px (DeckMergeJolt) and its LED flashes the tier's light colour.
+function Juice:tierFive(tier,jolt,deck,now)
+ if not self.feel2 or(tier or 1)<5 then return end
+ if jolt and jolt.recoil and self:can2("recoil")then jolt:recoil(now or os.clock(),Feel2.Recoil.px)end
+ if deck and deck.flashLed and self:can2("led")then pcall(function()deck:flashLed(Themes.lightColor(5),Feel2.Led.seconds)end)end
+end
+-- Deck feel 2 (8a): where a "+N" pop in `root` flies (the score card's centre, root px), or nil (today's rise).
+function Juice:flightTarget(root)
+ if not self:can2("flights")or typeof(root)~="Instance"then return nil end
+ local deck=self.deckOf()
+ local label=deck and deck.hud and deck.hud.score
+ if typeof(label)~="Instance"or not label.Parent then return nil end
+ local ok,target=pcall(function()return label.AbsolutePosition+label.AbsoluteSize/2-root.AbsolutePosition end)
+ return if ok then target else nil
 end
 
 local function put(self,object,key,value,force)
@@ -282,7 +334,7 @@ function Juice:hideAll()
  self.wordFor,self.wordKey,self.hushUntil=nil,nil,nil -- deck v2 learn
 end
 function Juice:clear()
- table.clear(self.born);table.clear(self.landed)
+ table.clear(self.born);table.clear(self.landed);table.clear(self.pushById)
  self:hideAll()
 end
 
@@ -318,7 +370,20 @@ function Juice:merge(ctx)
    launch(self,ctx.point,vx,vy,size,color,now,Juice.Beads.life,g)
   end
  end
- if self:can("nudge")and self.faces and ctx.list then
+ if self.feel2 and self.faces and ctx.list then
+  -- Deck feel 2 (4, 8a): the neighbours glance at the new ball (0.4 s) and their bodies are pushed away by tier.
+  if self:can2("glance")then
+   for _,n in ipairs(Juice.nudges(ctx.list,ctx.x,ctx.y,ctx.worldRadius or 1,ctx.id,self.nudgeOut))do
+    self.faces:nudge(n.id,-n.dir,now,Feel2.Glance)
+   end
+  end
+  if self:can2("push")and not ctx.cleared then
+   for id,p in pairs(self.pushById)do if now-p.at>=Feel2.PushLife then self.pushById[id]=nil end end
+   for _,p in ipairs(Feel2.pushes(ctx.list,ctx.x,ctx.y,ctx.worldRadius or 1,ctx.tier,ctx.id,self.pushOut))do
+    self.pushById[p.id]={at=now,ux=p.ux,uy=p.uy,px=p.px}
+   end
+  end
+ elseif self:can("nudge")and self.faces and ctx.list then
   for _,n in ipairs(Juice.nudges(ctx.list,ctx.x,ctx.y,ctx.worldRadius or 1,ctx.id,self.nudgeOut))do
    self.faces:nudge(n.id,n.dir,now,Juice.Nudge.seconds)
   end
@@ -412,9 +477,44 @@ function Juice:directHit(ctx)
 end
 -- Sound (P1). which: "body" (the impact: body, sub, duck), "chain" (the sparkle, once the chain is known) or "all".
 -- false while the switch is off (the caller plays today's cues).
+-- Deck feel 2 (6): the layers in order under the cap (DeckFeel2.layers): body and the crunch (scaled with the body by
+-- gainScale) always, the thunk on V, then the sparkle (its own "chain" call), then the sub (the bloom on V and clears).
+function Juice:mergeSound2(tier,chain,cleared,which,gainScale)
+ local audio=self.audio
+ local r=self.random
+ local layers=Feel2.layers(tier,chain,cleared)
+ if which~="chain"then
+  if self:can("body")then
+   local cue,speed,gain=Juice.bodyPlay(tier,chain,r(),r())
+   audio:play(cue,speed,gain*(gainScale or 1))
+  end
+  if self:can2("crunch")then
+   local cue=Feel2.crunchPick(r(),self.lastCrunch)
+   self.lastCrunch=cue
+   local speed,gain=jitter(r(),r())
+   audio:playLayer(cue,speed,Juice.Gain.body*Feel2.CrunchGain*gain*(gainScale or 1))
+  end
+  if Feel2.has(layers,"thunk")and self:can2("thunk")then
+   local speed,gain=jitter(r(),r())
+   audio:playLayer(Feel2.Thunk,speed,Juice.Gain.sub*gain)
+  end
+  if Feel2.has(layers,"sub")and self:can("sub")then
+   local speed,gain=jitter(r(),r())
+   audio:playLayer(Feel2.subCue(tier,cleared),speed,Juice.Gain.sub*gain)
+  end
+  if self:can("duck")and Juice.ducks(tier,cleared)then audio:duck("aero",Juice.Duck.seconds,10^(-Juice.Duck.db/20))end
+ end
+ if which~="body"and Feel2.has(layers,"sparkle")and self:can("sparkle")then
+  local cue,speed,gain=Juice.sparklePlay(chain,r(),r(),r(),self.lastSparkle)
+  self.lastSparkle=cue
+  audio:playLayer(cue,speed,gain)
+ end
+ return true
+end
 function Juice:mergeSound(tier,chain,id,cleared,which,gainScale)
  local audio=self.audio
  if not self.isOn or not audio then return false end
+ if self.feel2 then return self:mergeSound2(tier,chain,cleared,which,gainScale)end
  local r=self.random
  if which~="chain"then
   if self:can("body")then
@@ -444,7 +544,7 @@ end
 -- A drop the board accepted (P3): the release buzz, and the idle clock restarts.
 function Juice:dropped(now)
  self.lastDrop=now
- if self:can("haptics")and self.haptics then self.haptics.play("drop")end
+ if self:can("haptics")and self.haptics then self.haptics.play(if self.feel2 then "f2_drop"else "drop")end
 end
 -- First contacts in an impact batch (P3). batch: {{id, normal, speed}, ...}; where(id) -> overlay px point, px radius,
 -- tier (nil when the ball is not drawn); plopped: the board's own plop sounded for this batch.
@@ -469,7 +569,7 @@ function Juice:impacts(batch,now,busy,where)
      sounded=true
      played=self.audio:play("land",Juice.TierPitch[math.clamp(tier or 1,1,5)],Juice.Gain.land)~=false
     end
-    if self:can("haptics")and self.haptics then self.haptics.play("land")end
+    if self:can("haptics")and self.haptics then self.haptics.play(if self.feel2 then "f2_land"else "land")end
    end
   end
  end

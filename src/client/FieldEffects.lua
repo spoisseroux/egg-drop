@@ -7,6 +7,8 @@ local Shared=game:GetService("ReplicatedStorage").Shared
 local Juice=require(Shared.DeckJuiceCatalog)
 local Levels=require(Shared.Levels)
 local Budget=require(script.Parent.AliveBudget)
+-- Deck feel 2 (DECK-FEEL2-PLAN 8a): the "+N" flight's curve. Off (no flight target), every pop as before.
+local Feel2=require(script.Parent.DeckFeel2)
 Effects.PopDuration=.7
 -- G1 (QA 2026-11-16) merge juice. Everything below scales with the merged tier.
 Effects.PunchTime=.1 -- "+N" and the chain counter land from PunchScale to 1 in this long
@@ -260,6 +262,8 @@ function Effects:pop(point,radius,color,score,now)
  for _,pop in ipairs(self.pops)do if not pop.active then chosen=pop;break end end
  if not chosen then for _,pop in ipairs(self.pops)do if not chosen or pop.start<chosen.start then chosen=pop end end;self.stats.popEvicted=(self.stats.popEvicted or 0)+1 end
  chosen.active,chosen.start,chosen.x,chosen.y=true,now,point.X,math.max(9,point.Y-radius*.4)
+ -- Deck feel 2 (8a): the "+N" flies to the score card (AeroJuice:flightTarget, nil while off: today's rise).
+ chosen.flight=if self.aero and self.aero.flightTarget and not self.reduced then self.aero:flightTarget(self.root)else nil
  local label=chosen.label
  put(self,label,"Text","+"..tostring(score));put(self,label,"TextColor3",color);chosen.size=math.clamp(math.floor(radius*.5),15,24)
  put(self,label,"TextSize",if self.reduced then chosen.size else Effects.punchSize(chosen.size,0))
@@ -270,14 +274,19 @@ end
 function Effects:updatePops(now)
  for _,pop in ipairs(self.pops)do if pop.active then
   local t=(now-pop.start)/Effects.PopDuration
-  if t>=1 then pop.active=false;put(self,pop.label,"Visible",false)
+  -- Deck feel 2 (8a): a pop with a flight target travels to the score card and is gone when it lands.
+  local target=if self.reduced then nil else pop.flight
+  local u,flightFade=nil,nil
+  if target then u,flightFade=Feel2.flight(now-pop.start)end
+  if t>=1 or(target and not u)then pop.active=false;put(self,pop.label,"Visible",false)
   else
-   local fade=math.clamp((t-.45)/.55,0,1)
+   local fade=if u then flightFade else math.clamp((t-.45)/.55,0,1)
    put(self,pop.label,"TextTransparency",fade);put(self,pop.label,"TextStrokeTransparency",.1+.9*fade)
    if not self.reduced then
-    put(self,pop.label,"Position",UDim2.fromOffset(pop.x,pop.y-18*math.sin(math.min(t,1)*math.pi*.5)))
-    local u=math.clamp((now-pop.start)/Effects.PunchTime,0,1);u=1-(1-u)*(1-u)
-    put(self,pop.label,"TextSize",Effects.punchSize(pop.size,u))
+    if u then put(self,pop.label,"Position",UDim2.fromOffset(pop.x+(target.X-pop.x)*u,pop.y+(target.Y-pop.y)*u))
+    else put(self,pop.label,"Position",UDim2.fromOffset(pop.x,pop.y-18*math.sin(math.min(t,1)*math.pi*.5)))end
+    local k=math.clamp((now-pop.start)/Effects.PunchTime,0,1);k=1-(1-k)*(1-k)
+    put(self,pop.label,"TextSize",Effects.punchSize(pop.size,k))
    end
   end
  end end

@@ -15,6 +15,9 @@
 -- Shiver: only the face moves, one LCD pixel, never the body. Balls over the line
 -- shiver continuously, calm balls once every 2-5 s; at most 6 per tick; ticks are
 -- 10 a second; none under Reduced Motion (blinks and expressions stay).
+-- Deck feel 2 (DeckFeel2, mood.feel2; nil while off = all of the above exactly): "near" reaches 1.2 radii, the merged
+-- smile lasts 0.4 s, and each near ball's nearest match is found in this same 10 Hz check so the draw can lean it 1 LCD
+-- px toward it (Faces:lean, eased in and out over leanEase); nothing about the lean runs per frame but the ease.
 local Faces={}
 Faces.__index=Faces
 Faces.Tick=.1
@@ -167,6 +170,10 @@ function Faces:update(now,list,mood)
 	local state=Faces.boardState(mood)
 	local dangerY=mood.dangerY or 8.6
 	local reduced=mood.reduced==true
+	local feel=mood.feel2
+	local leans=feel~=nil and feel.lean==true and not reduced
+	self.leanEase=if feel then feel.leanEase else nil
+	local mergedFor=if feel then feel.mergedFor else Faces.MergedFor
 	local seen={}
 	local worried={}
 	for _,b in ipairs(list)do
@@ -182,7 +189,29 @@ function Faces:update(now,list,mood)
 		if state=="frozen"then expr="frozen"
 		elseif state=="last"and top>dangerY-1.5 then expr="last"
 		elseif(state=="danger"or state=="last")and top>dangerY then expr="danger"
-		elseif self.merges[b.id]and now-self.merges[b.id]<Faces.MergedFor then expr="merged"
+		elseif self.merges[b.id]and now-self.merges[b.id]<mergedFor then expr="merged"
+		elseif feel then
+			-- Deck feel 2: the nearest match within reach (the lean's partner).
+			local best,bx,by=math.huge,0,0
+			for _,o in ipairs(list)do
+				if o~=b and o.tier==b.tier then
+					local dx,dy=o.x-b.x,o.y-b.y
+					local reach=b.radius+o.radius+feel.nearReach*b.radius
+					local d2=dx*dx+dy*dy
+					if d2<reach*reach and d2<best then best,bx,by=d2,dx,dy end
+				end
+			end
+			if best<math.huge then
+				expr="near"
+				if best>1e-6 then local d=math.sqrt(best);s.lx,s.ly=bx/d,by/d end
+			end
+			if expr=="idle"then
+				if state=="calm"and now-s.moved>=Faces.SleepAfter then expr="sleepy"
+				elseif now>=s.blinkAt then
+					if now<s.blinkAt+Faces.BlinkFor+Faces.Tick then expr="blink"
+					else s.blinkAt=now+3+hash(b.id,tick)*3 end
+				end
+			end
 		else
 			for _,o in ipairs(list)do
 				if o~=b and o.tier==b.tier then
@@ -200,6 +229,13 @@ function Faces:update(now,list,mood)
 			end
 		end
 		s.expr=expr
+		-- Deck feel 2: the lean flips on (a near ball with a partner) or off; the draw eases it (Faces:lean).
+		if feel or s.leanAt then
+			local on=leans and expr=="near"and s.lx~=nil
+			if on~=(s.leanOn==true)then
+				s.leanFrom=Faces.leanAmount(s,now,self.leanEase);s.leanAt=now;s.leanOn=on
+			end
+		end
 		if expr=="danger"or expr=="last"then table.insert(worried,b)end
 	end
 	for id in pairs(self.balls)do if not seen[id]then self.balls[id]=nil;self.out[id]=nil end end
@@ -253,6 +289,19 @@ function Faces:get(id,now)
 	end
 	if o then return o.expr,o.dx end
 	return "idle",0
+end
+-- Deck feel 2: a ball's lean `now` (DeckFeel2.leanAmount's shape): the unit direction to its match (world, y up) and
+-- the amount 0..1; 0, 0, 0 when it has none.
+function Faces.leanAmount(s,now,ease)
+	if s.leanAt==nil then return 0 end
+	local u=math.clamp((now-s.leanAt)/math.max(ease or .12,1e-6),0,1)
+	local from=s.leanFrom or 0
+	return from+((if s.leanOn then 1 else 0)-from)*u
+end
+function Faces:lean(id,now)
+	local s=self.balls[id]
+	if not s or s.leanAt==nil or s.lx==nil then return 0,0,0 end
+	return s.lx,s.ly,Faces.leanAmount(s,now,self.leanEase)
 end
 function Faces:clear()table.clear(self.balls);table.clear(self.out);table.clear(self.merges);self.tickIndex=nil;self.nudges=nil end
 

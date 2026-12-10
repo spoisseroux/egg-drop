@@ -82,6 +82,45 @@ function Haptics.mergePattern(tier,chain,cleared)
 	return chained[key]
 end
 
+-- Deck feel 2 (DECK-FEEL2-PLAN 7, Alive deckfeel2 with deckjuice; the caller passes its switch): a second pattern set
+-- with its own effect names (f2_*) and its own cache, so a HapticEffect made for an old pattern never plays a new one.
+-- Drop 10 ms light, land 15 ms, merge II to V 20 to 90 ms at .25 to 1.0; from chain 3 the merge carries the heartbeat's
+-- second tick 60 ms after it inside the one pattern (one start: a second start would fall in the 70 ms gap); the
+-- priority climbs .1 a chain step so the next merge of a chain cuts the last instead of being dropped as busy; the
+-- clear's 250 ms swell; the danger pulse (20 ms, then 60 ms of rest: 80 ms long, past the gap, so a merge cuts it).
+local Feel2=require(script.Parent.DeckFeel2)
+local B=Feel2.Buzz
+Haptics.Feel2=table.freeze({
+	f2_drop=pattern("Small",1,{{B.drop.strength,B.drop.strength,B.drop.ms}}),
+	f2_land=pattern("Small",2,{{B.land.strength,B.land.strength,B.land.ms}}),
+	f2_clear=pattern("Large",9,{{.2,1,B.clear.swell},{1,0,B.clear.fade}},{major=true}),
+	-- At the server's confirmation of a predicted chain-3+ merge: the heartbeat's second tick alone (the merge buzzed).
+	f2_tick=pattern("Small",7.9,{{B.tick.strength,B.tick.strength,B.tick.ms}}),
+	f2_danger=pattern("Small",.5,{{B.danger.strength,B.danger.strength,B.danger.ms},{0,0,B.danger.rest}}),
+})
+Haptics.Feel2Base=table.freeze({3,4,6,7}) -- tiers II to V's priority before the chain's steps
+local chained2={}
+-- Pure: the f2 merge pattern for a tier and chain, and its effect name.
+function Haptics.mergePattern2(tier,chain,cleared)
+	if cleared then return Haptics.Feel2.f2_clear,"f2_clear"end
+	tier=math.clamp(math.floor(tonumber(tier)or 2),2,5)
+	chain=math.max(1,math.floor(tonumber(chain)or 1))
+	local steps=math.min(chain-1,B.steps)
+	local heart=chain>=B.heartFrom
+	local name="f2_merge"..tier.."_"..steps..(if heart then "h"else "")
+	local hit=chained2[name]
+	if hit then return hit,name end
+	local ms,strength=Feel2.mergeBuzz(tier)
+	local segments={{strength,strength,ms}}
+	if heart then
+		local k=math.max(B.heart.min,strength*B.heart.scale)
+		table.insert(segments,{0,0,B.heart.gap});table.insert(segments,{k,k,B.heart.ms})
+	end
+	hit=pattern(if tier>=4 then "Large"else "Small",Haptics.Feel2Base[tier-1]+B.step*steps,segments)
+	chained2[name]=hit
+	return hit,name
+end
+
 -- Pure: the waveform as {ms, value} keys (linear). A step between segments gets its own key 0.5 ms later, so no two
 -- keys share a time; the last key is always 0.
 function Haptics.keys(p)
@@ -252,7 +291,7 @@ end
 
 -- Buzz a named pattern (or a pattern table with a name). False when off, unsupported or capped.
 function Haptics.play(name,p)
-	p=p or Haptics.Patterns[name]
+	p=p or Haptics.Patterns[name]or Haptics.Feel2[name]
 	if not p or not enabled or not focused or not Haptics.switch()then return false end
 	local e=services()
 	if not e.ready then return false end
@@ -267,10 +306,28 @@ function Haptics.play(name,p)
 	end)
 	return played
 end
--- A Pocket Deck merge (only the local player's own board calls this).
-function Haptics.merge(tier,chain,cleared)
+-- A Pocket Deck merge (only the local player's own board calls this). feel2: deck feel 2's switch (the f2_ map).
+function Haptics.merge(tier,chain,cleared,feel2)
+	if feel2==true then
+		local p,name=Haptics.mergePattern2(tier,chain,cleared)
+		return Haptics.play(name,p)
+	end
 	local p=Haptics.mergePattern(tier,chain,cleared)
 	local name=if cleared then "clear"else "merge"..math.clamp(math.floor(tonumber(tier)or 2),2,5).."_"..math.clamp(math.floor(tonumber(chain)or 1),1,5)
+	return Haptics.play(name,p)
+end
+-- Deck feel 2: the server confirmed a merge the prediction already buzzed: a clear swells, chain 3 and up plays the
+-- heartbeat's second tick alone, anything else nothing (no second merge buzz).
+-- `played` (code review 1): the chain the predicted buzz already played (nil = 1). Its heartbeat rode that buzz, so
+-- the tick plays here only when the guess fell short of chain 3; a merge's buzz never plays twice.
+function Haptics.confirmPattern2(chain,cleared,played)
+	if cleared then return Haptics.Feel2.f2_clear,"f2_clear"end
+	if(tonumber(chain)or 1)>=B.heartFrom and(tonumber(played)or 1)<B.heartFrom then return Haptics.Feel2.f2_tick,"f2_tick"end
+	return nil,nil
+end
+function Haptics.confirm2(tier,chain,cleared,played)
+	local p,name=Haptics.confirmPattern2(chain,cleared,played)
+	if not p then return false end
 	return Haptics.play(name,p)
 end
 return Haptics

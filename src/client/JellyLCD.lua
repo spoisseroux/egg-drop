@@ -45,6 +45,8 @@ LCD.EarReach = 1.32
 -- `hold` more (tiers IV and V: 40 ms, presentation only; the simulation never waits); the two balls squash Squash
 -- toward each other over the blob's first SquashFor. A merge without `hold` is drawn exactly as before.
 LCD.FlashFor, LCD.Squash, LCD.SquashFor = 0.033, 0.08, 0.06
+-- Deck feel 2 (DECK-FEEL2-PLAN 3, DeckFeel2): a merge passed `white` draws its impact frame solid white for FlashFor
+-- only (then the light frame for the rest of its hold, as above). `white` nil is exactly the frame before.
 
 local WIDTH, HEIGHT = LCD.Width, LCD.Height
 local SIZE = Vector2.new(WIDTH, HEIGHT)
@@ -650,11 +652,22 @@ local function flashTones(tones)
 	if not hit then hit = setmetatable({ shader = AeroShade.flash }, { __index = tones }); flashCache[tones] = hit end
 	return hit
 end
+-- Deck feel 2: the impact frame's first FlashFor solid white (the glint cross keeps its tone).
+local whiteCache = setmetatable({}, { __mode = "k" })
+local whitePacked = nil
+local function whiteShade() return whitePacked end
+local function whiteTones(tones)
+	whitePacked = whitePacked or rgba(WHITE)
+	local hit = whiteCache[tones]
+	if not hit then hit = setmetatable({ shader = whiteShade }, { __index = tones }); whiteCache[tones] = hit end
+	return hit
+end
 local CROSS = { { 0, 0 }, { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
-local function mergeBlob(self, first, second, target, radius, resultRadius, color, age, tier, hold)
+local function mergeBlob(self, first, second, target, radius, resultRadius, color, age, tier, hold, white)
 	if self.failed or radius <= 0 then return end
 	-- Deck juice (hold ~= nil): the impact frame, then the presentation hold; the lobes squash toward each other.
 	local flash, squash = false, 0
+	local whiteNow = white == true and hold ~= nil and age < LCD.FlashFor
 	if hold then
 		flash = age < LCD.FlashFor + hold
 		if age >= LCD.FlashFor then age = math.max(LCD.FlashFor, age - hold) end
@@ -671,7 +684,7 @@ local function mergeBlob(self, first, second, target, radius, resultRadius, colo
 	local lightRadiusY=math.max(core,math.abs(a.Y-target.Y)+lobe,math.abs(b.Y-target.Y)+lobe)+blend
 	local margin = math.max(radius, resultRadius * (1 + LCD.MergePop)) + blend + 1
 	local tones = if tier then themeTones(self.theme or BallThemes.get(BallThemes.Default), tier) else palette(color)
-	if flash then tones = flashTones(tones) end
+	if flash then tones = if whiteNow then whiteTones(tones) else flashTones(tones) end
 	AeroShade.begin(target.X, target.Y, lightRadiusX, lightRadiusY, 0)
 	-- Squash: each lobe is narrower along its line to the target (the two meet) and a little wider across it.
 	local aux, auy, bux, buy = 0, 0, 0, 0
@@ -706,14 +719,16 @@ local function mergeBlob(self, first, second, target, radius, resultRadius, colo
 	end
 end
 -- `tier` (optional): the merged blob takes that size's themed colours. `hold` (optional, deck juice): seconds the
--- impact frame is held after FlashFor; nil draws the merge exactly as before.
-function LCD:merge(first, second, target, radius, resultRadius, color, age, tier, hold)
+-- impact frame is held after FlashFor; nil draws the merge exactly as before. `white` (optional, deck feel 2): the
+-- impact frame's first FlashFor is white. Written on every pooled record, nil included (records are reused).
+function LCD:merge(first, second, target, radius, resultRadius, color, age, tier, hold, white)
 	if not self.replaying then
 		local command = record(self, "merge")
 		command.first, command.second, command.target, command.radius = first, second, target, radius
 		command.resultRadius, command.color, command.age, command.tier, command.hold = resultRadius, color, age, tier, hold
+		command.white = white
 	end
-	mergeBlob(self, first, second, target, radius, resultRadius, color, age, tier, hold)
+	mergeBlob(self, first, second, target, radius, resultRadius, color, age, tier, hold, white)
 end
 -- The merge's whole presentation length (the blob and its hold).
 function LCD.mergeLength(hold) return LCD.MergeDuration + (hold or 0) end
@@ -740,7 +755,7 @@ local function replay(self, bare)
 			end
 			drawBall(self, command.center, command.rx, command.ry, command.angle, command.color, command.ripple, command.match, withFace)
 		elseif command.kind == "merge" then
-			mergeBlob(self, command.first, command.second, command.target, command.radius, command.resultRadius, command.color, command.age, command.tier, command.hold)
+			mergeBlob(self, command.first, command.second, command.target, command.radius, command.resultRadius, command.color, command.age, command.tier, command.hold, command.white)
 		end
 	end
 	self.replaying, self.simple = false, false

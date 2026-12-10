@@ -111,6 +111,41 @@ function UI.roll(label,value,format)
  return true
 end
 
+-- Deck feel 2 (DECK-FEEL2-PLAN 5a, DeckScreen's chain bank): the twin shows `value` and stays there (no roll) until
+-- unpin; the label keeps its real Text the whole time (screen readers, results and goals read the true score).
+function UI.pin(label,value,format)
+ if typeof(label)~="Instance"or type(value)~="number"then return false end
+ local s=rolls[label]
+ if not s then s={last=value,shown=value,active=false,format=format or tostring};rolls[label]=s end
+ s.format=format or s.format
+ local twin=twinOf(label,s)
+ for _,key in ipairs(TEXT)do pcall(function()twin[key]=label[key]end)end
+ pcall(function()twin.FontFace=label.FontFace end)
+ twin.ZIndex=label.ZIndex
+ if not s.active and not s.pinned then s.restore=label.TextTransparency end
+ s.active=false;s.pinned=true;s.shown=value
+ twin.Text=s.format(value);twin.TextTransparency=s.restore or 0;twin.Visible=true
+ label.TextTransparency=1
+ return true
+end
+-- The pinned twin shows `value` (a bank tick).
+function UI.pinShow(label,value)
+ local s=rolls[label]
+ if not s or not s.pinned or not s.twin then return false end
+ s.shown=value;s.twin.Text=s.format(value)
+ return true
+end
+-- Back to the label's own (real) text; `value` is the real score, remembered for the next roll.
+function UI.unpin(label,value)
+ local s=rolls[label]
+ if not s or not s.pinned then return false end
+ s.pinned=false
+ if type(value)=="number"then s.last=value end
+ s.to=s.last
+ finish(label,s)
+ return true
+end
+
 -- ── Goal chips ──────────────────────────────────────────────────────────────────────────────────────────────────
 -- Pops `node` 1.0 -> 1.25 -> 1.0 (a UIScale named AeroPop; never beside another UIScale) and ticks.
 function UI.pop(node)

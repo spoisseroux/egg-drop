@@ -1,6 +1,8 @@
 -- One signed presentation translation. Input targets inherit it; simulation stays fixed.
 local Recipe=require(script.Parent.CareFeedbackData).jolt
 local Lean=require(script.Parent.DeckPressLean)
+-- Deck feel 2 (8a, tier V): the recoil's curve (DeckFeel2.recoilAt). Nil recoil = every frame exactly as before.
+local Feel2=require(script.Parent.DeckFeel2)
 local Jolt={};Jolt.__index=Jolt
 -- G1 (QA 2026-11-16): a harder screen kick that scales with the merged tier and
 -- with every chain step. {peak pixels, seconds}; these supersede the amplitudes in
@@ -22,7 +24,7 @@ function Jolt.new(nodes)
  return self
 end
 function Jolt:reset()
- self.active=nil;self.offset=Vector2.zero;self.written=nil
+ self.active=nil;self.offset=Vector2.zero;self.written=nil;self.recoilAt=nil
  for _,entry in ipairs(self.nodes)do if entry.node.Parent then entry.node.Position=entry.base end end
 end
 function Jolt:rebase()
@@ -60,6 +62,19 @@ function Jolt:drop(serial,id,now)
  if self.active and self.active.kind=="merge"and now-self.active.at<self.active.duration then return false end
  self.active={kind="drop",at=now,duration=.09,amplitude=2};return true
 end
+-- Deck feel 2 (8a): a tier V merge recoils the handheld `px` down (scaled like the kick) and springs back; it adds to
+-- the jolt (and the lean) while it runs. Never while hidden or under Reduced Motion.
+function Jolt:recoil(now,px)
+ if self.destroyed or not self.visible or self.reduced then return false end
+ self.recoilAt,self.recoilPx=now,(px or Feel2.Recoil.px)*math.clamp(self.scale or 1,.5,1)
+ return true
+end
+local function recoilOffset(self,now)
+ if not self.recoilAt then return 0 end
+ local y=Feel2.recoilAt(now-self.recoilAt,self.recoilPx)
+ if not y then self.recoilAt=nil;return 0 end
+ return y
+end
 -- DECK-FEEL-BRIEF 3 (Alive deckfeel): the body press (DeckPressLean) is composed here, so there is one position write a
 -- frame and appliedOffset (touch aim) includes it. `offset` is whole px (with the LCD's parallax) or nil.
 function Jolt:setLean(offset)
@@ -71,20 +86,27 @@ local function write(self,x,y)
 end
 function Jolt:update(now)
  local active=self.active
+ local ry=if self.recoilAt then recoilOffset(self,now)else 0
  if not active then
-  -- No jolt: the lean alone (and back to rest once, when it ends).
+  -- No jolt: the lean alone (and back to rest once, when it ends). Deck feel 2: plus a recoil still springing back.
+  if self.recoilAt then
+   local lx,ly=if self.lean then self.lean.X else 0,if self.lean then self.lean.Y else 0
+   write(self,math.round(lx),math.round(ly+ry));self.leaning=true;return
+  end
   if self.lean then write(self,self.lean.X,self.lean.Y);self.leaning=true
   elseif self.leaning then self.leaning=false;write(self,0,0)end
   return
  end
  local t=math.clamp((now-active.at)/active.duration,0,1)
- if t>=1 then self:reset();return end
+ if t>=1 then local at,px=self.recoilAt,self.recoilPx;self:reset();self.recoilAt,self.recoilPx=at,px;return end
  local x,y=0,0
  local keys=if active.kind=="drop"then dropKeys else Recipe.keys
  for i=2,#keys do local a,b=keys[i-1],keys[i]
   if t<=b[1]then local u=(t-a[1])/(b[1]-a[1]);u=u*u*(3-2*u);x=a[2]+(b[2]-a[2])*u;y=a[3]+(b[3]-a[3])*u;break end
  end
- local offset=Vector2.new(x,y)*(if active.kind=="drop"then 1 else active.amplitude/peak);self.offset=offset
+ local offset=Vector2.new(x,y)*(if active.kind=="drop"then 1 else active.amplitude/peak)
+ if ry~=0 then offset+=Vector2.new(0,ry)end
+ self.offset=offset
  if self.lean then
   -- A merge wins outright; a drop's kick adds to the lean under the 3 px cap.
   x,y=Lean.compose(if active.kind=="merge"then offset else nil,self.lean,if active.kind=="drop"then offset else nil)

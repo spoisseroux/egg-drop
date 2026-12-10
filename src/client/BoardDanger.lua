@@ -182,6 +182,14 @@ function Danger:update(pressure,published,now,reduced,audible,roundOver)
   if now-(self.beatAt or now)>=period then
    self.beatAt=now;self.stats.beats=(self.stats.beats or 0)+1
    if state=="over"and audible and self.audio then self.audio:play(Danger.TickCue,Danger.tickVoice(shownLeft,self.grace))end
+   -- Deck feel 2 (DECK-FEEL2-PLAN 7): a low-priority buzz on the beat while the line is held, at most once a second
+   -- (Haptics f2_danger: any merge cuts it; over the cap it is dropped). Off: nothing.
+   if state=="over"and audible then
+    local Feel2=require(script.Parent.DeckFeel2)
+    if now-(self.buzzAt or -math.huge)>=Feel2.DangerEvery and Feel2.switch()then
+     self.buzzAt=now;pcall(function()require(script.Parent.Haptics).play("f2_danger")end)
+    end
+   end
   end
   if not reduced then pulse=Danger.beat((now-(self.beatAt or now))/period)end
  end

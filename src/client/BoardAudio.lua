@@ -221,7 +221,12 @@ end
 -- Deck juice (AERO-JUICE-BRIEF 2 P1, AeroJuice): the merge's sparkle (three glass ticks, chain 2 and up) and sub (a
 -- soft thump, tiers IV, V and clears). EMPTY SLOTS: 0 = not made or uploaded yet = no voice of their own; until then
 -- each layer plays its stand-in from the ids above (AeroStandIns: cue, speed, gain scale), so the layer is heard now.
-Audio.AeroIds=table.freeze({merge_glass_tick_a=0,merge_glass_tick_b=0,merge_glass_tick_c=0,merge_thump=0})
+-- Deck feel 2 (DECK-FEEL2-PLAN 6, Fable's call 5; DeckFeel2.Slots): the sounds Fable will make, EMPTY SLOTS the same way:
+-- six dry crunches, the glass thunk (tier V), the low bloom (V's sub), the chain riser (5b, not played yet). Until then
+-- the crunch and the thunk play DeckFeel2.StandIns (playLayer); the bloom and the riser stay silent.
+Audio.AeroIds=table.freeze({merge_glass_tick_a=0,merge_glass_tick_b=0,merge_glass_tick_c=0,merge_thump=0,
+ merge_crunch_a=0,merge_crunch_b=0,merge_crunch_c=0,merge_crunch_d=0,merge_crunch_e=0,merge_crunch_f=0,
+ merge_glass_thunk=0,merge_bloom=0,chain_riser=0})
 -- The sparkle's stand-in is today's chain accent at about today's level (.18 x 2).
 Audio.AeroStandIns=table.freeze({merge_glass_tick=table.freeze({"merge_chain",1,2}),merge_thump=table.freeze({"land",.62,1})})
 for cue,id in pairs(Audio.AeroIds)do
@@ -759,6 +764,18 @@ end
 -- its stand-in; false when neither can play.
 function Audio:playLayer(cue,speed,gain)
 	if self.voices[cue] then return self:play(cue,speed,gain)end
+	-- Deck feel 2: the crunch and thunk stand-ins by full name; a take over 0.15 s becomes a first crack at 1.4.
+	local Feel2=require(script.Parent.DeckFeel2)
+	if Feel2.StandIns[cue] then
+		local first=Feel2.StandIns[cue][1]
+		local voices=self.voices[first]
+		local length=0
+		if voices and voices[1] then pcall(function()length=voices[1].TimeLength end)end
+		self.crunchSwap=(self.crunchSwap or 0)%3+1
+		local standCue,standSpeed,standGain=Feel2.standIn(cue,length,self.crunchSwap)
+		if standCue and self.voices[standCue] then return self:play(standCue,(speed or 1)*standSpeed,(gain or .5)*standGain)end
+		return false
+	end
 	local stand=Audio.AeroStandIns[string.gsub(cue,"_[abc]$","")]
 	if stand and self.voices[stand[1]] then return self:play(stand[1],(speed or 1)*stand[2],(gain or .5)*stand[3])end
 	return false

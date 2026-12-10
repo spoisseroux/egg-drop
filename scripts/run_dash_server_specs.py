@@ -225,6 +225,9 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           # DECK-FEEL-BRIEF (beta 40 notes 9-17, switch deckfeel): the open, holds, body press, life, stepper, polish,
           # results; the stale-balls gate (DeckFresh, always on).
           "DeckFeel",
+          # DECK-FEEL2-PLAN (qa-2026-12-09, switch deckfeel2 with deckjuice): the hit-stop ladder, the lean, the chain bank,
+          # the crunch, the f2_ buzz map, the push, flights and recoil; off = today's deck (parity).
+          "DeckFeel2",
           # Beta (42) D13-D17 (qa-2026-11-27-beta42): the carry icons' id table, the torso-with-feet hop rules, the
           # petting screen's hint name and vignette order.
           "CareIcons", "PetHop", "PetCuddleUI",
@@ -445,6 +448,10 @@ def client_modules():
                     "DeckFeel.lua", "DeckPressLean.lua", "DeckFresh.lua", "DeckHandoff.lua",
                     # Beta 41 code review: the jolt's rebase and the screen's holds (DeckFeel spec).
                     "DeckMergeJolt.lua", "DeckFeelScreen.lua",
+                    # DECK-FEEL2-PLAN: deck feel 2's pure numbers, tables and pickers.
+                    "DeckFeel2.lua",
+                    # Deck feel 2 code review 1: Ghosts:confirm hands back the confirmed prediction (its guessed chain).
+                    "GhostDrops.lua", "GhostFlight.lua",
                     # Beta (42) D13-D17: the carry icons, the hop rules, the petting screen (its pure helpers).
                     "CareIcons.lua", "PetHop.lua", "PetCuddleUI.lua",
                     # MUSIC-BRIEF 3 and 4: the v2 music's ids and rules (AmbientAudio requires it).

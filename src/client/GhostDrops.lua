@@ -267,7 +267,7 @@ end
 -- The server's merge event arrived (both ball ids). True when it confirms a prediction
 -- (the caller then skips the merge juice already played).
 function Ghosts:confirm(firstId,secondId,resultId)
- local hit=false
+ local hit,hitP=false,nil -- deck feel 2 (code review 1): the confirmed prediction comes back second (its guessed chain)
  for P in pairs(self.predictions)do
   local gid=P.ghost.eggId
   local pid=if P.partnerGhost then P.partnerGhost.eggId else P.partnerId
@@ -285,12 +285,12 @@ function Ghosts:confirm(firstId,secondId,resultId)
    end
    self.stats.confirmed+=1;self:logPrediction(P,"confirmed")
    if self.host.confirmMerge then self.host.confirmMerge(P)end
-   hit=true
+   hit,hitP=true,P
   elseif partnerIn or ghostIn then
    self:undo(P,string.format("other(%s+%s)",tostring(firstId),tostring(secondId)))
   end
  end
- return hit
+ return hit,hitP
 end
 -- The server merged these balls (the merge event, on its tick). A ghost bound to one of them
 -- that never got its Part (merged inside one Part interval) ends now instead of resting until

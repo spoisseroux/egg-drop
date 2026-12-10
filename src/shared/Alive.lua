@@ -42,19 +42,23 @@ local Places=require(script.Parent.Places) -- Live release (2026-11-30): the bet
 -- PLAN-ONE-ENTRY C (qa-2026-11-29-beta55): `freshbadge` is NEW until tapped (FreshBadges): the card stickers, the swatch
 -- dots and the roll-up dots on Dress up, its tabs, the Wardrobe slot tabs and the Companions Toys row. Missing = on.
 -- Off = no badge or dot from rack.fresh anywhere (the server still records it).
+-- DECK-FEEL2-PLAN (qa-2026-12-09, Spencer note 9): `deckfeel2` is the merge feel pass (DeckFeel2: the hit-stop ladder,
+-- the lean, the chain bank, the crunch, the f2_ buzz map, the neighbour push and the pop flights). It needs `deckjuice`
+-- too. Missing = OFF (Alive.Defaults); off = the deck exactly as before.
 Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","snack","windbed","asmr","wobble","balls","crunch","air",
  "fruit","keepout","aerohatch","deckjuice","pet2","paint","deckfeel","music2","deckglass","grove","infocard","freshbadge",
- "mine","come","petcam"})
+ "mine","come","petcam","deckfeel2"})
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge",
- mine="AliveMine",come="AliveCome",petcam="AlivePetcam"})
+ mine="AliveMine",come="AliveCome",petcam="AlivePetcam",deckfeel2="AliveDeckFeel2"})
 -- What a missing or malformed config value means, where it is not on.
 -- Beta 47: the grove ships ON on the beta (Spencer: "the new grove looks soo good"); the ceiling still keeps it off live.
 -- Garden slice G1 (artifacts/qa-2026-12-09/SLICE-G1-PLAN.md): `mine` the heart over my own pet, `come` the pet coming
 -- to me (the whistle, standing still, the arrival run), `petcam` the pet-weighted camera. Off when missing, so the live
 -- place is unchanged until a switch is set (scripts/GardenG1.spec.lua pins it).
-Alive.Defaults=table.freeze({windbed=false,mine=false,come=false,petcam=false})
+-- deckfeel2 (DECK-FEEL2-PLAN): off when missing too, so the deck is unchanged until `/alive deckfeel2 on`.
+Alive.Defaults=table.freeze({windbed=false,mine=false,come=false,petcam=false,deckfeel2=false})
 
 function Alive.attribute(feature)return "Alive_"..feature end
 function Alive.key(feature)return "alive_"..feature end

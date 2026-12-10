@@ -344,6 +344,59 @@ function View:score(score,chain)
  last.score,last.chain=score,chain
 end
 
+-- Deck feel 2 (DECK-FEEL2-PLAN 5a; its own switch, not deckfeel's): the lit chain pips burn down right to left over the
+-- chain window like a fuse (a "well" coloured cover per pip, made once, written on whole-pixel changes), and stay burnt
+-- until the next chain. Off, under Reduced Motion or budget level 2: no cover is ever made or shown.
+function View:fuseAllowed()
+ local ok,UI=pcall(require,script.Parent.AeroUI)
+ return ok and require(script.Parent.DeckFeel2).switch()and UI.allows("fuse")
+end
+function View:fuseCells()
+ local h=self.screen.hud
+ return h and h.chainBar and h.chainBar.cells
+end
+function View:fuseStop()
+ local cells=self:fuseCells()
+ self.fuseFrom=nil
+ if not cells then return end
+ for _,cell in ipairs(cells)do local cover=cell:FindFirstChild("Feel2Fuse");if cover then cover.Visible=false end end
+end
+function View:fuse(lit,window)
+ local cells=self:fuseCells()
+ if not cells or not self:fuseAllowed()then self:fuseStop();return end
+ local covers={}
+ for i,cell in ipairs(cells)do
+  local cover=cell:FindFirstChild("Feel2Fuse")
+  if not cover then
+   cover=node("Frame",cell,{Name="Feel2Fuse",AnchorPoint=Vector2.new(1,0),Position=UDim2.fromScale(1,0),Size=UDim2.fromScale(0,1),
+    BorderSizePixel=0,ZIndex=cell.ZIndex+1,Active=false,Visible=false})
+   Kit.paint(cover,"BackgroundColor3","well")
+   local corner=cell:FindFirstChildOfClass("UICorner");if corner then node("UICorner",cover,{CornerRadius=corner.CornerRadius})end
+  end
+  covers[i]=cover
+ end
+ local from=os.clock()
+ self.fuseFrom=from
+ local Feel2=require(script.Parent.DeckFeel2)
+ local shown={}
+ self:run("fuse",function(now)
+  if self.fuseFrom~=from then return false end
+  local t=now-from
+  for i,cover in ipairs(covers)do
+   if cover.Parent then
+    local burnt=if i<=lit then 1-Feel2.fuse(t,window,lit,i)else 0
+    local px=math.round(burnt*cover.Parent.AbsoluteSize.X)
+    if shown[i]~=px then
+     shown[i]=px
+     cover.Visible=px>0
+     cover.Size=UDim2.new(0,px,1,0)
+    end
+   end
+  end
+  return t<window
+ end)
+end
+
 -- ── 6. The stepper, the balls-left tick, the goal fill (every HUD paint) ────────────────────────────────────────
 -- data.stepper = {live, key, pop (true once, at its arrival)}; data.difficulty is the level's name.
 function View:paint(data)

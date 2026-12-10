@@ -24,6 +24,8 @@ local Calm=require(script.Parent.DeckCalm)
 -- Beta 34 QA: the deck's text knob on a computer (DeckText) and the goals in words (GoalWords).
 local DeckText=require(script.Parent.DeckText)
 local GoalWords=require(Shared.GoalWords)
+-- Deck feel 2 (DECK-FEEL2-PLAN 5a, 8a): the chain bank's numbers and the switch. Off, the HUD as before.
+local Feel2=require(script.Parent.DeckFeel2)
 local L=Assets.Layout
 local Screen={}
 Screen.__index=Screen
@@ -859,6 +861,7 @@ function Screen:setTheme(id,theme)
  self.band.ImageColor3=band;for _,s in ipairs(self.shoulders)do s.ImageColor3=band end
  self.wordmark.ImageColor3=theme.engrave or Kit.Color.ink;self.wordmark.ImageTransparency=1-(theme.engraveOpacity or .42)
  local accent=theme.ui and theme.ui.accent or theme.buttons
+ if self.ledTween then self.ledTween:Cancel();self.ledTween=nil end -- deck feel 2: an LED flash never ends on an old plate
  self.buttons.A.base.ImageColor3=accent;self.dpadArrows.ImageColor3=accent;self.led.ImageColor3=accent
  self.buttons.A.letter.TextColor3=theme.ui and theme.ui.ink or Kit.Color.ink
  self.accent=accent;self.boot:setAccent(accent)
@@ -897,6 +900,7 @@ function Screen:sweepFinish(seconds)
 end
 
 function Screen:setVisible(visible)
+ if not visible then self:flushBank()end -- deck feel 2 (code review 3): a hidden deck never ticks its bank
  self.visible=visible
  self.root.Visible=visible;self.back.root.Visible=visible and self.backVisible~=false
  self:applyTransparency()
@@ -1201,9 +1205,102 @@ end
 Screen.commas=commas
 -- Deck juice P5 (AeroUI): the score label keeps its real Text; the digits roll up over it. Nothing while off.
 local function plain(n)return tostring(n or 0)end
-local function rollScore(label,value,format)
+-- Deck feel 2 (5a): `screen` and `chain` let the chain bank hold the HUD score while a chain is live (Screen:bankScore).
+local function rollScore(label,value,format,screen,chain)
+ if screen and screen:bankScore(label,value,format,chain)then return end
  local aero=Kit.aero and Kit.aero()
  if aero and type(value)=="number"then aero.roll(label,value,format)end
+end
+-- Deck feel 2 (5a, architect review): the chain bank. While a chain is live (chain 2 and up, climbing or still lit) the
+-- HUD score holds where the chain started (AeroUI.pin: the label's Text stays the true score, so results and goals read
+-- it); chain 1 scores at once. At the chain's end (paintChain's existing chain-end timer, or the next non-chain value)
+-- the points tick in (DeckFeel2.bankPlan: count_blip, then goal_tick). A lower score (a new round), the round's end
+-- (setHud data.over), the switch off, Reduced Motion or budget level 2 snap it to the true score; nothing ticks after.
+function Screen:bankOn()
+ local UI=Kit.aero and Kit.aero()
+ return UI~=nil and Feel2.switch()and UI.allows("chainbank"),UI
+end
+function Screen:bankScore(label,value,format,chain)
+ local h=self.hud
+ if not h or type(value)~="number"then return false end
+ local b=h.bank
+ local on,UI=self:bankOn()
+ if not on then
+  if b then if b.mode then self:flushBank()end;b.prev=value end
+  return false
+ end
+ if not b then b={token=0};h.bank=b end
+ local prev=b.prev;b.prev=value
+ if b.mode and(value<(b.target or value)or b.label~=label)then self:flushBank()end
+ if Feel2.chainLive(chain,h.lastChain,h.chainLit)then
+  if b.mode~="hold"then
+   -- A new chain while the last one banks: that bank stops where it is and this chain's end banks both.
+   if b.mode=="bank"then b.token+=1 else b.shown=prev or value end
+   b.mode,b.label,b.format="hold",label,format
+   UI.pin(label,b.shown,format)
+  end
+  b.target=value
+  return true
+ end
+ if b.mode=="hold"then b.target=value;self:releaseBank(h);return true end
+ if b.mode=="bank"then b.target=value;return true end
+ return false
+end
+-- The chain ended: the held points tick into the HUD score.
+function Screen:releaseBank(h)
+ if h and self.hud~=h then return end
+ h=self.hud
+ local b=h and h.bank
+ if not b or b.mode~="hold"then return end
+ local on,UI=self:bankOn()
+ if not on then self:flushBank();return end
+ local from=b.shown or b.target
+ local ticks,chimeAt=Feel2.bankPlan(from,b.target)
+ if #ticks==0 then self:flushBank();return end
+ b.mode="bank";b.token+=1
+ local token,label,n=b.token,b.label,#ticks
+ local audio=self.options and self.options.audio
+ -- Code review 3: never after the deck closes or hides (the mode change flushes too; this is the backstop).
+ local function live()return self.hud==h and h.bank==b and b.token==token and b.mode=="bank"and label.Parent~=nil
+  and self.visible==true and(self.bankLive==nil or self.bankLive())end
+ for i,tick in ipairs(ticks)do
+  task.delay(tick.at,function()
+   if not live()then return end
+   b.shown=Feel2.bankValue(from,b.target,i,n)
+   UI.pinShow(label,b.shown)
+   if audio and audio.play then audio:play(Feel2.Bank.cue,tick.pitch,Feel2.Bank.volume)end
+  end)
+ end
+ task.delay(chimeAt,function()
+  if not live()then return end
+  local chime=Feel2.Bank.chime
+  if audio and audio.play then audio:play(chime.cue,chime.speed,chime.volume)end
+  b.mode=nil;b.token+=1
+  UI.unpin(label,b.target)
+ end)
+end
+-- Snap: the HUD shows the true score now and no tick of the bank plays after this.
+function Screen:flushBank()
+ local h=self.hud
+ local b=h and h.bank
+ if not b then return end
+ b.token+=1
+ if b.mode then
+  b.mode=nil
+  local UI=Kit.aero and Kit.aero()
+  if UI and b.label then UI.unpin(b.label,b.prev)end
+ end
+end
+-- Deck feel 2 (8a): a tier V merge flashes the LED in `color`, back to the plate's accent over `seconds`.
+function Screen:flashLed(color,seconds)
+ local led=self.led
+ if not led or not led.Visible or typeof(color)~="Color3"then return false end
+ if self.ledTween then self.ledTween:Cancel()end
+ led.ImageColor3=color
+ self.ledTween=game:GetService("TweenService"):Create(led,TweenInfo.new(seconds or .3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+  {ImageColor3=self.accent or color})
+ self.ledTween:Play()
+ return true
 end
 -- Deck juice P5: a goal's count pops and ticks when it moves forward (same goal, more progress).
 function Screen:popGoal(index,goal,node)
@@ -1484,7 +1581,10 @@ function Screen:paintChain(chain)
   Kit.paint(label,"TextColor3",if on and(not self.feel or self.feel:goldText(label.TextSize))then "stars"else role)
  end
  if chain<2 or chain<=last then
-  if chain<last or chain<2 then h.chainToken=(h.chainToken or 0)+1;lit(false)end
+  if chain<last or chain<2 then
+   h.chainToken=(h.chainToken or 0)+1;lit(false)
+   if self.feel and self.feel.fuseStop then self.feel:fuseStop()end -- deck feel 2: a new chain's pips are whole
+  end
   return
  end
  lit(true)
@@ -1494,8 +1594,13 @@ function Screen:paintChain(chain)
   scale.Scale=1.35
   game:GetService("TweenService"):Create(scale,TweenInfo.new(.28,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
  end
+ -- Deck feel 2 (5a): the pips burn down over the chain window; its end banks the chain's points.
+ if self.feel and self.feel.fuse then self.feel:fuse(math.min(5,chain),Screen.ChainLive)end
  task.delay(Screen.ChainLive,function()
-  if h.chainToken==token and label.Parent then lit(false)end
+  if h.chainToken==token then
+   if label.Parent then lit(false)end
+   self:releaseBank(h)
+  end
  end)
  if h.phone and not h.calm and not Screen.chainTold and self.toaster then
   Screen.chainTold=true
@@ -1905,7 +2010,8 @@ function Screen:setHud(data)
  local h=self.hud;if not h.score then return end
  if h.phone then return self:setCompactHud(data)end
  local compact=self.geometry and self.geometry.compact
- h.score.Text=tostring(data.score or 0);rollScore(h.score,data.score,plain)
+ if data.over then self:flushBank()end -- deck feel 2: the round's end snaps the bank
+ h.score.Text=tostring(data.score or 0);rollScore(h.score,data.score,plain,self,data.chain)
  if h.best then
   h.best.Text=data.bestText or("BEST "..tostring(data.best or 0))
   local gold=data.bestText~=nil and data.bestText==require(game:GetService("ReplicatedStorage").Shared.UICopy).get("deck.best.chipNew")
@@ -2055,10 +2161,10 @@ end
 function Screen:setScore(score,chain)
  local h=self.hud;if not h or not h.score then return false end
  if h.phone then
-  h.score.Text=commas(score);rollScore(h.score,score,commas)
+  h.score.Text=commas(score);rollScore(h.score,score,commas,self,chain)
   if h.chain then h.chain.Text=(if h.chainInGoals and h.layout~="narrow"then "CHAIN ×"else "×")..tostring(chain or 0)end
  else
-  h.score.Text=tostring(score or 0);rollScore(h.score,score,plain)
+  h.score.Text=tostring(score or 0);rollScore(h.score,score,plain,self,chain)
   h.chain.Text="×"..tostring(chain or 0);h.chainBar.set(math.min(5,chain or 0))
  end
  self:paintChain(chain)
@@ -2095,7 +2201,8 @@ end
 -- Fable PHONE-READABILITY F6: the phone HUD's goal counts, chain and quest count at 15 white (were 13 soft, ~11 on screen).
 function Screen:setCompactHud(data)
  local h=self.hud;local g=h.geometry
- h.score.Text=commas(data.score);rollScore(h.score,data.score,commas)
+ if data.over then self:flushBank()end -- deck feel 2: the round's end snaps the bank
+ h.score.Text=commas(data.score);rollScore(h.score,data.score,commas,self,data.chain)
  if h.chain then h.chain.Text=(if h.chainInGoals and h.layout~="narrow"then "CHAIN ×"else "×")..tostring(data.chain or 0);self:paintChain(data.chain)end
  local goals=data.goals or {}
  local status=data.message

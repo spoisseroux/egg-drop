@@ -158,6 +158,22 @@ return function(client)
 		assert(Haptics.mergePattern(4,3,false)==Haptics.mergePattern(4,3,false),"cached")
 		assert(Haptics.mergePattern(9,1,false)==P.merge5 and Haptics.mergePattern(0,1,false)==P.merge2,"tiers clamp")
 	end)
+	test("deck feel 2 (DECK-FEEL2-PLAN 7): today's patterns are pinned; the f2_ set is its own table, names and cache",function()
+		local function segs(p)local out={};for _,s in ipairs(p.segments)do table.insert(out,table.concat(s,"/"))end;return p.motor.."|"..p.priority.."|"..table.concat(out,",")end
+		assert(segs(P.merge2)=="Small|3|0.3/0.3/25"and segs(P.merge3)=="Small|4|0.45/0.45/35")
+		assert(segs(P.merge4)=="Large|6|0.55/0.55/45"and segs(P.merge5)=="Large|7|0.75/0.75/60,0.75/0/80")
+		assert(segs(P.clear)=="Large|9|1/1/80,0.4/0.4/120"and P.clear.major)
+		assert(segs(P.drop)=="Small|1|0.15/0.15/12"and segs(P.land)=="Small|2|0.25/0.25/18")
+		for name in pairs(P)do assert(string.sub(name,1,3)~="f2_",name.." in today's table")end
+		for name in pairs(Haptics.Feel2)do assert(string.sub(name,1,3)=="f2_"and P[name]==nil,name)end
+		-- Without the flag Haptics.merge plays today's names and patterns; with it, f2_ ones (never an old cached effect).
+		local saved=Haptics.play;local got={}
+		Haptics.play=function(name,p)table.insert(got,{name,p});return true end
+		Haptics.merge(4,3,false);Haptics.merge(4,3,false,true)
+		Haptics.play=saved
+		assert(got[1][1]=="merge4_3"and got[1][2]==Haptics.mergePattern(4,3,false))
+		assert(string.sub(got[2][1],1,3)=="f2_"and got[2][2]~=got[1][2])
+	end)
 	test("gate: 70 ms between starts, at most 6 a second, at most 250 ms of motor a second",function()
 		local tick=Haptics.pattern("Small",3,{{.3,.3,12}})
 		local g=Gate.new()
