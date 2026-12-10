@@ -10,7 +10,7 @@ local Config={}
 local configValue,override,started=nil,nil,false
 local lastPublished=nil
 
-local function current()return Scale.resolve(configValue,override,Scale.ceiling())end
+local function current()return Scale.resolve(configValue,override,Scale.ceiling(),Scale.beta())end
 -- Publish the resolved multiplier (said once in the output when it changes).
 function Config.publish()
 	if not Scale.ceiling()then return end

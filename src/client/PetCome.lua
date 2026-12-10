@@ -330,9 +330,8 @@ function Come:step(dt,camera)
 		self.edgeKey.Visible=edgeAt~=nil
 		self.pointer.Visible=edgeAt~=nil
 		if edgeAt then
-			if typeof(color)=="Color3"then
-				self.edgeRing.Color=color;self.edgeHeart.ImageColor3=color;self.pointer.BackgroundColor3=color
-			end
+			local tint=require(script.Parent.PetMineMarker).tint(color) -- the grey floor (render review 5)
+			self.edgeRing.Color=tint;self.edgeHeart.ImageColor3=tint;self.pointer.BackgroundColor3=tint
 			self.edgeScale.Scale=if reduced then 1 else Come.appear(now-(self.edgeShownAt or now))
 			self.edgeKey.Position=UDim2.fromOffset(edgeAt.x,edgeAt.y)
 			local a=math.rad(edgeAt.angle);local r=Come.Edge/2

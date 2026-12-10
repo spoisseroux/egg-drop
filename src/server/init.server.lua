@@ -641,7 +641,13 @@ local function gardenInput(board)
 	-- the feet spot only for a ready save (its first petting saved): before that no call and no walk-over move the Bear
 	local ready=if Come.ready(comeOn,board.nursery and board.nursery.state)then true else nil
 	if ready and root then
-		input.comeFeet=comeGround(Come.feetPoint(position,root.CFrame.LookVector),input.anchor)
+		-- beside the owner on camera-right (camera-left when that is not safe lawn), else today's spot in front
+		local look,right=root.CFrame.LookVector,root.CFrame.RightVector
+		local function safe(candidate)return comeGround(candidate,input.anchor)end
+		local front=Come.feetPoint(position,look)
+		input.comeFeet=Come.pick(Come.sidePoints(position,look,right,Come.Side),safe)or safe(front)
+		input.comeCallFeet=Come.pick(Come.sidePoints(position,look,right,Come.CallSide),safe)or input.comeFeet
+		input.comeCam=Come.flat(-look)
 		input.seated=humanoid~=nil and(humanoid.SeatPart~=nil or humanoid.Sit==true)
 		local room=workspace:FindFirstChild("EggDropLounge")
 		local machine=room and room:FindFirstChild("EggMachine")

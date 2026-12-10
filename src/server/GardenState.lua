@@ -455,9 +455,15 @@ end
 -- One decision for a pet the come wants: head for the come target (comeRun, comeWalk: the follow behaviour, so the
 -- transition's speed ramp, look-ahead and floors apply), and sit facing the owner once it is there and they stand.
 function Garden:comeMove(actor,input,position,now,come,heading)
+    -- the sit spot is sampled when the walk or run toward it starts, never chasing the owner's turns (any owner move
+    -- releases the come and samples again)
+    local target=come.target
+    if come.sit then
+        if actor.action==come.action and typeof(actor.comeSpot)=="Vector3"then target=actor.comeSpot else actor.comeSpot=target end
+    else actor.comeSpot=nil end
     -- arrived and the owner stands: sit (before the give-up below, so a walk that just made it still sits)
-    if come.sit and actor.action==come.action and heading~=nil and distance(heading,come.target)<=.2 and now>=actor.endTime
-        and distance(position,come.target)<=Come.Arrive then
+    if come.sit and actor.action==come.action and heading~=nil and distance(heading,target)<=.2 and now>=actor.endTime
+        and distance(position,target)<=Come.Arrive then
         self:comeSit(actor,input,position,now)
         return
     end
@@ -468,9 +474,9 @@ function Garden:comeMove(actor,input,position,now,come,heading)
         self:transition(actor,"follow",input.anchor,.5)
         return
     end
-    if heading==nil or distance(heading,come.target)>.2 or actor.action~=come.action then
+    if heading==nil or distance(heading,target)>.2 or actor.action~=come.action then
         if come.action=="comeWalk"and actor.action~="comeWalk"then actor.comeWalkAt=now end
-        self:transition(actor,"follow",come.target,.5,come.action)
+        self:transition(actor,"follow",target,.5,come.action)
     end
 end
 -- The sit at the owner's feet: a brake, a turn to face them, a rest of SitHold s (PetSitPose.fromActivity sits it on
@@ -478,8 +484,12 @@ end
 function Garden:comeSit(actor,input,position,now)
     local sample=Activity.sample(actor,now)
     local yaw=sample and sample.yaw or actor.yaw or 0
-    local path,seconds,stop=Garden.leadSettle(position,Vector3.zero,yaw,input.position,Come.SitHold)
+    -- face the owner, turned FaceTurn toward the camera (a three-quarter face, not a profile)
+    local face=Come.faceYaw(position,input.position,input.comeCam)
+    local look=position+Vector3.new(math.sin(face),0,math.cos(face))*4
+    local path,seconds,stop=Garden.leadSettle(position,Vector3.zero,yaw,look,Come.SitHold)
     self:transition(actor,"rest",stop,seconds,"comeSit",nil,nil,{path=path,duration=seconds})
+    actor.comeSpot=nil
     actor.from,actor.to=Activity.pack(position),Activity.pack(stop)
     actor.call=nil;actor.comeLatch=actor.ownerStillSince;actor.idleSince=now
 end

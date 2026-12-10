@@ -2,14 +2,16 @@
 -- one live knob for how big the garden pets are drawn, a multiplier on PetFactory's 0.72. The PlayerScale pattern end to
 -- end: FeatureFlags.PetScale is the build ceiling (the beta and live places, or Studio); outside it the scale is 1.
 -- Inside it the value comes from, in order: the owner's chat override (`/petscale 1.18`, `/petscale clear`; beta and
--- Studio only), ConfigService `pet_scale`, else Default. Default 1 is today's size on every place, so live is unchanged
+-- Studio only), ConfigService `pet_scale`, else BetaDefault (1.39) on the beta place and in Studio, else Default. Default 1
+-- is today's size, so live is unchanged
 -- until the config says otherwise. The server publishes the resolved number as the workspace attribute PetScale.
 -- Fable's 0.85 of authored size is 0.85 / 0.72 = 1.18 here; authored 1.0 is 1.39.
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Places=require(script.Parent.Places)
 local Scale={}
-Scale.Default=1
+Scale.Default=1      -- live: today's size until ConfigService says otherwise
+Scale.BetaDefault=1.39 -- the beta place and Studio with no config value (Fable's G1 render review 8: 1.18 did not read)
 Scale.Min,Scale.Max=.8,1.6
 Scale.Base=.72 -- PetFactory's garden scale (authored size times this)
 Scale.Attribute="PetScale"
@@ -31,11 +33,21 @@ function Scale.clamp(value)
 	if type(value)~="number"or value~=value or value==math.huge or value==-math.huge then return nil end
 	return math.clamp(value,Scale.Min,Scale.Max)
 end
--- Pure: the multiplier. Outside the ceiling always 1; inside: the override, else the config value, else Default.
-function Scale.resolve(configValue,override,ceiling)
+-- Is this the beta place or Studio (where a missing config value means BetaDefault)? env as ceiling's.
+function Scale.beta(env)
+	env=env or injected or {}
+	local studio=env.studio
+	if studio==nil then studio=RunService:IsStudio()end
+	local place=env.place
+	if place==nil then place=game.PlaceId end
+	return place==Places.Beta or studio==true
+end
+-- Pure: the multiplier. Outside the ceiling always 1; inside: the override, else the config value, else BetaDefault
+-- on the beta place or in Studio (`beta`), else Default (live).
+function Scale.resolve(configValue,override,ceiling,beta)
 	if ceiling==nil then ceiling=Scale.ceiling()end
 	if not ceiling then return 1 end
-	return Scale.clamp(override)or Scale.clamp(configValue)or Scale.Default
+	return Scale.clamp(override)or Scale.clamp(configValue)or(if beta==true then Scale.BetaDefault else Scale.Default)
 end
 -- Pure: a chat command. {value=number} for "/petscale 1.18", {clear=true} for "/petscale clear"; nil otherwise.
 function Scale.parse(message)
@@ -49,7 +61,7 @@ function Scale.parse(message)
 end
 -- The published multiplier (1 before the server has published, and always 1 outside the ceiling).
 function Scale.value()
-	if injected then return Scale.resolve(injected.config,injected.override,Scale.ceiling(injected))end
+	if injected then return Scale.resolve(injected.config,injected.override,Scale.ceiling(injected),Scale.beta(injected))end
 	if not Scale.ceiling()then return 1 end
 	local value=workspace:GetAttribute(Scale.Attribute)
 	return Scale.clamp(value)or 1

@@ -20,7 +20,17 @@ local Come={}
 Come.Still=6        -- s of owner stillness before the walk-over
 Come.CallGap=1.5    -- s between accepted calls
 Come.CallFor=4      -- s a call stays pending
-Come.Feet=2.2       -- studs in front of the owner
+Come.Feet=2.2       -- studs in front of the owner (the last resort: neither side spot is on safe lawn)
+-- Fable's G1 render review 1 to 3: the pet sits BESIDE the owner, 100 degrees round from the camera line, on camera-right
+-- (mirrored to camera-left when that is not safe lawn): owner + distance * (-0.17 c + 0.98 r), c the flat unit vector
+-- from the owner toward the camera, r camera-right. The server has no camera: the owner's back stands in for it
+-- (c = -LookVector, r = RightVector; the roam camera normally sits behind). Sampled when the walk or run starts (the
+-- decide latches it), never chasing turns. The sitting pet faces the owner, then turns FaceTurn toward the camera.
+Come.Side=2.4       -- studs: the stand-still walk-over's sit spot
+Come.CallSide=2.8   -- studs: the whistle's and the arrival run's sit spot
+Come.SideBack=.17   -- of -c (away from the camera)
+Come.SideAcross=.98 -- of r (camera-right; mirrored: camera-left)
+Come.FaceTurn=math.rad(30)
 Come.Ahead=12       -- studs: the arrival's first place
 Come.SitHold=30     -- s of comeSit before it is held again (>= PetSitPose.RestLength 4)
 Come.Arrive=.75     -- studs from the come target: arrived
@@ -50,6 +60,37 @@ function Come.feetPoint(position,look,distance,y)
 	if typeof(position)~="Vector3"or not flat then return nil end
 	local at=position+flat*(tonumber(distance)or Come.Feet)
 	return Vector3.new(at.X,if finite(y)then y else position.Y,at.Z)
+end
+-- Pure: the two side spots {camera-right, camera-left} `distance` studs from `position`, at `y` (or the owner's).
+-- look, right: the owner's root LookVector and RightVector (c = -look).
+function Come.sidePoints(position,look,right,distance,y)
+	local back,across=Come.flat(look),Come.flat(right)
+	if typeof(position)~="Vector3"or not back or not across then return {}end
+	distance=tonumber(distance)or Come.Side
+	local function at(sign)
+		local p=position+(back*Come.SideBack+across*Come.SideAcross*sign)*distance -- -0.17 c = +0.17 look
+		return Vector3.new(p.X,if finite(y)then y else position.Y,p.Z)
+	end
+	return {at(1),at(-1)}
+end
+-- Pure: the first candidate `check` accepts (check returns the safe point or nil), else nil.
+function Come.pick(candidates,check)
+	for _,candidate in ipairs(candidates or {})do
+		local ok,safe=pcall(check,candidate)
+		if ok and typeof(safe)=="Vector3"then return safe end
+	end
+	return nil
+end
+-- Pure: the sitting pet's yaw: facing the owner from `position`, turned FaceTurn toward `camera` (a flat vector from the
+-- owner toward the camera; nil: facing the owner).
+function Come.faceYaw(position,owner,camera)
+	local d=owner-position
+	local yaw=math.atan2(d.X,d.Z)
+	local c=Come.flat(camera)
+	if not c then return yaw end
+	local toward=math.atan2(c.X,c.Z)
+	local diff=math.atan2(math.sin(toward-yaw),math.cos(toward-yaw))
+	return yaw+math.sign(diff)*math.min(Come.FaceTurn,math.abs(diff))
 end
 -- Pure: the arrival's candidates in order (Ahead along the look, then nearer, then turned a little each way).
 function Come.aheadPoints(position,look,y)
@@ -128,6 +169,7 @@ function Come.want(actor,input,now,ownerSpeed)
 	local feet=if typeof(input.comeFeet)=="Vector3"then input.comeFeet else nil
 	local call=actor.call
 	if call and type(call.untilTime)=="number"and now<=call.untilTime then
+		if typeof(input.comeCallFeet)=="Vector3"then feet=input.comeCallFeet end -- the whistle's 2.8 stud spot
 		local standing=(tonumber(ownerSpeed)or 0)<Come.OwnerStill and Come.stillFor(actor,now)>0
 		if standing and feet then return {target=feet,action="comeRun",sit=true,kind="call"}end
 		if typeof(input.anchor)=="Vector3"then return {target=input.anchor,action="comeRun",sit=false,kind="call"}end

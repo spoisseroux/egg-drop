@@ -479,8 +479,23 @@ function Room:needBubbleShown()
 	self.bubbleShown=shown
 	return shown
 end
+-- G1 `petcam` (beta and Studio only): each character starts the roam camera at PetCamera.StartZoom, once, in the
+-- garden roam on the Custom camera (render review 9). Live never runs it.
+function Room:garden1Zoom()
+	local character=Players.LocalPlayer.Character
+	if not character or self.zoomedCharacter==character or not self.petCamera then return end
+	local on=self.petCamera.deps.on
+	if not(on and on()==true)then return end -- the switch first: off (live) reads nothing more
+	local Cam=require(script.Parent.PetCamera)
+	local camera=workspace.CurrentCamera
+	if self:garden1Blocked()or self.busy or not camera or camera.CameraType~=Enum.CameraType.Custom then return end
+	if not character:FindFirstChild("HumanoidRootPart")or not Cam.zoomPlace()then return end
+	self.zoomedCharacter=character
+	task.spawn(function()pcall(Cam.startZoom,Players.LocalPlayer)end)
+end
 -- G1: every rendered frame, after the pets.
 function Room:garden1Step(dt)
+	self:garden1Zoom()
 	if self.mineMarker then self.mineMarker:step(dt)end
 	if self.petCome then self.petCome:step(dt,workspace.CurrentCamera)end
 	-- PetScale changed: my pet is rebuilt at the new size once nothing holds it (focus, care, the dash, the deck, a park)

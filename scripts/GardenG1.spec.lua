@@ -2,7 +2,7 @@
 -- client halves, fake deps only.
 --   live-safe defaults: Alive mine / come / petcam off when missing; PetScale.Default 1 (PetFactory's 0.72 unchanged)
 --   PetScale on the client: value() from the workspace attribute, clamped, 1 outside the ceiling
---   the heart (PetMineMarker): 22 px alone growing to 32 px over 0.25 s with another pet within 15 studs (flat), back
+--   the heart (PetMineMarker): 26 px alone growing to 34 px over 0.25 s with another pet within 15 studs (flat), back
 --     again; Reduced Motion jumps; hidden with the switch off, while a need bubble shows, while held / focus / dash / deck
 --   the whistle (PetCome): the local gate (switch, ComeReady, the roam, held, the 1.5 s gap: extra taps a no-op, no
 --     sound), the two notes, ears up, one GardenIntent {kind = "call"}; the key shows only when ready; the landing on
@@ -50,19 +50,18 @@ return function(client)
 		end)
 
 		-- ── The heart ─────────────────────────────────────────────────────────────────────────────────────────────
-		test("heart: 22 px alone, 32 px with a pet within 15 studs, over 0.25 s and back; Reduced Motion jumps",function()
-			assert(Marker.Small==22 and Marker.Big==32 and Marker.Grow==.25 and Marker.Near==15)
+		test("heart: 26 px alone, 34 px with a pet within 15 studs, over 0.25 s and back; Reduced Motion jumps",function()
+			assert(Marker.Small==26 and Marker.Big==34 and Marker.Grow==.25 and Marker.Near==15)
 			local me=Vector3.new(0,4,0)
 			assert(not Marker.crowded(me,{}))
 			assert(Marker.crowded(me,{Vector3.new(14.9,9,0)}),"flat distance")
 			assert(not Marker.crowded(me,{Vector3.new(15.1,4,0)})and not Marker.crowded(nil,{me}))
 			local px=Marker.Small
-			px=Marker.size(px,true,.125,false);assert(near(px,27),"half way at 0.125 s")
-			px=Marker.size(px,true,.125,false);assert(near(px,32))
-			px=Marker.size(px,true,.5,false);assert(near(px,32),"never past Big")
-			px=Marker.size(px,false,.25,false);assert(near(px,22),"back in 0.25 s")
-			assert(Marker.size(22,true,0,true)==32 and Marker.size(32,false,0,true)==22,"Reduced Motion")
-			assert(Marker.height(2)>2,"over the pet's top")
+			px=Marker.size(px,true,.125,false);assert(near(px,30),"half way at 0.125 s")
+			px=Marker.size(px,true,.125,false);assert(near(px,34))
+			px=Marker.size(px,true,.5,false);assert(near(px,34),"never past Big")
+			px=Marker.size(px,false,.25,false);assert(near(px,26),"back in 0.25 s")
+			assert(Marker.size(26,true,0,true)==34 and Marker.size(34,false,0,true)==26,"Reduced Motion")
 		end)
 		test("heart: shown only with the switch on, my pet drawn, no need bubble and nothing holding the pet",function()
 			assert(Marker.visible({on=true,pet=true}))
@@ -76,8 +75,8 @@ return function(client)
 			local pet={origin=Vector3.new(0,4,0),model={}}
 			local m=Marker.new({build=false,on=function()return state.on end,pet=function()return pet end,
 				others=function()return state.others end,bubble=function()return state.bubble end,blocked=function()return state.blocked end})
-			assert(m:step(.1)==true and m.alpha<1 and near(m.px,22))
-			state.others={Vector3.new(5,4,5)};m:step(.25);assert(near(m.px,32),"grown")
+			assert(m:step(.1)==true and m.alpha<1 and near(m.px,26))
+			state.others={Vector3.new(5,4,5)};m:step(.25);assert(near(m.px,34),"grown")
 			state.bubble=true;assert(m:step(.1)==false,"bubble")
 			state.bubble=false;state.blocked=true;assert(m:step(.1)==false,"blocked")
 			state.blocked=false;state.on=false;assert(m:step(.1)==false,"switch off")
@@ -185,7 +184,37 @@ return function(client)
 			assert(near(Marker.scale(nil,.12,false),1.25)and near(Marker.scale(nil,.22,false),1.125)and Marker.scale(nil,.4,false)==1)
 			assert(Marker.scale(0,0,true)==1,"Reduced Motion: no scale-in, no pop")
 			assert(near(Marker.bob(.6,false),.08)and near(Marker.bob(1.8,false),-.08)and near(Marker.bob(2.4,false),0)and Marker.bob(.6,true)==0)
-			assert(Marker.Rim.grow==4 and near(Marker.Rim.see,.35)and near(Marker.Rim.color.R,0x24/255)and near(Marker.Rim.color.G,0x30/255)and near(Marker.Rim.color.B,0x4F/255))
+			assert(Marker.Rim.grow==4 and near(Marker.Rim.see,.15)and near(Marker.Rim.color.R,0x24/255)and near(Marker.Rim.color.G,0x30/255)and near(Marker.Rim.color.B,0x4F/255))
+		end)
+
+		test("the heart sits on the body's top (no hat): 0.45 studs + 10% of the body's height; grey bond colours get the pink",function()
+			assert(Marker.Lift==.45 and Marker.LiftScale==.1)
+			local origin=Vector3.new(0,4,0)
+			-- the body (no hat) 1.2 tall, its top 1.5 over the origin; a hat would only be in the model's box
+			local visual={bodyBoundsFrame=CFrame.new(Vector3.new(0,4.9,0)),bodyBoundsSize=Vector3.new(1,1.2,1)}
+			local top,height=Marker.body(visual,origin)
+			assert(near(top,1.5)and near(height,1.2))
+			assert(near(Marker.height(top,height),1.5+.45+.12),"0.45 + 10% of the body")
+			assert(Marker.body({},origin)==nil and Marker.body(visual,nil)==nil,"no bounds yet: the model's box")
+			local pink=Marker.Floor.color
+			local function same(a,b)return near(a.R,b.R)and near(a.G,b.G)and near(a.B,b.B)end
+			assert(same(Marker.tint(Color3.new(.9,.9,.88)),pink),"the white Bear's grey: pink")
+			assert(same(Marker.tint(Color3.new(.5,.1,.1)),pink),"dark: pink")
+			local strong=Color3.new(.2,.6,1);assert(Marker.tint(strong)==strong,"a strong colour stays")
+			assert(same(Marker.tint(nil),pink))
+			local s,v=Marker.hsv(Color3.new(1,.5,.5));assert(near(s,.5)and near(v,1))
+		end)
+		test("the heart's billboard: the rim is built behind the heart, 4 px larger, #24304F at 0.15 once shown",function()
+			local pet={origin=Vector3.new(0,4,0),model={}}
+			local m=Marker.new({on=function()return true end,pet=function()return pet end,others=function()return{}end,
+				bubble=function()return false end,blocked=function()return false end,reduced=function()return true end,image="rbxassetid://78220417355081",
+				color=function()return Color3.new(.2,.6,1)end,world=Instance.new("Folder")})
+			m:step(.1)
+			assert(m.rim and m.heart and m.rim.Parent==m.holder and m.heart.Parent==m.holder and m.holder.Parent==m.gui,"rim and heart in the holder")
+			assert(m.rim.ZIndex<m.heart.ZIndex and m.rim.Image==m.heart.Image and m.rim.Image~="","the same sprite, behind")
+			assert(near(m.rim.ImageTransparency,.15)and m.heart.ImageTransparency==0,"shown: the rim at 0.15")
+			assert(m.gui.Enabled==true and m.gui.AlwaysOnTop==true and m.gui.LightInfluence==0)
+			m:destroy()
 		end)
 
 		-- ── The pet camera ────────────────────────────────────────────────────────────────────────────────────────
@@ -235,6 +264,17 @@ return function(client)
 			local cam=Cam.new({on=function()return true end,clock=function()return s.t end,pet=function()return player+Vector3.new(40,0,0)end,player=function()return player end})
 			for _=1,120 do s.t+=1/60;o=cam:offset(1/60,cf,focus)end
 			assert(o==nil or near((o+Vector3.new(0,.4,0)).Magnitude,0,1e-3),"past 20: only the drop or nothing")
+		end)
+		test("start zoom: 11 studs once, beta and Studio only, inside the player's own limits, which come back",function()
+			assert(Cam.StartZoom==11 and Cam.BetaPlace==107705084891479)
+			assert(Cam.zoomPlace({place=107705084891479,studio=false})and Cam.zoomPlace({place=1,studio=true}))
+			assert(not Cam.zoomPlace({place=96451847774961,studio=false}),"never live")
+			assert(Cam.zoomWithin(11,.5,400)==11 and Cam.zoomWithin(11,12,400)==12 and Cam.zoomWithin(11,.5,8)==8)
+			local player={CameraMinZoomDistance=.5,CameraMaxZoomDistance=28}
+			local seen
+			assert(Cam.startZoom(player,function()seen={player.CameraMinZoomDistance,player.CameraMaxZoomDistance}end))
+			assert(seen[1]==11 and seen[2]==11,"pinned for a frame")
+			assert(player.CameraMinZoomDistance==.5 and player.CameraMaxZoomDistance==28,"the limits back")
 		end)
 		test("CameraClamp.shifted moves the camera and its focus together (the clamp's cast then runs from the moved focus)",function()
 			local cf=CFrame.new(Vector3.new(0,10,20),Vector3.new(0,5,0))

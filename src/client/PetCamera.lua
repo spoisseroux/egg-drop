@@ -17,6 +17,41 @@ Cam.Smooth=.35 -- s: the spring's settle (critically damped)
 Cam.FirstPerson=1.5 -- studs camera to focus: closer is first person (off)
 Cam.Gap=.3     -- s without a step: the spring starts again from zero
 Cam.Epsilon=1e-3
+-- Fable's G1 render review 9: with the switch on, on the beta place (and Studio) only, each character starts the roam
+-- camera at StartZoom studs (from about 14; the player zooms freely after). Live never runs it.
+Cam.StartZoom=11
+Cam.BetaPlace=107705084891479 -- Shared.Places.Beta
+
+-- Pure: may the starting zoom run here? env: {place, studio} (nil: the running place).
+function Cam.zoomPlace(env)
+	env=env or {}
+	local place,studio=env.place,env.studio
+	if place==nil then place=game.PlaceId end
+	if studio==nil then
+		local ok,isStudio=pcall(function()return game:GetService("RunService"):IsStudio()end)
+		studio=ok and isStudio==true
+	end
+	return place==Cam.BetaPlace or studio==true
+end
+-- Pure: the zoom to pin for one frame inside the player's [min, max] (the place's own limits win).
+function Cam.zoomWithin(start,min,max)
+	start=tonumber(start)or Cam.StartZoom
+	min,max=tonumber(min)or 0.5,tonumber(max)or 400
+	return math.clamp(start,min,math.max(min,max))
+end
+-- Set the Custom camera's distance once: min and max pinned to StartZoom for one rendered frame (the camera module
+-- clamps its zoom to them), then the player's own limits back.
+function Cam.startZoom(player,waitFrame)
+	if not player then return false end
+	local min,max=player.CameraMinZoomDistance,player.CameraMaxZoomDistance
+	local zoom=Cam.zoomWithin(Cam.StartZoom,min,max)
+	player.CameraMaxZoomDistance=math.max(zoom,min);player.CameraMinZoomDistance=zoom;player.CameraMaxZoomDistance=zoom
+	if waitFrame then waitFrame()else game:GetService("RunService").RenderStepped:Wait()end
+	-- give the limits back unless something else changed them meanwhile
+	if player.CameraMinZoomDistance==zoom then player.CameraMinZoomDistance=min end
+	if player.CameraMaxZoomDistance==zoom then player.CameraMaxZoomDistance=max end
+	return true
+end
 
 -- Pure: the move for this frame's camera (a world-space Vector3), zero past Range or with anything missing.
 function Cam.target(pet,player,cframe)

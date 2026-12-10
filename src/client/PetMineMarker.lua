@@ -5,9 +5,9 @@
 --   size   Small px alone; it grows to Big px over Grow s while another pet (a visitor's, or a guest later) is within
 --          Near studs of mine, and back.
 --   place  anchored like NeedBubble: its own anchor part, placed every rendered frame (BubbleFollow) over the pet's
---          un-animated origin plus its measured top and a lift, the height lightly smoothed.
---   look   (Fable's G1 brief, artifacts/qa-2026-12-09/G1-FABLE-BRIEF.md section 3) a #24304F rim copy of the heart 4 px
---          larger behind it at 0.35 (daylight and the pale sky), sharing the fade; a 0.08-stud bob over 2.4 s; on show a
+--          un-animated origin plus its body's top (the rig's body bounds, no hat) and a lift, the height lightly smoothed.
+--   look   (Fable's G1 brief, artifacts/qa-2026-12-09/G1-FABLE-BRIEF.md section 3, and G1-RENDER-REVIEW.md) a #24304F
+--          rim copy of the heart 4 px larger behind it at 0.15 (daylight and the pale sky), sharing the fade; a 0.08-stud bob over 2.4 s; on show a
 --          0.2 s fade with a 0.6 to 1 scale (Back, Out), on hide the fade only; one pop to 1.25x (0.12 s) and back
 --          (0.2 s) on a call (pop). Reduced Motion: no bob, no scale-in, no pop.
 --   hidden while the need bubble shows over the pet (the bubble wins, the two never overlap), while the pet is held,
@@ -18,14 +18,20 @@
 --   build (false: no instances).
 local Follow=require(script.Parent.BubbleFollow)
 local Marker={};Marker.__index=Marker
-Marker.Small=22   -- px alone
-Marker.Big=32     -- px with another pet near
+-- Fable's G1 render review 7: the billboard is offset-sized (no distance scaling), so the 22 px box drew a ~16 px heart
+-- (the sprite's own margin): 26 alone, 34 crowded.
+Marker.Small=26   -- px alone
+Marker.Big=34     -- px with another pet near
 Marker.Grow=.25   -- s from one size to the other
 Marker.Near=15    -- studs: another pet this close grows it
-Marker.Lift=.55   -- studs over the pet's top (plus LiftScale of its height)
+-- Render review 4: on the body's top (the rig's body bounds: no hat, no charm), 0.45 studs + 10% of the body's height.
+Marker.Lift=.45   -- studs over the body's top (plus LiftScale of the body's height)
 Marker.LiftScale=.1
+Marker.Measure=.5 -- s between body measures (the height is smoothed by BubbleFollow)
+-- Render review 5: a grey or dark bond colour (the white Bear's) does not say "mine" on grass: the floor colour instead.
+Marker.Floor=table.freeze({color=Color3.fromHex("#FF8FC0"),saturation=.35,value=.6})
 Marker.Fade=.2    -- s in and out
-Marker.Rim=table.freeze({color=Color3.fromHex("#24304F"),grow=4,see=.35})
+Marker.Rim=table.freeze({color=Color3.fromHex("#24304F"),grow=4,see=.15}) -- render review 6: 0.35 was too weak in daylight
 Marker.Bob=table.freeze({height=.08,period=2.4})
 Marker.Show=table.freeze({from=.6,time=.2})
 Marker.Pop=table.freeze({to=1.25,up=.12,down=.2})
@@ -78,10 +84,32 @@ function Marker.bob(t,reduced)
 	if reduced then return 0 end
 	return Marker.Bob.height*math.sin(2*math.pi*(tonumber(t)or 0)/Marker.Bob.period)
 end
--- Pure: studs over the pet's origin for a measured `top`.
-function Marker.height(top)
+-- Pure: studs over the pet's origin for its body's `top` (over the origin) and the body's `height`.
+function Marker.height(top,height)
 	top=tonumber(top)or 1.5
-	return top+Marker.Lift+Marker.LiftScale*top
+	return top+Marker.Lift+Marker.LiftScale*(tonumber(height)or top)
+end
+-- Pure: the body's top over `origin` and its height, from the rig's body bounds (GardenPetVisual's bodyBoundsFrame and
+-- bodyBoundsSize: every posed piece but the charms; wearables are not pieces), else nil.
+function Marker.body(visual,origin)
+	if type(visual)~="table"or typeof(origin)~="Vector3"then return nil end
+	local frame,size=visual.bodyBoundsFrame,visual.bodyBoundsSize
+	if typeof(frame)~="CFrame"or typeof(size)~="Vector3"or size.Y~=size.Y or size.Y<=0 or size.Y==math.huge then return nil end
+	return math.max(0,frame.Position.Y+size.Y*.5-origin.Y),size.Y
+end
+-- Pure: hue-free saturation and value of a Color3 (HSV).
+function Marker.hsv(color)
+	local r,g,b=color.R,color.G,color.B
+	local max,min=math.max(r,g,b),math.min(r,g,b)
+	return if max<=0 then 0 else(max-min)/max,max
+end
+-- Pure: the heart's colour: the bond colour, or the floor pink when it is greyish (saturation under 0.35) or dark
+-- (value under 0.6). Also the edge key's ring and heart (PetCome).
+function Marker.tint(color)
+	if typeof(color)~="Color3"then return Marker.Floor.color end
+	local s,v=Marker.hsv(color)
+	if s<Marker.Floor.saturation or v<Marker.Floor.value then return Marker.Floor.color end
+	return color
 end
 
 local function call(fn,...)
@@ -131,9 +159,14 @@ function Marker:place(dt)
 	local part=pet and pet.model and pet.model.PrimaryPart
 	local origin=pet and pet.origin
 	if not part or typeof(origin)~="Vector3"then self.measure.part=nil;self.spot.at=nil;return end
-	if self.measure.part~=part then self.measure.part=part;self.measure.top=Follow.top(part,origin,1.5)end
+	local now=self:now()
+	if self.measure.part~=part or not self.measure.at or now-self.measure.at>=Marker.Measure then
+		local top,height=Marker.body(pet,origin)
+		if not top then top=Follow.top(part,origin,1.5)end -- before the first pose: the model's box
+		self.measure.part,self.measure.at,self.measure.top,self.measure.height=part,now,top,height
+	end
 	local reduced=call(self.deps.reduced)==true
-	local at=Follow.step(self.spot,origin,Marker.height(self.measure.top),dt,reduced)
+	local at=Follow.step(self.spot,origin,Marker.height(self.measure.top,self.measure.height),dt,reduced)
 	if at then self.anchor.CFrame=CFrame.new(at+Vector3.new(0,Marker.bob(self:now(),reduced),0))end
 end
 function Marker:now()return call(self.deps.clock)or os.clock()end
@@ -164,8 +197,8 @@ function Marker:step(dt)
 	local now=self:now()
 	self.scaler.Scale=Marker.scale(if show and self.shownAt then now-self.shownAt else nil,if self.poppedAt then now-self.poppedAt else nil,reduced)
 	if pet and show then
-		local color=call(d.color,pet)
-		if typeof(color)=="Color3"and self.heart.ImageColor3~=color then self.heart.ImageColor3=color end
+		local color=Marker.tint(call(d.color,pet))
+		if self.heart.ImageColor3~=color then self.heart.ImageColor3=color end
 	end
 	self.heart.ImageTransparency=self.alpha
 	self.rim.ImageTransparency=Marker.Rim.see+(1-Marker.Rim.see)*self.alpha
