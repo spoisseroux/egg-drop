@@ -13,3 +13,17 @@ Every row stays open until it is built and visible on his save.
 | 7 | "add some grow a garden esque gameplay things?" | Real-time growing in the garden (plant, wait, harvest) in our own way; ties to the nest and the tomorrow hook | Fable design | design |
 | 8 | "we need more adorableness factor, random cute viral moments, etc" | A list of small, random, cute moments (clip-worthy), sized; ties to clip-moments-next | Fable design | design |
 | 9 | "the merge game needs to feel insanely good too" | A feel pass on the merge deck: hits, merges, combos, sound, haptics; Fable critiques the current feel from captures | Fable design, then Opus | design |
+
+## Spencer's answers to Fable's garden questions (2026-12-09, in chat)
+
+| Q | Spencer's words | Decision |
+|---|---|---|
+| 1 Guests labelled? | "they dont need to be labelled, just show them, we know theyre not real bc theyre not with a player, have them roam aroubnd like chaos from sa2" | **No "guest" tag.** Guests just roam free: wander, play, nap, mingle, like a virtual-pet garden. Our own pets and look (genre feel, not a copy). Tapping one may still show its card. Overrides Fable's leaf-tag rule. |
+| 2 11 guests, 6/3 on slow phones | "sure" | Yes |
+| 3 Size 0.85 then 1.0 | "sure" | Yes: try `pet_scale` 0.85 first |
+| 4 Grow but always babies | "yes" | Yes |
+| 5 Sprout pot after slice 9 | "sure" | Yes |
+| 6 Guests before the social slices | "tes" (yes) | Yes |
+| 7 Odds 1/20, 1/200, +1 Star | "liek what?" | Explained in chat (golden fruit, golden guest, wishing star); awaiting his OK |
+| 8 Merge clip + vibration | "i will later" | Open, his to do |
+
