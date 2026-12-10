@@ -178,6 +178,12 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- AliveFreshBadge (PLAN-ONE-ENTRY C, qa-2026-11-29-beta55): NEW until tapped (FreshBadges: card stickers, swatch and roll-up
  -- dots); beta and Studio only. Off: no badge or dot anywhere (the server still records rack.fresh).
  AliveFreshBadge=true,
+ -- AliveMine / AliveCome / AlivePetcam (garden slice G1, artifacts/qa-2026-12-09/SLICE-G1-PLAN.md): the heart over my
+ -- own pet (PetMineMarker), the pet coming to me (call, stand still, arrival: GardenCome, PetCome) and the pet-weighted
+ -- camera (PetCamera inside CameraClamp). Their switches' missing value is OFF (Alive.Defaults), so live is unchanged.
+ AliveMine=true,AliveCome=true,AlivePetcam=true,
+ -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
+ PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,
  -- RareHatchAnnounce (server-wide rare hatch, 2026-11-30; Spencer: "something quick to build and push to live is server
  -- wide rare hatch notifications etc"): the kill switch for the chat line and star burst when anyone hatches an Epic or

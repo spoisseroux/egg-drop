@@ -55,6 +55,8 @@ function Pet.free(actor,ownerStill,shaken)
 	if actor.parkId or actor.park then return false,"park"end
 	if actor.peerId or actor.pairId or actor.action=="greet"then return false,"greeting"end
 	if actor.action=="focus"then return false,"focus"end
+	-- Garden slice G1 (`come`): coming to the owner or sitting at their feet; a snack trot would drag it away
+	if actor.action=="comeRun"or actor.action=="comeWalk"or actor.action=="comeSit"then return false,"come"end
 	if actor.behavior=="rest"or actor.action=="wanderPause"or actor.action=="settle"then return true end
 	if actor.behavior=="follow"then
 		if ownerStill==true or shaken==true then return true end

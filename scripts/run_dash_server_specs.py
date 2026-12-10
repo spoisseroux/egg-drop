@@ -25,7 +25,7 @@ LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
 # Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
 V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
-SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Server", "DeckAimGoals", "DeckEvents", "DeckStars", "DeckStarsAward", "DeckBests", "DeckDaily", "DeckDailyEgg", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
+SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Server", "GardenG1Server", "DeckAimGoals", "DeckEvents", "DeckStars", "DeckStarsAward", "DeckBests", "DeckDaily", "DeckDailyEgg", "Dash", "DashConfig", "DashWire", "DashDirector", "DashState", "DashPrize", "DashGating", "DashHost",
          "DashOffParity", "DashCrossVersion", "CloseProgress", "GardenHour", "GardenHourBook",
          # Beta (12) QA quick fixes: pet catch-up (G1), the fresh-save key switch (T1), finds near the player (G2).
          "PetCatchup", "CatchupConfig", "GardenState", "ProgressKey", "FreshSave", "FindsState", "FindsHost",
@@ -330,6 +330,8 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           "Beta66GiftHello", "Retention3", "Retention4",
           # Retention slice 5 (SLICE5-PLAN, Onboard `handoff`): the first session's hand-off cuts.
           "Retention5",
+          # Garden slice G1 (SLICE-G1-PLAN): the heart, the whistle, the pet camera and the pet scale (GardenG1 spec).
+          "GardenG1",
           # Server-wide rare hatch (2026-11-30): the chat line's colour, translator, rail fallback, escaping, burst gate.
           "RareHatchClient"]
 SPECS += CLIENT
@@ -425,6 +427,8 @@ def client_modules():
                     "Order4.lua", "NestCut.lua", "FavPrompt.lua", "RailFit.lua", "NotificationQueue.lua", "DeckCameraLock.lua",
                     # Retention slice 5: the hand-off cuts' switch and pure rules (Retention5 spec).
                     "OnboardHandoff.lua",
+                    # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
+                    "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.
                     "GiftGuide.lua",
                     # Onboarding part 2: the shop's gift mode, the lessons and their pointer.

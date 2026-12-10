@@ -178,7 +178,10 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 	-- QA v2 R2.3: the roam camera stays in front of the island's (invisible) collision.
 	self.cameraClamp=require(script.Parent.CameraClamp).new({run=RunService,
 		active=function()return not self.destroyed and self.mode=="Room"and not self.focusing and not self.dashHeld end,
-		world=function()return workspace:FindFirstChild("EggDropLounge")end})
+		world=function()return workspace:FindFirstChild("EggDropLounge")end,
+		-- garden slice G1 (Alive `petcam`): the pet-weighted camera's move, inside the clamp's step (nil: none)
+		offset=function(dt,cframe,focus)return self.petCamera and self.petCamera:offset(dt,cframe,focus)end})
+	self:garden1Start(gui,controls,progress,audio)
  self.companions.garden=self.garden
  -- Pet Park (K3): nil unless FeatureFlags.Park; companions drive their pets through it too.
  self.park=ParkClient.new({garden=self.garden,reduced=reduceEffects})
@@ -337,6 +340,7 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 				elseif actor then self.followState=PetFollow.activity(self.pet,actor,serverNow,dt,self.followState,reduced);lifeActor=actor
 				else self.followState = PetFollow.step(self.pet, root, dt, self.followState,reduced)end
 			else self.followState=nil;PetFollow.rest(self.pet)end
+			self.ownActor=lifeActor -- G1: the come's landing watch and the pet scale's wait read it
 			-- Beta 14 D2 (LifePet, Alive `snack`; nil off the beta): my pet's Dewdrop snack on top of the server's path.
 			if self.lifePetDrive then self.lifePetDrive(self.pet,lifeActor,serverNow,dt)end
 			if self.focusing and self.reduceEffects() and self.cameraTween then
@@ -352,7 +356,10 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
             self.pet.ownerNearStill=still and serverNow-self.ownerStillSince>=1 and(root.Position-self.pet.origin).Magnitude<=6
             -- FEEL-ALIVE B2/B3: look-at-owner and the owner-still sit (8 studs, 6 s).
             self.pet.ownerPosition=root and root.Position or nil;self.pet.ownerMoving=not still
-            self.pet.ownerStillNearFor=if still and(root.Position-self.pet.origin).Magnitude<=8 then serverNow-self.ownerStillSince else 0
+            -- G1 `come` (on, and the save's first petting saved): the server walks my pet to my feet and sits it there
+            -- (comeSit), so the in-place sit is off for it; a fresh save keeps today's sit
+            local comeSits=self.petCome~=nil and self.petCome:active()
+            self.pet.ownerStillNearFor=if still and not comeSits and(root.Position-self.pet.origin).Magnitude<=8 then serverNow-self.ownerStillSince else 0
             self:bondTricks(reduced) -- slice F: Hello, the quicker sit and the routines
             if self.pet.idleBeat and self.pet.idleBeat.kind then self.pet.poseDirty=true end
             self.pet.cosmeticTime=serverNow
@@ -399,6 +406,7 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
         self.focusKey:update(workspace.CurrentCamera,self.pet,gardenFocus)
 		if self.focusUI then self.focusUI:update(workspace.CurrentCamera, self.pet, self.petPrompt and self.petPrompt.Enabled) end
   self:updatePetContact(dt)
+  self:garden1Step(dt)
 	end)
 	for _, attribute in ipairs({ "MasteryRanks", "MasteryMask" }) do
 		watch(progress:GetAttributeChangedSignal(attribute), function()
@@ -407,6 +415,84 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 	end
 	watch(gui.Destroying, function() self:destroy() end)
 	return self
+end
+
+-- ── Garden slice G1 (artifacts/qa-2026-12-09/SLICE-G1-PLAN.md): the heart over my pet (`mine`), the whistle and the
+-- landing (`come`), the pet-weighted camera (`petcam`), and the pet size knob's rebuild (PetScale). Each switch off: the
+-- module draws nothing and the camera is untouched. Built here, never in init.client (its register limit).
+function Room:garden1Start(gui,controls,progress,audio)
+	local function alive(feature)
+		local ok,on=pcall(function()return require(ReplicatedStorage.Shared.Alive).on(feature)end)
+		return ok and on==true
+	end
+	local function ownRoot()
+		local character=Players.LocalPlayer.Character
+		return character and character:FindFirstChild("HumanoidRootPart")
+	end
+	self.petCamera=require(script.Parent.PetCamera).new({on=function()return alive("petcam")end,
+		pet=function()return self.pet and self.pet.origin end,
+		player=function()local root=ownRoot();return root and root.Position end,
+		reduced=function()return self.reduceEffects()==true end})
+	local okMarker,marker=pcall(function()
+		return require(script.Parent.PetMineMarker).new({on=function()return alive("mine")end,pet=function()return self.pet end,
+			reduced=function()return self.reduceEffects()==true end,image=PetAffection.BondHeartImage,
+			color=function(pet)return PetAffection.bondColor(pet.secondaryColor)end,
+			bubble=function()return self:needBubbleShown()end,
+			blocked=function()return self:garden1Blocked()end,
+			others=function()
+				local out={}
+				for _,entry in pairs(self.companions.active)do if entry.visual and entry.visual.origin then table.insert(out,entry.visual.origin)end end
+				return out
+			end})
+	end)
+	if okMarker then self.mineMarker=marker else warn("[Mine] "..tostring(marker))end
+	local okCome,come=pcall(function()
+		return require(script.Parent.PetCome).new({controls=controls,gui=gui,progress=progress,audio=audio,
+			cue=function()return self.shownPet and self.shownPet.cue end,pet=function()return self.pet end,
+			actor=function()return self.ownActor end,reduced=function()return self.reduceEffects()==true end,
+			image=PetAffection.BondHeartImage,color=function(pet)return PetAffection.bondColor(pet.secondaryColor)end,
+			onCall=function()if self.mineMarker then self.mineMarker:pop()end end,
+			roam=function()return self.controls.Visible==true and not self.dashHeld and not self.focusing end})
+	end)
+	if okCome then self.petCome=come else warn("[Come] "..tostring(come))end
+	local okScale,PetScale=pcall(function()return require(ReplicatedStorage.Shared.PetScale)end)
+	if okScale then table.insert(self.connections,PetScale.changed():Connect(function()self.petScaleDirty=true end))end
+end
+-- G1: is my pet owned by something the heart steps aside for (held, focus, the dash, the deck)?
+function Room:garden1Blocked()
+	local pet=self.pet
+	return pet==nil or self.mode~="Room"or self.target~="Room"or self.focusing==true or self.focusTransitioning==true
+		or self.dashHeld~=nil or pet.careState=="Carried"or pet.careState=="Docked"or pet.petting==true
+end
+-- G1: is a need bubble (NeedBubble's billboard) showing? Read a few times a second.
+function Room:needBubbleShown()
+	local now=os.clock()
+	if self.bubbleReadAt and now-self.bubbleReadAt<.2 then return self.bubbleShown==true end
+	self.bubbleReadAt=now
+	local shown=false
+	local playerGui=Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		for _,child in ipairs(playerGui:GetChildren())do
+			if child.Name=="EggDropNeedBubble"and child:IsA("BillboardGui")and child.Enabled then shown=true;break end
+		end
+	end
+	self.bubbleShown=shown
+	return shown
+end
+-- G1: every rendered frame, after the pets.
+function Room:garden1Step(dt)
+	if self.mineMarker then self.mineMarker:step(dt)end
+	if self.petCome then self.petCome:step(dt,workspace.CurrentCamera)end
+	-- PetScale changed: my pet is rebuilt at the new size once nothing holds it (focus, care, the dash, the deck, a park)
+	if self.petScaleDirty and self.pet then
+		local actor=self.ownActor
+		local held=self:garden1Blocked()or self.busy or(actor~=nil and(actor.parkId~=nil or actor.care~=nil))
+		if not held then
+			self.petScaleDirty=nil
+			local okScale,scale=pcall(function()return PetFactory.worldScale()end)
+			if okScale and type(scale)=="number"and math.abs((self.pet.worldScale or .72)-scale)>1e-3 then self:showPet(self.shownPet)end
+		end
+	elseif self.petScaleDirty and not self.pet then self.petScaleDirty=nil end
 end
 
 -- Idle beats on the 4 nearest visitor pets within 40 studs (seeded, local; B2).
@@ -1677,6 +1763,9 @@ function Room:destroy()
 	MovementLock.shared():release("deck")
 	WorldInput.set("deck", false)
 	if self.cameraClamp then self.cameraClamp:destroy();self.cameraClamp=nil end
+	if self.mineMarker then self.mineMarker:destroy();self.mineMarker=nil end
+	if self.petCome then self.petCome:destroy();self.petCome=nil end
+	self.petCamera=nil
  if self.care then self.care:destroy();self.care=nil end
  if self.careArms then self.careArms:destroy();self.careArms=nil end
  if self.coos then self.coos:destroy();self.coos=nil end

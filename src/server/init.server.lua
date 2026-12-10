@@ -167,6 +167,8 @@ task.spawn(function()local ok,problem=pcall(function()require(script.OnboardConf
 task.spawn(function()local ok,problem=pcall(function()require(script.WorldFeelConfig).start()end);if not ok then warn("[Feel] config not started: "..tostring(problem))end end)
 -- Player scale (PlayerScaleConfig): ConfigService player_scale (a number) and the owner's /scale. Ceiling off: nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.PlayerScaleConfig).start()end);if not ok then warn("[PlayerScale] config not started: "..tostring(problem))end end)
+-- Pet scale (garden slice G1, PetScaleConfig): ConfigService pet_scale (a number) and the owner's /petscale. Default 1.
+task.spawn(function()local ok,problem=pcall(function()require(script.PetScaleConfig).start()end);if not ok then warn("[PetScale] config not started: "..tostring(problem))end end)
 -- Garden finds off switch (FindsConfig): the same way, one key. With its build ceiling off nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.FindsConfig).start()end);if not ok then warn("[Finds] config not started: "..tostring(problem))end end)
 -- "This week" wardrobe pick off switch (ThisWeekConfig): the same way, one key. With its build ceiling off nothing starts.
@@ -515,6 +517,22 @@ local function catchupLanding(input,racing,pet)
 	end
 	return nil
 end
+-- Garden slice G1 (`come`): is `candidate` (the feet spot, an arrival spot) ground a pet may stand on? The catch-up
+-- landing's own test (walkable, within Rise of the owner's anchor, PetCatchup.clear: safe cells, the island walls);
+-- never up the cliff path or on the terrace (the come keeps to the lawn). The grounded spot, or nil.
+local function comeGround(candidate,anchor)
+	if typeof(candidate)~="Vector3"or typeof(anchor)~="Vector3"or not gardenScene()then return nil end
+	if petsUp()and(TierPets.up(anchor)or TierPets.up(candidate))then return nil end
+	local hushSafe=if hushHost~=nil and hushHost.open then Hush.safeCell else nil
+	local den=denLive()
+	local extraSafe=hushSafe
+	if den then extraSafe=function(x,z)return(hushSafe~=nil and hushSafe(x,z))or DenLayout.safeCell(den,x,z)end end
+	local probe=Vector3.new(candidate.X,anchor.Y,candidate.Z)
+	local spot=resolveGardenTarget(probe,nil)
+	if typeof(spot)=="Vector3"and PetCatchup.flat(spot,probe)<=.5 and math.abs(spot.Y-anchor.Y)<=PetCatchup.Rise
+		and PetCatchup.clear(spot.X,spot.Z,false,anchor,extraSafe)then return spot end
+	return nil
+end
 local garden = GardenState.new({sharedToyEnabled=false,now=function()return workspace:GetServerTimeNow()end,
 	publish=function(snapshot)
 		gardenShared:SetAttribute("Snapshot",HttpService:JSONEncode(snapshot))
@@ -538,6 +556,8 @@ local garden = GardenState.new({sharedToyEnabled=false,now=function()return work
     -- Beta (12) QA G1: pets catch up (PetCatchup; off unless its switch is on).
     catchup=function()return PetCatchup.on()end,
     landing=catchupLanding,
+    -- Garden slice G1: the pet comes to its owner (GardenCome; Alive `come`, missing = off: today's decide).
+    come=function()return require(script.GardenCome).on()end,
     -- Pets go up (TierPets): the catch-up gap along the route between floors; no settle sit on the path; no greeting
     -- across floors or on the path. All three answer today's default when the gate is closed (live).
     routeGap=function(pet,anchor)if not petsUp()then return nil end;return TierPets.routeDistance(pet,anchor)end,
@@ -606,7 +626,7 @@ local function gardenInput(board)
 	local position=root and root.Position or Vector3.zero
 	-- Charm ownership (Customization Egg): public() masks a saved charm the save does not own.
 	local preferences=PetAppearance.public(board.profile,board.nursery.state.hues,board.nursery.state.petHues,board.nursery.state.petMaterials,board.nursery.state.petToys,board.nursery.state.petFeatures,board.profile.companionId,board.nursery.state.petWearables,board.nursery.state)
-	return {petId=petId,owned=petId~=nil and NurseryCatalog.isOwned(inventory(board),petId),root=root,character=character,
+	local input={petId=petId,owned=petId~=nil and NurseryCatalog.isOwned(inventory(board),petId),root=root,character=character,
 		-- player scale: the carry anchor's offsets shrink with the avatar (PlayerScale)
 		carryPosition=root and(root.Position+(root.CFrame.LookVector*1.2+Vector3.new(0,.3,0))*require(ReplicatedStorage.Shared.PlayerScale).of(character))or nil,
 		alive=not board.closing and root~=nil and humanoid~=nil and humanoid.Health>0 and character:IsDescendantOf(workspace),
@@ -614,6 +634,22 @@ local function gardenInput(board)
 		anchor=if root then groundAnchor(board,petAnchor({root=root,position=position}),position)or Vector3.new(position.X,GardenLayout.groundAt(position.X,position.Z),position.Z)else Vector3.zero,
 		yaw=if root then math.atan2(root.CFrame.LookVector.X,root.CFrame.LookVector.Z)else 0,
 		charmVisible=preferences[petId]~=nil and preferences[petId].charmVisible==true}
+	-- Garden slice G1 (`come`, off: nothing added): the feet spot (Feet studs in front, safe ground, else nil), seated,
+	-- at the hatch machine; and the board's ComeReady (the switch on and the first petting saved) for the whistle.
+	local Come=require(script.GardenCome)
+	local comeOn=Come.on()
+	-- the feet spot only for a ready save (its first petting saved): before that no call and no walk-over move the Bear
+	local ready=if Come.ready(comeOn,board.nursery and board.nursery.state)then true else nil
+	if ready and root then
+		input.comeFeet=comeGround(Come.feetPoint(position,root.CFrame.LookVector),input.anchor)
+		input.seated=humanoid~=nil and(humanoid.SeatPart~=nil or humanoid.Sit==true)
+		local room=workspace:FindFirstChild("EggDropLounge")
+		local machine=room and room:FindFirstChild("EggMachine")
+		local body=machine and machine:FindFirstChild("Body")
+		input.atMachine=body~=nil and body:IsA("BasePart")and(body.Position-position).Magnitude<=Come.MachineRange
+	end
+	if board.folder and board.folder:GetAttribute("ComeReady")~=ready then board.folder:SetAttribute("ComeReady",ready)end
+	return input
 end
 local function gardenInputs()
 	local inputs={}
@@ -1302,6 +1338,8 @@ local function addPlayer(player)
 		player.Chatted:Connect(function(message) pcall(function() require(script.TierPetsConfig).command(message) end) end)
 		-- "/scale <0.6-1.2|clear>": the player's drawn scale (the world reads bigger), this server only.
 		player.Chatted:Connect(function(message) pcall(function() require(script.PlayerScaleConfig).command(message) end) end)
+		-- "/petscale <0.8-1.6|clear>": the garden pets' drawn size, a multiplier on 0.72 (garden slice G1), this server only.
+		player.Chatted:Connect(function(message) pcall(function() require(script.PetScaleConfig).command(message) end) end)
 		-- "/den <on|off|clear>": the Play Den switch, this server only.
 		player.Chatted:Connect(function(message) pcall(function() require(script.DenConfig).command(message) end) end)
 		-- "/netsim <rtt ms> [jitter ms] [loss %]" and "/netsim off" (Studio only): artificial Pocket Deck latency
@@ -1703,6 +1741,21 @@ gardenIntentRemote.OnServerEvent:Connect(function(player,packet)
 	if kind=="toyStart"or kind=="toyJoin"or kind=="toyCancel"then
         gardenToyResult:FireClient(player,{kind=kind,seq=packet.seq,status="Rejected",reason="ActivityRetired",actionId=packet.actionId});return
     end
+	if kind=="call"then
+		-- Garden slice G1 (`come`): the whistle. GardenCome.callGate first (the switch, the board's mode, the first
+		-- petting saved, a race, the 1.5 s gap, the pet's own state: held, care, park, lead, the first hatch's stand,
+		-- Focus, the deck), then GardenState:call. No reply: every screen sees the run in the snapshot.
+		if now-(board.comeAskAt or -math.huge)<.2 then return end
+		board.comeAskAt=now
+		local Come=require(script.GardenCome)
+		local gate={on=Come.on(),closing=board.closing,mode=board.mode,petted=Come.petted(board.nursery and board.nursery.state),
+			dash=board.dashHeld==true,last=board.comeCallAt,now=now,serverNow=workspace:GetServerTimeNow(),actor=garden.actors[player.UserId]}
+		if not Come.callGate(gate)then return end
+		board.comeCallAt=now -- the gap starts at the passed gate, whatever GardenState answers
+		garden:syncOne(player.UserId,gardenInput(board))
+		if garden:call(player.UserId)then garden:publish()end
+		return
+	end
 	if kind~="focus"and kind~="focusPulse"and kind~="focusEnd"then return end
 	board.gardenIntentAt=board.gardenIntentAt or {}
 	if now-(board.gardenIntentAt[kind]or -math.huge)<.1 then return end
@@ -3632,6 +3685,28 @@ local accumulator = 0
 local merged = {}
 RunService.Heartbeat:Connect(function(dt)
 	garden:step(dt,gardenInputs)
+	-- Garden slice G1 (`come`): the arrival run, once a session per board, the first time its pet is in the garden
+	-- (latched whatever the switch says then, so turning it on mid-session never moves anyone's pet).
+	for player,board in pairs(boards)do
+		local actor=board.comeArrival==nil and board.mode=="Room"and garden.actors[player.UserId]or nil
+		if actor and actor.mode=="Room"and not board.closing then
+			board.comeArrival=true
+			pcall(function()
+				local Come=require(script.GardenCome)
+				local input=garden.inputs[player.UserId]
+				local root=input and input.root
+				if not root or not root.Parent or not Come.arrivalDue({on=Come.on(),newSave=board.profile.newSave==true,
+					petted=Come.petted(board.nursery and board.nursery.state),mode=board.mode})then return end
+				for _,candidate in ipairs(Come.aheadPoints(root.Position,root.CFrame.LookVector,input.anchor.Y))do
+					local spot=comeGround(candidate,input.anchor)
+					if spot then
+						if garden:arrive(player.UserId,spot)then garden:publish()end
+						return
+					end
+				end
+			end)
+		end
+	end
 	petHello.state:step()
 	-- G1: the round runs Config.Pace simulation seconds per real second (same fixed
 	-- step, more steps). Everything stepped below is in simulation time; the Welcome

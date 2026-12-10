@@ -716,7 +716,9 @@ function Story:pop(reduced)
 	local ok=pcall(function()
 		local pet=Pets.byId.pip
 		local appearance=self.d.appearance and self.d.appearance("pip")or nil
-		local bear=require(script.Parent.PetFactory).new(self.folder,self.land,pet,.72,appearance)
+		-- G1: the pet size knob too (PetScale), so the garden's Bear never pops in size after the story
+		local Factory=require(script.Parent.PetFactory)
+		local bear=Factory.new(self.folder,self.land,pet,if Factory.worldScale then Factory.worldScale()else .72,appearance)
 		-- beta (36): "its feet not facing the camera": face the camera (the pet's front is +Z turned by yaw) and keep
 		-- the feet with the body (a focused pose plants nothing in the world)
 		local camera=self.camera

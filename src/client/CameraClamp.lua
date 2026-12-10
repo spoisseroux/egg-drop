@@ -27,16 +27,18 @@ function Clamp.resolve(focus,camera,hitDistance,pad,minDistance)
 end
 
 -- options: active() -> bool (garden roam), world() -> Instance (the lounge root) or nil,
--- run (RunService), cast(origin, radius, direction, params) -> RaycastResult (optional).
+-- run (RunService), cast(origin, radius, direction, params) -> RaycastResult (optional),
+-- offset(dt, cframe, focus) -> Vector3 or nil (garden slice G1's pet-weighted camera, PetCamera: the camera and its
+-- focus move by it first, then the cast runs from the moved focus; nil: exactly as before).
 function Clamp.new(options)
- local self=setmetatable({active=options.active,world=options.world,run=options.run,cast=options.cast,clamped=0},Clamp)
+ local self=setmetatable({active=options.active,world=options.world,run=options.run,cast=options.cast,offset=options.offset,clamped=0},Clamp)
  self.params=RaycastParams.new()
  self.params.FilterType=Enum.RaycastFilterType.Include
  self.params.RespectCanCollide=true
  if self.run and self.run.BindToRenderStep then
   self.bound=true
   -- After the camera module (Camera) and the modal cursor (Camera + 1).
-  self.run:BindToRenderStep(Clamp.Action,Enum.RenderPriority.Camera.Value+2,function()self:step()end)
+  self.run:BindToRenderStep(Clamp.Action,Enum.RenderPriority.Camera.Value+2,function(dt)self:step(dt)end)
  end
  return self
 end
@@ -54,7 +56,12 @@ function Clamp:castFrom(origin,direction)
  return result
 end
 
-function Clamp:step()
+-- Pure (G1): a camera CFrame and its focus moved by `shift` (rotation kept), or both unchanged.
+function Clamp.shifted(cframe,focus,shift)
+ if typeof(shift)~="Vector3"or shift.Magnitude<1e-4 then return cframe,focus,false end
+ return cframe+shift,focus+shift,true
+end
+function Clamp:step(dt)
  if self.destroyed then return false end
  local okActive,active=pcall(self.active)
  if not okActive or active~=true then return false end
@@ -67,6 +74,16 @@ function Clamp:step()
  local focus=camera.Focus.Position
  local offset=cframe.Position-focus
  if offset.Magnitude<=Clamp.MinDistance then return false end
+ -- G1 `petcam`: move the camera and its focus first (never turned), then cast from the moved focus
+ if self.offset then
+  local okShift,shift=pcall(self.offset,dt or 0,cframe,focus)
+  local moved
+  cframe,focus,moved=Clamp.shifted(cframe,focus,if okShift then shift else nil)
+  if moved then
+   camera.CFrame=cframe
+   camera.Focus=CFrame.new(focus)
+  end
+ end
  local hit=self:castFrom(focus,offset)
  local clamped=Clamp.resolve(focus,cframe.Position,hit and hit.Distance)
  if not clamped then return false end

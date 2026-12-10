@@ -58,11 +58,14 @@ function Companions:update(dt,serverNow)
 		end
 		table.sort(near, function(a, b) return a.distance < b.distance end)
 		local visible = {}
+		-- Garden slice G1: the pet size knob is part of the rebuild key (a changed PetScale rebuilds visitors' pets)
+		local okScale, scale = pcall(function() return require(ReplicatedStorage.Shared.PetScale).value() end)
+		if not okScale or type(scale) ~= "number" then scale = 1 end
 		local cap = if self.tiers then Companions.MaxRendered else Layout.ObserverCap
 		for index = 1, math.min(cap, #near) do
 			local item = near[index]
 			local entry = self.active[item.player]
-			if entry and (entry.pet ~= item.pet or entry.masteryMask ~= item.masteryMask or entry.rank ~= item.rank or entry.legacy ~= item.legacy) then
+			if entry and (entry.pet ~= item.pet or entry.masteryMask ~= item.masteryMask or entry.rank ~= item.rank or entry.legacy ~= item.legacy or entry.scale ~= scale) then
 				entry.visual:destroy()
 				entry = nil
 			end
@@ -76,7 +79,7 @@ function Companions:update(dt,serverNow)
                 visual.origin = if dock then start else Vector3.new(position.X, PetFollow.ground(position, visual), position.Z)
 				if dock then require(script.Parent.PetCarePose).set(visual,"Docked");visual.yaw=item.actor.yaw or 0;visual:update(0)end
 				visual.model:SetAttribute("CompanionOwnerId", item.player.UserId)
-				entry = { visual = visual, pet = item.pet, masteryMask = item.masteryMask, rank = item.rank, legacy = item.legacy }
+				entry = { visual = visual, pet = item.pet, masteryMask = item.masteryMask, rank = item.rank, legacy = item.legacy, scale = scale }
 				self.active[item.player] = entry
 			end
 			if entry.root~=item.root then entry.followState=nil;PetFollow.rest(entry.visual)end

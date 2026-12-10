@@ -4,6 +4,8 @@ local Shared=game:GetService("ReplicatedStorage").Shared
 local Activity=require(Shared.GardenActivity)
 local Layout=require(Shared.GardenLayout)
 local ToyReturn=require(script.Parent.GardenToyReturn)
+-- Garden slice G1 (`come`): the come's rules (options.come() says the switch is on; nil or false: today's decide).
+local Come=require(script.Parent.GardenCome)
 local Garden={};Garden.__index=Garden
 local function distance(a,b) return Vector2.new(a.X-b.X,a.Z-b.Z).Magnitude end
 function Garden.new(options)
@@ -136,7 +138,7 @@ function Garden:sync(inputs,freshOwnerId)
             local now=self.options.now()
             actor={ownerId=id,petId=input.petId,characterId=input.characterId,petGeneration=input.petGeneration or 0,generation=self:token(),mode=input.mode,
                 behavior="follow",actionId=self:token(),from=Activity.pack(input.anchor),to=Activity.pack(input.anchor),
-                startTime=now,endTime=now+.5,idleSince=now+.5,lastOwner=input.position,yaw=input.yaw or 0,
+                startTime=now,endTime=now+.5,idleSince=now+.5,lastOwner=input.position,ownerStillSince=now,yaw=input.yaw or 0,
                 dash=self.racers and self.racers[id]or nil}
             self.actors[id]=actor;self.dirty=true
             if input.mode=="Board" then self:reset(actor,input) end
@@ -159,6 +161,8 @@ function Garden:sync(inputs,freshOwnerId)
         if not standing and distance(actor.lastOwner,input.position)>.65 then
             actor.lastOwner,actor.idleSince=input.position,self.options.now()
             actor.wanderCount,actor.nextWanderAt=0,nil
+            -- G1 `come`: a new still spell starts (one walk-over each; comeSit ends below as any rest does)
+            actor.ownerStillSince=actor.idleSince
             -- Park pets stay in the playground while their owner walks around the kerb.
             -- The lead to the nest (Garden:lead) runs ahead on its own rules.
             if actor.mode=="Room" and actor.behavior~="follow" and not actor.park and not actor.dash and not actor.lead then self:release(actor);self:transition(actor,"follow",input.anchor,.5) end
@@ -219,9 +223,12 @@ function Garden:greeting(now,ordered)
         local first=ordered[i]
         -- Park pets greet only through the park director (6 s cadence, 45 s per pair).
         if first.mode~="Room" or first.pairId or first.park or first.dash or first.action=="firstStand" or first.lead or first.action=="leadCheer" or(first.behavior~="follow" and first.behavior~="rest") then continue end
+        -- G1 `come`: a pet coming to its owner, or sitting at their feet, is not taken off for a greeting
+        if Come.Actions[first.action] then continue end
         for delta=1,#ordered-1 do
             local second=ordered[(i+delta-1)%#ordered+1]
             if second.mode~="Room" or second.pairId or second.park or second.dash or second.action=="firstStand" or second.lead or second.action=="leadCheer" or(second.behavior~="follow" and second.behavior~="rest") then continue end
+            if Come.Actions[second.action] then continue end
             local a,b=self:position(first,now),self:position(second,now)
             if distance(a,b)>9 then continue end
             -- Pets go up: never across floors (a pet on the cliff path and one on the lawn under it). nil: as before.
@@ -357,12 +364,16 @@ function Garden:decide()
         if actor.lead then self:leadStep(actor,input,position,now);continue end
         -- Beta (12) QA G1: a pet too far behind, or stuck, hops to a landing by the owner (Room mode only).
         if actor.mode=="Room"and self:catchUp(actor,input,position,now)then continue end
+        -- Garden slice G1 (`come`): a call, a walk-over or the arrival run replaces the follow anchor with the come
+        -- target (the feet spot, or the follow anchor while the owner moves). Off: nil, today's anchor.
+        local come=self:comeWant(actor,input,now)
+        local anchor=if come then come.target else input.anchor
         -- v859 leash: too far from the owner ends any play or interaction (release frees a toy
         -- return, a greeting partner, a rest nook) and the pet walks back.
         local heading=Activity.vector(actor.to)
         if distance(position,input.position)>Layout.LeashRadius and(actor.behavior~="follow"or actor.toyActionId~=nil or actor.pairId~=nil
-            or heading==nil or distance(heading,input.anchor)>.2)then
-            self:release(actor);actor.idleSince=now;self:transition(actor,"follow",input.anchor,.6)
+            or heading==nil or distance(heading,anchor)>.2)then
+            self:release(actor);actor.idleSince=now;self:transition(actor,"follow",anchor,.6,come and come.action or nil)
             continue
         end
         if actor.toyActionId then continue end
@@ -370,14 +381,20 @@ function Garden:decide()
             if now>=actor.endTime then local prior=self:release(actor);self:resume(actor,input,prior)end
             continue
         end
-        if actor.behavior=="follow" then
+        -- G1 `come`: a walk-over may yet happen this still spell: the wander, the settle and the far pause wait for it
+        local pending=self:comeOn()and Come.pending(actor,input)
+        if actor.behavior=="follow"and come then self:comeMove(actor,input,position,now,come,heading)
+        elseif actor.behavior=="follow"and Come.Actions[actor.action]then
+            -- a come just ended (the owner walked off, the call ran out, the switch went off): the plain follow again
+            self:transition(actor,"follow",input.anchor,.5)
+        elseif actor.behavior=="follow" then
             local target=if actor.ownerId%2==0 then Layout.ToyWest else Layout.ToyEast
             local reachable=true
             for _,waypoint in ipairs({Layout.Lawn,target,Layout.Rest})do
                 if distance(input.position,waypoint)>Layout.LeashRadius-Layout.LeashMargin then reachable=false;break end
             end
             local wanderTurn=self.options.sharedToyEnabled==false or self.options.validWander~=nil and ((actor.wanderCount or 0)%2==0 or not reachable or self.toy.ownerId~=nil)
-            if now-actor.idleSince>=3.5 and now>=(actor.nextWanderAt or 0) and wanderTurn then
+            if now-actor.idleSince>=3.5 and now>=(actor.nextWanderAt or 0) and wanderTurn and not pending then
                 actor.nextWanderAt=now+7
                 if self.options.sharedToyEnabled==false and Layout.SitEvery and(actor.wanderCount or 0)%Layout.SitEvery==Layout.SitEvery-1
                     and(not self.options.canSettle or self.options.canSettle(position))then
@@ -395,9 +412,11 @@ function Garden:decide()
                 actor.toyReservation=self.toy.reservation
                 self:transition(actor,"investigate",target,duration,nil,nil,Layout.Lawn)
             elseif heading==nil or distance(heading,input.anchor)>.2 then self:transition(actor,"follow",input.anchor,.5)
-            elseif not reachable and now-actor.idleSince>=5 then self:transition(actor,"rest",position,2,"wanderPause")end
+            elseif not reachable and now-actor.idleSince>=5 and not pending then self:transition(actor,"rest",position,2,"wanderPause")end
         elseif now>=actor.endTime then
-            if actor.action=="nookApproach"then
+            if actor.action=="comeSit"and self:comeHold(actor,input,position,now)then
+                -- G1 `come`: still sitting at the owner's feet (held again in place, the same action)
+            elseif actor.action=="nookApproach"then
                 self:transition(actor,"rest",position,6,"nookRest")
                 local direction=input.position-position
                 local heading=math.atan2(direction.X,direction.Z)
@@ -422,6 +441,94 @@ function Garden:decide()
     end
     if self.park then self.park:schedule(now,ordered)end
     self:greeting(now,ordered)
+end
+-- ── Come to you (garden slice G1 part 3, Alive `come`; GardenCome's rules) ──────────────────────────────────────────
+-- options.come() -> true while the switch is on. Off (or no option): comeWant answers nil and every come field stays
+-- unset, so decide and the snapshot are today's.
+function Garden:comeOn()return self.options.come~=nil and self.options.come()==true end
+-- What the come wants of this actor now ({target, action, sit, kind}) or nil. A call past its time is dropped here.
+function Garden:comeWant(actor,input,now)
+    if not self:comeOn()then actor.call=nil;return nil end
+    if actor.call and now>actor.call.untilTime then actor.call=nil end
+    return Come.want(actor,input,now,(actor.ownerVelocity or Vector3.zero).Magnitude)
+end
+-- One decision for a pet the come wants: head for the come target (comeRun, comeWalk: the follow behaviour, so the
+-- transition's speed ramp, look-ahead and floors apply), and sit facing the owner once it is there and they stand.
+function Garden:comeMove(actor,input,position,now,come,heading)
+    -- arrived and the owner stands: sit (before the give-up below, so a walk that just made it still sits)
+    if come.sit and actor.action==come.action and heading~=nil and distance(heading,come.target)<=.2 and now>=actor.endTime
+        and distance(position,come.target)<=Come.Arrive then
+        self:comeSit(actor,input,position,now)
+        return
+    end
+    -- a still spell's walk-over that has not sat within WalkFor s gives up: the spell's walk-over is used, the plain
+    -- follow (and the wander and the settle) again
+    if come.kind=="still"and actor.action=="comeWalk"and actor.comeWalkAt and now-actor.comeWalkAt>=Come.WalkFor then
+        actor.comeLatch=actor.ownerStillSince;actor.comeWalkAt=nil
+        self:transition(actor,"follow",input.anchor,.5)
+        return
+    end
+    if heading==nil or distance(heading,come.target)>.2 or actor.action~=come.action then
+        if come.action=="comeWalk"and actor.action~="comeWalk"then actor.comeWalkAt=now end
+        self:transition(actor,"follow",come.target,.5,come.action)
+    end
+end
+-- The sit at the owner's feet: a brake, a turn to face them, a rest of SitHold s (PetSitPose.fromActivity sits it on
+-- every screen). The call is answered and this still spell's walk-over is used.
+function Garden:comeSit(actor,input,position,now)
+    local sample=Activity.sample(actor,now)
+    local yaw=sample and sample.yaw or actor.yaw or 0
+    local path,seconds,stop=Garden.leadSettle(position,Vector3.zero,yaw,input.position,Come.SitHold)
+    self:transition(actor,"rest",stop,seconds,"comeSit",nil,nil,{path=path,duration=seconds})
+    actor.from,actor.to=Activity.pack(position),Activity.pack(stop)
+    actor.call=nil;actor.comeLatch=actor.ownerStillSince;actor.idleSince=now
+end
+-- A comeSit that ran its length while the owner still stands (any move releases it in sync): held again in place,
+-- the same actionId (no stand-and-sit flicker). False: it follows as usual.
+function Garden:comeHold(actor,input,position,now)
+    if not self:comeOn()or actor.comeLatch~=actor.ownerStillSince or not Come.stillOk(input)or not Come.actorFree(actor,now)then return false end
+    local sample=Activity.sample(actor,now)
+    local yaw=sample and sample.yaw or actor.yaw or 0
+    actor.path={{from=Activity.pack(position),to=Activity.pack(position),v0={0,0,0},v1={0,0,0},duration=Come.SitHold,yaw=yaw,turn=0}}
+    actor.startTime,actor.endTime=now,now+Come.SitHold
+    actor.from,actor.to=Activity.pack(position),Activity.pack(position)
+    actor.idleSince=now;self.dirty=true
+    return true
+end
+-- The whistle (init's GardenIntent "call", after GardenCome.callGate): the call stands CallFor s and the pet sets off
+-- at once (never waiting for the next decision). False and a reason when this actor cannot come.
+function Garden:call(id)
+    local actor,input=self.actors[id],self.inputs[id]
+    local now=self.options.now()
+    if not input or not self:comeOn()then return false,"Off"end
+    local ok,why=Come.actorFree(actor,now)
+    if not ok then return false,why end
+    if actor.toyReservation then return false,"Toy"end
+    actor.call={untilTime=now+Come.CallFor}
+    self:release(actor)
+    local come=self:comeWant(actor,input,now)
+    if come then self:transition(actor,"follow",come.target,.5,come.action)else self.dirty=true end
+    return true
+end
+-- The arrival run (once a session, init latches it on the board): the pet appears at `spot` (Ahead studs in front of
+-- the owner, checked by init) with the catch-up hop, rests Catchup.Rest s, then the call runs it in. False when the
+-- pet is not free (it stays where it is).
+function Garden:arrive(id,spot)
+    local actor,input=self.actors[id],self.inputs[id]
+    local now=self.options.now()
+    if not input or typeof(spot)~="Vector3"or not self:comeOn()or not Come.actorFree(actor,now)or actor.toyReservation then return false end
+    local Catchup=self.Catchup or require(Shared.PetCatchup)
+    self.Catchup=Catchup
+    local sample=Activity.sample(actor,now)
+    local position=sample and sample.position or spot
+    self:release(actor)
+    actor.idleSince=now
+    self:transition(actor,"rest",spot,Catchup.Rest,"catchup",nil,nil,{path=nil,duration=Catchup.Rest})
+    actor.from=Activity.pack(spot);actor.to=Activity.pack(spot)
+    actor.hop={seq=(actor.hop and actor.hop.seq or 0)+1,from=Activity.pack(position),why="arrival"}
+    actor.catch={}
+    actor.call={untilTime=now+Catchup.Rest+Come.CallFor}
+    return true
 end
 -- Pets catch up (beta (12) QA G1, PetCatchup). options.catchup() says the switch is on; options.landing(input, racing)
 -- answers a checked landing by input.anchor or nil. Off (or no options): returns before touching the actor, so the
