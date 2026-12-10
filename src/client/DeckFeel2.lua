@@ -252,6 +252,34 @@ function F.flight(age)
  local u=(age-f.hold)/f.travel
  return u*u,math.clamp((u-.75)/.25,0,1)
 end
+-- Fable's Studio review 3: a burst of pops stacks 6 px up and 60 ms apart, at most 3 alive per merge point (within
+-- `near` px, born within `life` s); a 4th adds its points into the newest one there instead.
+F.PopStack=table.freeze({px=6,gap=.06,max=3,near=28,life=.7})
+-- Pure: `pops` the pool ({active, bx, by, born}); returns the new pop's place in the stack (0, 1, 2) and nil, or nil and
+-- the newest pop at that point to add into when the stack is full.
+function F.popStack(pops,x,y,now)
+ local s=F.PopStack
+ local count,newest=0,nil
+ for _,p in ipairs(pops)do
+  if p.active and p.born and now-p.born<s.life and math.abs((p.bx or 0)-x)<=s.near and math.abs((p.by or 0)-y)<=s.near then
+   count+=1
+   if not newest or p.born>newest.born then newest=p end
+  end
+ end
+ if count>=s.max then return nil,newest end
+ return count,nil
+end
+-- Fable's Studio review 1: the score card must be on screen (it and every GUI above it Visible, its ScreenGui on) for
+-- a pop to fly to it; otherwise the pop rises and fades as today (the welcome round hides the card).
+function F.shown(gui)
+ if typeof(gui)~="Instance"or not gui:IsA("GuiObject")or gui.AbsoluteSize.X<=0 then return false end
+ local node=gui
+ while node and node:IsA("GuiObject")do
+  if not node.Visible then return false end
+  node=node.Parent
+ end
+ return node~=nil and node:IsA("LayerCollector")and node.Enabled
+end
 F.Recoil=table.freeze({px=6,out=.04,back=.18})
 -- Pure: the tier V recoil's offset (px, down) `t` s in; nil when over. Out in 40 ms, back on the push's curve shape.
 function F.recoilAt(t,px)

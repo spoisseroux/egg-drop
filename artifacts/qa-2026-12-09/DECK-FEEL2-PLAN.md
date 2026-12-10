@@ -88,3 +88,29 @@ I cannot hear the cues, so the sound picks are by role and name; the checks belo
 | New Juice features | Each in `Juice.Features` and in the Reduced Motion and budget-level lists; budget level 2 gets no pop flights or recoil | `allows` returns false otherwise (AeroJuice:63-75) |
 | Lean partner in the draw | Lean partner found in the faces' 10 Hz check (BallFaces:186), not per frame | Low-end phones |
 | Test pass | The haptic map also needs `/alive asmr on` (Haptics:153) | |
+
+## Studio render review (Fable, 2026-12-10)
+
+Source: `deckfeel2-renders/contact.jpg` and frames f07, f10, f16, f19, f20 (2 fps stills of a 10 fps capture, no sound). I did not watch the mp4.
+
+**Verdict: GO to publish to the beta, switch off.** Nothing in the frames breaks the deck. No must-fix for the publish.
+
+What I can see:
+- **Pops fly:** yes. Gold numbers leave the merge and travel left (f16 "30", f20).
+- **Pip fuse:** the tick marks beside the well show during chains (f10).
+- **Bank:** consistent. f20 shows chain x3 with the score still at 1,070, so the HUD is holding the chain's points.
+- **Merge reads bigger:** rings and praise words land on the merge (f07, f10).
+
+What I cannot judge from these frames: push, white frame, LED flash, recoil, hit stop, lean, the bank landing. None was caught at 2 fps.
+
+Fix before Spencer turns the switch on (should, not publish blockers):
+
+1. **The welcome round has no score card.** Only Goals and Next show (f07 to f16), so pops fly toward an empty panel. When the score card is hidden, pops rise 18 px and fade as today.
+2. **Pops look cut at the well's left edge** (f20, a part glyph on the border). Either draw the flying pop in a layer above the panels so it reaches the card, or fade it out over the last 12 px inside the well. Check which is happening.
+3. **Pops pile up on a big merge** (f10: three numbers on top of each other, unreadable). Offset each pop in a burst by 6 px up and start each 60 ms after the last; at most 3 pops alive per merge point.
+
+From Spencer's phone clip:
+
+- A screen recording at 60 fps **with sound**, one round with the switch off, then one with it on. Not the welcome round, so the score card is up.
+- In it: a chain of 3 or more that is left to end (the fuse and the bank), and one tier V merge (white frame, recoil, LED, thunk).
+- His words on three things a clip cannot show: does the phone buzz at all; can he feel drop, merge and the second "heartbeat" tick as different; is the crunch pleasant or harsh at his usual volume.

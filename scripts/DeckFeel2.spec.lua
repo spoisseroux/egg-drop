@@ -430,6 +430,17 @@ return function(client,offline)
 			layer:merge({point=Vector2.new(0,0),radius=10,tier=5,id=1,x=0,y=0,worldRadius=2.35,now=20,cleared=true,
 				list={{id=2,tier=4,x=4.3,y=0,radius=1.88}}})
 			assert(layer:offset(2,20.04)==Vector2.zero,"a clear pushes nothing")
+			-- Fable's Studio review 3: a burst stacks (0, 1, 2), a 4th adds into the newest; another point, or an old pop, is its own.
+			local pool={}
+			for i=1,4 do pool[i]={active=false}end
+			local function add(i,x,y,now)local k,into=F.popStack(pool,x,y,now);if k then pool[i].active,pool[i].bx,pool[i].by,pool[i].born=true,x,y,now end;return k,into end
+			assert(add(1,100,100,0)==0 and add(2,104,98,.01)==1 and add(3,100,100,.02)==2)
+			local k,into=add(4,101,101,.03);assert(k==nil and into==pool[3],"full: into the newest")
+			assert(add(4,200,100,.03)==0,"another merge point")
+			assert(F.popStack(pool,100,100,.705)==2 and F.popStack(pool,100,100,.8)==0,"pops older than their life no longer count")
+			assert(F.PopStack.px==6 and F.PopStack.gap==.06 and F.PopStack.max==3)
+			-- Review 1: no score card on screen, no flight target.
+			assert(F.shown(nil)==false and F.shown({})==false)
 			-- Flights and the recoil.
 			assert(F.flight(0)==0 and F.flight(.1)==0 and near(F.flight(.55-1e-6),1,1e-4)and F.flight(.56)==nil)
 			assert(select(2,F.flight(.3))==0 and select(2,F.flight(.54))>0,"fades in its last quarter")

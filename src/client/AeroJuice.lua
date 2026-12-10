@@ -268,14 +268,16 @@ function Juice:tierFive(tier,jolt,deck,now)
  if jolt and jolt.recoil and self:can2("recoil")then jolt:recoil(now or os.clock(),Feel2.Recoil.px)end
  if deck and deck.flashLed and self:can2("led")then pcall(function()deck:flashLed(Themes.lightColor(5),Feel2.Led.seconds)end)end
 end
--- Deck feel 2 (8a): where a "+N" pop in `root` flies (the score card's centre, root px), or nil (today's rise).
+-- Deck feel 2 (8a): where a "+N" pop in `root` flies (the score card's centre, root px) and the score label, or nil
+-- (today's rise): also nil while the card is hidden (Fable's Studio review 1: the welcome round has no score card).
 function Juice:flightTarget(root)
  if not self:can2("flights")or typeof(root)~="Instance"then return nil end
  local deck=self.deckOf()
  local label=deck and deck.hud and deck.hud.score
- if typeof(label)~="Instance"or not label.Parent then return nil end
+ if typeof(label)~="Instance"or not label.Parent or deck.visible==false or not Feel2.shown(label)then return nil end
  local ok,target=pcall(function()return label.AbsolutePosition+label.AbsoluteSize/2-root.AbsolutePosition end)
- return if ok then target else nil
+ if not ok then return nil end
+ return target,label
 end
 
 local function put(self,object,key,value,force)

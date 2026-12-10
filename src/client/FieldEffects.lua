@@ -64,6 +64,10 @@ end
 local function put(self,object,key,value)
 	if object[key]~=value then object[key]=value;self.stats.writes+=1 end
 end
+-- Deck feel 2: a flown pop's label back in `root` (it landed, was reused, or the deck cleared).
+local function home(self,pop)
+ if pop.layer then pop.layer=nil;put(self,pop.label,"Parent",self.root)end
+end
 function Effects.new(parent)
 	local root=Instance.new("Frame");root.Name="FieldFeedback";root.BackgroundTransparency=1;root.Size=UDim2.fromScale(1,1)
 	root.Active,root.Selectable,root.ClipsDescendants=false,false,true;root.ZIndex=5;root.Parent=parent
@@ -78,7 +82,8 @@ function Effects.new(parent)
  caption.Active,caption.Selectable=false,false;caption.Visible=false;caption.ZIndex=5;caption.Font=Enum.Font.GothamBold;caption.TextSize=14
  caption.TextWrapped=true;caption.TextColor3=Color3.fromHex("#F4F8E9");caption.TextStrokeColor3=Color3.fromHex("#142D20");caption.TextStrokeTransparency=.25;caption.Parent=root
  self.caption=caption
- -- Four pooled "+N" score pops, oldest reused first. Colours come from the caller.
+ -- Four pooled "+N" score pops, oldest reused first. Colours come from the caller. Deck feel 2: a flying pop moves
+ -- into an unclipped layer over the deck (Effects:flightLayer) and comes back to `root` when it lands.
  self.pops={}
  for i=1,4 do
   local pop=Instance.new("TextLabel");pop.Name="ScorePop"..i;pop.BackgroundTransparency=1;pop.BorderSizePixel=0;pop.AnchorPoint=Vector2.new(.5,.5)
@@ -107,7 +112,7 @@ function Effects:clear()
  if self.trail then self.trail:clear()end
  if self.flourish then self.flourish:cancel()end
  if self.caption then put(self,self.caption,"Visible",false)end
- if self.pops then for _,pop in ipairs(self.pops)do pop.active=false;put(self,pop.label,"Visible",false)end end
+ if self.pops then for _,pop in ipairs(self.pops)do pop.active=false;put(self,pop.label,"Visible",false);home(self,pop)end end
  if self.aero then self.aero:hideAll()end
  self.captionUntil=nil
 	self.stats.active=0
@@ -258,18 +263,59 @@ end
 -- "+N" rises about 18 px and fades out within PopDuration. Reduced Effects keeps it
 -- still at the merge point and only fades. Writes go through put(); no allocation.
 function Effects:pop(point,radius,color,score,now)
+ local px,py=point.X,math.max(9,point.Y-radius*.4)
+ -- Deck feel 2 (Fable's Studio review 3): a burst at one point stacks 6 px up, 60 ms apart, 3 at most; a 4th adds
+ -- its points into the newest there. Off (or Reduced Motion, budget level 2): every pop as today.
+ local place=0
+ if self.aero and self.aero.can2 and not self.reduced and self.aero:can2("flights")then
+  local k,into=Feel2.popStack(self.pops,px,py,now)
+  if not k then
+   if into then into.score=(into.score or 0)+(tonumber(score)or 0);put(self,into.label,"Text","+"..tostring(into.score))end
+   self.stats.popMerged=(self.stats.popMerged or 0)+1
+   return
+  end
+  place=k
+ end
  local chosen
  for _,pop in ipairs(self.pops)do if not pop.active then chosen=pop;break end end
  if not chosen then for _,pop in ipairs(self.pops)do if not chosen or pop.start<chosen.start then chosen=pop end end;self.stats.popEvicted=(self.stats.popEvicted or 0)+1 end
- chosen.active,chosen.start,chosen.x,chosen.y=true,now,point.X,math.max(9,point.Y-radius*.4)
- -- Deck feel 2 (8a): the "+N" flies to the score card (AeroJuice:flightTarget, nil while off: today's rise).
- chosen.flight=if self.aero and self.aero.flightTarget and not self.reduced then self.aero:flightTarget(self.root)else nil
+ home(self,chosen)
+ local stack=Feel2.PopStack
+ chosen.active,chosen.start,chosen.x,chosen.y=true,now+place*stack.gap,px,py-place*stack.px
+ chosen.bx,chosen.by,chosen.born,chosen.score=px,py,now,tonumber(score)or 0
+ -- Deck feel 2 (8a): the "+N" flies to the score card (AeroJuice:flightTarget, nil while off or the card is hidden:
+ -- today's rise), in the unclipped flight layer (review 2), from the same spot on screen.
+ chosen.flight=nil
+ if self.aero and self.aero.flightTarget and not self.reduced then
+  local target,scoreLabel=self.aero:flightTarget(self.root)
+  local layer=target and self:flightLayer(scoreLabel)
+  if layer then
+   local shift=self.root.AbsolutePosition-layer.AbsolutePosition
+   chosen.flight,chosen.fx,chosen.fy,chosen.layer=target+shift,chosen.x+shift.X,chosen.y+shift.Y,layer
+   put(self,chosen.label,"Parent",layer)
+  end
+ end
  local label=chosen.label
  put(self,label,"Text","+"..tostring(score));put(self,label,"TextColor3",color);chosen.size=math.clamp(math.floor(radius*.5),15,24)
  put(self,label,"TextSize",if self.reduced then chosen.size else Effects.punchSize(chosen.size,0))
- put(self,label,"Position",UDim2.fromOffset(chosen.x,chosen.y));put(self,label,"TextTransparency",0);put(self,label,"TextStrokeTransparency",.1)
- put(self,label,"Visible",true)
+ put(self,label,"Position",if chosen.layer then UDim2.fromOffset(chosen.fx,chosen.fy)else UDim2.fromOffset(chosen.x,chosen.y))
+ put(self,label,"TextTransparency",0);put(self,label,"TextStrokeTransparency",.1)
+ put(self,label,"Visible",place==0) -- a stacked pop shows on its turn (updatePops)
  self.stats.pops=(self.stats.pops or 0)+1
+end
+-- Deck feel 2 (Fable's Studio review 2): the layer a flying pop crosses the deck in, made once in the score card's
+-- ScreenGui, never clipped (the well's root clips, so a pop leaving it was cut at the edge). nil: no flight.
+function Effects:flightLayer(label)
+ local gui=typeof(label)=="Instance"and label:FindFirstAncestorOfClass("ScreenGui")or nil
+ if not gui then return nil end
+ local layer=self.flights
+ if not layer or layer.Parent~=gui then
+  if layer then layer:Destroy()end
+  layer=Instance.new("Frame");layer.Name="Feel2PopFlights";layer.BackgroundTransparency=1;layer.BorderSizePixel=0
+  layer.Size=UDim2.fromScale(1,1);layer.Active,layer.Selectable,layer.ClipsDescendants=false,false,false
+  layer.ZIndex=50;layer.Parent=gui;self.flights=layer
+ end
+ return layer
 end
 function Effects:updatePops(now)
  for _,pop in ipairs(self.pops)do if pop.active then
@@ -278,12 +324,17 @@ function Effects:updatePops(now)
   local target=if self.reduced then nil else pop.flight
   local u,flightFade=nil,nil
   if target then u,flightFade=Feel2.flight(now-pop.start)end
-  if t>=1 or(target and not u)then pop.active=false;put(self,pop.label,"Visible",false)
+  if t<0 then
+   -- Deck feel 2: a stacked pop waits its 60 ms turn (Effects:pop), unseen.
+  elseif t>=1 or(target and not u)then pop.active=false;put(self,pop.label,"Visible",false);home(self,pop)
   else
+   put(self,pop.label,"Visible",true)
    local fade=if u then flightFade else math.clamp((t-.45)/.55,0,1)
    put(self,pop.label,"TextTransparency",fade);put(self,pop.label,"TextStrokeTransparency",.1+.9*fade)
    if not self.reduced then
-    if u then put(self,pop.label,"Position",UDim2.fromOffset(pop.x+(target.X-pop.x)*u,pop.y+(target.Y-pop.y)*u))
+    if u then
+     -- In the flight layer's px: from the pop's place in the well to the score card.
+     put(self,pop.label,"Position",UDim2.fromOffset(pop.fx+(target.X-pop.fx)*u,pop.fy+(target.Y-pop.fy)*u))
     else put(self,pop.label,"Position",UDim2.fromOffset(pop.x,pop.y-18*math.sin(math.min(t,1)*math.pi*.5)))end
     local k=math.clamp((now-pop.start)/Effects.PunchTime,0,1);k=1-(1-k)*(1-k)
     put(self,pop.label,"TextSize",Effects.punchSize(pop.size,k))
@@ -358,6 +409,7 @@ function Effects:destroy()
  self:clear();self.destroyed=true
  if self.juiceLinks then for _,link in ipairs(self.juiceLinks)do link:Disconnect()end;table.clear(self.juiceLinks)end
  self.trail,self.flourish=nil,nil
+ if self.flights then self.flights:Destroy();self.flights=nil end
  self.root:Destroy()
 end
 return Effects
