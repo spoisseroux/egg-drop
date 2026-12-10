@@ -23,3 +23,22 @@ The whistle key is right: it reads as a whistle, matches the dock keys, sits wel
 ## Re-shoot after the changes
 
 Same view: the walk-over sit, the whistle arrival, and following at 1.39 with the camera at 14 and at 11. Add one pet with a strong bond colour and the white Bear, so item 5 shows both branches.
+
+## Round 3 re-shoot (Fable, 2026-12-10)
+
+Renders: `r3-01`, `r3-02`, `r3-03`. By eye from downscaled stills.
+
+**Verdict: GO to publish to the beta.** No must-fix left.
+
+- **Sit spot: pass.** The pet is in clear view beside the player in all three, on the walk-over and on the whistle arrival, and clear of the thumbstick and the dock.
+- **Heart: pass.** Pink reads at once on the white Bear, by day-lit arch and at night, and it now belongs to the pet, not the player.
+- **Face: pass in r3-02 and r3-03.** The Bear shows a three-quarter face. In r3-01 the camera is on the player's front at night and the pet reads as a dark shape; that is lighting, not this slice.
+- **Scale 1.39: pass.** It reads as a pet, head still below the player's knee.
+- **Camera: 11 is the better default for the beta.** At 14.6 (r3-03) the Bear is small again; at 11.6 (r3-02) it holds its own.
+
+Carry forward, none blocking:
+
+1. **should:** trim the heart's lift from 0.45 to 0.30 studs. There is still about a head's height of air between Bear and heart in r3-02.
+2. **should:** the strong bond colour branch has not been seen. Shoot it when a coloured pet is on the save, or force one with `/unlockall`.
+3. **later:** a sitting pet at night needs a little fill so its face reads (r3-01). Take it with the night lighting pass.
+4. **later:** items 10 and 11 above stand.
