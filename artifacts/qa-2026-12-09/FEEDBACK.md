@@ -24,6 +24,6 @@ Every row stays open until it is built and visible on his save.
 | 4 Grow but always babies | "yes" | Yes |
 | 5 Sprout pot after slice 9 | "sure" | Yes |
 | 6 Guests before the social slices | "tes" (yes) | Yes |
-| 7 Odds 1/20, 1/200, +1 Star | "liek what?" | Explained in chat (golden fruit, golden guest, wishing star); awaiting his OK |
+| 7 Odds 1/20, 1/200, +1 Star | "liek what?", then "we dont need theyre odds stated, theyre just cute visuals/additives" | **No stated odds.** The rare moments (golden fruit, golden guest, wishing star) are cute visual extras, not a feature to advertise; Fable's rates stay as tuning. |
 | 8 Merge clip + vibration | "i will later" | Open, his to do |
 
