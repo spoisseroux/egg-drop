@@ -1,6 +1,11 @@
 # Egg Drop — remaining work
 
-- [ ] **Growth audit done (2026-12-13), waiting on Spencer:** `artifacts/audit-2026-12-13/PLAN.md` (Fable `FABLE-AUDIT.md`, Opus `CODE-AUDIT.md`). First: fix the silent save lockout (InvalidData shows 0 Stars, receipts never grant), ship the V4 funnel live and trim event names under the cap, then ship retention slices 1/3/4/5 live, read numbers + kid playtest, a $5/day measuring ad run (needs OK). Next: pals from eggs. Pause guests, growth, MGO, Clip Studio, reskins.
+- [ ] **Now: growth plan (Spencer 2026-12-13: "I agree with everything except the deck is too small on phone. Fix the rest. Skip ads for now. Thousands. Pass [on] new pets for now.")** Plan `artifacts/audit-2026-12-13/PLAN.md`.
+  - [ ] Slice H: save lockout repair, event names under the cap, write load, money mediums, switch truth (`SLICE-H-PLAN.md`; architect review running).
+  - [ ] L1 live ship: V4 funnel, petfirst/gifthere/handoff, order4 50%, mine/come/petcam, pet scale 1.39 (deckfeel2 off until Spencer's phone check).
+  - [ ] Game-page drafts (Fable, `GAME-PAGE-DRAFT.md`), for Spencer's OK.
+  - [ ] Slice 6 night-one pal (the Bunny) + Days together; slice 7/10 invite + Friend Egg; income passes when traffic allows.
+  - Not doing: deck well zoom (Spencer: the deck is fine), ads, Pal Egg / new pets.
 
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
 
