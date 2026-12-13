@@ -1,6 +1,6 @@
 -- Retention slice 5 (artifacts/retention-2026-12-03/SLICE5-PLAN.md R6 and its architect review; Onboard `handoff`): the
 -- client halves of the first session's hand-off cuts, fake deps only.
---   the switch: in Features/Attributes/Keys, default off, the session capture (and its reset)
+--   the switch: in Features/Attributes/Keys, default on since L1 (SLICE-H-PLAN), the session capture (and its reset)
 --   cut 1 Handoff.petCloseDue: 1.6 s after the plate, paid 0.3 s, no hand for 0.5 s; never unpaid, plate-less or not
 --      instant
 --   cut 2 Handoff.hiWait / calmFor / starsHeld; BearNeeds: "Pet me!" 0.3 s after the hand-off (never during it), 2.5 s on
@@ -25,11 +25,12 @@ return function(client)
 
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
-		test("switch: handoff appended, its attribute and key, default off (missing or malformed), the override wins",function()
+		test("switch: handoff appended, its attribute and key, default on since L1 (missing or malformed), the override wins",function()
 			assert(Onboard.Features[#Onboard.Features]=="handoff","appended last")
 			assert(Onboard.Attributes.handoff=="Onboard_handoff"and Onboard.Keys.handoff=="onboard_handoff")
-			assert(Onboard.Defaults.handoff==false)
-			assert(Onboard.resolve(nil,nil,true,"handoff")==false and Onboard.resolve("yes",nil,true,"handoff")==false,"missing or malformed: off")
+			assert(Onboard.Defaults.handoff==true)
+			assert(Onboard.resolve(nil,nil,true,"handoff")==true and Onboard.resolve("yes",nil,true,"handoff")==true,"missing or malformed: on (L1)")
+			assert(Onboard.resolve(false,nil,true,"handoff")==false,"explicit off: off, as before")
 			assert(Onboard.resolve(true,nil,true,"handoff")==true and Onboard.resolve(true,false,true,"handoff")==false)
 			assert(Onboard.resolve(nil,true,true,"handoff")==true and Onboard.resolve(true,true,false,"handoff")==false,"the ceiling")
 		end)
@@ -41,7 +42,7 @@ return function(client)
 			assert(Handoff.session()==true,"a mid-session flip never changes it")
 			Handoff.reset();assert(Handoff.session()==false,"a fresh session reads it again")
 			Onboard.inject({flags={OnboardingV3=true},studio=true})
-			Handoff.reset();assert(Handoff.session()==false,"the default: off")
+			Handoff.reset();assert(Handoff.session()==true,"the default: on since L1")
 			Onboard.inject({flags={OnboardingV3=false},studio=true,handoff=true})
 			Handoff.reset();assert(Handoff.session()==false,"no ceiling: off")
 			Handoff.reset()

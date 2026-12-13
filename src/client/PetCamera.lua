@@ -1,5 +1,5 @@
 -- The pet-weighted camera (garden slice G1 part 4, artifacts/qa-2026-12-09/SLICE-G1-PLAN.md, revised after the architect
--- review; Fable's LIVING-GARDEN-DESIGN section 3.2). The Alive `petcam` switch (missing = OFF).
+-- review; Fable's LIVING-GARDEN-DESIGN section 3.2). The Alive `petcam` switch (missing = ON since L1, SLICE-H-PLAN).
 -- While my own pet is within Range studs, the roam camera is moved (never turned, never zoomed) by Share of the
 -- (pet - player) offset projected onto the camera's right and up axes, capped at Cap studs, plus a Drop studs lower, eased
 -- by a critically damped spring of about Smooth s. The default camera recomputes its place from the subject every frame,
@@ -17,8 +17,9 @@ Cam.Smooth=.35 -- s: the spring's settle (critically damped)
 Cam.FirstPerson=1.5 -- studs camera to focus: closer is first person (off)
 Cam.Gap=.3     -- s without a step: the spring starts again from zero
 Cam.Epsilon=1e-3
--- Fable's G1 render review 9: with the switch on, on the beta place (and Studio) only, each character starts the roam
--- camera at StartZoom studs (from about 14; the player zooms freely after). Live never runs it.
+-- Fable's G1 render review 9: with the switch on, on the beta and live places (L1, SLICE-H-PLAN: Shared.Places.on, was
+-- the beta alone) and in Studio, each character starts the roam camera at StartZoom studs (from about 14; the player
+-- zooms freely after).
 Cam.StartZoom=11
 Cam.BetaPlace=107705084891479 -- Shared.Places.Beta
 
@@ -26,12 +27,12 @@ Cam.BetaPlace=107705084891479 -- Shared.Places.Beta
 function Cam.zoomPlace(env)
 	env=env or {}
 	local place,studio=env.place,env.studio
-	if place==nil then place=game.PlaceId end
 	if studio==nil then
 		local ok,isStudio=pcall(function()return game:GetService("RunService"):IsStudio()end)
 		studio=ok and isStudio==true
 	end
-	return place==Cam.BetaPlace or studio==true
+	local ok,on=pcall(function()return require(game:GetService("ReplicatedStorage").Shared.Places).on(place)end)
+	return(ok and on==true)or studio==true
 end
 -- Pure: the zoom to pin for one frame inside the player's [min, max] (the place's own limits win).
 function Cam.zoomWithin(start,min,max)

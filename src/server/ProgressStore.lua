@@ -30,16 +30,44 @@ end
 -- Wait briefly for request budget instead of letting a burst (server shutdown,
 -- many joins) fail and fall into slower retry paths. Never waits forever: the
 -- callers already retry and fence failed writes.
+-- Slice H3 (SLICE-H-PLAN): the lowest UpdateAsync budget seen since the last minute's log (nil: none seen).
+local lowWater = nil
+local function noteBudget(requestType, budget)
+	if requestType == Enum.DataStoreRequestType.UpdateAsync and type(budget) == "number" then
+		lowWater = if lowWater == nil then budget else math.min(lowWater, budget)
+	end
+end
 local function awaitBudget(requestType, maxWait)
 	if not DataStoreService then return end
 	local deadline = os.clock() + maxWait
 	while os.clock() < deadline do
 		local ok, budget = pcall(DataStoreService.GetRequestBudgetForRequestType, DataStoreService, requestType)
+		if ok then noteBudget(requestType, budget) end
 		if not ok or budget > 0 then return end
 		task.wait(0.25)
 	end
 end
 Store.awaitBudget = awaitBudget
+-- Slice H3: once a minute per server (live only: Studio has no DataStore here), the UpdateAsync budget's low-water mark
+-- over that minute. Pure: the line and whether it is a warning (under WarnBelow) for a low-water mark (nil: none seen).
+Store.BudgetLogSeconds = 60
+Store.WarnBelow = 20
+function Store.budgetLine(low)
+	if type(low) ~= "number" then return nil, false end
+	return "[Egg Drop] DataStore UpdateAsync budget low-water " .. tostring(low) .. " in the last minute", low < Store.WarnBelow
+end
+if DataStoreService then
+	task.spawn(function()
+		while true do
+			task.wait(Store.BudgetLogSeconds)
+			local ok, budget = pcall(DataStoreService.GetRequestBudgetForRequestType, DataStoreService, Enum.DataStoreRequestType.UpdateAsync)
+			if ok then noteBudget(Enum.DataStoreRequestType.UpdateAsync, budget) end
+			local line, low = Store.budgetLine(lowWater)
+			lowWater = nil
+			if line then if low then warn(line) else print(line) end end
+		end
+	end)
+end
 
 function Store:GetAsync(key)
 	if not backing then return clone(memory[key]) end

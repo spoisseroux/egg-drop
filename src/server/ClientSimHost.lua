@@ -674,7 +674,8 @@ end
 -- Beta 54 (DECK-LAG-PLAN, telemetry): what the first-session funnel has not heard of this session yet, as one-time event
 -- names: the takeover or fallback reason (NoHello, Desync, StateFail, JoinState, Stalled, Idle) and the first resync,
 -- prefixed "Welcome" for the Welcome round and "Deck" for a field. `state` is the session (board.lockstep, kept by the
--- caller across a fallback that clears it). Returns a list (often empty).
+-- caller across a fallback that clears it). Returns a list (often empty). Slice H2: FirstSession sends them all as the one
+-- event "ClientSim" with the name in CustomField01 (FirstSession.fold).
 local NO_EVENTS = table.freeze({})
 function Host.funnelEvents(state)
 	-- Nothing new (every Heartbeat of a healthy session): no garbage.

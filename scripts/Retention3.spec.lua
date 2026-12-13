@@ -5,7 +5,7 @@
 --   R4 (Onboard `gifthere`): the first gift's hop (GiftHop's timeline and controller, GiftChain's hopping step: only its
 --      own answer, Near a success, a stale or busy hop never opens the shop, a refusal leads); "Egg time!" (`pull`: after
 --      the hold and the free gifts, the course finished, once per save, its run, the machine, the latches)
---   the switches: default off (Onboard.Defaults), and with both off every rule reads as before
+--   the switches: default ON since L1 (SLICE-H-PLAN; Onboard.Defaults), and with both off every rule reads as before
 --   TeachMarks bits 23 and 24 (eggTime, eggTimeParked)
 -- Offline: scripts/run_dash_server_specs.py. Studio: require(PlayerScripts.Client.ZZSpecs.Retention3)(PlayerScripts.Client).
 return function(client)
@@ -61,11 +61,12 @@ return function(client)
 	end)
 
 	-- ── The switches and the teach bits ──────────────────────────────────────────────────────────────────────────────
-	test("switches: petfirst and gifthere default off (missing or malformed), true on, the override wins, the ceiling",function()
+	test("switches: petfirst and gifthere default on since L1 (missing or malformed), false off, the override wins, the ceiling",function()
 		for _,feature in ipairs({"petfirst","gifthere"})do
 			assert(table.find(Onboard.Features,feature)and Onboard.Attributes[feature]and Onboard.Keys[feature],feature)
-			assert(Onboard.Defaults[feature]==false)
-			assert(Onboard.resolve(nil,nil,true,feature)==false and Onboard.resolve("yes",nil,true,feature)==false,"missing or malformed: off")
+			assert(Onboard.Defaults[feature]==true)
+			assert(Onboard.resolve(nil,nil,true,feature)==true and Onboard.resolve("yes",nil,true,feature)==true,"missing or malformed: on (L1)")
+			assert(Onboard.resolve(false,nil,true,feature)==false and Onboard.resolve(nil,false,true,feature)==false,"explicit off: off, as before")
 			assert(Onboard.resolve(true,nil,true,feature)==true and Onboard.resolve(true,false,true,feature)==false)
 			assert(Onboard.resolve(nil,true,true,feature)==true and Onboard.resolve(true,true,false,feature)==false)
 		end

@@ -1,6 +1,6 @@
 -- Garden slice G1 (artifacts/qa-2026-12-09/SLICE-G1-PLAN.md and its "Revised after the architect review" table): the
 -- client halves, fake deps only.
---   live-safe defaults: Alive mine / come / petcam off when missing; PetScale.Default 1 (PetFactory's 0.72 unchanged)
+--   L1 defaults (SLICE-H-PLAN): Alive mine / come / petcam on when missing (false off); PetScale.Default 1 (0.72 unchanged)
 --   PetScale on the client: value() from the workspace attribute, clamped, 1 outside the ceiling
 --   the heart (PetMineMarker): 26 px alone growing to 34 px over 0.25 s with another pet within 15 studs (flat), back
 --     again; Reduced Motion jumps; hidden with the switch off, while a need bubble shows, while held / focus / dash / deck
@@ -25,9 +25,9 @@ return function(client)
 	local function vnear(a,b,e)return(a-b).Magnitude<(e or 1e-6)end
 
 	local ok,problem=pcall(function()
-		test("live-safe: the three switches are off when missing; the pet scale's default is today's size",function()
+		test("L1: the three switches are on when missing, off when set false; the pet scale's Default is today's size",function()
 			for _,f in ipairs({"mine","come","petcam"})do
-				assert(Alive.Defaults[f]==false and Alive.resolve(f,nil,nil,true)==false,f)
+				assert(Alive.Defaults[f]==true and Alive.resolve(f,nil,nil,true)==true and Alive.resolve(f,false,nil,true)==false,f)
 			end
 			assert(PetScale.Default==1 and near(PetScale.Base,.72))
 		end)
@@ -265,10 +265,11 @@ return function(client)
 			for _=1,120 do s.t+=1/60;o=cam:offset(1/60,cf,focus)end
 			assert(o==nil or near((o+Vector3.new(0,.4,0)).Magnitude,0,1e-3),"past 20: only the drop or nothing")
 		end)
-		test("start zoom: 11 studs once, beta and Studio only, inside the player's own limits, which come back",function()
+		test("start zoom: 11 studs once, the beta and live places (L1) and Studio, inside the player's own limits, which come back",function()
 			assert(Cam.StartZoom==11 and Cam.BetaPlace==107705084891479)
 			assert(Cam.zoomPlace({place=107705084891479,studio=false})and Cam.zoomPlace({place=1,studio=true}))
-			assert(not Cam.zoomPlace({place=96451847774961,studio=false}),"never live")
+			assert(Cam.zoomPlace({place=96451847774961,studio=false}),"live too (L1, Places.on)")
+			assert(not Cam.zoomPlace({place=1,studio=false}),"never another place")
 			assert(Cam.zoomWithin(11,.5,400)==11 and Cam.zoomWithin(11,12,400)==12 and Cam.zoomWithin(11,.5,8)==8)
 			local player={CameraMinZoomDistance=.5,CameraMaxZoomDistance=28}
 			local seen

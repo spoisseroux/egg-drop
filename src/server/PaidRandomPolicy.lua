@@ -2,7 +2,7 @@
 -- read of PolicyService per player. Fails CLOSED: until the policy says
 -- ArePaidRandomItemsRestricted == false, the player is treated as restricted (no Star
 -- packs, and every Star-priced egg gives the fixed next item instead of a roll).
-local Policy={Attempts=3}
+local Policy={Attempts=3,RecheckSeconds=60}
 local cache={} -- [userId] = true (restricted) | false (allowed)
 local inflight={}
 
@@ -53,11 +53,24 @@ function Policy.resolve(player,getInfo,wait)
 	return result
 end
 
--- Resolve on its own thread and call back (keeps the host's worker set unchanged).
-function Policy.resolveAsync(player,callback)
-	task.spawn(function()
-		local restricted=Policy.resolve(player)
-		callback(restricted)
+-- Has PolicyService answered for this player (a cached real answer)?
+function Policy.answered(player)
+	return player~=nil and cache[player.UserId]~=nil
+end
+-- Resolve on its own thread and call back (keeps the host's worker set unchanged). Slice H4 (SLICE-H-PLAN): while
+-- PolicyService has not answered, read again every RecheckSeconds and call back each time; stops once it has answered,
+-- when the callback returns false (the caller's board is gone), or when the player has left (forget ran).
+-- deps (specs): {get = getInfo, wait = fn(seconds), spawn = fn(fn)}.
+function Policy.resolveAsync(player,callback,deps)
+	deps=deps or {}
+	local wait=deps.wait or task.wait;
+	(deps.spawn or task.spawn)(function()
+		while true do
+			local restricted=Policy.resolve(player,deps.get,deps.wait)
+			if callback(restricted)==false or Policy.answered(player)then return end
+			wait(Policy.RecheckSeconds)
+			if player.Parent==nil then return end
+		end
 	end)
 end
 function Policy.forget(player)

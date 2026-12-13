@@ -9,6 +9,9 @@
 local UICopy={}
 
 local Table={
+ -- Slice H1 (SLICE-H-PLAN): the InvalidData notice (client SaveNotice). Not an end: the server checks the save again
+ -- every couple of minutes, Stars and Robux receipts are kept, and a rejoin later may load it.
+ saveCheck={short="Checking your save",detail="Your save is being checked. Your Stars are safe. Try rejoining in a few minutes.",narrow="Checking save",tiny="Check"},
  care={notice={busy="Machine busy · keep carrying",dry="Find a clear dry patch",closer="Move closer to your pet or machine",changed="Your pet changed · try again",ended="Machine session ended",saving="Wait for your pet save",retry="Couldn't complete · try again"}},
  qa={coach={welcome="Merge balls. Hatch a friend.",sayHi="Say hi to {pet}"},shortfall="{count} more Stars needed",shortfallOne="{count} more Star needed",loading="Getting the preview ready…",retryPreview="Retry preview"},
  hatch={

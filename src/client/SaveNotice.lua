@@ -1,4 +1,5 @@
 -- Presentation only: no transport, timers, profile mutations or inferred recovery.
+local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
 local Notice={}
 local neutral={Ready=true,Busy=true,Pending=true,Released=true}
 local copy={
@@ -8,7 +9,8 @@ local copy={
 	Locked={short="Waiting for session",detail="Waiting for your previous session to close.",narrow="Session wait",tiny="Wait"},
 	Retrying={short="Retrying save",detail="Saving progress. We'll retry automatically.",narrow="Save retry",tiny="Retry"},
 	SessionLost={short="Rejoin to continue",detail="Your session moved. Rejoin to continue.",narrow="Rejoin",tiny="Rejoin",terminal=true},
-	InvalidData={short="Save unreadable",detail="Your saved progress could not be read.",narrow="Unreadable",tiny="Error",terminal=true},
+	-- Slice H1: not terminal (the server retries the load every couple of minutes); calm words, through UICopy.
+	InvalidData={short=UICopy.get("saveCheck.short"),detail=UICopy.get("saveCheck.detail"),narrow=UICopy.get("saveCheck.narrow"),tiny=UICopy.get("saveCheck.tiny")},
 }
 for _,value in pairs(copy)do table.freeze(value)end
 table.freeze(copy)

@@ -1,6 +1,6 @@
 -- Return visits (retention SCOPE R1 + architect review, 2026-12-03). Pure: the "Return" custom event for a join by a
 -- save that has played before, read from the hatching save's `lastAt` (HatchProgress writes it on every lease renew,
--- about every 20 s, and in the release write; additive and optional: older saves have none, older builds keep it).
+-- about every 45 s since slice H3, and in the release write; additive and optional: older saves have none, older builds keep it).
 --   value     hours since the last lease write, whole, at most MaxHours
 --   field 1   how long away, a bucket ("<1h", "1-4h", "4-24h", "1-2d", "2-7d", "7d+")
 --   field 2   what was waiting for them: "egg" (a nest egg ready), "stamp" (today's stamp not claimed), "none"

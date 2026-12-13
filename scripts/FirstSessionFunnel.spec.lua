@@ -2,8 +2,11 @@
 -- once, in order (funnel fix 2026-11-23: an early step is a custom event; scripts/FirstSession.spec.lua),
 -- step 9 is a round started after the Bear, returning players get no funnel, and the analytics helpers build Roblox's custom
 -- field shape. Usage (Server): require(ServerScriptService.Server.ZZSpecs.FirstSessionFunnel)(ServerScriptService.Server)
+-- Slice H2: the legacy funnel is stopped on the game (FirstSession.LegacyFunnel false); on for this run, then put back.
 return function(server)
 	local FS=require(server.FirstSession)
+	local legacy=FS.LegacyFunnel
+	FS.LegacyFunnel=true
 	local Economy=require(server.EconomyAnalytics)
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
@@ -65,5 +68,6 @@ return function(server)
 		assert(hits==1)
 	end)
 
+	FS.LegacyFunnel=legacy
 	return cases
 end

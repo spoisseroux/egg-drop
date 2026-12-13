@@ -192,6 +192,8 @@ task.spawn(function()local ok,problem=pcall(function()require(script.TierConfig)
 task.spawn(function()local ok,problem=pcall(function()require(script.TierPetsConfig).start()end);if not ok then warn("[TierPets] config not started: "..tostring(problem))end end)
 -- The Play Den off switch (DenConfig): the same way, one key. With its build ceiling off nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.DenConfig).start()end);if not ok then warn("[Den] config not started: "..tostring(problem))end end)
+-- Slice H5: one line, once the publishers have loaded, with the switches on and off by group (SwitchSnapshot).
+pcall(function()require(script.SwitchSnapshot).start()end)
 remotes:SetAttribute("PetCharmVersion",require(ReplicatedStorage.Shared.PetCharmCatalog).Version)
 local gardenShared = child("Folder", "GardenState", ReplicatedStorage)
 local trays = child("Folder", "EggDropBoards", ReplicatedStorage)
@@ -1178,6 +1180,19 @@ local function logReturn(player, board, lastAt)
 		if name then Economy.event(player, name, value, fields) end
 	end)
 end
+-- Slice H1 (SLICE-H-PLAN, architect review): the load's SaveLoad event (Hatching.saveLoadEvent: a committed repair, or the
+-- InvalidData rejection with its failing validators), with a warn. A rejection is logged once a session (it is retried).
+local function logSaveLoad(player, board, handle)
+	local ok, name, value, fields = pcall(Nursery.saveLoadEvent, handle)
+	if not ok or not name then return end
+	handle.saveLoad = nil
+	if fields[1] == "invalid" then
+		if board.saveInvalidLogged then return end
+		board.saveInvalidLogged = true
+	end
+	warn("Egg Drop save load " .. tostring(fields[1]) .. " for " .. tostring(player.UserId) .. ": " .. tostring(fields[2]))
+	Economy.event(player, name, value, fields)
+end
 local function grantEarned(player, board)
 	if board.earnedRunning or #EarnedPets.owed(board.nursery.state) == 0 then return end
 	board.earnedRunning = true
@@ -1284,11 +1299,15 @@ local function addPlayer(player)
 	end
 	board.passes = {}
 	board.nextHeat = if Config.validHeat(profile.lastHeat) then profile.lastHeat else Config.DefaultHeat
+	logSaveLoad(player, board, nursery)
 	StoreService.join(board)
+	-- Slice H4: re-read on a 60 s backoff while PolicyService has not answered (an outage no longer hides packs and
+	-- fixes eggs for the whole session); stops once answered or when this board is gone.
 	PaidRandomPolicy.resolveAsync(player, function(restricted)
-		if boards[player] ~= board or board.closing then return end
+		if boards[player] ~= board or board.closing then return false end
 		board.nursery.restricted = restricted
 		publishNursery(board)
+		return true
 	end)
 	reset(board, Config.DefaultPreset)
 	publishNursery(board)
@@ -3923,13 +3942,21 @@ task.spawn(function()
 	end
 end)
 
-task.spawn(function()
-	while true do
-		task.wait(Nursery.RenewSeconds)
-		for player, board in pairs(boards) do
-			if not board.closing and not board.nurseryBusy and not board.nursery.busy then
-				task.spawn(function()
-					if board.nursery.status == "Locked" or board.nursery.status == "Unavailable" or board.nursery.status == "Temporary" then
+-- Slice H3 (SLICE-H-PLAN, architect review): the loop's two jobs, split. Retry: a failed or locked load every
+-- Nursery.RetrySeconds (20 s, as before), an InvalidData load every Nursery.InvalidRetrySeconds (slice H1: the first sighting
+-- starts the clock). Renew: the lease of every other board every Nursery.RenewSeconds (45 s; the lease lasts 150 s).
+do
+	local retryable = { Locked = true, Unavailable = true, Temporary = true }
+	-- Code review: a Retrying save with nothing pending (a failed lease write) is renewed on the fast loop, so the 150 s
+	-- lease fits about 7 attempts and the "Retrying save" notice clears quickly; anything pending stays on the 45 s loop.
+	local function fastRenew(board) return board.nursery.status == "Retrying" and board.nursery.pending == nil end
+	local function renewBoard(player, board)
+		local pending=board.nursery.pending
+		Nursery.renew(board.nursery)
+		if pending and board.nursery.pending~=pending then settleSnack(player,board,pending,true,"Saved")end
+		if boards[player] == board then publishNursery(board); publishState(board);if board.petContact then board.petContact:reconcile()end end
+	end
+	local function reload(player, board)
 						board.nurseryBusy = true
 						local candidateProfile = board.profile
 						if candidateProfile.loadFailed then candidateProfile = Progress.load(player.UserId) end
@@ -3941,6 +3968,7 @@ task.spawn(function()
 						if boards[player] ~= board or board.closing then Nursery.release(replacement); return end
 						board.nursery = replacement
 						board.nurseryBusy = false
+						logSaveLoad(player, board, replacement)
 						board.profileReady = SessionProfile.hydrate(board.profile, replacement)
 						if board.profileReady then
 							publishPetAppearance(board)
@@ -3974,17 +4002,38 @@ task.spawn(function()
 							Nursery.release(replacement)
 							replacement.status = "Unavailable"
 						end
-					else
-						local pending=board.nursery.pending
-						Nursery.renew(board.nursery)
-						if pending and board.nursery.pending~=pending then settleSnack(player,board,pending,true,"Saved")end
-					end
 					if boards[player] == board then publishNursery(board); publishState(board);if board.petContact then board.petContact:reconcile()end end
-				end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(Nursery.RetrySeconds)
+			for player, board in pairs(boards) do
+				if not board.closing and not board.nurseryBusy and not board.nursery.busy then
+					local status = board.nursery.status
+					local due = retryable[status] == true
+					if status == "InvalidData" then
+						if board.invalidRetryAt == nil then board.invalidRetryAt = os.clock() + Nursery.InvalidRetrySeconds
+						elseif os.clock() >= board.invalidRetryAt then board.invalidRetryAt = nil; due = true end
+					end
+					if due then task.spawn(reload, player, board)
+					elseif fastRenew(board) then task.spawn(renewBoard, player, board) end
+				end
 			end
 		end
-	end
-end)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(Nursery.RenewSeconds)
+			for player, board in pairs(boards) do
+				local status = board.nursery.status
+				if not board.closing and not board.nurseryBusy and not board.nursery.busy and not retryable[status] and status ~= "InvalidData"
+					and not fastRenew(board) then
+					task.spawn(renewBoard, player, board)
+				end
+			end
+		end
+	end)
+end
 
 -- Studio-only check hook (never in a live server): finish the current field's
 -- goals and budget so the real settle, award and quest paths run. "plain"

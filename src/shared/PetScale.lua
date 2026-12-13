@@ -2,16 +2,16 @@
 -- one live knob for how big the garden pets are drawn, a multiplier on PetFactory's 0.72. The PlayerScale pattern end to
 -- end: FeatureFlags.PetScale is the build ceiling (the beta and live places, or Studio); outside it the scale is 1.
 -- Inside it the value comes from, in order: the owner's chat override (`/petscale 1.18`, `/petscale clear`; beta and
--- Studio only), ConfigService `pet_scale`, else BetaDefault (1.39) on the beta place and in Studio, else Default. Default 1
--- is today's size, so live is unchanged
--- until the config says otherwise. The server publishes the resolved number as the workspace attribute PetScale.
+-- Studio only), ConfigService `pet_scale`, else BetaDefault (1.39) on the beta and live places (L1, SLICE-H-PLAN: live
+-- too, was the beta alone) and in Studio, else Default (1, any other place inside the ceiling).
+-- The server publishes the resolved number as the workspace attribute PetScale.
 -- Fable's 0.85 of authored size is 0.85 / 0.72 = 1.18 here; authored 1.0 is 1.39.
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Places=require(script.Parent.Places)
 local Scale={}
-Scale.Default=1      -- live: today's size until ConfigService says otherwise
-Scale.BetaDefault=1.39 -- the beta place and Studio with no config value (Fable's G1 render review 8: 1.18 did not read)
+Scale.Default=1      -- a place that is neither the beta nor live (inside the ceiling only in Studio-like tests)
+Scale.BetaDefault=1.39 -- the beta and live places and Studio with no config value (Fable's G1 render review 8: 1.18 did not read)
 Scale.Min,Scale.Max=.8,1.6
 Scale.Base=.72 -- PetFactory's garden scale (authored size times this)
 Scale.Attribute="PetScale"
@@ -33,17 +33,16 @@ function Scale.clamp(value)
 	if type(value)~="number"or value~=value or value==math.huge or value==-math.huge then return nil end
 	return math.clamp(value,Scale.Min,Scale.Max)
 end
--- Is this the beta place or Studio (where a missing config value means BetaDefault)? env as ceiling's.
+-- Is this the beta or live place, or Studio (where a missing config value means BetaDefault)? env as ceiling's.
+-- L1 (SLICE-H-PLAN): Places.on, the beta AND live places (was the beta id alone, so live drew 1).
 function Scale.beta(env)
 	env=env or injected or {}
 	local studio=env.studio
 	if studio==nil then studio=RunService:IsStudio()end
-	local place=env.place
-	if place==nil then place=game.PlaceId end
-	return place==Places.Beta or studio==true
+	return Places.on(env.place)or studio==true
 end
 -- Pure: the multiplier. Outside the ceiling always 1; inside: the override, else the config value, else BetaDefault
--- on the beta place or in Studio (`beta`), else Default (live).
+-- on the beta and live places or in Studio (`beta`), else Default.
 function Scale.resolve(configValue,override,ceiling,beta)
 	if ceiling==nil then ceiling=Scale.ceiling()end
 	if not ceiling then return 1 end

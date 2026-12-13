@@ -35,7 +35,7 @@ local Places=require(script.Parent.Places) -- Live release (2026-11-30): the bet
 -- needs that switch too. Missing = on. Off = the deck exactly as before.
 -- GROVE-BUILD-PLAN (qa-2026-11-28-grove, ARCH-REVIEW-GROVE 4): `grove` is the Hidden Grove round the island (GroveWorld,
 -- GroveLight: the hollow's ring, rays, motes, bubbles and lanterns, the floating-island backdrop hidden). It also needs
--- the Aero look (Shared.Grove.on). Like `windbed`, its missing value is OFF.
+-- the Aero look (Shared.Grove.on). Missing = on (slice H5: pinned in Alive.Defaults; it has shipped live since v1204).
 -- INFO-CARD-BRIEF (qa-2026-11-29-beta52): `infocard` is the glass info card (InfoCard, Shared.InfoCards): the Bonus Egg's
 -- card, a "?" on every Hatch eggs tile and every Things to do row, and the new Things to do order. Missing = on. Off = the
 -- nest's dotted "?" list, no new "?" discs and the Things order as before.
@@ -52,13 +52,15 @@ local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="A
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge",
  mine="AliveMine",come="AliveCome",petcam="AlivePetcam",deckfeel2="AliveDeckFeel2"})
--- What a missing or malformed config value means, where it is not on.
--- Beta 47: the grove ships ON on the beta (Spencer: "the new grove looks soo good"); the ceiling still keeps it off live.
+-- What a missing or malformed config value means (the ceiling first: off outside the beta and live places and Studio).
+-- Slice H5 (SLICE-H-PLAN, architect review): `grove` is pinned ON; it resolved on wherever ConfigService had no key
+-- (live included) since Places.on() (2026-11-30), so this states what live already runs.
 -- Garden slice G1 (artifacts/qa-2026-12-09/SLICE-G1-PLAN.md): `mine` the heart over my own pet, `come` the pet coming
--- to me (the whistle, standing still, the arrival run), `petcam` the pet-weighted camera. Off when missing, so the live
--- place is unchanged until a switch is set (scripts/GardenG1.spec.lua pins it).
--- deckfeel2 (DECK-FEEL2-PLAN): off when missing too, so the deck is unchanged until `/alive deckfeel2 on`.
-Alive.Defaults=table.freeze({windbed=false,mine=false,come=false,petcam=false,deckfeel2=false})
+-- to me (the whistle, standing still, the arrival run), `petcam` the pet-weighted camera. L1 (SLICE-H-PLAN, the live
+-- ship): ON when missing, so live behaviour is in the repo; a ConfigService false still turns each off
+-- (scripts/GardenG1.spec.lua pins both).
+-- deckfeel2 (DECK-FEEL2-PLAN): off when missing, so the deck is unchanged until `/alive deckfeel2 on` (Spencer's phone check).
+Alive.Defaults=table.freeze({windbed=false,grove=true,mine=true,come=true,petcam=true,deckfeel2=false})
 
 function Alive.attribute(feature)return "Alive_"..feature end
 function Alive.key(feature)return "alive_"..feature end

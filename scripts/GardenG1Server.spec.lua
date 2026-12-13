@@ -1,6 +1,7 @@
 -- Garden slice G1 (artifacts/qa-2026-12-09/SLICE-G1-PLAN.md and its "Revised after the architect review" table): the
 -- server and shared halves.
---   live-safe defaults: Alive mine / come / petcam off when missing, PetScale.Default 1, the flags in the build
+--   the L1 defaults (SLICE-H-PLAN): Alive mine / come / petcam ON when missing (a config false still turns each off),
+--     the pet scale's 1.39 on the beta and live places, Default 1 elsewhere, the flags in the build
 --   PetScale: clamp, resolve (ceiling, override, config, default), parse (/petscale, never /scale), PetScaleConfig's
 --     owner command publishing the workspace attribute
 --   the call's gate: off, onboarding (before the first petting), the deck, a race, held / care / park / lead / the first
@@ -46,21 +47,26 @@ return function(server)
 
 	local ok,problem=pcall(function()
 		-- ── Live-safe defaults ──────────────────────────────────────────────────────────────────────────────────────
-		test("live-safe: mine / come / petcam are Alive features whose missing value is OFF; PetScale.Default is 1",function()
+		test("L1 defaults: mine / come / petcam are Alive features whose missing value is ON; a config false is off as before",function()
 			for _,f in ipairs({"mine","come","petcam"})do
 				assert(table.find(Alive.Features,f),f.." listed")
-				assert(Alive.Defaults[f]==false,f.." default off")
-				assert(Alive.resolve(f,nil,nil,true)==false and Alive.resolve(f,"on",nil,true)==false,f.." missing or malformed: off")
+				assert(Alive.Defaults[f]==true,f.." default on (L1)")
+				assert(Alive.resolve(f,nil,nil,true)==true and Alive.resolve(f,"on",nil,true)==true,f.." missing or malformed: on")
+				assert(Alive.resolve(f,false,nil,true)==false and Alive.resolve(f,nil,false,true)==false,f.." explicit off: off, exactly as before")
 				assert(Alive.resolve(f,true,nil,true)==true and Alive.resolve(f,nil,true,true)==true,f.." set: on")
+				assert(Alive.resolve(f,nil,nil,false)==false,f.." no ceiling: off")
 				assert(Alive.key(f)=="alive_"..f and Alive.attribute(f)=="Alive_"..f)
 			end
+			assert(Alive.Defaults.deckfeel2==false and Alive.resolve("deckfeel2",nil,nil,true)==false,"deckfeel2 stays off until set")
 			assert(Flags.AliveMine==true and Flags.AliveCome==true and Flags.AlivePetcam==true and Flags.PetScale==true,"the ceilings")
-			assert(PetScale.Default==1 and PetScale.resolve(nil,nil,true)==1,"today's size by default")
-			-- Fable's G1 render review 8: the beta (and Studio) default is 1.39; live stays 1; a config value wins on both
+			assert(PetScale.Default==1 and PetScale.resolve(nil,nil,true)==1,"Default 1 off the beta and live places")
+			-- Fable's G1 render review 8: 1.39; L1 (SLICE-H-PLAN): live too; a config value wins on both
 			assert(PetScale.BetaDefault==1.39 and PetScale.resolve(nil,nil,true,true)==1.39 and PetScale.resolve(nil,nil,true,false)==1)
 			assert(PetScale.resolve(1.18,nil,true,true)==1.18 and PetScale.resolve(nil,1.0,true,true)==1)
 			assert(PetScale.beta({place=107705084891479,studio=false})and PetScale.beta({place=1,studio=true}))
-			assert(not PetScale.beta({place=96451847774961,studio=false})and not PetScale.beta({place=1,studio=false}),"live and other places: Default")
+			assert(PetScale.beta({place=96451847774961,studio=false}),"live: 1.39 (L1)")
+			assert(PetScale.resolve(nil,nil,true,PetScale.beta({place=96451847774961,studio=false}))==1.39)
+			assert(not PetScale.beta({place=1,studio=false}),"another place: Default")
 			assert(PetScale.resolve(1.3,nil,false)==1,"no ceiling: 1")
 			assert(near(PetScale.world(1),.72)and near(PetScale.world(1.18),.72*1.18),"a multiplier on 0.72")
 		end)
@@ -80,7 +86,7 @@ return function(server)
 			assert(PetScale.parse("/petscale")==nil and PetScale.parse("/petscale big")==nil and PetScale.parse("/scale 1.2")==nil)
 			assert(PlayerScale.parse("/petscale 1.2")==nil,"/scale never answers /petscale")
 			assert(PetScale.ceiling({flags={PetScale=true},place=1,studio=false})==false,"another place")
-			assert(PetScale.ceiling({flags={PetScale=true},place=96451847774961,studio=false})==true,"live opens the knob (its default is 1)")
+			assert(PetScale.ceiling({flags={PetScale=true},place=96451847774961,studio=false})==true,"live opens the knob (its default is 1.39 since L1)")
 			assert(PetScale.ceiling({flags={},place=107705084891479,studio=true})==false,"no flag")
 		end)
 		test("PetScaleConfig: /petscale publishes the workspace attribute; clear goes back to the config or Default",function()

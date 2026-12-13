@@ -4,8 +4,12 @@
 -- never reaches the caller; only brand-new rank-0 saves get a funnel; FeatureFlags.FirstSessionFunnel=false logs nothing.
 -- Usage (Server): require(ServerScriptService.Server.ZZSpecs.FirstSession)(ServerScriptService.Server)
 -- Offline: DASH_SPECS="FirstSession" python scripts/run_dash_server_specs.py <luau.exe>
+-- Slice H2: the legacy funnel is stopped on the game (FirstSession.LegacyFunnel false); this spec turns it on for its run
+-- to keep the old paths checked, and puts it back.
 return function(server)
 	local FS=require(server.FirstSession)
+	local legacy=FS.LegacyFunnel
+	FS.LegacyFunnel=true
 	local Players=game:GetService("Players")
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
@@ -229,5 +233,6 @@ return function(server)
 		Onboard.inject(nil)
 		assert(okRun,problem)
 	end)
+	FS.LegacyFunnel=legacy
 	return {passed=#cases,cases=cases}
 end

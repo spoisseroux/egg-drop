@@ -5,7 +5,8 @@
 --   HatchProgress: the arm in the hello's write (needHi), never switched; acquire's "order3" for a past-hello save; a bad
 --   arm dropped; the backfill keeps order3's rules for a save with an arm (no tuck waiver from the gift); the snapshot
 --   OnboardGuard Ladder4 (hi, tuck, tour, stamp, allset) and the tuck clock that waits for the Outfit; guardContext
---   OnboardConfig: `/onboard order4 on|off|clear`, the share through accept, 0 until loaded and with Things off
+--   OnboardConfig: `/onboard order4 on|off|clear`, the share through accept, 0 until loaded and with Things off; L1
+--     (SLICE-H-PLAN): a missing (or dropped) key is 0.5 once loaded, an explicit false 0 as before
 --   the funnel: FirstSession.v4Arm per save; the Favourite's beats (Onboard.beatParts, route)
 -- Offline: scripts/run_dash_server_specs.py. Studio: require(ServerScriptService.Server.ZZSpecs.Retention4Server)(Server).
 return function(server)
@@ -239,8 +240,16 @@ return function(server)
 			assert(r.config.command("/onboard order4 off")and r.attr.Onboard_order4==0)
 			assert(r.config.command("/onboard order4 clear")and r.attr.Onboard_order4==.25)
 			local pct=rig({onboard_order4=50});pct.config.start();assert(pct.attr.Onboard_order4==.5)
-			local junk=rig({onboard_order4="half"});junk.config.start();assert(junk.attr.Onboard_order4==0,"a string is dropped: 0")
-			local none=rig({});none.config.start();assert(none.attr.Onboard_order4==0,"no key: 0 (everyone order3)")
+			local junk=rig({onboard_order4="half"});junk.config.start();assert(junk.attr.Onboard_order4==.5,"a string is dropped: the default")
+			local none=rig({});none.config.start()
+			assert(none.shares[1]==0,"before the config loads: 0 (no pick from the default)")
+			assert(Config.DefaultShare==.5 and none.attr.Onboard_order4==.5,"L1: no key, once loaded: 0.5")
+			local no=rig({onboard_order4=false});no.config.start();assert(no.attr.Onboard_order4==0,"an explicit false: 0 (everyone order3), as before")
+			local fail=rig({});fail.config=Config.new({service=function()error("down")end,now=function()return 0 end,ceiling=function()return true end,
+				hold=function()end,set=function(name,value)fail.attr[name]=value end,share=function(value)table.insert(fail.shares,value)end,
+				things=function()return true end,watch=function()end,wait=function()error("stop")end,
+				spawn=function(fn)pcall(fn)end,warn=function()end})
+			fail.config.start();assert(fail.attr.Onboard_order4==0,"never loaded: 0, never the default")
 			local off=rig({onboard_order4=1},false);off.config.start();assert(off.attr.Onboard_order4==0,"Things off: 0")
 		end)
 

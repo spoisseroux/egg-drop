@@ -196,6 +196,7 @@ Verified before publish: 301 runtime sources match Studio; 498 script containers
 3. Translations: `python scripts/export_localization_csv.py`, then `python scripts/sync_localization.py`; record "translations synced (N add/update, M delete)" in the build's entry (AGENTS.md).
 4. Test content stripped (ZZSpecs), Rojo disconnected.
 5. Live only: the store listing audit (AGENTS.md); record "listing audited: ...".
+6. Save build stamp (slice H1): raise `Hatching.Build` in `src/server/HatchProgress.lua` when the build adds a save field, validator or catalogue id. Rollbacks: an older build never repairs a record a newer build stamped (it loads as written or stays InvalidData), so roll forward rather than back; a rollback build that must load those records has to raise `Hatching.Build` and accepts the older repairs.
 
 ---
 

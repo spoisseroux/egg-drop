@@ -148,7 +148,10 @@ SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Se
          "ExistingSaves", "RollbackV1203",
          # Test unlock (2026-11-30, Spencer: "we should always have access to everything in testing"): the owner's /unlockall
          # refuses on live and for a non-owner, grants everything on the beta and in Studio, and v1203 keeps it on a rollback.
-         "TestUnlock"]
+         "TestUnlock",
+         # Slice H (artifacts/audit-2026-12-13/SLICE-H-PLAN.md): the save lockout repair and its SaveLoad event, the lease
+         # timings, the store's re-checks and announce, the switch snapshot.
+         "SliceH"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -336,7 +339,10 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           # Garden slice G1 (SLICE-G1-PLAN): the heart, the whistle, the pet camera and the pet scale (GardenG1 spec).
           "GardenG1",
           # Server-wide rare hatch (2026-11-30): the chat line's colour, translator, rail fallback, escaping, burst gate.
-          "RareHatchClient"]
+          "RareHatchClient",
+          # Slice H2 (SLICE-H-PLAN): every custom event name the server can send, counted from the source (EventNameScan),
+          # pinned at 70 or fewer (Roblox drops names past its cap silently). Listed with the client specs for the scan.
+          "EventNames"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -521,6 +527,7 @@ def client_modules():
     out["client/InitModal"] = "return function(clientUI,isPickerOpen,journal,nurseryView,gameMenu,modal)\n" + modal + "\nreturn clientUI.anyModalOpen\nend"
     out["client/MovementLock"] = (ROOT / "src/client/MovementLock.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
+    out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()
     out["client/WorldGroveFixture"] = grove_fixture()
     out["client/GroveKitMaterials"] = grove_kit_materials()
@@ -545,6 +552,78 @@ def grove_fixture():
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_world_grove_assets
     return build_world_grove_assets.fixture_lua(ROOT / "scripts" / "fixtures")
+
+
+def event_name_scan():
+    """Slice H2 (EventNames.spec): the custom event names src/server sends, read statically. Economy.event/eventNow with a
+    literal name (an `if .. then "A" else "B"` gives both), the literal names in the modules whose events the host sends
+    on (DeckEvents' name=, ReturnVisit's return, FirstSession's V4 constants, HatchProgress' SaveLoadEvent), the
+    EggOpened_ family resolved at its three sites, and firstSession:record / deps.record names (literal, or a literal
+    prefix with a sample suffix: FirstSession.fold decides what is sent). FirstSession's own records are left to the
+    spec, which drives the module. Any other non-literal name at a send site is listed in `unknown`."""
+    server = ROOT / "src/server"
+    direct, recorded, prefixes, passthrough, unknown = set(), set(), set(), [], []
+    def lua_list(values):
+        return "{" + ",".join(repr(v).replace("'", '"') for v in sorted(values)) + "}"
+    # (the glob includes init.server.lua)
+    for path in sorted(server.glob("*.lua")):
+        text = path.read_text(encoding="utf-8")
+        name = path.name
+        for m in re.finditer(r"Economy\.event(?:Now)?\(\s*player\s*,\s*([^,)]+)", text):
+            arg = m.group(1).strip()
+            lit = re.fullmatch(r'"(\w+)"', arg)
+            both = re.fullmatch(r'if .+ then "(\w+)" else "(\w+)"', arg)
+            if lit:
+                direct.add(lit.group(1))
+            elif both:
+                direct.update(both.groups())
+            elif arg in ("name", "e.name", "last.name"):
+                passthrough.append(f"{name}:{arg}")
+            elif arg == '"EggOpened_" .. tostring(family' or arg == '"EggOpened_"..egg':
+                pass
+            else:
+                unknown.append(f"{name}: Economy.event {arg}")
+        if name == "DeckEvents.lua":
+            direct.update(re.findall(r'name\s*=\s*"(\w+)"', text))
+        if name == "ReturnVisit.lua":
+            direct.update(re.findall(r'return\s+"(\w+)"\s*,', text))
+        if name == "FirstSession.lua":
+            direct.update(re.findall(r'FirstSession\.V4(?:Event|LeftAt)\s*=\s*"(\w+)"', text))
+            continue
+        if name == "HatchProgress.lua":
+            direct.update(re.findall(r'Hatching\.SaveLoadEvent\s*=\s*"(\w+)"', text))
+        for m in re.finditer(r'(?:firstSession:|deps\.)record\(\s*([^)]*)\)', text):
+            arg = m.group(1).strip()
+            lit = re.fullmatch(r'"(\w+)"', arg)
+            pre = re.match(r'"(\w+)"\s*\.\.', arg)
+            if lit:
+                recorded.add(lit.group(1))
+            elif pre:
+                prefixes.add(pre.group(1))
+            elif arg in ("value", "name"):
+                passthrough.append(f"{name}:record({arg})")
+            else:
+                unknown.append(f"{name}: record({arg})")
+        for m in re.finditer(r'\brecord\(\s*"(\w+)"\s*\)', text):
+            if name == "WelcomeLockstep.lua":
+                recorded.add(m.group(1))
+    # The EggOpened_ family: EconomyAnalytics.eggOpened's callers (a literal family, or itemKind: toy / feature), the
+    # literal EggOpened_<x> names, and init's daily rack eggs (the `names` table's keys at that site).
+    init = (server / "init.server.lua").read_text(encoding="utf-8")
+    eggs = set(re.findall(r'"EggOpened_(\w+)"', init))
+    for path in sorted(server.glob("*.lua")):
+        text = path.read_text(encoding="utf-8")
+        eggs.update(re.findall(r'Economy\.eggOpened\(\s*player\s*,\s*"(\w+)"', text))
+        if re.search(r'Economy\.eggOpened\(\s*player\s*,\s*itemKind\b', text):
+            eggs.update(["toy", "feature"])
+    rack = re.search(r'local names=\{([^}]*)\}[^\n]*\n(?:.*\n){0,30}?.*"EggOpened_"\.\.egg', init)
+    if rack:
+        eggs.update(re.findall(r'(\w+)=', rack.group(1)))
+    else:
+        unknown.append("init.server.lua: the daily rack's EggOpened_ names table was not found")
+    direct.update("EggOpened_" + egg for egg in eggs)
+    return ("return{direct=" + lua_list(direct) + ",recorded=" + lua_list(recorded) + ",prefixes=" + lua_list(prefixes)
+            + ",passthrough=" + lua_list(set(passthrough)) + ",unknown=" + lua_list(set(unknown)) + "}")
 
 
 def egg_entry_scan():

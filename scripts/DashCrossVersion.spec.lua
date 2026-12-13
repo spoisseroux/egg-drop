@@ -79,6 +79,10 @@ return function(_,offline)
 		-- Retention R1 (2026-12-03): the lease renew and release now stamp the save's `lastAt` (an additive field the base
 		-- build never writes); everything else must still match byte for byte.
 		for i,line in ipairs(out)do out[i]=string.gsub(line,'"lastAt":%d+,?',"")end
+		-- Slice H1 (2026-12-13): every hatching write carries the writing build's stamp (`build`), additive too.
+		for i,line in ipairs(out)do out[i]=string.gsub(line,'"build":%d+,?',"")end
+		-- Slice H3: the lease lasts 150 s (was 90): its expiry is the lease's own clock, not the player's data.
+		for i,line in ipairs(out)do out[i]=string.gsub(line,'("lease":{"expiresAt":)%d+','%10')end
 		return out
 	end
 	test("off: every reply, snapshot and save of a three-day script is the base build's, byte for byte",function()

@@ -538,9 +538,13 @@ local function flushPending()
 	end
 end
 
+-- Slice H3 (SLICE-H-PLAN, architect review): a dirty profile is flushed every FlushSeconds (was 12 s). Not folded into
+-- the hatching writes (the same key, but the profile must save while hatching is not Ready). Leaving, a hatch, and
+-- BindToClose still flush at once.
+Progress.FlushSeconds = 30
 task.spawn(function()
 	while true do
-		task.wait(12)
+		task.wait(Progress.FlushSeconds)
 		flushPending()
 	end
 end)

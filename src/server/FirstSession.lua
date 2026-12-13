@@ -23,6 +23,28 @@ local Economy = require(script.Parent.EconomyAnalytics)
 
 local FirstSession = {}
 FirstSession.__index = FirstSession
+-- Slice H2 (SLICE-H-PLAN, architect review): the onboarding funnel (LogOnboardingFunnelStepEvent: the 9-step table and
+-- v3's 11 steps) is stopped; the v4 named funnel and V4Beat replace it. With this false no step, no Early_* and no
+-- FunnelOutOfOrder_* is sent, and the v3 hooks' own custom events (FirstMachine, FirstSpend, ...) stop with them; the
+-- tables stay for the dashboard's history. Specs may set it true to check the old paths.
+FirstSession.LegacyFunnel = false
+-- Slice H2: the custom event names folded into one name each (Roblox drops names past its cap silently), the old name
+-- in CustomField01: the client's onboarding events (Onboard.Events), the client-run deck's takeovers and resyncs
+-- (ClientSimHost.funnelEvents), TeachGraduated_<reason> and OnbWatchdog_<action> (the suffix alone in the field).
+FirstSession.Folds = table.freeze({ { prefix = "TeachGraduated_", name = "TeachGraduated", strip = true },
+	{ prefix = "OnbWatchdog_", name = "OnbWatchdog", strip = true },
+	{ prefix = "WelcomeSim", name = "ClientSim" }, { prefix = "DeckSim", name = "ClientSim" } })
+-- Pure: the event name a record() name is sent as, and its field (nil: the name as it is, no field).
+function FirstSession.fold(name)
+	if type(name) ~= "string" then return name, nil end
+	if Onboard.Events[name] then return "Onboard", name end
+	for _, rule in ipairs(FirstSession.Folds) do
+		if string.sub(name, 1, #rule.prefix) == rule.prefix then
+			return rule.name, if rule.strip then string.sub(name, #rule.prefix + 1) else name
+		end
+	end
+	return name, nil
+end
 
 -- Step numbers are the funnel's identity on the dashboard: never renumber, only append.
 FirstSession.Steps = table.freeze({
@@ -163,7 +185,7 @@ function FirstSession.new(player, profile, options)
 	end
 	local ok, problem = pcall(self.delay, FirstSession.FiveMinutes, function()
 		self:record("FiveMinutes")
-		if not self:queue("afterFive") then self:afterFive() end
+		if FirstSession.LegacyFunnel and not self:queue("afterFive") then self:afterFive() end
 	end)
 	if not ok then
 		warn("Egg Drop could not schedule the first-session timer:", problem)
@@ -296,6 +318,7 @@ function FirstSession:hit(hook, detail)
 	else
 		self:beat(hook)
 	end
+	if not FirstSession.LegacyFunnel then return false end
 	if hook == "BoardReady" then return self:advance(1) end
 	if self:queue("hit", hook, detail) then return false end
 	if not self.v3 then
@@ -315,6 +338,7 @@ end
 
 -- By number, in the session's table (older call sites and the specs).
 function FirstSession:advance(step)
+	if not FirstSession.LegacyFunnel then return false end
 	if step == 1 and self.v3 == nil then return self:advanceOld(1) end
 	if self:queue("advance", step) then return false end
 	if self.v3 then return self:advanceV3(step) end
@@ -339,6 +363,7 @@ end
 -- started after step 4 is the player's second round (step 9; it logs once step 8 has).
 function FirstSession:roundStarted()
 	if self.beats[FirstSession.V4Beats.BearMet] then self.v4RoundAfterBear = true end
+	if not FirstSession.LegacyFunnel then return end
 	if self:queue("roundStarted") then return end
 	if self.v3 then
 		-- v3: a round started after the Bear was met (the custom event SecondRound); its settle is step 9.
@@ -360,19 +385,23 @@ end
 -- A round's reward began to settle. v3 only: the first one started after the Bear is SecondRoundDone.
 function FirstSession:roundSettled()
 	if self.v4RoundAfterBear then self:beat("DeckLesson") end
+	if not FirstSession.LegacyFunnel then return end
 	if self:queue("roundSettled") then return end
 	if self.v3 and self.roundAfterBear then
 		self:advanceV3(FirstSession.V3Steps.SecondRoundDone)
 	end
 end
 
--- A one-time custom event. In v3, FirstPet, FiveMinutes and TenMinutes are steps too (held until their turn).
+-- A one-time custom event (slice H2: sent under its folded name, FirstSession.fold). In v3, FirstPet, FiveMinutes and
+-- TenMinutes are steps too (held until their turn; the legacy funnel only).
 function FirstSession:record(name)
 	self:beat(name)
 	if not self.milestones[name] then
 		self.milestones[name] = true
-		self:emit("event", name, 1)
+		local event, field = FirstSession.fold(name)
+		if field ~= nil then self:emit("event", event, 1, self:pack({ field })) else self:emit("event", event, 1) end
 	end
+	if not FirstSession.LegacyFunnel then return end
 	if name == "FirstPet" or name == "FiveMinutes" or name == "TenMinutes" then
 		if self:queue("recordStep", name) then return end
 		self:recordStep(name)

@@ -114,7 +114,20 @@ local function listWeek(itemId, now)
 	return ThisWeek.week(now)
 end
 
-local Hatching = { LeaseSeconds = 90, RenewSeconds = 20 }
+-- Slice H3 (SLICE-H-PLAN, architect review): the lease is renewed every RenewSeconds and lasts LeaseSeconds (was 20 / 90,
+-- about 3 writes a minute per player on the one key). A failed or locked load is retried every RetrySeconds (a separate
+-- loop in init.server); a crashed server's lease now runs out after up to 150 s, so the worst-case rejoin after a crash
+-- grows from about 110 s to about 170 s (lease plus one retry). A Retrying save with nothing pending is renewed on the
+-- RetrySeconds loop too (about 7 attempts inside one lease). An InvalidData load is retried every InvalidRetrySeconds
+-- (slice H1: a later build or the player's other session may fix it).
+local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, InvalidRetrySeconds = 120 }
+-- Slice H1: the build stamp written on every hatching write (`state.build`, the highest build that wrote the record; an
+-- optional additive field no validator reads). A record stamped by a newer build is never repaired here (an older build
+-- would drop that build's catalogue ids and fields): every load repair is undone and the record loads as it is, or stays
+-- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
+-- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
+-- Bump it with every publish that adds a save field, validator or catalogue id.
+Hatching.Build = 20261213
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -269,8 +282,48 @@ local function validV10(state)return validVersion(state,10,false)and Wearables.v
 -- First hello (G2 2026-11-25): optional additive `firstHello` on v11, valid when missing (no version bump).
 -- Deck v2 Daily: optional `deckDailyDay` (the game day the Daily's +3 was last paid), valid when missing.
 local function validDeckDaily(state)return state.deckDailyDay==nil or(type(state.deckDailyDay)=="string"and #state.deckDailyDay<=16)end
-local function valid(state)return validDeckDaily(state)and validVersion(state,11,false)and Onboard.armValid(state)and PaintPots.valid(state)and BallThemes.valid(state)and Lifetime.valid(state)and PlayDate.valid(state)and Coach.valid(state)and TeachMarks.valid(state)and StarterBonus.valid(state)and FirstHello.valid(state)and WelcomeGift.valid(state)and Bond.valid(state)and Stats.valid(state)and Stats.validBoosts(state)and StatEggs.valid(state)and Names.valid(state)and Wearables.valid(state)and QuestState.valid(state.quests)and MaterialState.valid(state)and ToyState.valid(state)and FeatureState.valid(state)and Guard.valid(state)and Purchases.valid(state)and Faceplates.valid(state)end
+-- Slice H1: the v11 check as a named list, in the order of the old AND (so `valid` short-circuits exactly as before and
+-- keeps its exact truth value; scripts/SliceH.spec.lua pins it on fixtures). failingValidators names the ones that fail.
+Hatching.Validators=table.freeze({
+	{name="deckDaily",fn=validDeckDaily},{name="version",fn=function(state)return validVersion(state,11,false)end},
+	{name="onboardArm",fn=Onboard.armValid},{name="paintPots",fn=PaintPots.valid},{name="ballThemes",fn=BallThemes.valid},
+	{name="lifetime",fn=Lifetime.valid},{name="playDate",fn=PlayDate.valid},{name="coach",fn=Coach.valid},
+	{name="teachMarks",fn=TeachMarks.valid},{name="starterBonus",fn=StarterBonus.valid},{name="firstHello",fn=FirstHello.valid},
+	{name="welcomeGift",fn=WelcomeGift.valid},{name="bond",fn=Bond.valid},{name="stats",fn=Stats.valid},
+	{name="boosts",fn=Stats.validBoosts},{name="statEggs",fn=StatEggs.valid},{name="names",fn=Names.valid},
+	{name="wearables",fn=Wearables.valid},{name="quests",fn=function(state)return QuestState.valid(state.quests)end},
+	{name="material",fn=MaterialState.valid},{name="toy",fn=ToyState.valid},{name="feature",fn=FeatureState.valid},
+	{name="guard",fn=Guard.valid},{name="purchases",fn=Purchases.valid},{name="faceplates",fn=Faceplates.valid},
+})
+local validators=Hatching.Validators
+local function valid(state)
+	for _,check in ipairs(validators)do if not check.fn(state)then return false end end
+	return true
+end
 Hatching.validV10,Hatching.valid=validV10,valid
+-- Slice H1 (support and the SaveLoad event): every validator that fails `state`, by name, in order. Each check runs on
+-- its own (pcall'd: a check that throws on a broken record counts as failing), so a broken save names all its problems.
+function Hatching.failingValidators(state)
+	local out={}
+	for _,check in ipairs(validators)do
+		local ok,passed=pcall(check.fn,state)
+		if not(ok and passed)then table.insert(out,check.name)end
+	end
+	return out
+end
+-- Slice H1: the build stamp. stampOf: the record's stamp, 0 when it has none, math.huge when it is malformed (read as
+-- newer: never repaired). stamp: the highest build that wrote it (never lowered by an older build).
+local function stampOf(state)
+	local value=if type(state)=="table"then state.build else nil
+	if value==nil then return 0 end
+	return if integer(value)then value else math.huge
+end
+local function stamp(state)
+	if type(state)~="table"then return end
+	local now=stampOf(state)
+	state.build=if now==math.huge or now<Hatching.Build then Hatching.Build else now
+end
+Hatching.stampOf=stampOf
 
 -- Upgrade only inside the lease-acquisition UpdateAsync callback. Legacy
 -- duplicate marks and already-earned sparkle finishes survive without new credits.
@@ -380,9 +433,18 @@ function Hatching.load(userId, profile, adapter)
 		return handle
 	end
 	local reason = "Unavailable"
+	-- Slice H1 (architect review): what this acquire run repaired or dropped, and the validators a rejected run failed.
+	-- Reset at the top of every run (UpdateAsync may run the callback more than once); nothing is saved in the record.
+	local repairs, failing = {}, nil
+	local function note(name) if not table.find(repairs, name) then table.insert(repairs, name) end end
 	local function acquire(previous)
+		repairs, failing = {}, nil
 		local root = if type(previous) == "table" then clone(previous) else legacyRecord(profile)
 		local state = root.hatching
+		-- Slice H1 (code review): a record a newer build stamped keeps every field as written. The repairs below still
+		-- run (their order is unchanged) and are then undone; nothing repaired is committed.
+		local newer = type(state) == "table" and stampOf(state) > Hatching.Build
+		local original = if newer then clone(state) else nil
 		-- Customization Egg (plan §2.2, R3): this acquire creates the save when it has no hatching
 		-- yet. A record with no hatching but signs of play under the old charm rules (a saved charm
 		-- choice or a best score) counts as legacy (code review 2026-11-16): those players owned the
@@ -405,7 +467,7 @@ function Hatching.load(userId, profile, adapter)
 			if state.teachParked ~= nil then state.teachParked = TeachMarks.sanitize(state.teachParked) end
 			-- Retention slice 4 (Onboard `order4`): a malformed arm is dropped (read as not picked), never a failed load; a
 			-- save in the course already past its hello with no arm is "order3" (Onboard.armAt: never a pick here)
-			if not Onboard.armValid(state) then state.onboardArm = nil end
+			if not Onboard.armValid(state) then state.onboardArm = nil; note("onboardArm") end
 			local okArm, arm = pcall(Onboard.armAt, state, false, Onboard.order3On(), nil)
 			if okArm and arm then state.onboardArm = arm end
 			if TeachMarks.allows() then
@@ -413,7 +475,7 @@ function Hatching.load(userId, profile, adapter)
 				-- slice 4 (architect review): a save with an arm keeps them during a config reload too (else chainPastTuck
 				-- would waive an order4 tuck for good)
 				local backfilled, problem = pcall(TeachMarks.backfill, state, { order3 = Onboard.order3On() or state.onboardArm == "order4" })
-				if not backfilled then warn("Egg Drop: dropped teach marks at load:", problem); state.teachMask = nil; state.teachParked = nil end
+				if not backfilled then warn("Egg Drop: dropped teach marks at load:", problem); state.teachMask = nil; state.teachParked = nil; note("teachMarks") end
 			end
 		end
 		-- A malformed Welcome bonus counter is dropped (then read as a save that has played: no bonus), never a failed load.
@@ -431,7 +493,7 @@ function Hatching.load(userId, profile, adapter)
 		if type(state) == "table" then
 			local ok, bits = pcall(TeachMarks.existingSave, state)
 			if ok and type(bits) == "number" and bits > 0 then state.teachMask = TeachMarks.merge(state.teachMask, bits)
-			elseif not ok then warn("Egg Drop: existing-save graduation skipped at load:", bits) end
+			elseif not ok then warn("Egg Drop: existing-save graduation skipped at load:", bits); note("graduation") end
 		end
 		-- Malformed bond XP is repaired (bad entries dropped), never a failed load.
 		if type(state) == "table" and state.bond ~= nil then state.bond = Bond.sanitize(state.bond) end
@@ -441,19 +503,19 @@ function Hatching.load(userId, profile, adapter)
 		if type(state) == "table" then StatEggs.sanitize(state) end
 		-- Never a failed load (architect review): a field that still does not validate is dropped on its
 		-- own, never with petStats beside it. Unreachable while sanitize is complete; logged if hit.
-		if type(state) == "table" and not Stats.validBoosts(state) then warn("Egg Drop: dropped petBoosts at load"); state.petBoosts = nil end
-		if type(state) == "table" and not StatEggs.valid(state) then warn("Egg Drop: dropped statEgg/snackPouch at load"); state.statEgg = nil; state.snackPouch = nil end
+		if type(state) == "table" and not Stats.validBoosts(state) then warn("Egg Drop: dropped petBoosts at load"); state.petBoosts = nil; note("boosts") end
+		if type(state) == "table" and not StatEggs.valid(state) then warn("Egg Drop: dropped statEgg/snackPouch at load"); state.statEgg = nil; state.snackPouch = nil; note("statEggs") end
 		-- v2 names: repaired one subfield at a time; still invalid drops receipts, petNames, owned in turn.
 		-- Code review: guarded like catchUp, so a repair error drops the names fields, never the load.
 		if type(state) == "table" then
 			local repaired, problem = pcall(function() Names.sanitize(state); Names.dropInvalid(state) end)
-			if not repaired then warn("Egg Drop: dropped names at load:", problem); state.names = nil; state.petNames = nil end
+			if not repaired then warn("Egg Drop: dropped names at load:", problem); state.names = nil; state.petNames = nil; note("names") end
 		end
 		-- Paint pots (architect review item 4): newer or malformed receipts are repaired before validation, never a
 		-- failed load; still invalid drops the receipts alone (the jars and Stars live in validated fields).
 		if type(state) == "table" then
 			local repaired = pcall(PaintPots.sanitize, state)
-			if not repaired or not PaintPots.valid(state) then warn("Egg Drop: dropped paintPots at load"); state.paintPots = nil end
+			if not repaired or not PaintPots.valid(state) then warn("Egg Drop: dropped paintPots at load"); state.paintPots = nil; note("paintPots") end
 		end
 		-- "No default charm" (plan §2.2): a save written before this build has no charmUnlocks and
 		-- keeps Snowflake, Ring and Pebble (everyone owned them under the old rules); a save this
@@ -461,19 +523,30 @@ function Hatching.load(userId, profile, adapter)
 		if type(state) == "table" and state.charmUnlocks == nil then
 			state.charmUnlocks = if fresh then {} else Hatching.legacyCharms()
 		end
-		if not valid(state) then reason = "InvalidData"; return nil end
-		-- v2 stats (S1, architect review): credit play from before stats once, after the save is
-		-- known valid. Reads only the snapshot, so a retried callback seeds identically.
-		Stats.seed(state)
-		-- Code review: a seed problem must never lock a player out; drop the stats instead.
-		if not Stats.valid(state) then state.petStats = nil end
-		-- Levels matter: a malformed medal egg count fails closed (all used). After the seed, which may
-		-- itself earn medals. Never a failed load.
-		local counted, problem = pcall(MedalEggs.sanitize, state)
-		if not counted then warn("Egg Drop: medal egg repair failed:", problem) end
-		-- v2 names (architect review): starters and every earned piece the save already qualifies for.
-		-- Protected: an error or an invalid result restores the old value, never a failed load.
-		Hatching.catchUpNames(state)
+		-- Slice H1 (architect review): the one repair before reject. A malformed Deck Daily day (the game day its +3 was last
+		-- paid) is dropped (read as not paid today), never on a record a newer build wrote. Every other validator guards
+		-- bought items or exactly-once proofs: it stays InvalidData (retried slowly, logged, the player told).
+		if type(state) == "table" and not newer and not validDeckDaily(state) then state.deckDailyDay = nil; note("deckDaily") end
+		if newer then
+			-- the repairs above are undone (and not logged as committed); the record as written is valid or it is rejected
+			if #repairs > 0 then warn("Egg Drop: newer build's save, load repairs undone:", table.concat(repairs, ",")) end
+			state, repairs = original, {}
+		end
+		if not valid(state) then reason = "InvalidData"; failing = Hatching.failingValidators(state); return nil end
+		if not newer then
+			-- v2 stats (S1, architect review): credit play from before stats once, after the save is
+			-- known valid. Reads only the snapshot, so a retried callback seeds identically.
+			Stats.seed(state)
+			-- Code review: a seed problem must never lock a player out; drop the stats instead.
+			if not Stats.valid(state) then state.petStats = nil; note("petStats") end
+			-- Levels matter: a malformed medal egg count fails closed (all used). After the seed, which may
+			-- itself earn medals. Never a failed load.
+			local counted, problem = pcall(MedalEggs.sanitize, state)
+			if not counted then warn("Egg Drop: medal egg repair failed:", problem); note("medalEggs") end
+			-- v2 names (architect review): starters and every earned piece the save already qualifies for.
+			-- Protected: an error or an invalid result restores the old value, never a failed load.
+			Hatching.catchUpNames(state)
+		end
 		state = clone(state)
 		local now = adapter.now()
 		-- A timed-out acquire may already have committed. Retry the same token
@@ -486,6 +559,7 @@ function Hatching.load(userId, profile, adapter)
 		state.epoch += 1
 		state.revision += 1
 		state.lease = { token = handle.token, expiresAt = now + Hatching.LeaseSeconds }
+		stamp(state)
 		root.hatching = state
 		return root
 	end
@@ -499,6 +573,8 @@ function Hatching.load(userId, profile, adapter)
 		accept(handle, record, true)
 		handle.epoch = handle.state.epoch
 		handle.status = "Ready"
+		-- Slice H1: the committed run's repairs (the host logs one SaveLoad event; Hatching.saveLoadEvent)
+		if #repairs > 0 then handle.saveLoad = { reason = "repaired", names = repairs } end
 		if handle.state.hueReservation then Hatching.resumeHueReservation(handle) end
 		if handle.state.materialReservation then Hatching.resumeMaterialReservation(handle)end
 		if handle.state.toyReservation then Hatching.resumeItemReservation(handle,"toy")end
@@ -509,8 +585,20 @@ function Hatching.load(userId, profile, adapter)
 		handle.state.charmUnlocks = {}
 		handle.status = if ok then reason else "Unavailable"
 		if not ok then warn("Egg Drop hatching load failed:", record) end
+		-- Slice H1: a rejected save names its failing validators (the host logs SaveLoad once a session, retries slowly)
+		if handle.status == "InvalidData" then handle.saveLoad = { reason = "invalid", names = failing or {} } end
 	end
 	return handle
+end
+
+-- Slice H1: the SaveLoad custom event for a load (name, value, fields) or nil: field 1 the reason ("repaired" |
+-- "invalid"), field 2 the validator names (comma-joined, cut to 50), field 3 this build's stamp.
+Hatching.SaveLoadEvent = "SaveLoad"
+function Hatching.saveLoadEvent(handle)
+	local info = type(handle) == "table" and handle.saveLoad or nil
+	if type(info) ~= "table" then return nil end
+	local names = if type(info.names) == "table" then table.concat(info.names, ",") else ""
+	return Hatching.SaveLoadEvent, 1, { info.reason, string.sub(if names == "" then "none" else names, 1, 50), tostring(Hatching.Build) }
 end
 
 -- Paid-random-items policy (BUILD-PLAN F1 architect change 6). The host sets
@@ -825,6 +913,7 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 		state.operationSeq = pending.sequence
 		state.lastOperation = { id = pending.id, sequence = pending.sequence, digest = pending.digest }
 		state.lease.expiresAt = handle.adapter.now() + Hatching.LeaseSeconds
+		stamp(state)
 		if not valid(state)then reason="InvalidData";return previous end
 		return root
 	end)
@@ -891,7 +980,7 @@ function Hatching.reserveHue(handle,candidate)
 		end
 		if state.revision~=candidate.quote.revision or state.operationSeq+1~=candidate.sequence then reason="RevisionChanged";return root end
 		local allowed,why=HueState.purchaseEligibility(state,candidate.quote,context);if not allowed then reason=why;return root end
-		state.hueReservation=clone(candidate)
+		state.hueReservation=clone(candidate);stamp(state)
 		-- Never write a reservation this build could not load again.
 		if not valid(state)then reason="InvalidData";return previous end
 		return root
@@ -993,7 +1082,7 @@ function Hatching.reserveMaterial(handle,candidate)
   if candidate.quote.poolVersion==4 and candidate.quote.selectionMode~=MaterialCatalog.selectionMode(handle.restricted)then reason="PolicyChanged";return root end
   if state.revision~=candidate.quote.revision or state.operationSeq+1~=candidate.sequence then reason="RevisionChanged";return root end
   local allowed,why=MaterialState.purchaseEligibility(state,candidate.quote);if not allowed then reason=why;return root end
-  state.materialReservation=clone(candidate)
+  state.materialReservation=clone(candidate);stamp(state)
   if not valid(state)then reason="InvalidData";return previous end
   return root
  end)
@@ -1090,7 +1179,7 @@ function Hatching.reserveItem(handle,kind,candidate)
   if state[key]then if not api.same(state[key],candidate)then reason="PurchasePending"end;return root end
   if state.revision~=candidate.quote.revision or state.operationSeq+1~=candidate.sequence then reason="RevisionChanged";return root end
   local allowed,why=api.purchaseEligibility(state,candidate.quote);if not allowed then reason=why;return root end
-  state[key]=clone(candidate)
+  state[key]=clone(candidate);stamp(state)
   if not valid(state)then reason="InvalidData";return previous end
   return root
  end)
@@ -2541,6 +2630,7 @@ local function maintain(handle, releasing)
 		-- Return visits (retention R1, 2026-12-03): the last time this save was in play, on every renew and the release
 		-- (additive and optional; ReturnVisit reads the one the save had at join, before the first renew here).
 		root.hatching.lastAt = math.floor(handle.adapter.now())
+		stamp(root.hatching)
 		if seen then
 			local merged = clone(root.hatching)
 			if pcall(Hatching.mergeFresh, merged, seen) then root.hatching = merged; seenWritten = seen

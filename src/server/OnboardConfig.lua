@@ -14,7 +14,10 @@ local Config={}
 -- (Onboard.share: 0..1, or a percent), taken through AliveConfig's accept hook (as WelcomeSimConfig). It is not one of
 -- Onboard.Features (no switch, no `all`): the server holds it (Onboard.setShare) and publishes `Onboard_order4` = the
 -- share for a look in Studio. 0 until the config has loaded; `/onboard order4 on|off|clear` forces 1 / 0 / the config.
+-- L1 (SLICE-H-PLAN, the live ship): once loaded, a missing key is DefaultShare (half of new saves in order4); a number
+-- or a boolean in the config still wins (false = 0, everyone order3, as before).
 Config.Order4="order4"
+Config.DefaultShare=.5
 Config.Order4Attribute="Onboard_order4"
 Config.Features=table.freeze((function()local list=table.clone(Onboard.Features);table.insert(list,Config.Order4);return list end)())
 
@@ -45,6 +48,7 @@ function Config.new(deps)
 				if not(ceiling and things())then return 0 end
 				if type(override)=="boolean"then return if override then 1 else 0 end
 				if not self.loaded then return 0 end
+				if value==nil then return Config.DefaultShare end
 				return Onboard.share(value)
 			end
 			if not self.loaded and type(override)~="boolean"then return false end

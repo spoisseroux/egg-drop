@@ -54,8 +54,9 @@
 --                           the tuck and its Bonus Egg card, the stamp book lesson (Menu, Quests, Stamp), then
 --                           "Tutorial complete!" with the +5 welcome gift; the toy, snack, park, Dash and nest invites
 --                           wait for the course's end. Off is today's order (hi, tuck, gift, deck, all set).
--- Retention slice 3 (artifacts/retention-2026-12-03/SLICE3-BRIEF.md, SLICE3-PLAN.md; architect review applied). Both
--- are OFF when their key is missing (Onboard.Defaults): live never opens them by accident.
+-- Retention slice 3 (artifacts/retention-2026-12-03/SLICE3-BRIEF.md, SLICE3-PLAN.md; architect review applied). L1
+-- (SLICE-H-PLAN, the live ship): both ON when their key is missing (Onboard.Defaults), as slice 5's handoff; a
+-- ConfigService false turns each off exactly as before.
 --   Onboard.on("petfirst")  R3: the first touch of the petting screen pays at once (the heart full, the burst, the
 --                           award asked at once and retried); "Pet me!" closes only on the paid fact (lastPetAward) and
 --                           re-asks 2 s after a back-out. Rides the guide (Onboard.petFirstOn).
@@ -87,6 +88,8 @@ Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="o
 -- The gift chain (switch `gifts`): GiftShown, GiftParked, GiftCranked, GiftDone, PeekShown (the first of each).
 -- Onboarding part 2 (switch `teach`): TeachShown, TeachDone (the first of each).
 -- Teach more: TeachGraduated_<finished|skipped|movedOn> is recorded by the server when its write graduates the save.
+-- Slice H2: every name here is sent as the one event "Onboard" (the name in CustomField01), TeachGraduated_<x> as
+-- "TeachGraduated" (x in the field): FirstSession.fold.
 Onboard.Events=table.freeze({StorkShown=true,EggSetDown=true,AllSet=true,OnboardSkipped_Stork=true,LeadStarted=true,LeadParked=true,NestReached=true,
 	GiftShown=true,GiftParked=true,GiftCranked=true,GiftDone=true,PeekShown=true,TeachShown=true,TeachDone=true,TourShown=true,TourDone=true,
 	-- beta 44 (ONBOARD-SIMPLIFY-BRIEF): the tour skipped, the deck closed by itself after it, the all-set card at its end
@@ -119,8 +122,9 @@ function Onboard.route(name)
 	if Onboard.Events[name]then return "record"end
 	return nil
 end
--- What a missing or malformed config value means where it is not on (the Alive.Defaults pattern).
-Onboard.Defaults=table.freeze({petfirst=false,gifthere=false,handoff=false}) -- slice 5: handoff off too
+-- What a missing or malformed config value means (the Alive.Defaults pattern). L1 (SLICE-H-PLAN): petfirst, gifthere and
+-- handoff ship ON (were off until set); listed so the live default is stated here. Order4's share is OnboardConfig's.
+Onboard.Defaults=table.freeze({petfirst=true,gifthere=true,handoff=true})
 function Onboard.attribute(feature)return Onboard.Attributes[feature]end
 function Onboard.key(feature)return Onboard.Keys[feature]end
 
@@ -142,7 +146,7 @@ function Onboard.open(env)
 	return Things.on()
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default: on, or
--- Onboard.Defaults[feature] (slice 3: petfirst and gifthere are off). `feature` nil: on, as before.
+-- Onboard.Defaults[feature] (L1: all on). `feature` nil: on, as before.
 function Onboard.resolve(configValue,override,ceiling,feature)
 	if ceiling==nil then ceiling=Onboard.open()end
 	if not ceiling then return false end
@@ -178,7 +182,7 @@ end
 -- Is this part on right now? An unknown feature is off.
 function Onboard.on(feature)
 	if Onboard.Attributes[feature]==nil then return false end
-	-- (slice 3 review: a feature that defaults off is off in a spec's env unless it says true)
+	-- (slice 3 review: a feature that defaults off is off in a spec's env unless it says true; none does since L1)
 	if injected then
 		local value=injected[feature]
 		local on=if Onboard.Defaults[feature]==false then value==true else value~=false
