@@ -1,6 +1,6 @@
 # Egg Drop — remaining work
 
-- [ ] **Now (2026-12-13): growth audit.** Spencer: "a fable audit of handheld pal code, onboarding, gameplay, etc, and how we could make it a viral, income generating, game". Fable `artifacts/audit-2026-12-13/FABLE-AUDIT.md` (design, onboarding, virality, income) + Opus `CODE-AUDIT.md` (money, data, analytics, switches, perf). Creator Hub wasn't signed in in Chrome, so it uses the Dec 3 numbers; the Dec 8 read is still not on file.
+- [ ] **Growth audit done (2026-12-13), waiting on Spencer:** `artifacts/audit-2026-12-13/PLAN.md` (Fable `FABLE-AUDIT.md`, Opus `CODE-AUDIT.md`). First: fix the silent save lockout (InvalidData shows 0 Stars, receipts never grant), ship the V4 funnel live and trim event names under the cap, then ship retention slices 1/3/4/5 live, read numbers + kid playtest, a $5/day measuring ad run (needs OK). Next: pals from eggs. Pause guests, growth, MGO, Clip Studio, reskins.
 
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
 
