@@ -1,8 +1,8 @@
 # Egg Drop — remaining work
 
 - [ ] **Now: growth plan (Spencer 2026-12-13: "I agree with everything except the deck is too small on phone. Fix the rest. Skip ads for now. Thousands. Pass [on] new pets for now.")** Plan `artifacts/audit-2026-12-13/PLAN.md`.
-  - [ ] Slice H: save lockout repair, event names under the cap, write load, money mediums, switch truth (`SLICE-H-PLAN.md`; architect review running).
-  - [ ] L1 live ship: V4 funnel, petfirst/gifthere/handoff, order4 50%, mine/come/petcam, pet scale 1.39 (deckfeel2 off until Spencer's phone check).
+  - [x] Slice H: save lockout repair, event names under the cap, write load, money mediums, switch truth. Beta (87) v298, live v1211 (2026-12-13).
+  - [x] L1 live ship: live v1211 with V4 funnel, petfirst/giftHere/handoff, order4 50%, mine/come/petcam, pet scale 1.39 (deckfeel2 off until Spencer's phone check). Read the V4 funnel after ~4 days of traffic.
   - [ ] Game-page drafts (Fable, `GAME-PAGE-DRAFT.md`), for Spencer's OK.
   - [ ] Slice 6 night-one pal (the Bunny) + Days together; slice 7/10 invite + Friend Egg; income passes when traffic allows.
   - Not doing: deck well zoom (Spencer: the deck is fine), ads, Pal Egg / new pets.
