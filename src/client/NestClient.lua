@@ -130,7 +130,8 @@ Client.Color=table.freeze({mound=Color3.fromHex("#3A2616"),rim1=Color3.fromHex("
 
 local function finite(n)return type(n)=="number"and n==n and n~=math.huge and n~=-math.huge end
 local function int(n,low)return finite(n)and n%1==0 and n>=(low or 0)end
-local GiftKinds=table.freeze({hat=true,neck=true,toy=true,charm=true,stars=true})
+-- Retention slice 6: "pet" (the night-one pal in nest egg 1) comes with NO item until it hatches.
+local GiftKinds=table.freeze({hat=true,neck=true,toy=true,charm=true,stars=true,pet=true})
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 -- A state packet's `public` as a checked view, or nil (no nest, or junk).
@@ -139,7 +140,8 @@ function Client.parse(public)
 	local gift=type(public.gift)=="table"and public.gift or {}
 	local kind=if GiftKinds[gift.kind]then gift.kind else "stars"
 	local item=if kind~="stars"and type(gift.item)=="string"and #gift.item>0 and #gift.item<=64 then gift.item else nil
-	if kind~="stars"and not item then kind="stars"end
+	if kind=="pet"then item=nil
+	elseif kind~="stars"and not item then kind="stars"end
 	local readyAt=if finite(public.readyAt)then public.readyAt else public.at+Nest.Seconds
 	return{at=public.at,readyAt=readyAt,n=public.n,egg=if int(public.egg,1)then public.egg else public.n+1,
 		week=public.week==true or public.n>=Nest.WeekLength,tucked=public.tucked==true,
@@ -187,10 +189,20 @@ function Client.petName(view)
 	return if type(view)=="table"then Pets.petName(view.pet)else nil
 end
 -- "{pet}'s egg naps for {hours} hours. Come back to hatch a gift." ({hours} is Nest.Hours, never a typed 8).
+-- Slice 6: the egg holding the pal says so ("Come back to meet a new pal!"), never its name.
 function Client.how(view)
 	local name=Client.petName(view)
-	if name then return UICopy.get(Client.Copy.how,{pet=name,hours=Nest.Hours})end
-	return UICopy.get(Client.Copy.howPlain,{hours=Nest.Hours})
+	local pal=Client.holdsPal(view)
+	if name then return UICopy.get(if pal then "onb3.nest.howPal"else Client.Copy.how,{pet=name,hours=Nest.Hours})end
+	return UICopy.get(if pal then "onb3.nest.howPalPlain"else Client.Copy.howPlain,{hours=Nest.Hours})
+end
+-- Pure (slice 6): does the view's egg hold the night-one pal?
+function Client.holdsPal(view)
+	return type(view)=="table"and type(view.gift)=="table"and view.gift.kind=="pet"
+end
+-- Pure (slice 6): the first tuck's line (the pal variant while the egg holds the pal).
+function Client.tuckedFirstLine(view)
+	return UICopy.get(if Client.holdsPal(view)then "onb3.nest.tuckedFirstPal"else Client.Copy.tuckedFirst,{hours=Nest.Hours})
 end
 -- The label's second line and its kind: the explainer until the first hatch (n == 0, shown at any distance the label
 -- shows), then what is inside (within Client.Near only).
@@ -200,6 +212,8 @@ function Client.secondLine(view)
 end
 -- "Inside: {item} and {stars} Stars." or "Inside: {stars} Stars."
 function Client.inside(view)
+	-- Slice 6: the pal is never named, whatever the gift chain says.
+	if Client.holdsPal(view)then return UICopy.get("onb3.nest.insidePal")end
 	-- The gift chain (Onboard "gifts", GIFT-ART-BRIEF 4): the gift's name waits for the hatch; only its kind shows.
 	if Client.giftPeekOn()and view.gift.kind~="stars"then
 		return UICopy.get("onb3.nest.insideKind",{kind=UICopy.get("onb3.nest.kind."..view.gift.kind),stars=view.gift.stars})
@@ -1030,7 +1044,8 @@ end
 function Client.infoCard(view,now)
 	local card=Client.helpCard(view,now)
 	local gift={stars=view.gift.stars}
-	if view.gift.kind~="stars"then
+	if view.gift.kind=="pet"then gift.kindName=UICopy.get("onb3.nest.kind.pet")
+	elseif view.gift.kind~="stars"then
 		if Client.giftPeekOn()then gift.kindName=UICopy.get("onb3.nest.kind."..view.gift.kind)
 		else gift.item=Client.itemName(view.gift.kind,view.gift.item,view.pet)end
 	end
@@ -1490,6 +1505,15 @@ end
 function Client:reward(receipt)
 	local stars=if int(receipt.stars)then receipt.stars else 0
 	local kind=receipt.kind
+	-- Slice 6 (architect review 7): the pal skips GiftStage. The nest's crack is its crack; the arrival hatch (CoachCards,
+	-- held by palBusy until the crack is over) is its reveal. The +Stars float says the egg's Stars.
+	if kind=="pet"then
+		self:play("snack_boost_sparkle",1,.7)
+		self.rewarded=(self.rewarded or 0)+1
+		self.palHatched=receipt.item
+		if stars>0 then self:float(stars)end
+		return
+	end
 	local name=if kind~="stars"then Client.itemName(kind,receipt.item,receipt.pet)else nil
 	self:play("snack_boost_sparkle",1,.7)
 	self.rewarded=(self.rewarded or 0)+1
@@ -1521,6 +1545,14 @@ function Client:reveal(receipt,name)
 	if ok and opened==true then return true end
 	if self.revealing==entry then self.revealing=nil end
 	return false
+end
+-- Slice 6: is a pal's hatch playing (the claim sent and saved, the crack on)? CoachCards holds the arrival hatch while it
+-- is, so the two never play at once and the arrival always follows the crack.
+function Client:palBusy()
+	local h=self.hatching
+	if h~=nil and type(h.receipt)=="table"and h.receipt.kind=="pet"then return true end
+	-- the claim sent for the pal's egg, its answer not back yet (the snapshot with the new pet may arrive first)
+	return self.waiting~=nil and Client.holdsPal(self.view)
 end
 -- The stage is gone: the prompt comes back and the egg that waited lands now.
 function Client:revealClosed()
@@ -1663,7 +1695,7 @@ function Client:pose(dt)
 		if t>=Client.TuckSeconds and not self.tuck.said and not Client.sayHeld()then
 			self.tuck.said=true
 			-- Beta 14 Q2: the pill says it once; no rail toast (the pill is in front of the player, the chip keeps it).
-			if self.tuck.first then self:say(UICopy.get(Client.Copy.tuckedFirst,{hours=Nest.Hours}),Client.TuckedFirstLabel,1)
+			if self.tuck.first then self:say(Client.tuckedFirstLine(view),Client.TuckedFirstLabel,1)
 			else self:say(UICopy.get(Client.Copy.tucked),Client.TuckedLabel,2)end
 		end
 	end

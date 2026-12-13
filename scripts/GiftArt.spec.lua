@@ -292,7 +292,9 @@ return function(server)
 			for _,s in ipairs(shapes)do key..=s.shape..s.x..s.y..s.w end
 			assert(not seen[key],kind.." is its own shape");seen[key]=true
 		end
-		assert(A.silhouette("pet")==A.silhouette("stars")and A.silhouette(nil)==A.Silhouettes.stars,"never a pet")
+		-- retention slice 6: "pet" is the "?" pal (no species cue), its own shape; unknown is still Stars
+		assert(A.silhouette("pet")==A.Silhouettes.pet and A.silhouette("pet")~=A.silhouette("stars")and A.silhouette(nil)==A.Silhouettes.stars)
+		assert(A.silhouette("blip")==A.Silhouettes.stars,"never a species")
 		assert(A.Peek.disc.size==72 and A.Peek.disc.q==34 and A.Peek.disc.bob==2)
 	end)
 

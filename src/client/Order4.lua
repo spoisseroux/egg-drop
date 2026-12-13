@@ -119,10 +119,11 @@ function Order4.retryDeckLoop(d)
 	if not ok then finish(nil);error(problem,0)end
 	return finish(if left then "opened"else problem)
 end
--- The compact card's spec (InfoCard, HowItWorks.openInfo).
-function Order4.cardSpec(get)
+-- The compact card's spec (InfoCard, HowItWorks.openInfo). Retention slice 6: `pal` (the egg holds the night-one pal)
+-- says a new pal hatches while you're away.
+function Order4.cardSpec(get,pal)
 	return{id=Order4.CardId,kind="nest",compact=true,noOutside=true,halfShade=true,title=get("onb4.card.title"),
-		tagline=get("onb4.card.line"),facts={},hero={kind="nest",ground="grass"},primary={text=get("onb4.card.button"),action="tuck"}}
+		tagline=get(if pal then "onb4.card.linePal"else "onb4.card.line"),facts={},hero={kind="nest",ground="grass"},primary={text=get("onb4.card.button"),action="tuck"}}
 end
 
 -- ── The controller ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -310,7 +311,9 @@ function Order4:tuck()
 end
 function Order4:openCard()
 	local get=function(key)return require(Shared.UICopy).get(key)end
-	local spec=Order4.cardSpec(get)
+	local okState,state=pcall(function()return self.d.state and self.d.state()end)
+	local nest=okState and type(state)=="table"and state.nest or nil
+	local spec=Order4.cardSpec(get,type(nest)=="table"and type(nest.gift)=="table"and nest.gift.kind=="pet")
 	local open=self.d.open or function(s,o)return require(script.Parent.HowItWorks).openInfo(s,o)end
 	local shown=open(spec,{run=function(action)if action=="tuck"then self:tuck()end end})
 	if shown~=true then return false end

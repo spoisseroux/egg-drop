@@ -153,9 +153,10 @@ function Rack.dailyBanked(state)
 	return if n and n>=1 and n%1==0 then n else 0
 end
 -- Why a banked egg cannot be hatched right now: "rest" (today's picks all owned: RackDone), "full" (the colour shelf:
--- ShelfFull), "notReady" (no Paint Egg view, a broken rack), or nil when it can.
-function Rack.dailyBlock(state)
-	local view=Rack.eggView(state,Rack.DailyTile)
+-- ShelfFull), "notReady" (no Paint Egg view, a broken rack), or nil when it can. Slice 6: `egg` (default the Paint Egg)
+-- for Days together's banked Toy Egg too.
+function Rack.dailyBlock(state,egg)
+	local view=Rack.eggView(state,egg or Rack.DailyTile)
 	if not view or view.broken==true or state.rack.broken==true then return "notReady"end
 	if view.rest==true then return "rest"end
 	if view.full==true then return "full"end
@@ -170,6 +171,25 @@ function Rack.dailyOffer(state,gift)
 end
 -- The tile that wears the FREE sticker for the Daily egg (nil: none; the gift chain's own sticker is EggHatchView's).
 function Rack.dailyTile(state,gift)return if Rack.dailyOffer(state,gift)then Rack.DailyTile else nil end
+-- Retention slice 6 (Days together): the eggs its milestones banked (public.days.eggs: the Toy Egg on day 3, the Paint
+-- Egg on day 7 or stamp seven). A free pull sends bank = "days" (HatchProgress.rackEgg). 0 with no snapshot key.
+Rack.DaysEggs=table.freeze({toy=true,paint=true})
+function Rack.daysBanked(state,egg)
+	local days=type(state)=="table"and state.days or nil
+	local eggs=type(days)=="table"and type(days.eggs)=="table"and days.eggs or nil
+	local n=if eggs and Rack.DaysEggs[egg]then tonumber(eggs[egg])else 0
+	return if n and n>=1 and n%1==0 then n else 0
+end
+-- Which bank a press of `egg` spends now: "daily" (the weekly Daily egg, the Paint Egg), "days", or nil (a paid press).
+-- Never while a gift chain egg waits, never while the egg cannot be hatched (RackDone, ShelfFull: a tease).
+function Rack.freeBank(state,egg,gift)
+	if gift then return nil end
+	if egg==Rack.DailyTile and Rack.dailyOffer(state,false)then return "daily"end
+	if Rack.daysBanked(state,egg)>=1 and Rack.dailyBlock(state,egg)==nil then return "days"end
+	return nil
+end
+-- Does tile `id` wear the FREE sticker (the Daily egg or a Days together egg)?
+function Rack.freeOn(state,id,gift)return Rack.freeBank(state,id,gift)~=nil end
 -- The menu's "Gift waiting" row for the Daily egg: its line, only while the egg can be hatched (WEEKLY-DAILY-EGG revised:
 -- hidden while it cannot, it would lead to a button that says no).
 function Rack.dailyRow(state,gift)return if Rack.dailyOffer(state,gift)then Copy.get("deck.daily.egg.row")else nil end
@@ -352,7 +372,7 @@ function Rack.rarityName(rarity)return Copy.get("rack.rarity."..(if Rack.Rank[ra
 -- price (view.price) and the pet that is out (`petId`; their views carry no pet); day and mode are the view's when it
 -- has them, else the rack's. free (the weekly Daily egg, the Paint Egg only): price 0 and free = true; an older server
 -- answers PriceChanged and charges nothing.
-function Rack.request(rack,view,id,equip,egg,petId,free)
+function Rack.request(rack,view,id,equip,egg,petId,free,bank)
 	egg=kindOf(egg)
 	if type(rack)~="table"or type(view)~="table"or type(id)~="string"or #id<1 or #id>100 then return nil end
 	if view.rest==true or view.full==true or view.broken==true or rack.broken==true then return nil end
@@ -363,8 +383,12 @@ function Rack.request(rack,view,id,equip,egg,petId,free)
 	if type(pet)~="string"or type(day)~="number"or type(price)~="number"or(mode~="random"and mode~="fixed")
 		or type(view.poolKey)~="string"then return nil end
 	if free==true then
-		if egg~=Rack.DailyTile then return nil end
-		return {id=id,egg=egg,petId=pet,day=day,price=0,mode=mode,poolKey=view.poolKey,equip=equip==true,free=true}
+		-- slice 6: bank "days" frees the Toy Egg or the Paint Egg; no bank: the weekly Daily egg (the Paint Egg)
+		if bank=="days"then
+			if not Rack.DaysEggs[egg]then return nil end
+		elseif egg~=Rack.DailyTile then return nil end
+		return {id=id,egg=egg,petId=pet,day=day,price=0,mode=mode,poolKey=view.poolKey,equip=equip==true,free=true,
+			bank=if bank=="days"then "days"else nil}
 	end
 	return {id=id,egg=egg,petId=pet,day=day,price=price,mode=mode,poolKey=view.poolKey,equip=equip==true}
 end
@@ -380,13 +404,15 @@ function Rack.action(state,egg,gift)
 	local rack=state.rack
 	local price=Rack.price(state,egg)or 0
 	if rack.broken==true or view.broken==true then return {text=Copy.get("rack.notReady"),enabled=false}end
-	local banked=if egg==Rack.DailyTile and not gift then Rack.dailyBanked(state)else 0
+	local dailyBanked=if egg==Rack.DailyTile and not gift then Rack.dailyBanked(state)else 0
+	local banked=dailyBanked+(if not gift then Rack.daysBanked(state,egg)else 0)
 	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=Copy.get(K.rest),
-		promise=if banked>0 then Copy.get("deck.daily.egg.wait")else nil}end
+		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.wait")else nil}end
 	if view.full==true then return {text=Copy.get(K.fullButton),enabled=false,note=Copy.get(K.full),
-		promise=if banked>0 then Copy.get("deck.daily.egg.saved")else nil}end
+		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.saved")else nil}end
 	if banked>0 then
-		return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,promise=Copy.get("deck.daily.egg.from"),
+		local daysOnly=Rack.freeBank(state,egg,gift)=="days"
+		return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,promise=if daysOnly then nil else Copy.get("deck.daily.egg.from"),
 			note=if banked>=2 then Copy.get("deck.daily.egg.more",{count=banked})else nil}
 	end
 	local text=Copy.get("rack.hatch",{count=price})
@@ -450,8 +476,10 @@ function Buyer:press(state,petId,equip,egg,gift)
 	egg=kindOf(egg)
 	local outfit=egg=="outfit"
 	local view=Rack.eggView(state,egg,if outfit then petId else nil)
-	local free=egg==Rack.DailyTile and Rack.dailyOffer(state,gift)~=nil
-	local request=view and Rack.request(state.rack,view,self.d.id(),equip,egg,if outfit then nil else(petId or Rack.outPet(state)),free)
+	local bank=Rack.freeBank(state,egg,gift)
+	local free=bank~=nil
+	local request=view and Rack.request(state.rack,view,self.d.id(),equip,egg,if outfit then nil else(petId or Rack.outPet(state)),free,
+		if bank=="days"then "days"else nil)
 	if not request then return false,"NotReady"end
 	self.pending={request=request,tries=0,at=self.d.clock(),view=view}
 	self.d.send(request)

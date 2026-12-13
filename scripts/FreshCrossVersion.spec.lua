@@ -59,16 +59,26 @@ return function(_,offline)
 			local slot=Catalog.forPet("pip",math.huge).byId[items[2]].slot
 			assert(OH.equipWearable(o,"fcv-old-wear-"..label,"pip",slot,items[2]),label.." wears an egg item")
 			OH.release(o);later(db,c)
-			assert(same(db.player_1.hatching.rack,saved.rack),label.." keeps rack.fresh (and the rest of rack) as it was")
+			if OH.freshSeen then
+				-- a build with the list (live since v1211): wearing the item marks it seen, the rest kept (a later prefix too)
+				local after=db.player_1.hatching.rack
+				local rest,was=copy(after),copy(saved.rack);rest.fresh=nil;was.fresh=nil
+				assert(same(rest,was),label.." keeps the rest of rack")
+				assert(table.find(after.fresh,"zzz:later"),label.." keeps a later build's prefix")
+				for _,key in ipairs(after.fresh)do assert(table.find(saved.rack.fresh,key),label.." adds nothing to fresh")end
+			else
+				assert(same(db.player_1.hatching.rack,saved.rack),label.." keeps rack.fresh (and the rest of rack) as it was")
+			end
+			local kept=copy(db.player_1.hatching.rack.fresh)
 			local back,BH=open(new,db,c)
 			assert(back.status=="Ready"and back.state.nectar==saved.nectar+3)
 			assert(W.equipped(back.state,"pip")[slot]~=nil)
 			local rack=BH.public(back).rack
-			assert(same(rack.fresh,saved.rack.fresh),"this build publishes it again")
+			assert(same(rack.fresh,kept),"this build publishes it again (as the old build left it)")
 			local stars=back.state.nectar
 			local again,whyAgain=BH.rackEgg(back,"outfit",request)
 			assert(again and whyAgain=="AlreadySaved"and back.state.nectar==stars,"a replay after the round trip")
-			assert(same(Fresh.read(db.player_1.hatching.rack),saved.rack.fresh),"and pushes nothing")
+			assert(same(Fresh.read(db.player_1.hatching.rack),kept),"and pushes nothing")
 		end)
 		test("a rack made by the fresh list alone loads on the "..label.." build and survives its writes",function()
 			local db,c={},{now=1795410000+3600,serial=0}

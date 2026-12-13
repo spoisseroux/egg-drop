@@ -426,6 +426,16 @@ Copy:
 - **Chime (Fable audio).** Two soft marimba notes rising a fifth, under 0.6 s, one light haptic tap on the second note,
   about 6 dB under the hatch. A milestone day adds a third, higher note and a small sparkle. Until it is made, the
   stamp's own tick stands in; do not ship the live flip on the placeholder.
+- **Chime made (Fable, 2026-12-13), not yet uploaded or wired.** `python scripts/synth_days_chime.py` (numpy sine
+  partials and shaped noise on the hatch-rarity helpers; no samples, no AI audio; fixed seed). 44.1 kHz mono 16-bit WAV,
+  peak -1 dBFS like every other one-shot in `assets/audio/custom/`:
+  - `egg_drop_days_chime.wav`: yarn-mallet marimba, C5 then G5 (second note at 0.13 s, the haptic tap goes there).
+    **0.58 s, RMS -15.1 dBFS.** Play at **Volume .28** (`rarity_common` is -15.4 dBFS RMS at .55, so about 6 dB under
+    the hatch). No thunk, crunch or pop, and an octave under the stamp bells, so it is neither a stamp nor a hatch.
+  - `egg_drop_days_chime_milestone.wav`: the same two notes, then C6 (at 0.26 s) and a six-ping sparkle. **0.95 s, RMS
+    -14.5 dBFS**, Volume .30. Days 3, 7, 14, 30.
+  - Cue names `days_chime` / `days_chime_milestone`. No pitch randomising (it plays once a day). Still to do before the
+    live flip: upload both, wire the ids, and one listen in Studio on a phone speaker.
 
 ### 5. Milestones
 

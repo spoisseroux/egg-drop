@@ -184,7 +184,8 @@ function Host:tick(board,now)
 	if NestState.landed(board.nursery.state,self:now(board))or Guard.other(board.nursery.state)then return end
 	local petId=board.profile and board.profile.companionId
 	if type(petId)~="string"or not Catalog.isOwned(board.nursery.state.inventoryMask or 0,petId)then return end
-	table.insert(rec.queue,{kind="land",petId=petId})
+	-- Slice 6: Onboard `nestpal` is captured here and frozen in the land's candidate (Hatching.nestLand)
+	table.insert(rec.queue,{kind="land",petId=petId,pal=Onboard.on("nestpal")})
 	self:flush(board.player,board)
 end
 
@@ -231,7 +232,7 @@ function Host:check(board,rec,kind)
 	if kind=="land"then
 		if entry.at~=nil then return false,"Growing"end
 		if not owned then return false,"NoPet"end
-		return true,nil,{kind="land",petId=petId}
+		return true,nil,{kind="land",petId=petId,pal=Onboard.on("nestpal")}
 	end
 	if entry.at==nil then return false,"NoEgg"end
 	if kind=="tuck"then
@@ -271,6 +272,10 @@ function Host:answer(board,flight)
 		if economy and receipt and receipt.stars>0 then
 			pcall(economy.source,board.player,receipt.stars,board.nursery.state.nectar,"TimedReward","SleepyNest")
 		end
+		-- Slice 6: the night-one pal is the existing PetEarned name, its source ("nest") in field 2
+		if economy and economy.event and receipt and receipt.kind=="pet"then
+			pcall(economy.event,board.player,"PetEarned",1,{tostring(receipt.item),"nest"})
+		end
 		if self.d.notify then pcall(self.d.notify,board,"NestHatched")end
 	elseif flight.kind=="tuck"and self.d.notify then
 		-- Funnel step 8 (Nest tucked) when the tuck is saved, not when it is asked for.
@@ -296,7 +301,7 @@ function Host:stop(board,rec)
 end
 function Host:call(board,flight)
 	local nursery=self.d.nursery
-	if flight.kind=="land"then return nursery.nestLand(board.nursery,flight.op,flight.petId)end
+	if flight.kind=="land"then return nursery.nestLand(board.nursery,flight.op,flight.petId,flight.pal==true)end
 	if flight.kind=="tuck"then return nursery.nestTuck(board.nursery,flight.op,flight.n)end
 	return nursery.nestClaim(board.nursery,flight.op,flight.petId,flight.n)
 end

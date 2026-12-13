@@ -165,15 +165,36 @@ function Hub.petCards(state,activeId)
   local pet,rule=Pets.byId[petId],Earned.Rules[petId]
   if pet and rule and type(rule.stars)=="number"and Pets.isActive(pet)and not Eggs.isOwned(mask,petId)then
    local stamps=if state and type(state.stamps)=="number"then state.stamps else 0
-   table.insert(cards,{id=petId,name=pet.name,adopt=true,price=rule.stars,need=rule.stamps,stamps=stamps,free=stamps>=rule.stamps})
+   table.insert(cards,{id=petId,name=pet.name,adopt=true,price=rule.stars,need=rule.stamps,stamps=stamps,free=stamps>=rule.stamps,
+    nest=Hub.palNest(state,petId)})
   end
  end
  return cards
 end
+-- Retention slice 6: the night-one pal napping in the Bonus Egg (public.nest.gift.kind == "pet"; the nest never names it,
+-- the Pets page may: the pal is NestState.Pal, the Bunny). -> {ready, paused, readyAt} or nil.
+Hub.Pal="blip"
+function Hub.palNest(state,petId)
+ local nest=type(state)=="table"and state.nest or nil
+ if petId~=Hub.Pal or type(nest)~="table"or type(nest.gift)~="table"or nest.gift.kind~="pet"then return nil end
+ return{ready=nest.ready==true,paused=nest.paused==true and nest.tucked~=true,readyAt=if type(nest.readyAt)=="number"then nest.readyAt else nil}
+end
+-- Pure (slice 6): the napping card's line: its clock (hours or minutes, the egg's own), ready, or untucked.
+function Hub.nestLine(nest,now)
+ if nest.ready then return UICopy.get("companions.adopt.nestLineReady")end
+ if nest.paused or not nest.readyAt then return UICopy.get("companions.adopt.nestLineUntucked")end
+ local kind,value=require(game:GetService("ReplicatedStorage").Shared.Nest).countdown(nest.readyAt-(now or 0))
+ if kind=="hours"then return UICopy.get("companions.adopt.nestLine",{hours=value})end
+ if kind=="minutes"then return UICopy.get("companions.adopt.nestLineMinutes",{minutes=value})end
+ return UICopy.get("companions.adopt.nestLineReady")
+end
 -- Pure: the adopt pane's line, button text and whether the button can be pressed.
+-- Slice 6: a card whose pal naps in the Bonus Egg reads "Napping in your Bonus Egg" with the button off (the server
+-- refuses InNest); today's stamps / Stars line returns when the egg holds no pal.
 -- confirming: the first press arms a 3 s confirm, as the Wardrobe's buy does. An earned card
 -- (`free`: the stamps are there, the grant has not landed yet) takes it home with no Stars.
-function Hub.adoptPane(card,wallet,pending,confirming)
+function Hub.adoptPane(card,wallet,pending,confirming,now)
+ if card.nest then return Hub.nestLine(card.nest,now),UICopy.get("companions.adopt.nestStatus"),false end
  if card.free then
   return UICopy.get("v2.adopt.freeLine",{need=card.need or 0}),UICopy.get(if pending then "v2.adopt.saving"else "v2.adopt.free"),not pending
  end
@@ -601,6 +622,8 @@ function Hub:adoptResult(message)
  local pet=Pets.byId[message.petId]
  if message.status=="Saved"then return UICopy.get("v2.adopt.done",{pet=pet and pet.name or ""})end
  if message.status=="Retrying"then return UICopy.get("v2.adopt.retry")end
+ -- slice 6: the pal is napping in the Bonus Egg (the server's InNest)
+ if message.reason=="InNest"then return UICopy.get("companions.adopt.inNest")end
  return UICopy.get("v2.adopt.failed")
 end
 function Hub:setContext(ctx)
@@ -634,7 +657,7 @@ function Hub:refresh()
    local following=card~=nil and card.following==true
    local text=if following then "FOLLOWING"elseif self.assign then "CHOOSE"else "FOLLOW"
    local tone=if following then "accent"else "soft"
-   if card and card.adopt then text,tone=UICopy.get(if card.free then "v2.adopt.freeStatus"else "v2.adopt.status",{price=card.price}),"accent"end
+   if card and card.adopt then text,tone=UICopy.get(if card.nest then "companions.adopt.nestStatus"elseif card.free then "v2.adopt.freeStatus"else "v2.adopt.status",{price=card.price}),"accent"end
    if self.pendingFollow==entry.id then text,tone="SAVING…","soft"end
    entry.status.Text=text;Kit.paint(entry.status,"TextColor3",function()return colorOf(tone,entry.status,"TextColor3")end)
    entry.button:SetAttribute("Following",card~=nil and card.following==true)
@@ -674,9 +697,9 @@ function Hub:paintSelectorPane()
  Kit.setTappable(self.action,false) -- only a short adopt below takes a dim press
  if card and card.id==entry.id and card.adopt then
   local confirming=self.confirmAdopt~=nil and self.confirmAdopt.id==entry.id and os.clock()<self.confirmAdopt.untilAt
-  local line,button,enabled=Hub.adoptPane(card,self.ctx.wallet,self.pendingAdopt~=nil,confirming)
+  local line,button,enabled=Hub.adoptPane(card,self.ctx.wallet,self.pendingAdopt~=nil,confirming,workspace:GetServerTimeNow())
   self.paneLine.Text=line;Kit.setText(self.action,button);Kit.setEnabled(self.action,enabled and not self.assign)
-  Kit.setTappable(self.action,not card.free and not self.assign and self.pendingAdopt==nil and(self.ctx.wallet or 0)<card.price)
+  Kit.setTappable(self.action,not card.free and not card.nest and not self.assign and self.pendingAdopt==nil and(self.ctx.wallet or 0)<card.price)
  elseif self.assign then
   self.paneLine.Text=self.assign.line or("Use it on "..pet.name)
   Kit.setText(self.action,self.assign.button or "Choose");Kit.setEnabled(self.action,true)

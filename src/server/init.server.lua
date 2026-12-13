@@ -1202,7 +1202,8 @@ local function grantEarned(player, board)
 			for petId, logged in pairs(attempted) do
 				if not logged and NurseryCatalog.isOwned(inventory(board), petId) then
 					attempted[petId] = true
-					Economy.event(player, "PetEarned", 1, { petId })
+					-- slice 6: field 2 is the source ("stamp" here; "nest" from NestHost, "adopt" for an earned adopt)
+					Economy.event(player, "PetEarned", 1, { petId, "stamp" })
 				end
 			end
 		end
@@ -1434,6 +1435,30 @@ local function addPlayer(player)
 				warn(string.format("[DailyEgg] %s: %d/%d days, granted %s, banked %d", action, egg.days, egg.need, tostring(egg.granted), egg.banked))
 			else
 				warn("[DailyEgg] /dailyegg not done: " .. tostring(if done then why else ok))
+			end
+		end)
+		-- Retention slice 6 tests (/dailyegg's family; Nursery.betaNestReady / betaDays refuse the live place again):
+		-- "/nest ready" makes the egg in the nest ready now; "/days <n>" sets Days together to n with yesterday as its day
+		-- (the next tick, within a few seconds, counts today as n + 1 and pays what that reaches); "/days clear" drops it.
+		player.Chatted:Connect(function(message)
+			local DaysState = require(script.DaysState)
+			local nest = type(message) == "string" and string.match(message, "^/nest%s+ready%s*$") ~= nil
+			local days = DaysState.parse(message)
+			if not nest and days == nil then return end
+			if boards[player] ~= board or board.closing then return end
+			if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then warn("[Days] busy, try again"); return end
+			board.nurseryBusy = true
+			local done, ok, why
+			if nest then done, ok, why = pcall(Nursery.betaNestReady, board.nursery)
+			else done, ok, why = pcall(Nursery.betaDays, board.nursery, days) end
+			board.nurseryBusy = false
+			if boards[player] ~= board then return end
+			if done and ok then
+				publishNursery(board); publishState(board)
+				if garden.nestHost and nest then pcall(garden.nestHost.sendState, garden.nestHost, board) end
+				warn(if nest then "[Nest] /nest ready: the egg is ready" else "[Days] /days: set to " .. tostring(days) .. ", the next tick counts today")
+			else
+				warn("[Days] " .. (if nest then "/nest ready" else "/days") .. " not done: " .. tostring(if done then why else ok))
 			end
 		end)
 	end
@@ -2642,7 +2667,7 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 			Economy.event(player,"PetAdopted",1,{species})
 		elseif ok and reason=="EarnedFree"and not board.earnedRunning then
 			-- (A running grant loop logs PetEarned itself.)
-			Economy.event(player,"PetEarned",1,{petId})
+			Economy.event(player,"PetEarned",1,{petId,"adopt"})
 		end
 		board.nurseryBusy=false;if boards[player]~=board then return end
 		publishNursery(board);publishState(board)
@@ -2697,7 +2722,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		local egg=if type(v.egg)=="string"and table.find(Rack.Eggs,v.egg)then v.egg else nil
 		if not opId or not petId or not egg then reply("Rejected","InvalidRack");return end
 		-- Weekly Daily egg: `free` (a banked Daily egg, the Paint Egg at price 0; HatchProgress.rackEgg checks the rest)
-		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true,free=v.free==true}
+		-- Retention slice 6: `bank` "days" (Days together's banked Toy and Paint Eggs; HatchProgress.rackEgg checks it)
+		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true,free=v.free==true,
+			bank=if v.bank=="days"then "days"else nil}
 		if RackState.find(board.nursery.state,opId)then
 			-- Read-only replay, still throttled.
 			if os.clock()-(board.lastRackReplay or -math.huge)<.3 then reply("Rejected","Throttled");return end
@@ -2729,7 +2756,14 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 				local DailyEggState=require(script.DeckDailyEggState)
 				-- the pull's own game day (the committed record's, DailyRack.today: the same day numbering)
 				local today=if type(record.day)=="number"then record.day else Daily.dayOf(os.time())
-				Economy.event(player,"DailyEggHatched",DailyEggState.daysSinceEarned(board.nursery.state,today),{tostring(record.item)})
+				-- slice 6 (architect review 6): a Days together egg opens here too, its source in field 2 and its day count
+				-- as the value (no DaysMilestone name)
+				if record.src=="days"then
+					local days=require(script.DaysState).read(board.nursery.state)
+					Economy.event(player,"DailyEggHatched",days.n or 0,{tostring(record.item),"days"})
+				else
+					Economy.event(player,"DailyEggHatched",DailyEggState.daysSinceEarned(board.nursery.state,today),{tostring(record.item),"daily"})
+				end
 			end
 			if egg=="toy"then
 				-- Beta 54 note 5 (architect review 4): the toy funnel as the flat Toy Egg's. EggOpened_toy carries the toy
@@ -3555,6 +3589,14 @@ do
 			notify = function(board, name) if board.firstSession then board.firstSession:hit(name) end end })
 	end)
 	if not ok then warn("[Nest] not mounted: " .. tostring(problem)) end
+end
+-- Days together (retention slice 6, Onboard `days`): the day's tick write, once a board a game day (DaysHost).
+do
+	local ok, problem = pcall(function()
+		garden.daysHost = require(script.DaysHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
+			publishNursery = publishNursery, publishState = publishState, economy = Economy })
+	end)
+	if not ok then warn("[Days] not mounted: " .. tostring(problem)) end
 end
 -- Island edges (FeatureFlags.IslandBounds, WORLD-PASS-2026-11-22 item 5): nil and nothing made with the build ceiling
 -- off. Wall top-ups and the safe-spot return on its own protected connection; Lounge tells it about the server's own

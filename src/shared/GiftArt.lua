@@ -479,8 +479,12 @@ Art.Silhouettes=table.freeze({
 	toy=table.freeze({sh("round",.5,.52,.5,.5),sh("rect",.41,.52,.04,.42,-14,"paper"),sh("rect",.59,.52,.04,.42,14,"paper")}),
 	charm=table.freeze({sh("ring",.5,.3,.18,.18),sh("rect",.5,.6,.3,.3,45)}),
 	stars=star(),
+	-- Retention slice 6 (Fable's call 1): the "?" pal, a sleeping baby bust with no species cue (no ears, no tail): a
+	-- round head on a small bean body and two closed sleepy eye arcs low on the head; the disc's "?" sits above them.
+	pet=table.freeze({sh("round",.5,.42,.44,.4),sh("round",.5,.74,.52,.24),sh("rect",.41,.49,.1,.035,-8,"paper"),
+		sh("rect",.59,.49,.1,.035,8,"paper")}),
 })
-Art.SilhouetteKinds=table.freeze({"hat","neck","toy","charm","stars"})
+Art.SilhouetteKinds=table.freeze({"hat","neck","toy","charm","stars","pet"})
 -- Pure: the silhouette for a nest gift's kind (an unknown kind shows the Stars it would be paid as).
 function Art.silhouette(kind)return Art.Silhouettes[kind or ""]or Art.Silhouettes.stars end
 

@@ -1526,7 +1526,8 @@ end
 function View:paintGiftTile(n,id,w,h)
  local giftTile=self.gift and View.GiftTile[self.gift]or nil
  -- the same condition as the pane's button and the press (self.gift, not its tile): never FREE over a paid press
- local dailyTile=if self.gift==nil then RackShop.dailyTile(self.state,false)else nil
+ -- retention slice 6: a Days together egg (the Toy or Paint Egg) wears the same sticker (RackShop.freeOn)
+ local dailyTile=if self.gift==nil and RackShop.freeOn(self.state,id,false)then id else nil
  local mine=giftTile==id or(dailyTile~=nil and dailyTile==id)
  local cost=n:FindFirstChild("Cost")
  local ring=n:FindFirstChild("GiftRing")

@@ -1090,6 +1090,29 @@ Table.colours={
 		RevealPending="Open your last egg first.",RackBroken="Your colours need a moment. Try again later.",
 		NotReady="Not ready yet. Try again later.",InvalidPaint="That didn't work. Try again.",Unowned="Bring your pet out first."},
 }
+-- Retention slice 6 (artifacts/retention-2026-12-03/SLICE6-PLAN.md, Fable's calls 2026-12-13 and the architect review):
+-- the night-one pal in the Bonus Egg (never named in the nest; nest copy never says "tomorrow": {hours} is the egg's
+-- real clock), the Bunny's adopt card while it naps there, the Paint Egg on stamp seven, and Days together ("tomorrow"
+-- only in days.line: the count really is per game day; the house word is "days", never "streak").
+Table.onb3.nest.insidePal="Inside: a new pal!"
+Table.onb3.nest.kind.pet="a new pal"
+Table.onb3.nest.howPal="{pet}'s egg naps for {hours} hours. Come back to meet a new pal!"
+Table.onb3.nest.howPalPlain="This egg naps for {hours} hours. Come back to meet a new pal!"
+Table.onb3.nest.tuckedFirstPal="Tucked in! Come back in {hours} hours to meet a new pal."
+Table.onb4.card.linePal="A new pal hatches while you're away."
+Table.tomorrow.stampEgg="Stamp 7  Paint Egg + ★ {reward}"
+-- the architect's T2 cut: the come-back card is a pal variant of the tomorrow rail line (Fable's T1 words)
+Table.tomorrow.railPal="A new pal is on the way! It hatches in {hours} h."
+Table.tomorrow.railPalMinutes="A new pal is on the way! It hatches in {minutes} min."
+Table.tomorrow.railPalUntucked="A new pal is waiting! Tuck the egg in so it can start its nap."
+Table.companions.adopt={nestStatus="NAPPING",nestLine="Napping in your Bonus Egg. Hatches in {hours} h.",
+ nestLineMinutes="Napping in your Bonus Egg. Hatches in {minutes} min.",nestLineReady="Ready to hatch in your Bonus Egg!",
+ nestLineUntucked="In your Bonus Egg. Tuck it in to start its nap."}
+Table.companions.adopt.inNest="Your Bunny is in the Bonus Egg! It hatches soon."
+Table.days={chip="Day {n}",pop="Day {n}!",title="Day {n}",sub="Days with {pet}",subPlain="Days together",stamps="This week's stamps",
+ next="Day {day}: {gift}",gift={toy="a free Toy Egg",paint="a free Paint Egg",outfit="a free Outfit Egg",charm="the Sunny charm"},
+ line="Come back tomorrow: Day {next}.",lineAll="Every day together counts. Miss a day, lose nothing.",missed="I missed you!",
+ eggReady="Day {day} gift: {gift}! It's at the egg machine.",ready="Ready at the egg machine!",close="Got it"}
 UICopy.Table=freeze(Table)
 
 local warned={}

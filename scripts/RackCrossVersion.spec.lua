@@ -149,7 +149,9 @@ return function(_,offline)
 			-- (the live build has no rack egg at all: nothing to refuse)
 			if OH.rackEgg then
 				local okT,whyT=OH.rackEgg(o,"toy",{requestId="tecv-1",petId="pip",day=saved.rack.last.day,price=20,mode="random",poolKey="00000000"})
-				assert(not okT and whyT=="InvalidRack"and o.state.nectar==saved.nectar,label.." refuses a toy request, even a saved id: "..tostring(whyT))
+				-- a build without the daily Toy Egg refuses it; one with it (live since v1211) answers the saved id: no charge either way
+				assert(o.state.nectar==saved.nectar and((not okT and whyT=="InvalidRack")or(okT and whyT=="AlreadySaved")),
+					label.." refuses a toy request or answers the saved id, never charges: "..tostring(whyT))
 			end
 			assert(OH.grantPurchase(o,"fund-te",3,false),label.." saves over it")
 			assert(same(db.player_1.hatching.rack,saved.rack)and same(db.player_1.hatching.toyUnlocks,saved.toyUnlocks),label.." keeps rack and toyUnlocks")

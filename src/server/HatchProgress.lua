@@ -85,6 +85,8 @@ local Finds=require(ReplicatedStorage.Shared.Finds)
 -- Onboarding v3 slice C: the optional Sleepy Nest field (NestState); off = not read, not written, no snapshot key.
 local NestState=require(script.Parent.NestState)
 local Onboard=require(ReplicatedStorage.Shared.Onboard)
+-- Retention slice 6 (SLICE6-PLAN 3, Onboard `days`): the optional `days` field (DaysState), never part of `valid`.
+local DaysState=require(script.Parent.DaysState)
 -- v2 pet names: optional names / petNames fields (NameState); earned pieces granted by catchUp.
 local Names=require(script.Parent.NameState)
 -- Paint pots (PAINT-SHINE-DRESS-PLAN): the optional paintPots field and the potBuy rules.
@@ -127,7 +129,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261213
+Hatching.Build = 20261214 -- retention slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -677,6 +679,13 @@ function Hatching.public(handle)
 	if Finds.on() then public.finds = FindsState.public(state, dayOf(handle.adapter.now())) end
 	-- The Sleepy Nest: the egg growing in the nest, only while the switch is on (no key until the first egg lands).
 	if Onboard.on("nest") and not NestState.halted then public.nest = NestState.public(state, handle.adapter.now()) end
+	-- Days together (slice 6, Onboard `days`): the count, today's tick, the next milestone and the banked eggs.
+	if Onboard.on("days") then
+		local today = dayOf(handle.adapter.now())
+		public.days = DaysState.public(state, today, handle.daysTicked == today, state.stamps)
+		-- "I missed you!" (Fable 4): this session's tick came after a gap of 2 or more game days (never how many)
+		if public.days and public.days.ticked then public.days.missed = (handle.daysGap or 0) >= 2 end
+	end
 	-- Onboarding: one-time coach cards already shown (0 when the field is missing).
 	public.coachMask = Coach.mask(state.coachMask)
 	-- The lessons remembered: latched lessons, tips and `done`. No key while nothing is latched (the client reads that as
@@ -1290,6 +1299,8 @@ function Hatching.command(handle, action, value, expectedRevision)
 		or not integer(expectedRevision) then return false, "InvalidCommand" end
 	local signature = action .. ":" .. value .. ":" .. expectedRevision
 	local candidate = handle.pending and handle.pending.candidate
+	-- Slice 6 (architect review 2): the stamp freezes Onboard `days` in its candidate (the record and stamp seven's Paint Egg).
+	if action == "daily" and not handle.pending then candidate = table.freeze({ days = Onboard.on("days") }) end
 	if action == "hatch" and not handle.pending then
 		local recipe = Catalog.ById[value]
 		if not recipe then return false, "UnknownEgg" end
@@ -1328,6 +1339,11 @@ function Hatching.command(handle, action, value, expectedRevision)
 			state.dailyClaimDay = day
 			-- v2 S2: Smarts for the stamp, to the pet that is out.
 			if dailyPet then Stats.grant(state, dailyPet, "smarts", StatXP.stamp, day) end
+			-- Days together (slice 6): the one ensure both writers use, then stamp seven's Paint Egg (day 7's bit).
+			if type(choice) == "table" and choice.days == true then
+				DaysState.ensure(state, day, stamps)
+				DaysState.creditStamp(state, state.stamps, day)
+			end
 			return true
 		elseif action == "hatch" then
 			local recipe = Catalog.ById[value]
@@ -1615,7 +1631,9 @@ function Hatching.rackEgg(handle, egg, request)
 		return false, "InvalidRack"
 	end
 	local free = request.free == true
-	if free and (egg ~= "paint" or price ~= 0) then return false, "InvalidRack" end
+	-- Slice 6: bank "days" (Days together's banked eggs: the Toy Egg and the Paint Egg); none = the weekly Daily egg.
+	local bank = if free and request.bank == "days" then "days" else nil
+	if free and (price ~= 0 or (bank == nil and egg ~= "paint") or (bank == "days" and not DaysState.Banks[egg])) then return false, "InvalidRack" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	local signature = "rack:" .. op
 	local resuming = handle.pending and handle.pending.signature == signature
@@ -1629,17 +1647,18 @@ function Hatching.rackEgg(handle, egg, request)
 		-- Beta 54 note 5 (architect review 1): the Toy Colour Egg folds into the daily Toy Egg; a new request is refused
 		-- (no charge) while toy_daily is on, a saved one (RackState.find above) or a resumed one still answers.
 		if egg == "toycolour" and DailyRack.on("toydaily") then return false, "NotReady" end
-		if free and not DailyEgg.on() then return false, "NotReady" end
+		if free and bank == nil and not DailyEgg.on() then return false, "NotReady" end
+		if bank == "days" and not Onboard.on("days") and not DaysState.canSpend(handle.state, egg) then return false, "NotReady" end
 		if day ~= DailyRack.today(handle.adapter.now()) then return false, "DayChanged" end
 		if not free and price ~= RackState.price(egg) then return false, "PriceChanged" end
 		local current = RackState.selectionMode(handle.restricted)
 		if mode ~= current then return false, "PolicyChanged" end
 		candidate = table.freeze({ op = op, egg = egg, petId = petId, day = day, price = price, mode = mode, poolKey = poolKey,
 			equip = request.equip == true, unit = if mode == "random" then handle.adapter.random() else nil,
-			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil, free = if free then true else nil })
+			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil, free = if free then true else nil, bank = bank })
 	end
 	local digest = "rack:" .. egg .. ":" .. candidate.petId .. ":" .. candidate.day .. ":" .. candidate.price .. ":" .. candidate.mode .. ":" .. candidate.poolKey
-		.. (if candidate.free then ":free" else "")
+		.. (if candidate.free then ":free" .. (if candidate.bank then ":" .. candidate.bank else "") else "")
 	local ok, reason = transact(handle, signature, handle.state.revision, RackState.apply, candidate, candidate.op, nil, digest)
 	if ok then return true, reason, RackState.publicLast(RackState.read(handle.state).last) end
 	if reason == "AlreadySaved" then
@@ -1761,11 +1780,14 @@ end
 local function earnedFree(state, rule)
 	return (if integer(state.stamps) then state.stamps else 0) >= rule.stamps
 end
-local function adoptApply(state, candidate)
+local function adoptApply(state, candidate, now)
 	local rule = EarnedPets.Rules[candidate.petId]
 	if not rule or type(rule.stars) ~= "number" or not EarnedPets.enabled(candidate.petId) then return false, "Disabled" end
 	if Catalog.isOwned(state.inventoryMask, candidate.petId) then return false, "AlreadyOwned" end
 	if earnedFree(state, rule) then return false, "EarnedFree" end
+	-- Slice 6: the pal is already on its way in the Bonus Egg (a stale client never spends Stars on it). Only while the
+	-- nest runs (candidate.nest: Onboard `nest` on and the nest not halted, frozen at the press).
+	if candidate.nest == true and now and NestState.holdsPal(state, candidate.petId, now) then return false, "InNest" end
 	if candidate.price ~= rule.stars then return false, "PriceChanged" end
 	if not integer(state.nectar) or state.nectar < candidate.price then return false, "NotEnoughStars" end
 	state.nectar -= candidate.price
@@ -1786,10 +1808,16 @@ function Hatching.adoptPet(handle, operationId, petId, price)
 		return false, reason
 	end
 	if not resuming and earnedFree(handle.state, EarnedPets.Rules[petId]) then return free() end
-	local candidate = if resuming then handle.pending.candidate else table.freeze({ petId = petId, price = price, operationId = operationId })
+	-- Slice 6 (code review 2): the nest switch and its halt gate the pal guard; a halted or switched-off nest never blocks
+	local nestOn = Onboard.on("nest") and not NestState.halted
+	if not resuming and nestOn and NestState.holdsPal(handle.state, petId, handle.adapter.now()) then return false, "InNest" end
+	local candidate = if resuming then handle.pending.candidate else table.freeze({ petId = petId, price = price, operationId = operationId,
+		nest = if nestOn then true else nil })
 	if candidate.petId ~= petId or candidate.price ~= price then return false, "OperationConflict" end
 	local digest = "adopt:" .. candidate.petId .. ":" .. tostring(candidate.price)
-	local ok, reason = transact(handle, signature, handle.state.revision, adoptApply, candidate, signature, nil, digest)
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		return adoptApply(state, c, handle.adapter.now())
+	end, candidate, signature, nil, digest)
 	if not ok and reason == "AlreadyOwned" then return true, reason end
 	if not ok and reason == "EarnedFree" then return free() end
 	return ok, reason
@@ -2409,16 +2437,17 @@ function Hatching.fruitBoostsLeft(handle, petId) return FruitState.boostsLeft(ha
 -- otherwise, writing nothing.
 local function nestId(value) return type(value) == "string" and #value >= 1 and #value <= 80 end
 local function nestPet(value) return type(value) == "string" and #value >= 1 and #value <= 40 end
-function Hatching.nestLand(handle, operationId, petId)
+-- Slice 6: `pal` (Onboard `nestpal`, captured by NestHost) is frozen in the candidate and bound in the digest.
+function Hatching.nestLand(handle, operationId, petId, pal)
 	if not nestId(operationId) or not nestPet(petId) then return false, "InvalidNest" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	local signature = "nestLand:" .. operationId
 	local pending = handle.pending
 	if pending and pending.signature ~= signature then return false, "Pending" end
-	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId })
+	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId, pal = if pal == true then true else nil })
 	return transact(handle, signature, handle.state.revision, function(state, captured)
 		return NestState.land(state, captured, handle.adapter.now())
-	end, candidate, operationId, nil, "nestLand:" .. candidate.petId)
+	end, candidate, operationId, nil, "nestLand:" .. candidate.petId .. (if candidate.pal then ":pal" else ""))
 end
 -- nestClaim: hatch the egg the host saw. `n` (optional) is the count the host captured when it accepted the claim;
 -- without it the count is captured here, once, and frozen with the candidate. nest.op is the proof, so a retry, a
@@ -2451,6 +2480,53 @@ function Hatching.nestTuck(handle, operationId, n)
 end
 function Hatching.nestCommitted(handle, operationId) return NestState.committed(handle.state, operationId) end
 function Hatching.nestReceipt(handle, operationId) return NestState.receipt(handle.state, operationId) end
+
+-- Days together (slice 6, SLICE6-PLAN 3; architect review 2, 3): the day's tick, one write. The switch and the game day
+-- are frozen in the candidate; inside the write the day is read again (DayChanged when it moved) and DaysState.tick runs
+-- (AlreadyToday: no write). On success handle.daysTicked is today (session memory: `public.days.ticked`). -> ok, reason,
+-- info ({n, created, veteran, credited, gap}; ok only).
+function Hatching.daysTick(handle)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local day = dayOf(handle.adapter.now())
+	local signature = "days:" .. day
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	if not pending then
+		local view = DaysState.read(handle.state, day, handle.state.stamps)
+		if view.present and view.day and tonumber(day) <= view.day then return false, "AlreadyToday" end
+	end
+	local candidate = if pending then pending.candidate else table.freeze({ day = day, on = Onboard.on("days") })
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		if dayOf(handle.adapter.now()) ~= c.day then return false, "DayChanged" end
+		local done, result = DaysState.tick(state, { day = c.day, stamps = state.stamps })
+		if not done then return false, result end
+		info = result
+		return true
+	end, candidate, nil, nil, "days:" .. candidate.day)
+	if ok then handle.daysTicked = candidate.day; handle.daysGap = if info then info.gap else nil end
+	return ok, reason, if ok then info else nil
+end
+-- Beta place or Studio, the owner (`/days <n>`; `env` as betaUnlockAll): the count at n with yesterday as its day, so the
+-- next tick counts today. n = 0 clears the record.
+function Hatching.betaDays(handle, n, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local day = dayOf(handle.adapter.now())
+	return transact(handle, "betadays:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		return DaysState.betaSet(state, c.n, c.day)
+	end, table.freeze({ n = n, day = day }))
+end
+-- Beta place or Studio, the owner (`/nest ready`): the egg in the nest is ready now (its clock moved back Nest.Seconds;
+-- a waiting first egg counts as tucked).
+function Hatching.betaNestReady(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	return transact(handle, "betanest:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		return NestState.betaReady(state, handle.adapter.now())
+	end, table.freeze({}))
+end
 
 -- The free daily reroll: signature reroll:<day>:<slot>; saved as `rerolled`.
 function Hatching.questReroll(handle, slot, day, boost)

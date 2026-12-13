@@ -73,13 +73,15 @@ local Flags=require(script.Parent.FeatureFlags)
 local Things=require(script.Parent.Things)
 local Onboard={}
 local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Onboard.PlaceId, the beta alone)
-Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff"})
+Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff","nestpal","days"})
 Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",nest="Onboard_nest",corner="Onboard_corner",landmark="Onboard_landmark",capsule="Onboard_capsule",opener="Onboard_opener",crack="Onboard_crack",nestfirst="Onboard_nestfirst",
 	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3",
-	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere",handoff="Onboard_handoff"})
+	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere",handoff="Onboard_handoff",
+	-- retention slice 6 (SLICE6-PLAN): the night-one pal in nest egg 1, and Days together
+	nestpal="Onboard_nestPal",days="Onboard_days"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
 	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3",
-	petfirst="onboard_petfirst",gifthere="onboard_gifthere",handoff="onboard_handoff",
+	petfirst="onboard_petfirst",gifthere="onboard_gifthere",handoff="onboard_handoff",nestpal="onboard_nestpal",days="onboard_days",
 	-- retention slice 4: the R5 split's share (a number, Onboard.share), never a switch: not in Features or Attributes
 	order4="onboard_order4"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
@@ -93,7 +95,9 @@ Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="o
 Onboard.Events=table.freeze({StorkShown=true,EggSetDown=true,AllSet=true,OnboardSkipped_Stork=true,LeadStarted=true,LeadParked=true,NestReached=true,
 	GiftShown=true,GiftParked=true,GiftCranked=true,GiftDone=true,PeekShown=true,TeachShown=true,TeachDone=true,TourShown=true,TourDone=true,
 	-- beta 44 (ONBOARD-SIMPLIFY-BRIEF): the tour skipped, the deck closed by itself after it, the all-set card at its end
-	TourSkipped=true,TourClosed=true,AllSetTour=true})
+	TourSkipped=true,TourClosed=true,AllSetTour=true,
+	-- retention slice 6: the pal's rail line shown (the come-back moment), the Days together card opened
+	ComeBackShown=true,DaysCardOpened=true})
 -- Retention slice 3 (architect review 7): the petting screen's funnel beats. Sent whatever the switches say (a baseline);
 -- the server passes them to FirstSession:beat ONLY, never record() (Roblox caps custom event names at 100: a beat is a
 -- field of the one V4Beat event).
@@ -124,7 +128,9 @@ function Onboard.route(name)
 end
 -- What a missing or malformed config value means (the Alive.Defaults pattern). L1 (SLICE-H-PLAN): petfirst, gifthere and
 -- handoff ship ON (were off until set); listed so the live default is stated here. Order4's share is OnboardConfig's.
-Onboard.Defaults=table.freeze({petfirst=true,gifthere=true,handoff=true})
+-- Retention slice 6 (SLICE6-PLAN, architect review 5): nestpal and days ship ON with no key (days is outside `valid`);
+-- an explicit false is exactly the build before them.
+Onboard.Defaults=table.freeze({petfirst=true,gifthere=true,handoff=true,nestpal=true,days=true})
 function Onboard.attribute(feature)return Onboard.Attributes[feature]end
 function Onboard.key(feature)return Onboard.Keys[feature]end
 
@@ -156,7 +162,7 @@ function Onboard.resolve(configValue,override,ceiling,feature)
 end
 -- Server only (OnboardConfig): the resolved values every server check reads. Off until they are set.
 local switches={follow=false,needs=false,nest=false,corner=false,landmark=false,capsule=false,opener=false,crack=false,nestfirst=false,
-	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false,petfirst=false,gifthere=false,handoff=false}
+	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false,petfirst=false,gifthere=false,handoff=false,nestpal=false,days=false}
 function Onboard.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true

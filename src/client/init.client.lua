@@ -3797,6 +3797,9 @@ do
   tour=function(done)return require(script.HowItWorks).open("garden",{onClosed=done})end,
   -- Live growth cuts on the beta (PORT-TO-BETA.md): the Sleepy Nest on owns the "tomorrow" moment (no Tomorrow line).
   v3Tomorrow=function()return require(ReplicatedStorage.Shared.Onboard).on("nest")end,
+  -- Retention slice 6: the night-one pal's crack holds its arrival hatch; the pal's rail line logs ComeBackShown.
+  nestPalBusy=function()local nest=clientUI.nest;return nest~=nil and nest:palBusy()==true end,
+  event=function(name)request:FireServer("onboardEvent",name)end,
   -- Retention slice 5 (Onboard `handoff`): "First round cleared" waits while "Pet me!" is owed or its screen is open
   holdStars=function()local needs=clientUI.needs;return needs~=nil and needs.hiPending~=nil and needs:hiPending()==true end})
  clientUI.coach:place(viewport.Position,viewport.Size)
@@ -5859,6 +5862,31 @@ do
    return Strip.model({on=Onboard.on("nest"),nest=clientUI.nest:summary(),state=nurseryState})
   end
   clientUI.deckResults.tomorrow=clientUI.tomorrow
+  -- Retention slice 6 (Onboard `days`, read by the server): Days together's chip, pop and card (DaysClient; snapshot-driven,
+  -- nothing shows without public.days). Its own pcall: a failure never takes the nest with it.
+  local okDays,whyDays=pcall(function()
+   clientUI.days=require(script.DaysClient).mount({subscribe=clientUI.ownerSnapshot.subscribe,
+    gui=function()return player:FindFirstChildOfClass("PlayerGui")end,
+    header=function()return roomView.focusUI and roomView.focusUI.panel or nil end,
+    petRoot=function()local pet=roomView.pet;local model=pet and pet.model;return model and model.PrimaryPart or nil end,
+    petName=function()local id=board:GetAttribute("CompanionId");return if type(id)=="string"then require(ReplicatedStorage.Shared.PetCatalog).petName(id)else nil end,
+    free=function()
+     return board:GetAttribute("Mode")=="Room"and roomView.mode=="Room"and not roomView.busy and roomView.focusing~=true
+      and clientUI.anyModalOpen()~=true and(clientUI.dash==nil or clientUI.dash.seat==nil)
+    end,
+    -- the sound is DaysClient's Days.Chime (one place: Fable's two-note chime replaces the stand-in there)
+    chime=function()pcall(function()
+     local chime=require(script.DaysClient).Chime
+     if string.sub(chime.sound,1,13)=="rbxassetid://"then
+      local s=Instance.new("Sound");s.SoundId=chime.sound;s.Volume=chime.volume;s.Parent=game:GetService("SoundService")
+      game:GetService("SoundService"):PlayLocalSound(s);game:GetService("Debris"):AddItem(s,4)
+     else audio:play(chime.sound,1,chime.volume)end
+    end)end,
+    toast=function(text)toaster=toaster or require(script.DeckKit).toaster(player:WaitForChild("PlayerGui"));toaster.show(text)end,
+    reduced=function()return reduceEffects()==true or GuiService.ReducedMotionEnabled end,
+    event=function(name)request:FireServer("onboardEvent",name)end})
+  end)
+  if not okDays then warn("[Days] not mounted: "..tostring(whyDays))end
  end)
  if ok and clientUI.nest then gui.Destroying:Connect(function()clientUI.nest:destroy()end)
  elseif not ok then warn("[Nest] not mounted: "..tostring(problem))end

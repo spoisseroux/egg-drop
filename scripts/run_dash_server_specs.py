@@ -21,7 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LUAU = str(Path(sys.argv[1]).resolve()) if len(sys.argv) > 1 else str(ROOT / "build/luau-cli/luau.exe")
 BASE = sys.argv[2] if len(sys.argv) > 2 else "46ab954"
-LIVE = sys.argv[3] if len(sys.argv) > 3 else "aeae2d9"
+# Live v1211 (2026-12-13): slice H + retention fixes, the build live runs (slice 6's cross-version spec loads on it).
+LIVE = sys.argv[3] if len(sys.argv) > 3 else "ed2c349d"
 # Live release (2026-11-30): the build live runs today (hotfix/v1203), for the rollback and existing-save specs.
 V1203 = sys.argv[4] if len(sys.argv) > 4 else "hotfix/v1203"
 ONLY = os.environ.get("DASH_SPECS", "").split()
@@ -151,7 +152,10 @@ SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Se
          "TestUnlock",
          # Slice H (artifacts/audit-2026-12-13/SLICE-H-PLAN.md): the save lockout repair and its SaveLoad event, the lease
          # timings, the store's re-checks and announce, the switch snapshot.
-         "SliceH"]
+         "SliceH",
+         # Retention slice 6 (SLICE6-PLAN): Days together, the night-one pal, the days bank; and the live build v1211
+         # loading a slice 6 save (its days, rack.last.src and nest.gift kept; a stored pal pays its Stars).
+         "Retention6Server", "Retention6CrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -342,7 +346,9 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           "RareHatchClient",
           # Slice H2 (SLICE-H-PLAN): every custom event name the server can send, counted from the source (EventNameScan),
           # pinned at 70 or fewer (Roblox drops names past its cap silently). Listed with the client specs for the scan.
-          "EventNames"]
+          "EventNames",
+          # Retention slice 6: the pal in the nest, its rail line, the stamp-seven chip, the days bank tiles, Days together.
+          "Retention6"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -436,6 +442,8 @@ def client_modules():
                     "Order4.lua", "NestCut.lua", "FavPrompt.lua", "RailFit.lua", "NotificationQueue.lua", "DeckCameraLock.lua",
                     # Retention slice 5: the hand-off cuts' switch and pure rules (Retention5 spec).
                     "OnboardHandoff.lua",
+                    # Retention slice 6: Days together's chip, pop and card (Retention6 spec).
+                    "DaysClient.lua",
                     # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
                     "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.

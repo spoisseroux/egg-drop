@@ -66,6 +66,18 @@ return function(client,parent)
     local fl,fb,fe=Hub.adoptPane(f,0,false,false)
     assert(fl=="7 stamps: yours for free"and fb=="Take home free"and fe,"free with an empty wallet")
    end
+   -- Retention slice 6: the pal napping in the Bonus Egg: NAPPING, the button off, the egg's own clock.
+   local napping={inventoryMask=1,stamps=3,nest={gift={kind="pet",stars=10},readyAt=1000+3*3600,tucked=true}}
+   assert(Hub.palNest(napping,"blip")and Hub.palNest(napping,"pip")==nil and Hub.palNest({nest={gift={kind="hat"}}},"blip")==nil)
+   if Pets.isActive("blip")then
+    local nc=Hub.petCards(napping,"pip");nc=nc[#nc]
+    assert(nc.nest~=nil)
+    local nl,nb,ne=Hub.adoptPane(nc,5000,false,false,1000)
+    local U=require(game.ReplicatedStorage.Shared.UICopy)
+    assert(nb==U.get("companions.adopt.nestStatus")and ne==false and string.find(nl,"Bonus Egg",1,true),nl)
+    napping.nest.ready=true
+    assert(Hub.adoptPane(Hub.petCards(napping,"pip")[2],0,false,false,1000)==U.get("companions.adopt.nestLineReady"))
+   end
   end)
   test("pure: Stats and Name are their own tiles; the hub is a 2 x 3 grid inside the window",function()
    local rows=Hub.rowsFor({})

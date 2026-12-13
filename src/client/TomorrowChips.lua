@@ -63,6 +63,12 @@ function Chips.stamp(state,options)
 		return{id="stamp",today=true,icon="check",color="stars",text=UICopy.get("tomorrow.stampToday",{reward=reward})}
 	end
 	local position=Stamp.position(stamps)
+	-- Retention slice 6: stamp seven pays a free Paint Egg (public.days.stampEgg; Days together on): the Bunny has moved
+	-- to the nest, so the chip shows the egg instead of the pet.
+	local days=type(state.days)=="table"and state.days or nil
+	if position==Stamp.Length and days and days.stampEgg==true and stamps+1==Stamp.Length then
+		return{id="stamp",icon="egg",color="accent",text=UICopy.get("tomorrow.stampEgg",{reward=reward})}
+	end
 	local earned=earnedModule(options)
 	local rule=earned and type(earned.Rules)=="table"and earned.Rules[Chips.PetId]
 	if position==Stamp.Length and rule and type(earned.enabled)=="function"and earned.enabled(Chips.PetId)
@@ -139,6 +145,20 @@ function Chips.rail(state)
 	local stamps=count(state.stamps)
 	if state.dailyAvailable==true then return UICopy.get("tomorrow.railToday",{reward=Stamp.reward(stamps)})end
 	return UICopy.get("tomorrow.rail",{count=Stamp.position(stamps),reward=Stamp.reward(stamps),quests=#Quests.Pools})
+end
+-- Retention slice 6 (architect review 7): the garden line while the Sleepy Nest owns the moment and its egg holds the
+-- night-one pal, not ready: "A new pal is on the way! It hatches in {hours} h." (the egg's real clock, never "tomorrow");
+-- a first egg waiting for Tuck in asks for the tuck. nil otherwise (no snapshot, no pal, ready, malformed).
+function Chips.palRail(state,now)
+	local nest=type(state)=="table"and state.nest or nil
+	if type(nest)~="table"or type(nest.gift)~="table"or nest.gift.kind~="pet"or nest.ready==true then return nil end
+	if nest.paused==true and nest.tucked~=true then return UICopy.get("tomorrow.railPalUntucked")end
+	if type(nest.readyAt)~="number"or type(now)~="number"then return nil end
+	local Nest=require(Shared.Nest)
+	local kind,value=Nest.countdown(nest.readyAt-now)
+	if kind=="hours"then return UICopy.get("tomorrow.railPal",{hours=value})end
+	if kind=="minutes"then return UICopy.get("tomorrow.railPalMinutes",{minutes=value})end
+	return nil
 end
 -- Is the garden line due? ctx: {sawResults, sessionFor (s), shown}. Once a session.
 function Chips.railDue(ctx)

@@ -134,6 +134,9 @@ end
 -- player), and never while EarnedPets.enabled(pet) is false. Returns a pet id or nil.
 function Cards.arrivalDue(ctx)
  ctx=ctx or {}
+ -- Retention slice 6: the night-one pal's crack is playing in the nest (options.nestPalBusy): its arrival hatch follows
+ -- the crack, never over it. A player who leaves mid-crack still has petArrived unsaved: the next join plays it.
+ if ctx.nestPalBusy==true then return nil end
  local earned=ctx.earned or earnedPets()
  if type(earned)~="table"or type(earned.enabled)~="function"then return nil end
  if Coach.Bits.petArrived==nil or Coach.has(ctx.mask,"petArrived")then return nil end
@@ -404,7 +407,8 @@ function Cards:sync(snapshot)
  self.synced=true
 end
 function Cards:ctx(extra)
- local ctx={mask=self.mask,seen=self.seen,totalWins=self.totalWins,owned=self.owned,revealPending=self.revealPending,inventoryMask=self.inventoryMask,graduated=self.graduated}
+ local ctx={mask=self.mask,seen=self.seen,totalWins=self.totalWins,owned=self.owned,revealPending=self.revealPending,inventoryMask=self.inventoryMask,graduated=self.graduated,
+  nestPalBusy=self:nestPalBusy()}
  if extra then for key,value in pairs(extra)do if ctx[key]==nil then ctx[key]=value end end end
  return ctx
 end
@@ -563,6 +567,19 @@ end
 -- rail line stays off. No option (live, specs): no.
 function Cards:v3Tomorrow()
  local own=self.options.v3Tomorrow
+ if type(own)~="function"then return false end
+ local ok,on=pcall(own)
+ return ok and on==true
+end
+-- Server time for clocks read from the snapshot (options.now; specs inject it).
+function Cards:serverNow()
+ local own=self.options.now
+ if type(own)=="function"then local ok,t=pcall(own);if ok and type(t)=="number"then return t end end
+ return workspace:GetServerTimeNow()
+end
+-- Retention slice 6: is the nest's pal hatch playing (options.nestPalBusy, NestClient:palBusy)? No option: no.
+function Cards:nestPalBusy()
+ local own=self.options.nestPalBusy
  if type(own)~="function"then return false end
  local ok,on=pcall(own)
  return ok and on==true
@@ -763,6 +780,19 @@ function Cards:step(now,ctx)
      self.tomorrowShown=true
      self.tomorrowRail=require(script.Parent.NotificationRail).enqueue(self.host,"tomorrow",{text=text,icon="✓",priority=-2,
       duration=Chips.RailSeconds,detail=Notices.detail("tomorrow")})
+    end
+   end
+   -- Retention slice 6 (architect review 7, the come-back card's cut): with the Sleepy Nest owning the moment, the
+   -- same once-a-session rail slot says the pal is on its way while the nest egg holds it and is not ready (its real
+   -- clock; untucked: the ask to tuck). Never "tomorrow".
+   if not self.garden and not self.tomorrowShown and self:v3Tomorrow()
+    and Cards.tomorrowReady(base,roomFor,{sawResults=self.sawResults,sessionFor=now-self.bornAt,shown=self.tomorrowShown})then
+    local text=Chips.palRail(self.snapshot,self:serverNow())
+    if text then
+     self.tomorrowShown=true
+     self.tomorrowRail=require(script.Parent.NotificationRail).enqueue(self.host,"tomorrow",{text=text,icon="♥",priority=-2,
+      duration=Chips.RailSeconds})
+     if self.options.event then pcall(self.options.event,"ComeBackShown")end
     end
    end
   end
