@@ -65,3 +65,20 @@ Pal Egg / new species (Spencer: pass for now). Deck well zoom (Spencer: the deck
 - Longer lease: a crashed server holds the lock longer before a rejoin can load.
 - Coalesced Stars lost on a crash (≤5 s of round rewards). Purchases never coalesced.
 - The L1 switches have no real-phone run yet.
+
+## Architect review (2026-12-13): GO WITH CHANGES, all applied
+
+| Plan | Revised |
+|---|---|
+| H1 repair many optional validators | Most optional fields are already sanitized before `valid` (`HatchProgress.lua:395-457`); the rest guard bought items and exactly-once proofs. Repair **only** `deckDailyDay`; log the drops that already happen silently (`:416,434,444-456`); everything else stays `InvalidData`. |
+| (none) | Stamp each write with a build number; never repair a record written by a newer build (old servers reject newer catalogue ids). Use "Migrate to latest update" after L1. |
+| repairLog in the save | No saved log. Reset the repair list at the top of every acquire run; log `SaveLoad` only in the committed branch (`:498`); `failingValidators` pcalls each check. |
+| Retry InvalidData on the renew loop | Retry slowly (≥120 s), log once per session. Reuse `client/SaveNotice.lua:11` ("Save unreadable") with rejoin wording, not terminal. |
+| Renew 45 s / lease 150 s | Kept, but split the loop: Locked/Unavailable/Temporary retries stay ≤20 s. |
+| Profile flush folded into hatching writes | Not folded (same key, but the profile must save while hatching isn't Ready); flush interval 30 s. |
+| H3.3 coalesce Stars | **Cut.** Breaks one-write-one-proof (receipts, Lifetime.record, teach latches, spend ordering). Measure with the budget log first. |
+| Fold all prefix families | Fold `Onboard.Events` (19), the ClientSim family (`ClientSimHost.lua:683-691`, ~14), `TeachGraduated_`, `OnbWatchdog_`, `PassPurchased_`. Keep `EggOpened_*` (already uses all 3 custom fields). Target ~60. |
+| Retire v3 funnel | Stop `LogOnboardingFunnelStepEvent` entirely; `v3On=false` alone falls back to the 9-step table (`FirstSession.lua:301-303`). |
+| FirstSessionV4/ReturnVisit defaults | Already true (`FeatureFlags.lua:142`); only missing from the live runtime. |
+| grove | ON live today: pin `grove=true` explicitly, fix comments `Alive.lua:39-41,59`. |
+| L1 by code defaults | Plus: `PetCamera.zoomPlace` and `PetScale.beta` check the beta id: switch to `Places.on` / live default 1.39; `order4` 0.5 applies only after config load when the key is missing (`Onboard.lua:136`); flip the "off when missing" specs. Existing players re-run nothing; `gifthere`'s "Egg time!" shows once to graduated players with no spend who can afford an egg: accepted (a nudge to their first egg). |
