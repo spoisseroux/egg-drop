@@ -1,5 +1,7 @@
 # Egg Drop — remaining work
 
+- [ ] **Now (2026-12-13): growth audit.** Spencer: "a fable audit of handheld pal code, onboarding, gameplay, etc, and how we could make it a viral, income generating, game". Fable `artifacts/audit-2026-12-13/FABLE-AUDIT.md` (design, onboarding, virality, income) + Opus `CODE-AUDIT.md` (money, data, analytics, switches, perf). Creator Hub wasn't signed in in Chrome, so it uses the Dec 3 numbers; the Dec 8 read is still not on file.
+
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
 
 Order: retention before traffic before revenue. The game has ~172 visits in total, so read real numbers before building.
