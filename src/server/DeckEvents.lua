@@ -3,7 +3,8 @@
 -- deck could not be tuned from real play. These are the round's own events, fired by the server at the moment they
 -- happen (not after the Stars save, so an abandoned or unsaved round still counts). Pure: each builder returns
 -- {name, value, fields} (at most three short, low-cardinality string fields; EconomyAnalytics.event sends them).
---   DeckRoundStart  value: round number this session  fields: heat | layout | guided / chosen
+--   DeckRoundStart  value: round number this session  fields: heat | layout | guided / chosen / beat (retention slice 7: a
+--                   Daily chosen while the picker showed "Beat {name}"; dashboards that sum `chosen` add it)
 --   DeckRoundEnd    value: score                      fields: heat | layout | win_tidy / win / overflow / incomplete
 --   DeckRoundStats  value: peak chain                 fields: t1-t5 (biggest ball) | g<goals>c<clears, 3+> | drops bucket
 --   DeckRoundQuit   value: drops so far               fields: heat | layout | restart / left
@@ -35,10 +36,10 @@ function Events.outcome(success,tidy,reason)
 	return if reason=="Overflow"then "overflow"else "incomplete"
 end
 
--- info: {heat, templateId, variant, guided (bool), round (this session's round number)}
+-- info: {heat, templateId, variant, guided (bool), beat (bool, slice 7), round (this session's round number)}
 function Events.start(info)
 	return {name="DeckRoundStart",value=math.max(1,math.floor(tonumber(info.round)or 1)),
-		fields={heatOf(info.heat),Events.layout(info.templateId,info.variant),if info.guided then "guided"else "chosen"}}
+		fields={heatOf(info.heat),Events.layout(info.templateId,info.variant),if info.guided then "guided"elseif info.beat then "beat"else "chosen"}}
 end
 -- s: settleReward's summary plus variant, tidy (bool), reason (FieldRun outcome reason).
 function Events.finish(s)

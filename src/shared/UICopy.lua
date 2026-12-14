@@ -1113,6 +1113,15 @@ Table.days={chip="Day {n}",pop="Day {n}!",title="Day {n}",sub="Days with {pet}",
  next="Day {day}: {gift}",gift={toy="a free Toy Egg",paint="a free Paint Egg",outfit="a free Outfit Egg",charm="the Sunny charm"},
  line="Come back tomorrow: Day {next}.",lineAll="Every day together counts. Miss a day, lose nothing.",missed="I missed you!",
  eggReady="Day {day} gift: {gift}! It's at the egg machine.",ready="Ready at the egg machine!",close="Got it"}
+-- Retention slice 7 (artifacts/retention-2026-12-03/SLICE7-PLAN.md, Fable's calls 2026-12-13): invites. The word is
+-- "friend" (never Roblox's "connection"); nothing asks anyone to post, share a link or leave the game; no line mentions an
+-- egg (slice 7 pays nothing). invite.someone stands in when the inviter's name cannot be read. daily.beat is the Daily
+-- picker's "Beat Sam" line (the score with thousands separators, the name cut at 12 characters).
+Table.invite={pal={title="Show a friend your new pal?"},go="Invite",later="Not now",park="It's quiet today. Invite a friend to play?",
+ button="Invite a friend",prompt="Pick a friend to meet your pal!",
+ land={here="{name} invited you! They're here in the garden.",away="{name} invited you. Welcome!",joined="{name} is here! They came from your invite."},
+ find="Find {name}",someone="A friend"}
+Table.daily={beat="Beat {name}: {score}"}
 UICopy.Table=freeze(Table)
 
 local warned={}

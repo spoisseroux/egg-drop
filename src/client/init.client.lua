@@ -1491,6 +1491,9 @@ do
  end
  clientUI.hub=CompanionsHub.new(host,{
   appearance=function(petId)return nurseryView.appearanceFor(petId)end,
+  -- Retention slice 7 (offer 3): the header's "Invite a friend" (InviteClient: Onboard `invite` and CanSend)
+  inviteShown=function()local invite=clientUI.invite;return invite~=nil and invite:menuShown()end,
+  invite=function()local invite=clientUI.invite;return invite~=nil and invite:prompt("menu")end,
   -- Paint, Shine, Dress: Wardrobe and Customize become one Dress up tile while the switch is on.
   dressUp=function()return clientUI.DressUp.on()end,
   open=function(rowId,petId)
@@ -3789,6 +3792,8 @@ do
   -- Slice E: "Say hi" on the arrival card makes the new friend the companion (the
   -- existing `companion` action; the server checks owned and active).
   sayHi=function(petId)request:FireServer("companion",petId)end,
+  -- Retention slice 7 (offer 1): after the arrival hatch closes, InviteClient may ask "Show a friend your new pal?"
+  afterArrival=function(petId)local invite=clientUI.invite;if invite then invite:offerPal(petId)end end,
   -- Round 3: its Meet does what Say hi did (CoachCards:startArrivalHatch).
   arrivalHatch=function(petId,done)return clientUI.arrivalHatch:play(petId,{appearance=nurseryView.appearanceFor(petId),onDone=done})end,
   learned=function(station)if clientUI.attract then clientUI.attract:learn(station)end end,
@@ -4363,11 +4368,22 @@ function clientUI.openDailyBoard(info)
 end
 clientUI.heatCallbacks.daily=function(info)
  clientUI.feelPickerAsked=nil
- if not(info and info.chosen)then request:FireServer("daily",true)end
+ -- retention slice 7: "beat" labels a Daily chosen while the picker showed "Beat {name}" (DeckRoundStart field 3)
+ if not(info and info.chosen)then request:FireServer("daily",true,if clientUI.heatPicker.beatShown then "beat"else nil)end
  clientUI.pickedHeat=nil;clientUI.heatStarted=true;clientUI.heatPicker:hide()
  clientUI.accepted("confirm");if updateHud then task.defer(updateHud)end
 end
 clientUI.heatCallbacks.dailyBoard=function(info)clientUI.openDailyBoard(info)end
+-- Retention slice 7 (Onboard `dailybeat`): the picker's "Beat {name}" line reads the friends board the server already
+-- publishes (DailyFriends, today's only); fetched once per open through the existing throttled `dailyFriends` action.
+clientUI.heatCallbacks.beat={myId=Players.LocalPlayer.UserId,changed=board:GetAttributeChangedSignal("DailyFriends"),
+ on=function()return require(ReplicatedStorage.Shared.Onboard).on("dailybeat")end,
+ fetch=function()request:FireServer("dailyFriends",true)end,
+ read=function()
+  if board:GetAttribute("DailyFriendsDay")~=require(ReplicatedStorage.Shared.DeckDaily).day(workspace:GetServerTimeNow())then return nil end
+  local ok,list=pcall(function()return HttpService:JSONDecode(board:GetAttribute("DailyFriends")or "null")end)
+  return if ok and type(list)=="table"then list else nil
+ end}
 clientUI.heatCallbacks.start=function(key)
  clientUI.feelPickerAsked=nil
  -- deck v2 Daily: a difficulty pick always goes to the server while the Daily is on (it leaves the Daily and rebuilds)
@@ -5890,6 +5906,30 @@ do
  end)
  if ok and clientUI.nest then gui.Destroying:Connect(function()clientUI.nest:destroy()end)
  elseif not ok then warn("[Nest] not mounted: "..tostring(problem))end
+end
+-- Invites (retention slice 7, SLICE7-PLAN; Onboard `invite`, default off): the three offers (after an arrival hatch, alone
+-- in the Park, the companions hub's header button), Roblox's invite prompt, and the one-shot landing toasts and the
+-- "Find {name}" trail. Nothing here is a reward. Its own pcall: a failure never reaches the garden.
+do
+ local ok,problem=pcall(function()
+  clientUI.invite=require(script.InviteClient).mount({board=board,
+   gui=function()return Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")end,
+   state=function()return clientUI.ownerSnapshot.read()end,
+   free=function()
+    return board:GetAttribute("Mode")=="Room"and roomView.mode=="Room"and not roomView.busy and roomView.focusing~=true
+     and clientUI.anyModalOpen()~=true and not clientUI.arrivalHatch:isOpen()and(clientUI.dash==nil or clientUI.dash.seat==nil)
+   end,
+   report=function(stage,where,n)request:FireServer("invite",{stage=stage,where=where,n=n})end,
+   mark=function(id)clientUI.sendNursery("teachMark",id)end,
+   trail=function(target)
+    local trail=clientUI.thingsTrail
+    if not trail or trail:start(target)~=true then return nil end
+    return trail
+   end,
+   reduced=function()return GuiService.ReducedMotionEnabled end})
+ end)
+ if ok and clientUI.invite then gui.Destroying:Connect(function()clientUI.invite:destroy()end)
+ elseif not ok then warn("[Invite] not mounted: "..tostring(problem))end
 end
 function clientUI.eggCornerMount(Onboard)
  local Corner=require(ReplicatedStorage.Shared.EggCorner)

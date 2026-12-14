@@ -82,7 +82,7 @@ local function deckRoundStarted(player, board, drops)
 	if drops ~= 1 or board.welcome or not board.field then return end
 	local d = board.field.descriptor
 	sendDeckEvents(player, DeckEvents.started(board, { heat = board.runHeat, templateId = d and d.id, variant = d and d.variant,
-		guided = board.heatGuided == true }))
+		guided = board.heatGuided == true, beat = board.runDaily ~= nil and board.runDailyBeat == true }))
 end
 local HeatPayout = require(ReplicatedStorage.Shared.HeatPayout)
 local HeatRequest = require(script.HeatRequest)
@@ -1039,12 +1039,15 @@ local function reset(board, preset, sameField)
 	-- Deck v2 Daily (DeckDaily, FeatureFlags.DeckDaily): a player who chose the Daily (and has unlocked it) gets today's
 	-- shared layout and seed on Medium rules with 36 drops; the rotation does not advance. Never a guided round.
 	board.runDaily = nil
+	board.runDailyBeat = nil
 	local dailyOn = field and FeatureFlags.DeckDaily == true and board.nextDaily == true and not board.heatGuided
 		and DeckDaily.unlocked(board.nursery.state.stats and board.nursery.state.stats.rounds)
 	if dailyOn then
 		local day = DeckDaily.day(os.time())
 		board.runHeat = DeckDaily.Heat
 		board.runDaily = day
+		board.runDailyBeat = board.nextDailyBeat == true or nil
+		board.nextDailyBeat = nil -- one round: a later Daily round is labelled only by its own pick
 		descriptor = DeckDaily.descriptor(day, FeatureFlags.DeckAimGoals == true)
 	end
 	-- 2026-12-03 Easy fix (FeatureFlags.DeckEasyAim): after a save's first rounds, Easy deals its gentler aim goals (never
@@ -1437,6 +1440,13 @@ local function addPlayer(player)
 				warn("[DailyEgg] /dailyegg not done: " .. tostring(if done then why else ok))
 			end
 		end)
+		-- Retention slice 7 tests (InviteHost:command; Nursery.betaInviteClear refuses the live place again): "/invite from
+		-- <userId or player name> [returning]" runs this join's invite path as if it carried that referral (the toasts, the
+		-- Find trail and, on a new save such as after /freshsave, the record); "/invite clear" drops `invite`.
+		player.Chatted:Connect(function(message)
+			if not garden.inviteHost or boards[player] ~= board then return end
+			pcall(garden.inviteHost.command, garden.inviteHost, board, message)
+		end)
 		-- Retention slice 6 tests (/dailyegg's family; Nursery.betaNestReady / betaDays refuse the live place again):
 		-- "/nest ready" makes the egg in the nest ready now; "/days <n>" sets Days together to n with yesterday as its day
 		-- (the next tick, within a few seconds, counts today as n + 1 and pays what that reaches); "/days clear" drops it.
@@ -1623,6 +1633,13 @@ local function closeBoard(board)
 		local ok, problem = pcall(garden.nestHost.leave, garden.nestHost, board)
 		if not ok then warn("[Nest] leave: " .. tostring(problem)) end
 	end
+	-- Invites (slice 7, code review 3): a referral not yet written for a new save is taken now and written in the close
+	-- task below, on the same lease before the final drain (never a second concurrent write).
+	local invitePending = nil
+	if garden.inviteHost then
+		local ok, pending = pcall(garden.inviteHost.leave, garden.inviteHost, board)
+		if ok then invitePending = pending else warn("[Invite] leave: " .. tostring(pending)) end
+	end
 	-- Onboarding v3: the per-session follow capture (FirstSession's table choice) goes with the player.
 	pcall(function() require(ReplicatedStorage.Shared.Onboard).forget(board.player) end)
 	-- The Hush: the passage record is forgotten (nil while the build ceiling is off).
@@ -1685,6 +1702,12 @@ local function closeBoard(board)
 				local called, problem = pcall(Nursery.coachMark, handle, coach, teach, parked)
 				if not called then warn("[Coach] leave flush: " .. tostring(problem)) end
 			end
+			settled += os.clock() - from
+		end
+		if invitePending and garden.inviteHost then
+			local from = os.clock()
+			local called, problem = pcall(garden.inviteHost.leaveWrite, garden.inviteHost, board, invitePending)
+			if not called then warn("[Invite] leave write: " .. tostring(problem)) end
 			settled += os.clock() - from
 		end
 		local ok, reason = CloseProgress.drain(Nursery, board.nursery, board.earnedPayout, {
@@ -2029,6 +2052,11 @@ local function onBoardRequest(player, action, value, sticker)
 			board.onbGuard:parked(board.nursery.state,Nursery.guardContext(board.nursery,{coach=board.coachPending,teach=board.teachPending}))
 		end
 		return
+	elseif action=="invite"then
+		-- Retention slice 7 (SLICE7-PLAN 7.5): the invite prompt's analytics ({stage, where, n}; InviteHost.clientEvent
+		-- whitelists and caps it). Nothing is granted or saved: a forged "sent" earns nothing.
+		if garden.inviteHost then pcall(garden.inviteHost.clientEvent,garden.inviteHost,board,value)end
+		return
 	elseif action=="windowFocus"then
 		-- Onboarding guardrails: the client's window lost or got its focus back (WindowFocus); the course's clocks count
 		-- only focused time, so nothing is waived or ended while the player is alt-tabbed away
@@ -2270,6 +2298,9 @@ local function onBoardRequest(player, action, value, sticker)
 		if decision == "Store" or decision == "Rebuild" then
 			local changed = (board.nextDaily == true) ~= value
 			board.nextDaily = value
+			-- Retention slice 7 (Onboard `dailybeat`, client-only line): the picker showed "Beat {name}" when the Daily was
+			-- chosen (sticker "beat"); an analytics label only, DeckRoundStart field 3 "beat" (DeckEvents.start)
+			board.nextDailyBeat = value and sticker == "beat" or nil
 			-- the Daily is Medium, so decide() may say Store for a fresh Medium round: rebuild a fresh, unstarted round here
 			if changed and board.field and not board.round.over and board.sim.drops == 0
 				and now - board.lastReset >= Config.ResetInterval then
@@ -3059,11 +3090,11 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		local skipping=request.kind=="done"and request.reason=="skipped"
 			and require(script.OnboardGuard).open(board.nursery.state,{teach=board.teachPending})
 		-- Retention slice 3 (architect review 5): "Egg time!"'s two latches (TeachMarks.AfterDone) ride Onboard
-		-- `gifthere`, not `teach`, and are taken after graduation too (the invite mostly comes after the course)
-		local afterDone=request.kind=="mark"and TeachMarks.AfterDone[request.id]==true
+		-- `gifthere`, not `teach`, and are taken after graduation too (the invite mostly comes after the course).
+		-- Slice 7 (architect review 7.1): gated per id, so `inviteAsked` rides Onboard `invite` (TeachMarks.afterDoneOpen)
+		local afterDone=request.kind=="mark"and TeachMarks.AfterDone[request.id]~=nil
 		if afterDone then
-			local okHere,hereOn=pcall(function()return require(ReplicatedStorage.Shared.Onboard).giftHereOn()end)
-			if not(okHere and hereOn==true)then return end
+			if not TeachMarks.afterDoneOpen(request.id)then return end
 		elseif not skipping and not TeachMarks.allows()then return end
 		local saved=board.nursery.state
 		local mask=TeachMarks.merge(saved.teachMask,board.teachPending)
@@ -3597,6 +3628,15 @@ do
 			publishNursery = publishNursery, publishState = publishState, economy = Economy })
 	end)
 	if not ok then warn("[Days] not mounted: " .. tostring(problem)) end
+end
+-- Invites (retention slice 7, SLICE7-PLAN 7.3/7.5, architect review 7.3-7.6; Onboard `invitedby` and `invite`): the join's
+-- referral read, logged and recorded on a new save (nothing paid), and the one-shot landing toasts (InviteHost).
+do
+	local ok, problem = pcall(function()
+		garden.inviteHost = require(script.InviteHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
+			economy = Economy })
+	end)
+	if not ok then warn("[Invite] not mounted: " .. tostring(problem)) end
 end
 -- Island edges (FeatureFlags.IslandBounds, WORLD-PASS-2026-11-22 item 5): nil and nothing made with the build ceiling
 -- off. Wall top-ups and the safe-spot return on its own protected connection; Lounge tells it about the server's own

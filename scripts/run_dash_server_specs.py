@@ -155,7 +155,10 @@ SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Se
          "SliceH",
          # Retention slice 6 (SLICE6-PLAN): Days together, the night-one pal, the days bank; and the live build v1211
          # loading a slice 6 save (its days, rack.last.src and nest.gift kept; a stored pal pays its Stars).
-         "Retention6Server", "Retention6CrossVersion"]
+         "Retention6Server", "Retention6CrossVersion",
+         # Retention slice 7 (SLICE7-PLAN): invites (the join read, the record on a new save, the switches, the landing
+         # one-shots, the client action's caps, Beat's label); and the live build v1211 keeping `invite` and bit 26.
+         "Invite7Server", "Invite7CrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -348,7 +351,9 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           # pinned at 70 or fewer (Roblox drops names past its cap silently). Listed with the client specs for the scan.
           "EventNames",
           # Retention slice 6: the pal in the nest, its rail line, the stamp-seven chip, the days bank tiles, Days together.
-          "Retention6"]
+          "Retention6",
+          # Retention slice 7 (SLICE7-PLAN): the invite client and the Daily picker's Beat line.
+          "Invite7"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -444,6 +449,8 @@ def client_modules():
                     "OnboardHandoff.lua",
                     # Retention slice 6: Days together's chip, pop and card (Retention6 spec).
                     "DaysClient.lua",
+                    # Retention slice 7: the invite offers, the landing toasts, the Find line and Beat's line (Invite7 spec).
+                    "InviteClient.lua", "DailyBeat.lua",
                     # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
                     "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.

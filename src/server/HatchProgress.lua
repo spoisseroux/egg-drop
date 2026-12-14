@@ -129,7 +129,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261214 -- retention slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261215 -- retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -2525,6 +2525,36 @@ function Hatching.betaNestReady(handle, env)
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	return transact(handle, "betanest:" .. tostring(handle.state.revision), handle.state.revision, function(state)
 		return NestState.betaReady(state, handle.adapter.now())
+	end, table.freeze({}))
+end
+
+-- Invites (retention slice 7, SLICE7-PLAN 7.3, architect review 7.3/7.4; InviteState): record the join's inviter on a
+-- brand-new save, once. The caller (InviteHost) decides the save is new and the switch (`invitedby`) is on; `f` is the
+-- one IsFriendsWithAsync answer it got (1 friends, else 0). The inviter, the time, the game day and `f` are frozen in
+-- the candidate; inside the write the field is checked again (AlreadyRecorded: anything stored, `by` never changes).
+-- Nothing is paid (slice 7 pays nothing). -> ok, reason.
+function Hatching.inviteRecord(handle, by, f)
+	local InviteState = require(script.Parent.InviteState)
+	if not InviteState.validId(by) then return false, "InvalidInvite" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local signature = "invite:" .. string.format("%d", by)
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	if not pending and handle.state.invite ~= nil then return false, "AlreadyRecorded" end
+	local now = handle.adapter.now()
+	local candidate = if pending then pending.candidate
+		else table.freeze({ by = by, at = math.floor(now), day = dayOf(now), f = if f == 1 or f == true then 1 else 0 })
+	return transact(handle, signature, handle.state.revision, function(state, c)
+		return InviteState.record(state, c)
+	end, candidate, nil, nil, signature)
+end
+-- Beta place or Studio, the owner (`/invite clear`; `env` as betaUnlockAll): drop `invite`, so the test save records again.
+function Hatching.betaInviteClear(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local InviteState = require(script.Parent.InviteState)
+	return transact(handle, "betainvite:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		return InviteState.clear(state)
 	end, table.freeze({}))
 end
 

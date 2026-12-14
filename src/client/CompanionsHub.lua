@@ -393,6 +393,7 @@ function Hub:build(view)
  self.header=Kit.header(body,{title=title,eyebrow=if self.page=="pets"then "Companions"else "Garden",tint="companions",compact=phone,width=W,left=if phone then view.hx else 24,onBack=function()self:back()end})
  self.header.root.Name="HubHeader"
  if self.header.wallet then self.header.wallet.set(self.ctx.wallet or 0)end
+ self:placeInvite()
  self.rows,self.cardButtons={},{}
  if self.page=="pets"then self:buildSelector(body,W,H,phone)else self:buildHub(body,W,H,phone)end
  if not phone then
@@ -407,6 +408,35 @@ function Hub:build(view)
  self.slideFrom=nil
 end
 
+-- Retention slice 7 (SLICE7-PLAN 7.2 offer 3, architect review 7.2): the permanent "Invite a friend" button in the
+-- hub page's header, left of the ? / wallet (never the Pets page, never the Pocket menu). callbacks.inviteShown() says
+-- whether to draw it (Onboard `invite` and Roblox lets this player invite); callbacks.invite() opens Roblox's picker.
+-- Phones say "Invite" (UICopy invite.go); the title gives up the room it needs and truncates.
+Hub.InviteGap=8
+function Hub.inviteRect(g,textW)
+ local edge=(g.help or g.wallet or g.back).x
+ local w=math.ceil(textW)+32
+ return {x=edge-Hub.InviteGap-w,y=g.centerY-g.controlH/2,w=w,h=g.controlH}
+end
+function Hub:placeInvite()
+ if self.inviteButton then self.inviteButton:Destroy();self.inviteButton=nil end
+ local header=self.header
+ local cb=self.callbacks
+ if not header or self.page=="pets"or not cb.invite or not cb.inviteShown then return end
+ local ok,shown=pcall(cb.inviteShown)
+ if not(ok and shown==true)then return end
+ local g=header.geometry
+ if not g then return end
+ local text=UICopy.get(if g.compact then "invite.go"else "invite.button")
+ local size=if g.compact then 14 else 16
+ local r=Hub.inviteRect(g,Kit.measure(text,"Body",size).X)
+ if r.x<g.title.x+48 then return end -- no room at all: the tile's own screens still reach it next open
+ local button=Kit.button(header.root,"InviteFriend",{text=text,size=Vector2.new(r.w,r.h),textSize=size})
+ button.Position=UDim2.fromOffset(r.x,r.y);button.ZIndex=header.root.ZIndex+5
+ button.Activated:Connect(function()pcall(cb.invite)end)
+ self.inviteButton=button
+ header.title.Size=UDim2.fromOffset(math.max(0,math.min(g.title.w,r.x-12-g.title.x)),g.title.h)
+end
 function Hub:buildHub(body,W,H,phone)
  local petId=self:activePet();local pet=Pets.byId[petId]
  local pane=Kit.card(body,"PetPane",nil,{pad=16,seam=not phone}) -- QA v685 U4: the seam read as a clipped border on phones
@@ -636,6 +666,7 @@ function Hub:setContext(ctx)
  end
  if self.visible then
   if self.header and self.header.wallet then self.header.wallet.set(self.ctx.wallet or 0)end
+  self:placeInvite()
   -- Status lines and owned pets can change shape: rebuild the current page.
   self.key=nil;self:fit(self.host.AbsoluteSize)
  end

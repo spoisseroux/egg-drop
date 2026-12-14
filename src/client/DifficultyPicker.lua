@@ -10,6 +10,7 @@ local Payout=require(Shared.HeatPayout)
 local Kit=require(script.Parent.DeckKit)
 local DailyEggPips=require(script.Parent.DailyEggPips)
 local Learn=require(script.Parent.DeckLearn)
+local Beat=require(script.Parent.DailyBeat)
 local Picker={}
 -- A line's width at `size` (the weekly Daily egg's pips line; DailyEggPips.fit).
 function Picker.measure(text,size)
@@ -48,7 +49,7 @@ function Picker.compactCard(cw,ch)
 end
 
 function Picker:clear()
- self.dailySticker=nil
+ self.dailySticker=nil;self.beatLabel=nil
  if self.ring then self.ring.hide();self.ring.root:Destroy()end
  for _,child in ipairs(self.overlay.content:GetChildren())do if not(child:IsA("UIScale")or child:IsA("UIPadding"))then child:Destroy()end end
  self.cards={};self.questButton=nil;self.dailyEggRow=nil
@@ -233,6 +234,13 @@ function Picker:buildDaily(parent,x,y,h,w,textSize,compact,eggW,eggH)
   local scale=Instance.new("UIScale");scale.Parent=pill
   self.dailySticker={root=pill,scale=scale}
  end
+ -- Retention slice 7 ("Beat Sam", DailyBeat; Onboard `dailybeat`): one small centred line the Daily button's width, hidden
+ -- (no row height) until a friends answer lands within Beat.Window s of the open, just over the button (the weekly egg's
+ -- pips own the foot under it). A stand-in place: Fable's render review places it on phone and desktop.
+ local beat=Kit.text(parent,"Small","","soft",{Name="DailyBeat",TextSize=13,TextXAlignment=Enum.TextXAlignment.Center,
+  TextTruncate=Enum.TextTruncate.AtEnd,Visible=false})
+ beat.Position=UDim2.fromOffset(x,y-17);beat.Size=UDim2.fromOffset(w,16);beat.ZIndex=daily.ZIndex+2
+ self.beatLabel=beat
  if eggW and eggW>=DailyEggPips.width(5)then
   self.dailyEggRow=DailyEggPips.new(parent,x,y+h+(if compact then 1 else 2),eggW,{name="DailyEggPips"})
   self.dailyEggRow.root.Size=UDim2.fromOffset(eggW,eggH or DailyEggPips.Height)
@@ -312,6 +320,7 @@ function Picker:show(data)
    game:GetService("TweenService"):Create(st.scale,TweenInfo.new(.22,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,Learn.Sticker.pulses-1,true),{Scale=Learn.Sticker.pulse}):Play()
   end
  end
+ self:paintBeat(opening,unlocked)
  local learnLine=self:paintGoal()
  -- Weekly Daily egg: the pips once the Daily is unlocked (the snapshot's dailyEgg; nil = the switch off)
  if self.dailyEggRow then
@@ -341,6 +350,38 @@ function Picker:show(data)
   if not Kit.reduced()and not Kit.arrive(self.overlay.content,UDim2.new())then self.overlay.content.Position=UDim2.fromOffset(0,12);Kit.tween(self.overlay.content,Kit.Motion.screen,{Position=UDim2.new()})end
  end
  Kit.setGlyphVisible(self.start,not(self.phone and Kit.lastInputTouch()))
+end
+-- Retention slice 7: the "Beat Sam" line. callbacks.beat = {on() (Onboard `dailybeat`), fetch() (the existing
+-- `dailyFriends` action, once per open; the server throttles it), read() -> today's friends list or nil, myId, changed (the
+-- list's signal)}. Shown only when an answer is there within Beat.Window s of the open; self.beatShown says so (the Daily
+-- callback reports it as a label on the round's start).
+function Picker:paintBeat(opening,unlocked)
+ local beat=self.callbacks.beat
+ if opening then
+  self.beatShown=false;self.beatOpenAt=os.clock()
+  if self.beatLabel then self.beatLabel.Visible=false end
+  local okOn,on=pcall(function()return type(beat)=="table"and beat.on()==true end)
+  self.beatWanted=unlocked==true and okOn and on==true
+  if self.beatWanted then
+   if not self.beatLink and typeof(beat.changed)=="RBXScriptSignal"then self.beatLink=beat.changed:Connect(function()self:refreshBeat()end)end
+   pcall(beat.fetch)
+  end
+ end
+ self:refreshBeat()
+end
+function Picker:refreshBeat()
+ local label,beat=self.beatLabel,self.callbacks.beat
+ if not label or not self.visible or not self.beatWanted or self.beatShown or type(beat)~="table"then return end
+ if os.clock()-(self.beatOpenAt or -math.huge)>Beat.Window then return end
+ local ok,list=pcall(beat.read)
+ local text=Beat.text(if ok then Beat.line(list,beat.myId)else nil)
+ if not text then return end
+ self.beatShown=true
+ label.Text=text;label.Visible=true
+ if not Kit.reduced()then
+  label.TextTransparency=1
+  game:GetService("TweenService"):Create(label,TweenInfo.new(.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{TextTransparency=0}):Play()
+ end
 end
 -- The goal box: today's goal preview, or (Deck v2 learn 3) the Daily's one-line explainer while the NEW! sticker shows
 -- and no heat card was tapped this visit (14 Medium white, two lines at most). -> the learn line, or nil.

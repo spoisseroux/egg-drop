@@ -6,6 +6,8 @@
   - [ ] Game-page drafts (Fable, `GAME-PAGE-DRAFT.md`), for Spencer's OK.
   - [x] Slice 6 night-one pal (the Bunny) + Days together: beta (88) v300.
   - [ ] Slice 7/10 invite + Friend Egg; income passes when traffic allows.
+    - [x] Slice 7 built offline (invites, no reward; SLICE7-PLAN architect table 7.1-7.7): Invite, InviteState, InviteHost, InviteClient, DailyBeat; Invite7Server, Invite7CrossVersion, Invite7 specs. Not committed, not in Studio, not published.
+    - [ ] Slice 7 next: Fable render review (the pal card, the hub button on a phone, the Beat line's place), Studio pass with `/invite from`, beta publish; Spencer creates the invite notification string in Creator Hub (fill `Invite.MessageIds`).
   - Not doing: deck well zoom (Spencer: the deck is fine), ads, Pal Egg / new pets.
 
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")

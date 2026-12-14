@@ -527,6 +527,9 @@ function Cards:startArrivalHatch(petId)
   self.arrivalHatch=nil
   if meet and self.options.sayHi and self.companionId~=petId then self.options.sayHi(petId)end
   self:mark("petArrived")
+  -- Retention slice 7 (SLICE7-PLAN 7.2 offer 1): the hatch is closed; InviteClient may ask "Show a friend your new pal?"
+  -- (its own rules: Onboard `invite`, once a save, about 2 s later; never over the reveal)
+  if self.options.afterArrival then pcall(self.options.afterArrival,petId)end
  end)
  if not ok or opened~=true then
   if not ok then warn("Arrival hatch failed: "..tostring(opened))end

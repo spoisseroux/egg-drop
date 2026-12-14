@@ -43,10 +43,26 @@ Teach.Bits=table.freeze({
 	-- Retention slice 4 (SLICE4-PLAN 4, Onboard `order4`): the Favourite prompt was shown (FavPrompt marks it on show,
 	-- before Roblox's prompt, so it never repeats once saved). Once per save.
 	favAsked=25,
+	-- Retention slice 7 (SLICE7-PLAN 7.2 offer 1, Onboard `invite`): the "Show a friend your new pal?" card after an arrival
+	-- hatch was shown (InviteClient marks it on show; never when the invite cannot be sent). Once per save, after the course.
+	inviteAsked=26,
 })
 -- Slice 3 (architect review 5): latches the server takes whatever `teach` says and after `done` (graduation refuses
--- every other latch): the invite mostly comes after the course. Gated on Onboard `gifthere` instead.
-Teach.AfterDone=table.freeze({eggTime=true,eggTimeParked=true})
+-- every other latch): "Egg time!" mostly comes after the course. Each id names the Onboard part that gates it (slice 7,
+-- architect review 7.1: per id, so `inviteAsked` follows `invite`, never `gifthere`); Teach.afterDoneOpen asks it.
+Teach.AfterDone=table.freeze({eggTime="gifthere",eggTimeParked="gifthere",inviteAsked="invite"})
+-- Is the after-done latch `id` open now (its own gate on)? Unknown ids: no. `gifthere` is Onboard.giftHereOn (the gift
+-- chain and the egg corner with it), any other gate is Onboard.on(gate). Required lazily: this module stays pure.
+function Teach.afterDoneOpen(id)
+	local gate=Teach.AfterDone[id]
+	if type(gate)~="string"then return false end
+	local ok,on=pcall(function()
+		local Onboard=require(script.Parent.Onboard)
+		if gate=="gifthere"then return Onboard.giftHereOn()end
+		return Onboard.on(gate)
+	end)
+	return ok and on==true
+end
 -- Every lesson the course holds, in order. Graduation "finished" is every one of these latched (or its feature off on that
 -- place): a lesson a later build adds reaches players still in the course only.
 -- Beta 44 (ONBOARD-SIMPLIFY-BRIEF 4): the course is the deck tour; everything after it is a Things to do row. The other
