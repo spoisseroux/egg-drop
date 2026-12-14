@@ -7,7 +7,8 @@
   - [x] Slice 6 night-one pal (the Bunny) + Days together: beta (88) v300.
   - [ ] Slice 7/10 invite + Friend Egg; income passes when traffic allows.
     - [x] Slice 7 built offline (invites, no reward; SLICE7-PLAN architect table 7.1-7.7): Invite, InviteState, InviteHost, InviteClient, DailyBeat; Invite7Server, Invite7CrossVersion, Invite7 specs. Not committed, not in Studio, not published.
-    - [ ] Slice 7 next: Fable render review (the pal card, the hub button on a phone, the Beat line's place), Studio pass with `/invite from`, beta publish; Spencer creates the invite notification string in Creator Hub (fill `Invite.MessageIds`).
+    - [x] Slice 7 on the beta (89) v301 (bb6d2836, 2026-12-13): Studio specs + `/invite from` pass. Still open: Fable render review (pal card, hub button on a phone, Beat line), a real two-account invite, Spencer's Creator Hub invite string.
+    - [ ] Slice 10 (Friend Egg + Mailbox): waiting on Spencer's answers (inviter trigger, no age gate on the invitee egg, invite line, banner line, a second account).
   - Not doing: deck well zoom (Spencer: the deck is fine), ads, Pal Egg / new pets.
 
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
