@@ -5931,6 +5931,33 @@ do
  if ok and clientUI.invite then gui.Destroying:Connect(function()clientUI.invite:destroy()end)
  elseif not ok then warn("[Invite] not mounted: "..tostring(problem))end
 end
+-- Slice R1 (rare_hatch_party, rare_hatch_share): the gates the garden party (RareHatchParty) and the Photo pill
+-- (RarePhoto) read; both modules stay off until their switch is on. No new top-level locals.
+do
+ local ok,problem=pcall(function()
+  local function pets()
+   local out={}
+   if roomView.pet then table.insert(out,roomView.pet)end
+   for _,entry in ipairs(roomView:visitors())do if entry.visual then table.insert(out,entry.visual)end end
+   return out
+  end
+  require(script.RareHatchParty).setGate({pets=pets,
+   free=function()
+    return board:GetAttribute("Mode")=="Room"and roomView.mode=="Room"and not roomView.busy and roomView.focusing~=true
+     and clientUI.anyModalOpen()~=true and not clientUI.arrivalHatch:isOpen()and(clientUI.dash==nil or clientUI.dash.seat==nil)
+   end,
+   own=function(userId)
+    for _,v in ipairs(pets())do
+     if v.model and v.model:GetAttribute("CompanionOwnerId")==userId then return v end
+    end
+    return nil
+   end})
+  require(script.RarePhoto).setGate({state=function()return clientUI.ownerSnapshot.read()end,
+   pet=function()return roomView.pet end,
+   report=function(action)request:FireServer("rarePhoto",{action=action})end})
+ end)
+ if not ok then warn("[RareHatch] party/photo gates: "..tostring(problem))end
+end
 function clientUI.eggCornerMount(Onboard)
  local Corner=require(ReplicatedStorage.Shared.EggCorner)
  local Coach=require(ReplicatedStorage.Shared.CoachMarks)

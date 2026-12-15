@@ -101,6 +101,23 @@ function Client.burst(packet)
 	return true
 end
 
+-- Slice R1 (rare_hatch_party): the garden's party for the same packet (RareHatchParty). Off, or the party module
+-- failing in any way: today's burst exactly. On: the party's plan says whether the burst draws (a busy viewer, Reduced
+-- Motion: the chat line only) and adds the fountain, hops, petals and sound. -> "burst" | "party" | nil.
+function Client.celebrate(packet)
+	local ok,Party=pcall(require,script.Parent.RareHatchParty)
+	local plan=nil
+	if ok then
+		local got,found=pcall(Party.planFor,packet)
+		if got then plan=found else warnOnce(found)end
+	end
+	if plan==nil then return if Client.burst(packet)then "burst"else nil end
+	if plan.burst then Client.burst(packet)end
+	local played,problem=pcall(Party.play,packet,plan)
+	if not played then warnOnce(problem)end
+	return "party"
+end
+
 -- Listens on the server's remote (HatchAnnounce.client.lua calls this once).
 function Client.start(remote)
 	local Dash=require(script.Parent.DashAnnounce)
@@ -111,7 +128,7 @@ function Client.start(remote)
 	remote.OnClientEvent:Connect(function(packet)
 		local ok,problem=pcall(Client.post,packet,{translator=Dash.translator(),rail=require(script.Parent.NotificationRail),owner=owner})
 		if not ok then warnOnce(problem)end
-		ok,problem=pcall(Client.burst,packet)
+		ok,problem=pcall(Client.celebrate,packet)
 		if not ok then warnOnce(problem)end
 	end)
 	Dash.translator()

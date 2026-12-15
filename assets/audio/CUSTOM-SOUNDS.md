@@ -31,6 +31,9 @@ Drop finished files in `assets/audio/custom/`, named `egg_drop_<cue>.wav`, for e
 | `purchase` | Coin-purse "cha-ching" | Buying an egg |
 | `ambience_day` | Gentle birds and breeze loop | Stereo |
 | `ambience_night` | Soft crickets loop | Stereo |
+| `rarity_glimmer` | The Glimmer finish's reveal sting: a long shimmering rise into a bell chord | Slice R1, uploaded 97475046676981; 3.60 s, its pop at 1.40 s (on the jackpot's burst), gain 1 |
+| `garden_glimmer_bell` | One soft garden bell for a Glimmer hatch nearby | Slice R1, uploaded 75839178316972; 3D from the hatcher, to 120 studs, volume .30 |
+| `pet_sneeze` | A tiny "ah-chi!" for the sneeze tumble (`egg_drop_pet_sneeze.wav`) | Slice M1, uploaded 91186131622103; played at the family pitch (pip 1, puddle .92, wick 1.12, orbit .84), its "chi" .20 s in at speed 1 (started .20 s / speed before the snap), volume .40 |
 
 These already exist and can be replaced if you want them in the same style: `aim`, `drop`, `land`, `bank`, `merge_bubble`, `merge_jelly`, `merge_chain`, `charge`, `overflow`, `retry`, `menu`, `hatch`, `hatch_rise`, `pet`, and the music/purr loops. Their current sources are the `egg_drop_*.wav` files in `assets/audio/`.
 

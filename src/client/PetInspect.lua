@@ -181,6 +181,8 @@ function Inspect.new(options)
  pill.Activated:Connect(function()if self.candidate and self:allowed()then self:open(self.candidate)end end)
  local function watch(signal,fn)table.insert(self.connections,signal:Connect(fn))end
  local function tap(x,y,processed)
+  -- Slice M1 (MomentsClient via RoomView): my own pet's moment takes the tap first (the helmet, a hiccup bubble).
+  if not processed and options.ownTap then local okTap,took=pcall(options.ownTap,x,y);if okTap and took==true then return end end
   if processed or self.card or not self:allowed()then return end
   local player=self:hit(Vector2.new(x,y))
   if player then self:open(player)end

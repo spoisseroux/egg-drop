@@ -22,9 +22,19 @@
 --                   dropped.
 --   the switches    FeatureFlags.RareHatchAnnounce (the build kill switch, default on) and ConfigService
 --                   `rare_hatch_say` = false (HatchAnnounceConfig, no publish needed). Missing or malformed = on.
+-- Slice R1 (artifacts/handoff-2026-12/PLAN-G2-M1-R1.md R1, FABLE-BRIEFS 3): the word `glimmer` (the Paint Egg's Glimmer
+-- finish, a flat 0.2%: always eligible), and any rarity this build does not know is read as legendary ("sparkle"),
+-- never dropped. Two more switches on the same publisher, each its own workspace attribute (Announce.Extras):
+--   party   rare_hatch_party: the garden celebrates on every viewer's client (RareHatchParty, from the same packet;
+--           no wire change). `/rarehatch party on|off|clear`.
+--   share   rare_hatch_share: the hatcher's Photo pill after an Epic, Sparkle or Glimmer hatch (RarePhoto).
+--           `/rarehatch share on|off|clear`.
+-- Both: a ConfigService boolean decides; missing or malformed is ON in the beta place and in Studio and OFF on the live
+-- place (the V1 `guests` pattern, Alive.BetaDefaults); a place that is neither keeps both closed.
 local RunService=game:GetService("RunService")
 local Flags=require(script.Parent.FeatureFlags)
 local Odds=require(script.Parent.OddsText)
+local Places=require(script.Parent.Places)
 local Announce={}
 
 Announce.Remote="HatchAnnounce" -- ReplicatedStorage.Remotes, S->C: the packet below
@@ -41,20 +51,28 @@ Announce.Stale=45
 Announce.MaxName=40   -- a DisplayName's length (DashAnnounce.MaxName)
 Announce.MaxItem=60   -- a catalogue name's length
 -- The rarity words the game's tiers map to (UICopy rarity.legendary is "Sparkle"; PaintRack's sparkle tier is "legendary").
-Announce.Words=table.freeze({common="common",uncommon="uncommon",rare="rare",epic="epic",legendary="sparkle",sparkle="sparkle"})
-Announce.Top=table.freeze({epic=true,sparkle=true})
-Announce.Said=table.freeze({rare=true,epic=true,sparkle=true}) -- the words rareHatch.say has a line for
+Announce.Words=table.freeze({common="common",uncommon="uncommon",rare="rare",epic="epic",legendary="sparkle",sparkle="sparkle",
+	glimmer="glimmer"})
+Announce.Top=table.freeze({epic=true,sparkle=true,glimmer=true})
+Announce.Said=table.freeze({rare=true,epic=true,sparkle=true,glimmer=true}) -- the words rareHatch.say has a line for
 -- The item phrases (rareHatch.item.<kind>); anything else reads rareHatch.item.item ("{name}").
 Announce.Kinds=table.freeze({outfit=true,toy=true,plate=true,ball=true,colour=true,mat=true,charm=true,name=true,item=true})
 -- The burst's colour per word (the reveal's Rare violet, the garden gold for Sparkle).
-Announce.Colours=table.freeze({rare=Color3.fromHex("#8E7CFF"),epic=Color3.fromHex("#E845C8"),sparkle=Color3.fromHex("#FFD66B")})
-Announce.ChatColours=table.freeze({rare="#B9A9FF",epic="#FF8FE0",sparkle="#FFD166"})
+Announce.Colours=table.freeze({rare=Color3.fromHex("#8E7CFF"),epic=Color3.fromHex("#E845C8"),sparkle=Color3.fromHex("#FFD66B"),
+	glimmer=Color3.fromHex("#9FF3E6")})
+Announce.ChatColours=table.freeze({rare="#B9A9FF",epic="#FF8FE0",sparkle="#FFD166",glimmer="#9FF3E6"})
+-- Slice R1 (FABLE-BRIEFS 3.3): Glimmer's three colours, aqua, lilac and pale gold.
+Announce.GlimmerColours=table.freeze({Color3.fromHex("#9FF3E6"),Color3.fromHex("#C9B8FF"),Color3.fromHex("#FFE9A6")})
 
 local function finite(x)return type(x)=="number"and x==x and x>-math.huge and x<math.huge end
 local function text(value,limit)return type(value)=="string"and value~=""and #value<=limit end
 
--- The word for a tier ("epic", "sparkle", ...), or nil for anything unknown.
-function Announce.word(rarity)return if type(rarity)=="string"then Announce.Words[string.lower(rarity)]else nil end
+-- The word for a tier ("epic", "sparkle", ...); slice R1 (architect row 4): a rarity text this build does not know is
+-- legendary ("sparkle"), never dropped. Anything but text (or empty text) is nil.
+function Announce.word(rarity)
+	if type(rarity)~="string"or rarity==""then return nil end
+	return Announce.Words[string.lower(rarity)]or "sparkle"
+end
 -- Pure: whether a hatch at this tier and exact chance (percent, 0-100) announces.
 function Announce.eligible(rarity,percent)
 	local word=Announce.word(rarity)
@@ -86,6 +104,9 @@ function Announce.fromView(view,id,default)
 	end
 	local s=view.sparkle
 	if type(s)=="table"and s.id==id then return hit(s,"legendary")end
+	-- slice R1: the Paint Egg's Glimmer row
+	local g=view.glimmer
+	if type(g)=="table"and g.id==id then return hit(g,"glimmer")end
 	return nil
 end
 
@@ -185,5 +206,41 @@ function Announce.setSwitch(value)
 	return true
 end
 function Announce.on()return Announce.ceiling()and switch end
+
+-- Slice R1: the party and share switches (see the header). env = {flags, place, studio} for specs; the game passes nil.
+Announce.Extras=table.freeze({
+	party=table.freeze({attribute="RareHatchParty_on",key="rare_hatch_party"}),
+	share=table.freeze({attribute="RareHatchShare_on",key="rare_hatch_share"}),
+})
+local function studioOf(env)
+	local studio=env and env.studio
+	if studio==nil then studio=RunService:IsStudio()end
+	return studio==true
+end
+-- The beta place or Studio (where a missing value is on).
+function Announce.beta(env)
+	local place=env and env.place
+	if place==nil then place=game.PlaceId end
+	return studioOf(env)or place==Places.Beta
+end
+-- The ceiling: the rare hatch build flag, on the beta or live place or in Studio.
+function Announce.extraCeiling(feature,env)
+	if Announce.Extras[feature]==nil or not Announce.ceiling(env)then return false end
+	return Places.on(env and env.place)or studioOf(env)
+end
+-- Pure: a party / share value. Anything but a boolean is the place's default: on in the beta place and Studio, off live.
+function Announce.resolveExtra(feature,configValue,override,ceiling,beta)
+	if ceiling==nil then ceiling=Announce.extraCeiling(feature)end
+	if not ceiling then return false end
+	if type(override)=="boolean"then return override end
+	if type(configValue)=="boolean"then return configValue end
+	if beta==nil then beta=Announce.beta()end
+	return beta==true
+end
+-- Is party / share on right now (anyone may ask: the server writes the attribute, a missing one is off)?
+function Announce.extraOn(feature)
+	local extra=Announce.Extras[feature]
+	return extra~=nil and Announce.extraCeiling(feature)and workspace:GetAttribute(extra.attribute)==true
+end
 
 return table.freeze(Announce)

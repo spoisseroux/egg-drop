@@ -30,9 +30,10 @@ Rack.Tile="outfit"   -- the Outfit Egg's Hatch eggs tile id
 Rack.Tries=4         -- one press resends its request (the same id) at most this many times
 Rack.RetryAfter=.8   -- s before a resend (the server spaces hatch requests .3 s apart)
 Rack.Timeout=20      -- s with no answer: resend (the same id), then give up kindly
-Rack.Rank=table.freeze({common=1,uncommon=2,rare=3,epic=4,legendary=5})
--- Rarity pills (ROTATION-BRIEF 3): Common grey, Uncommon green, Rare blue, Epic purple, Sparkle gold.
-Rack.Pill=table.freeze({common="#9AA3B2",uncommon="#5CC27A",rare="#4F8DF5",epic="#9B6BE8",legendary="#F0B429"})
+Rack.Rank=table.freeze({common=1,uncommon=2,rare=3,epic=4,legendary=5,glimmer=6})
+-- Rarity pills (ROTATION-BRIEF 3): Common grey, Uncommon green, Rare blue, Epic purple, Sparkle gold; slice R1's
+-- Glimmer aqua (FABLE-BRIEFS 3.3).
+Rack.Pill=table.freeze({common="#9AA3B2",uncommon="#5CC27A",rare="#4F8DF5",epic="#9B6BE8",legendary="#F0B429",glimmer="#9FF3E6"})
 Rack.Columns=table.freeze({phone=2,desktop=3}) -- beta 58: RackPicksLayout draws 4 on a sheet 960 wide and up
 Rack.Live=table.freeze({phone=10,desktop=12}) -- previews on cards at once (beta 58: RackPicksLayout.live)
 -- The eggs, in tile order. Words are UICopy keys: name (the tile), title (the sheet), label / line (the pane's odds),
@@ -364,7 +365,11 @@ function Rack.pickName(egg,petId,id,fallback)
 	local row=module and module.ById and module.ById[id]
 	return(row and row.name)or tostring(id)
 end
-function Rack.rarityName(rarity)return Copy.get("rack.rarity."..(if Rack.Rank[rarity]then rarity else "common"))end
+-- Slice R1 (architect row 4): a rarity text this build does not know reads as legendary; no rarity at all is common.
+function Rack.rarityName(rarity)
+	local known=if Rack.Rank[rarity]then rarity elseif type(rarity)=="string"and rarity~=""then "legendary"else "common"
+	return Copy.get("rack.rarity."..known)
+end
 
 -- ── The request (ARCH-REVIEW-ROTATION 1, 2; ARCH-REVIEW-ROTATION-2 5) ───────────────────────────────────────────────
 -- What the player saw, bound: {id, egg, petId, day, price, mode, poolKey, equip}. nil when the view cannot be bought
@@ -535,6 +540,13 @@ local function entries(view)
 		table.insert(list,{id=s.id,base=s.base,name=if s.wings==true then Copy.get("rack.wings.name")else s.name,rarity="legendary",
 			units=tonumber(s.units)or 0,owned=s.owned==true,deal=#list+1,sparkle=true,finish=s.finish,wings=s.wings==true})
 	end
+	-- Slice R1 (FABLE-BRIEFS 3.2): the Paint Egg's Glimmer row, last of all with its own pill (PaintRack.view `glimmer`:
+	-- only in random mode, unowned, rack_glimmer on; a restricted player's view has none)
+	local g=view.glimmer
+	if type(g)=="table"and type(g.id)=="string"and(tonumber(g.units)or 0)>0 then -- code review 3: a resting egg shows none
+		table.insert(list,{id=g.id,name=Copy.get("colours.glimmer.row"),rarity="glimmer",units=tonumber(g.units)or 0,owned=g.owned==true,
+			deal=#list+1,sparkle=true,glimmer=true,deckKind="mat"})
+	end
 	local function group(e)return if e.owned then 3 elseif e.locked then 2 else 1 end
 	table.sort(list,function(a,b)
 		if group(a)~=group(b)then return group(a)<group(b)end
@@ -652,7 +664,11 @@ function Rack.rows(view,egg)
 	local rows={}
 	for _,e in ipairs(list)do
 		table.insert(rows,{id=e.id,name=Rack.pickName(egg,petId,e.id,e.name),value=e.value,rarity=e.rarity,pill=Rack.rarityName(e.rarity),
-			color=Rack.color(petId,e,egg),owned=e.owned,locked=e.locked,sparkle=e.sparkle,wings=e.wings,tap=true})
+			color=Rack.color(petId,e,egg),owned=e.owned,locked=e.locked,sparkle=e.sparkle,wings=e.wings,glimmer=e.glimmer,tap=true})
+	end
+	-- slice R1: the line under the list while the Glimmer row is on the egg
+	if type(view.glimmer)=="table"and view.glimmer.owned~=true and(tonumber(view.glimmer.units)or 0)>0 then
+		table.insert(rows,{id="glimmerNote",name=Copy.get("colours.glimmer.note"),value="",info=true})
 	end
 	if rounded and #rows>0 then table.insert(rows,{id="rounded",name=Copy.get("hatch.odds.rounded"),value="",info=true})end
 	return {rows=rows,label=Copy.get(K.label),per=Copy.get(K.line),rounded=rounded,
@@ -871,6 +887,8 @@ function Rack.mount(deps)
 			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity),percent=chance.value})
 				else Rack.rarityName(record.rarity),
 			closed=function()if deps.closed then pcall(deps.closed)end end}
+		-- slice R1 (rare_hatch_share): the Photo pill's offer for an Epic, Sparkle or Glimmer pick (nil: none)
+		do local ok,offer=pcall(function()return require(script.Parent.RarePhoto).forRecord(record)end);if ok then options.photo=offer end end
 		if egg=="toycolour"then
 			options.act=function()
 				if r.toy and deps.wearToy then deps.wearToy(r.toy,record.item)end

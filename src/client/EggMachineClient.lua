@@ -932,11 +932,14 @@ end
 -- The reveal the buy started has ended: the egg in the cup fades FadeAfter later. `source` is "stat" for the Stat Egg's
 -- own reveal, anything else for the hatch screens. Beta (34): each closes only its own buy: the Stat Egg's buy closes
 -- the Hatch eggs screen under its reveal (SnackHost closeShop), which must not end its shot.
+-- Slice M1 (MomentsClient, the shell helmet): called with the egg type (and its shell) each time a reveal closes.
+Machine.closedListeners={}
 function Machine:revealClosed(source)
 	local crank=self.crank
 	local stat=crank~=nil and crank.kind=="buy"and Machine.Unclaimed[crank.type]==true
 	if(source=="stat")~=stat then return end
 	self.revealEndedAt=self.clock()
+	for _,listener in ipairs(Machine.closedListeners)do pcall(listener,crank and crank.type,crank and crank.shell)end
 	-- Studio R15 (2): Hatch another closes the screen while it waits out the server's request spacing. The camera stays
 	-- at Shot B through that gap, so the next buy chains (the 2nd / 3rd schedule) instead of a new first shot.
 	if self:againWaiting()and self.shot and self.shot.camera then self.gap={at=self.revealEndedAt};return end

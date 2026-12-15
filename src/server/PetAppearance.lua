@@ -7,6 +7,8 @@ local Charms=require(game:GetService("ReplicatedStorage").Shared.PetCharmCatalog
 local Rack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
 local ToySkins=require(game:GetService("ReplicatedStorage").Shared.ToySkins)
 local supported=Hue.Supported
+-- Slice G2 (PLAN-G2-M1-R1 G2 row 8): the shown stage rides the token.
+local GrowState=require(script.Parent.GrowState)
 local function stamp(n)return if type(n)=="number"and n==n and n%1==0 and n>=0 and n<=9007199254740000 then n else 0 end
 local function valid(entry)
  return type(entry)=="table"and type(entry.charmVisible)=="boolean"and(entry.charmShape==nil or Charms.validStored(entry.charmShape))and stamp(entry.at)==entry.at and type(entry.writer)=="string"and #entry.writer<=128
@@ -34,6 +36,7 @@ function Appearance.public(profile,hues,petHues,petMaterials,petToys,petFeatures
  -- Public attributes and garden snapshots use only storage-confirmed choices.
  -- The desired map remains private while a write is pending or retrying.
  local result={}
+ local growOn=type(hatching)=="table"and GrowState.on() -- slice G2: read once per publish
  for _,id in ipairs(Appearance.Ids)do
   local entry=profile.petAppearanceSaved and profile.petAppearanceSaved[id]
   -- The colour system (DailyRack "colours"): the pet's single picks (PaintRack.worn) ride the token as ids, for every
@@ -56,6 +59,9 @@ function Appearance.public(profile,hues,petHues,petMaterials,petToys,petFeatures
    local look=require(game:GetService("ReplicatedStorage").Shared.ColourCatalog).matLook(result[id].paintMat)
    result[id].finish,result[id].sheen,result[id].jellyStage=look.finish,look.sheen,look.jellyStage
   end
+  -- Slice G2 (G2 rows 4, 8; GrowState.token): the pet's shown stage (1..5) for every client that draws it, while `grow`
+  -- (with Onboard `days`) is on and the save has a days record. Off: no key, the token exactly as before.
+  if growOn then result[id].grow=GrowState.token(hatching,id)end
   if id==(confirmedPetId or profile.companionId)then
   result[id].toyId=if type(petToys)=="table"then petToys[id]or "none"else "none"
   -- The toy's colour (ToySkins.shown): only a skin the save owns, of that toy, while rack_toys is on; else no key and

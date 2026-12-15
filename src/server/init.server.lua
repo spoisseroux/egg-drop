@@ -214,6 +214,8 @@ local function snackEffects(player,board,action,receipt,walletBefore)
 		Economy.event(player,"EggOpened_stat",1,{receipt.stat,receipt.size,receipt.source or(if receipt.free then "free"else "paid")})
 	else
 		board.lastFeedAt=os.clock()
+		-- Slice M1 (Alive `moments`): a snack is a zoomies cause (GardenMoments.zoomiesDue decides; switch off: Host:step drops it unread)
+		board.momentCause={kind="snack",at=os.clock()}
 		Economy.event(player,"SnackFed",1,{receipt.stat,receipt.size})
 		-- Everyone (the owner included) gets the public beat; other clients play the bites on this pet.
 		snackBeat:FireAllClients(player.UserId,{petId=receipt.petId,stat=receipt.stat,size=receipt.size,id=receipt.snackId})
@@ -1565,6 +1567,44 @@ local function addPlayer(player)
 				end
 			end)
 		end)
+		-- Slice G2 tests (PLAN-G2-M1-R1 G2; Nursery.betaGrow refuses the live place and the switch off again): "/grow <n>"
+		-- sets the shown pet's own day to n (a stage's first day replays its moment on the next free roam); "/grow clear"
+		-- records every owned pet again from the save's Day 1. The snapshot and the appearance token are republished.
+		player.Chatted:Connect(function(message)
+			local GrowState = require(script.GrowState)
+			local n = GrowState.parse(message)
+			pcall(reply.run, message, n ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Grow] busy, try again"); return end
+				local petId = board.profile.companionId
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaGrow, board.nursery, petId, n)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board); publishPetAppearance(board)
+					local p = GrowState.pet(board.nursery.state, petId)
+					say(if n == 0 then "[Grow] /grow clear: every pet counts from the save's Day 1"
+						else string.format("[Grow] /grow: %s on Day %d, stage %d (seen %d)", tostring(petId), p and p.day or n, p and p.stage or 0, p and p.seen or 0))
+				else
+					say("[Grow] /grow not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
+		-- Slice M1 tests (PLAN-G2-M1-R1 M1; Alive `moments`): "/moment <name>" plays one now, ignoring the rates, the
+		-- cooldowns and the 45 s gap (zoomies on the server, the rest on this owner's client). Names: copycat, sneeze,
+		-- helmet, butterfly, zoomies, hiccups.
+		player.Chatted:Connect(function(message)
+			local name = require(script.GardenMoments).parse(message)
+			pcall(reply.run, message, name ~= nil, function(token)
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				local host = garden.moments
+				if not host then token.done("[Moment] /moment: off here (the moments ceiling is closed)"); return end
+				local ok, why = host:force(player, board, name)
+				token.done(if ok then "[Moment] /moment " .. name .. ": playing" else "[Moment] /moment " .. tostring(name) .. " not played: " .. tostring(why))
+			end)
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
@@ -1921,6 +1961,26 @@ gardenIntentRemote.OnServerEvent:Connect(function(player,packet)
 		board.comeCallAt=now -- the gap starts at the passed gate, whatever GardenState answers
 		garden:syncOne(player.UserId,gardenInput(board))
 		if garden:call(player.UserId)then garden:publish()end
+		return
+	end
+	if kind=="moment"or kind=="momentEnd"then
+		-- Slice M1 (Alive `moments`): the helmet and the butterfly hold the pet still on the server for at most 20 s
+		-- (GardenMoments.holdGate, GardenState:momentHold); momentEnd lets it go early. No reply: the snapshot shows it.
+		local GardenMoments=require(script.GardenMoments)
+		board.momentHolds=board.momentHolds or {} -- at most HoldBudget s of hold a HoldWindow (GardenMoments.holdUsed)
+		if kind=="momentEnd"then
+			if garden:momentEnd(player.UserId)then GardenMoments.holdStop(board.momentHolds,now);garden:publish()end
+			return
+		end
+		local Come=require(script.GardenCome)
+		if not GardenMoments.holdGate({on=GardenMoments.on(),name=packet.name,mode=board.mode,closing=board.closing,
+			petted=Come.petted(board.nursery and board.nursery.state),actor=garden.actors[player.UserId],now=now,last=board.momentHoldAt,
+			holds=board.momentHolds})then return end
+		local seconds=GardenMoments.holdGrant(board.momentHolds,now,packet.seconds)
+		if not seconds then return end
+		board.momentHoldAt=now
+		garden:syncOne(player.UserId,gardenInput(board))
+		if garden:momentHold(player.UserId,seconds)then GardenMoments.holdSpend(board.momentHolds,now,seconds);garden:publish()end
 		return
 	end
 	if kind~="focus"and kind~="focusPulse"and kind~="focusEnd"then return end
@@ -2306,6 +2366,11 @@ local function onBoardRequest(player, action, value, sticker)
 		end
 		if board.firstSession then board.firstSession:record("OnbSkipWelcome")end
 		publishWelcome(board);grantWelcome(player,board)
+		return
+	elseif action=="rarePhoto"then
+		-- Slice R1 (PLAN-G2-M1-R1 row 7): the Photo pill's taps after a rare hatch ({action}: photo | share | save),
+		-- analytics only (HatchAnnounceHost.photo whitelists and caps it; rare_hatch_share). Nothing granted or saved.
+		pcall(function()require(script.HatchAnnounceHost).photo(player,board,value)end)
 		return
 	end
 	if action == "pause" then
@@ -2722,6 +2787,24 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 	-- FreshItems.Batch keys. Its own throttle (never nurseryBusy or lastHatchRequest: a tap must not make the next egg
 	-- "Throttled") and never a transact (each is an UpdateAsync bumping the revision): the keys are hidden at once in
 	-- memory (Nursery.freshSeen) and merged into the save with the next real write, the lease renew or release. No reply.
+	-- Slice G2 (FABLE-BRIEFS 1.3, Alive `grow`): value = {pet, stage}, the equipped pet's growth moment shown. One write
+	-- (Nursery.growSeen: idempotent, AlreadySeen writes nothing, off refused inside the write); its own 1 s throttle; no
+	-- reply (the snapshot carries `seen`; the client sends again while it still reads lower).
+	if action=="growSeen"then
+		local v=if type(value)=="table"then value else {}
+		local now=os.clock()
+		if now-(board.lastGrowSeen or -math.huge)<1 then return end
+		board.lastGrowSeen=now
+		if type(v.pet)~="string"or v.pet~=board.profile.companionId or type(v.stage)~="number"then return end
+		if board.nurseryBusy or board.payoutPending or not canProgress(board)then return end
+		board.nurseryBusy=true
+		local done,ok=pcall(Nursery.growSeen,board.nursery,v.pet,v.stage)
+		board.nurseryBusy=false
+		if boards[player]~=board then return end
+		if not done then warn("[Grow] seen: "..tostring(ok))end
+		publishNursery(board)
+		return
+	end
 	if action=="rackSeen"then
 		local now=os.clock()
 		if now-(board.lastRackSeen or -math.huge)<.2 then return end -- review: a short window, so two sends bunched by lag both land (the client sends one a second)
@@ -2866,9 +2949,11 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		local toysBefore=if egg=="toy"then table.clone(board.nursery.state.toyUnlocks or {})else nil
 		-- Server-wide rare hatch (2026-11-30, Spencer: "server wide rare hatch notifications"): the egg's odds before the
 		-- roll, so a saved Epic or Sparkle pick can be announced with its exact chance (HatchAnnounceHost; read-only).
-		local rareOk,rareBefore=pcall(function()return require(script.HatchAnnounceHost).rackBefore(board.nursery.state,egg,request)end) -- code review (live)
+		-- slice R1 (code review 4): rack_glimmer read once, for the announce's odds and the request's candidate alike
+		local rackFrozen={glimmer=egg=="paint"and Rack.on("glimmer")}
+		local rareOk,rareBefore=pcall(function()return require(script.HatchAnnounceHost).rackBefore(board.nursery.state,egg,request,rackFrozen)end) -- code review (live)
 		if not rareOk then rareBefore=nil end
-		local called,ok,reason,record=pcall(Nursery.rackEgg,board.nursery,egg,request)
+		local called,ok,reason,record=pcall(Nursery.rackEgg,board.nursery,egg,request,rackFrozen)
 		if not called then warn("[DailyRack] "..tostring(ok));ok,reason,record=false,"Unavailable",nil end
 		if ok and reason=="Saved"and type(record)=="table"then
 			-- the daily Toy Egg's Stars-spent label is "ToyEgg" (the flat Toy Egg's was "toyBuy")
@@ -3475,6 +3560,8 @@ settleReward = function(player, board)
 		reason = board.field.outcome.reason, score = summary.score, chain = summary.chain, clears = summary.clears,
 		maxTier = summary.maxTier, goalsMet = summary.goalsMet, drops = summary.drops,
 		stars = board.folder:GetAttribute("FieldStars"), sharp = summary.sharp }))
+	-- Slice M1 (Alive `moments`): a won round is a zoomies cause, once the owner is back in the garden
+	if summary.success and garden.moments then board.momentCause = { kind = "deck", at = os.clock() } end
 	if board.firstSession then board.firstSession:roundSettled() end
 	-- Slice F: the companion at the end of the round earns the bond XP. It rides in a copy of
 	-- the boost table so the close-drain path (CloseProgress passes payout.boost) carries it too.
@@ -3706,6 +3793,17 @@ do
 	end)
 	if not ok then warn("[Fruit] not mounted: " .. tostring(problem)) end
 end
+-- Cute moments (slice M1, Alive `moments`; GardenMoments): mounted wherever the ceiling is open (FeatureFlags.AliveMoments,
+-- live too); live stays as today because the switch is missing there, so every GM.on() check says no. Its own
+-- remote (PetMoment: /moment to the owner's client, its "shown" reports), the zoomies decided each Heartbeat below.
+do
+	local ok, problem = pcall(function()
+		garden.moments = require(script.GardenMoments).mount({ remotes = remotes, garden = garden, boards = boards,
+			ground = comeGround, keepOut = leadKeepOut,
+			petted = function(board) return require(script.GardenCome).petted(board.nursery and board.nursery.state) end })
+	end)
+	if not ok then warn("[Moments] not mounted: " .. tostring(problem)) end
+end
 -- The Sleepy Nest (Onboarding v3 slice C, Onboard.on("nest")): nil and nothing made with the v3 build ceiling off; the
 -- remotes come the first time the switch is on. The first egg lands on the first garden arrival. Its own protected
 -- connections; the garden carries the host so a close can reach it.
@@ -3722,6 +3820,8 @@ do
 	local ok, problem = pcall(function()
 		garden.daysHost = require(script.DaysHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
 			publishNursery = publishNursery, publishState = publishState, economy = Economy })
+		-- Slice G2 (G2 row 8): a mid-session day tick republishes the appearance token (the stage rides it)
+		garden.daysHost.d.publishAppearance = publishPetAppearance
 	end)
 	if not ok then warn("[Days] not mounted: " .. tostring(problem)) end
 end
@@ -3909,6 +4009,11 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end)
 		end
+	end
+	-- Slice M1: the zoomies after a snack or a won round (runs on live too; GM.on() is false there, so it only drops causes)
+	if garden.moments then
+		local okMoments, problem = pcall(garden.moments.step, garden.moments)
+		if not okMoments and not garden.momentsWarned then garden.momentsWarned = true; warn("[Moments] step: " .. tostring(problem)) end
 	end
 	petHello.state:step()
 	-- G1: the round runs Config.Pace simulation seconds per real second (same fixed

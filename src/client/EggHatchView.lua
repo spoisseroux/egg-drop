@@ -1506,6 +1506,8 @@ function View.infoContext(id,state,gift,statPet)
   ctx.left=if names and type(names.remaining)=="table"then #names.remaining else nil
   ctx.restricted=names~=nil and names.mode~="random" -- (beta (63) row 8: no refund for a repeat any more)
  end
+ -- slice R1: the Paint Egg's "?" card names Glimmer while its row is on the egg (rack_glimmer, random mode, unowned)
+ if id=="paint"then local v=RackShop.eggView(state,"paint");ctx.glimmer=type(v)=="table"and type(v.glimmer)=="table"and(tonumber(v.glimmer.units)or 0)>0 end
  if ctx.restricted then
   local ok,odds=pcall(View.oddsRows,id,state,statPet)
   local first=ok and type(odds)=="table"and odds.rows and odds.rows[1]

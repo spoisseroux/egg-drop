@@ -47,4 +47,10 @@ function Poof.play(from,to,reduced)
 	if typeof(to)=="Vector3"then puff(to,Poof.Count)end
 	return true
 end
+-- Slice M1 (MomentsClient): `count` puffs at one place (the zoomies' dust), the same puff as a hop's. Reduced: none.
+function Poof.burst(at,count,reduced)
+	if reduced or typeof(at)~="Vector3"then return false end
+	puff(at,math.clamp(tonumber(count)or 1,1,Poof.Count))
+	return true
+end
 return Poof

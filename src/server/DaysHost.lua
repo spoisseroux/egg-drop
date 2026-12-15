@@ -38,7 +38,7 @@ function Host.event(info)
 end
 
 -- d: boards, nursery (HatchProgress), canProgress(board), publishNursery(board), publishState(board), economy
--- (EconomyAnalytics). Specs may replace clock(), now(), heartbeat, spawn, on().
+-- (EconomyAnalytics), publishAppearance(board) (optional, slice G2: the pet appearance token, only while GrowState.on(); specs may set growOn()). Specs may replace clock(), now(), heartbeat, spawn, on().
 function Host.mount(d)
 	local self=setmetatable({d=d,records={},errors=0,checkAt=-math.huge},Host)
 	self.clock=d.clock or os.clock
@@ -110,6 +110,10 @@ function Host:check(board,now)
 		self:logged(board,info)
 		pcall(d.publishNursery,board)
 		if d.publishState then pcall(d.publishState,board)end
+		-- Slice G2 (G2 row 8): the day moved every pet's day; the stage on the appearance token is recomputed (off: the
+		-- token is as before, a republish changes nothing visible)
+		-- slice G2 code review 4: only while `grow` is on (the token carries a stage), so live's tick is byte-identical
+		if d.publishAppearance and(d.growOn or function()return require(script.Parent.GrowState).on()end)()then pcall(d.publishAppearance,board)end
 		return
 	end
 	if reason=="AlreadyToday"or reason=="Off"then return end

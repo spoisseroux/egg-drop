@@ -15,7 +15,7 @@ Catalog.OwnedLimit=512 -- frozen: the most keys rack.paint.owned (or .mats) may 
 Catalog.WornLimit=64 -- frozen: the most pets rack.paint.worn may hold
 Catalog.Tiers=table.freeze({"common","rare","epic","sparkle"})
 -- The rarity each tier draws with (DailyRack's pills, sticker and reveal cue: sparkle is the gold "legendary").
-Catalog.TierRarity=table.freeze({common="common",rare="rare",epic="epic",sparkle="legendary"})
+Catalog.TierRarity=table.freeze({common="common",rare="rare",epic="epic",sparkle="legendary",glimmer="glimmer"})
 Catalog.Families=Rows.Families
 Catalog.Shades=table.freeze({"light","soft","medium","vivid","deep","special"})
 -- Special worn values: the channel's own colour ("original"), the plain finish ("standard").
@@ -45,6 +45,10 @@ Catalog.Mats=table.freeze({
 	table.freeze({id="velvet",name="Velvet",tier="rare",profile="BodyMatte",look=table.freeze({finish="matte"})}),
 	table.freeze({id="metallic",name="Metallic",tier="epic",profile="BodyMetallic",look=table.freeze({finish="gloss"})}),
 	table.freeze({id="frosted",name="Frosted",tier="epic",profile="BodyMatte",look=table.freeze({finish="matte"})}),
+	-- Slice R1 (FABLE-BRIEFS 3.2, PLAN-G2-M1-R1 R1; switch rack_glimmer): Glimmer, the one finish of the Glimmer tier above
+	-- Sparkle. `flat`: never in the daily deal; the Paint Egg holds it as its own flat 0.2% row (PaintRack.view's
+	-- `glimmer`) until the save owns it. The Glossy base under PetMaterialCues' glimmer coat, motes, trail and lantern.
+	table.freeze({id="glimmer",name="Glimmer",tier="glimmer",profile="BodyGloss",look=table.freeze({finish="gloss"}),flat=true}),
 })
 
 -- [TUNABLE] Held out of the deal (owners, if any, keep wearing them). Render check 2026-11-29 (the authored Bear in
@@ -87,11 +91,13 @@ function Catalog.kind(id)
 	if Look.kind(id)=="charm"then return "charm"end
 	return nil
 end
--- On today's deal at all (not held, not retired).
+-- On today's deal at all (not held, not retired, not a flat row: slice R1's Glimmer is the egg's own row).
 function Catalog.dealable(id)
 	local row=byId[id]or matById[id]
-	return row~=nil and Catalog.Hold[id]~=true and row.retired~=true
+	return row~=nil and Catalog.Hold[id]~=true and row.retired~=true and row.flat~=true
 end
+-- Slice R1: the Glimmer finish's id (its own flat row in the Paint Egg).
+Catalog.Glimmer="glimmer"
 -- The look a finish puts on the pet's appearance token: {finish, sheen, jellyStage} (standard: all plain).
 function Catalog.matLook(id)
 	local row=matById[id]

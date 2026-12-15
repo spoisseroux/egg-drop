@@ -120,7 +120,7 @@ function Affection:bondBurst(secondary,reduced)
  local body=self.pet.model.PrimaryPart;if not body then return 0 end
  local pool=self:bondPool()
  local color=Affection.bondColor(secondary)
- local scale=self.pet.worldScale or 1
+ local scale=self.pet.poseScale or self.pet.worldScale or 1
  self.bondAge=0;self.bondOrigin=body.Position+Vector3.new(0,1.1*scale,0);self.bondScale=scale
  for i,heart in ipairs(pool)do
   -- Evenly spread around the head, each with its own small drift (deterministic).
@@ -186,7 +186,7 @@ function Affection:showPlate(text,seconds,reduced)
  self.awardSeconds=seconds;self.awardUntil=seconds;self.awardReduced=reduced==true
  if self.label.Text~=text then self.label.Text=text;self.measure()end
  self.label:SetAttribute("AccessibleLabel",text)
- local body=self.pet.model.PrimaryPart;local scale=self.pet.worldScale or 1
+ local body=self.pet.model.PrimaryPart;local scale=self.pet.poseScale or self.pet.worldScale or 1
  self.award.StudsOffsetWorldSpace=body.CFrame.RightVector*(1.8*scale)+Vector3.new(0,.6*scale,0)
  self.label.TextTransparency=0;self.label.TextStrokeTransparency=.4;self.plate.BackgroundTransparency=.18
  self.award.Enabled=true;return true
@@ -200,7 +200,7 @@ end
 function Affection:burst(reduced)
  if self.destroyed or not self.pet or not self.pet.model.Parent then return 0,false end
  local body=self.pet.model.PrimaryPart;if not body then return 0,false end
- local scale=self.pet.worldScale or 1
+ local scale=self.pet.poseScale or self.pet.worldScale or 1
  self.burstPart.CFrame=CFrame.new(body.Position+Vector3.new(0,.9*scale,0))
  local count=if reduced then 0 else math.max(8,math.floor(Affection.BurstCount*math.clamp(scale,.6,1.4)+.5))
  if count>0 then self.sparkles:Emit(count)end
@@ -250,7 +250,7 @@ function Affection:stepAward(dt,reduced)
  local total=self.awardSeconds or Affection.AwardSeconds
  local t=(total-self.awardUntil)/total;local still=self.awardReduced or reduced
  local fade=if still then 0 else math.max(0,(t-.6)/.4)
- local scale=pet.worldScale or 1
+ local scale=pet.poseScale or pet.worldScale or 1
  self.award.StudsOffsetWorldSpace=body.CFrame.RightVector*(1.8*scale)+Vector3.new(0,.6*scale+(if still then 0 else .35*t),0)
  self.label.TextTransparency=fade;self.label.TextStrokeTransparency=.4+.6*fade;self.plate.BackgroundTransparency=.18+.82*fade
 end
@@ -278,7 +278,7 @@ function Affection:step(dt,active,reduced)
  pet.pettingHeld=if active then self.elapsed else nil
  -- Past the first second of a hold, hearts keep rising in a 1.2 s loop.
  local held=if active and self.elapsed>=Affection.HeartsAfter then(self.elapsed-Affection.HeartsAfter)%Affection.HeartCycle else nil
- local body=pet.model.PrimaryPart;local scale=pet.worldScale or 1
+ local body=pet.model.PrimaryPart;local scale=pet.poseScale or pet.worldScale or 1
  for i,p in ipairs(self.petals)do
   local stagger=if held then(held+(i-1)*.4)%Affection.HeartCycle else nil
   local strength=math.max(welcome,if self.index==3 then wave else 0,if stagger then math.sin(stagger/Affection.HeartCycle*math.pi)else 0)

@@ -176,7 +176,7 @@ end
 function Stage:step(dt,reduced)
 	local visual=self.visual
 	if not visual or visual.destroyed then return nil end
-	local k=(visual.worldScale or Pose.StudScale)/Pose.StudScale
+	local k=(visual.poseScale or visual.worldScale or Pose.StudScale)/Pose.StudScale
 	local event=nil
 	if self.kind=="podium"then
 		event=Pose.podium(visual,self.state,dt,self.place,reduced)

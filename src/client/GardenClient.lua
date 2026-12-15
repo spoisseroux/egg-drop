@@ -84,6 +84,8 @@ function Garden:appearance(board,petId)
         -- the colour system's worn ids (Hue.appearance): the garden draws every owner's single picks
         mainColour=type(item)=="table"and type(item.mainColour)=="string"and item.mainColour or nil,
         secondaryColour=type(item)=="table"and type(item.secondaryColour)=="string"and item.secondaryColour or nil,
+        -- slice G2 (G2 row 8): the pet's shown stage from the token, every owner's pet (no key: nil, today's size)
+        grow=type(item)=="table"and require(game:GetService("ReplicatedStorage").Shared.GrowStages).valid(item.grow)and item.grow or nil,
         paintMat=type(item)=="table"and type(item.paintMat)=="string"and item.paintMat or nil}
 end
 function Garden:renderActor(ownerId,petId,character)

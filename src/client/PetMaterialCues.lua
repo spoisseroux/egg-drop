@@ -59,16 +59,29 @@ Cues.Specs=table.freeze({
 	frosted=table.freeze({reflectance=0,glow=.35,tone=table.freeze({value=1,sat=.9,ice=.28}),
 		rim=table.freeze({lighten=.35,transparency=.55,scale=1.035,material="Ice",frost=.5}),
 		sparkle=table.freeze({still=true,dots=8,dotSize=.05,transparency=.1})}),
+	-- Slice R1 (FABLE-BRIEFS 3.3): Glimmer, the Paint Egg's 1-in-500 finish. A rim shell drifting through aqua, lilac and
+	-- pale gold over 8 s (Cues.glimmerColour; Reduced Motion: aqua, held), motes rising off the body in the world (rate
+	-- 3, 1.5 past 40 studs from the camera; AliveBudget 1: only within 20 studs, 2: none), a trail while it moves faster
+	-- than 1.6 studs/s (kept under Reduced Motion), and at night a small aqua light (the 3 nearest Glimmer pets only). A
+	-- viewport: the drift and eight twinkling dots.
+	glimmer=table.freeze({reflectance=.12,glow=1,
+		rim=table.freeze({lighten=.35,transparency=.82,scale=1.03,material="SmoothPlastic",glimmer=true}),
+		sparkle=table.freeze({rate=3,lifetime=1.6,size=.035,dots=8,dotSize=.045,motes=true}),
+		glimmer=table.freeze({period=8,farRate=1.5,far=40,near=20,trailSpeed=1.6,trailLife=.5,
+			light=table.freeze({range=7,brightness=.35,max=3,dusk=.3})})}),
 })
+-- Glimmer's three colours (HatchAnnounce.GlimmerColours: aqua, lilac, pale gold).
+Cues.GlimmerColours=table.freeze({Color3.fromHex("#9FF3E6"),Color3.fromHex("#C9B8FF"),Color3.fromHex("#FFE9A6")})
 -- Frosted's colours: what the body pales toward, and the two the coat and specks choose from (Cues.frost).
 Cues.Ice=table.freeze({tone=table.freeze({.90,.96,1}),white=table.freeze({.95,.98,1}),blue=table.freeze({.45,.70,.95})})
 -- The worn ids that carry a cue (ColourCatalog.Mats ids; Jelly and Glassy keep their own surfaces).
 Cues.ByMat=table.freeze({matte="matte",satin="satin",gloss="gloss",glitter="glitter",pearl="pearl",velvet="velvet",
-	metallic="metallic",frosted="frosted"})
+	metallic="metallic",frosted="frosted",glimmer="glimmer"})
 -- The pieces a rim shell wraps, the ones a catchlight sits on (the first present: the tummy, else the Body).
 Cues.RimPieces=table.freeze({"Body","Head"})
 Cues.TummyPieces=table.freeze({"Belly","BellyPatch","Body"})
-Cues.Names=table.freeze({rim="FinishRim",shine="FinishShine",sparkle="FinishSparkle",dot="FinishDot"})
+Cues.Names=table.freeze({rim="FinishRim",shine="FinishShine",sparkle="FinishSparkle",dot="FinishDot",
+	trail="FinishTrail",trailTop="FinishTrailTop",trailBottom="FinishTrailBottom",light="FinishLight"})
 
 -- Pure ---------------------------------------------------------------------------------------------------------------
 -- The cue an appearance token wears, or nil (standard, jelly, glassy, an id this build does not know).
@@ -203,6 +216,34 @@ function Cues.dotTransparency(i,t,reduced,still)
 	if reduced==true or type(t)~="number"then return .05 end
 	local wave=math.sin(t*2*math.pi/1.6+i*2.399)
 	return math.clamp(.05+(.5-.5*wave)*.85,0,1)
+end
+-- Pure: Glimmer's coat colour at time t: round the three colours over `period` s (Reduced Motion: the aqua, held).
+function Cues.glimmerColour(t,reduced)
+	local C=Cues.GlimmerColours
+	if reduced==true or type(t)~="number"then return C[1]end
+	local period=Cues.Specs.glimmer.glimmer.period
+	local x=(t%period)/period*#C
+	local i=math.floor(x)%#C+1
+	local j=i%#C+1
+	return C[i]:Lerp(C[j],x-math.floor(x))
+end
+-- Pure: the motes' rate for a pet `distance` studs from the camera at AliveBudget `budget` (0 when none).
+function Cues.moteRate(distance,budget)
+	local g=Cues.Specs.glimmer.glimmer
+	local d=tonumber(distance)or 0
+	budget=tonumber(budget)or 0
+	if budget>=2 then return 0 end
+	if budget>=1 and d>g.near then return 0 end
+	return if d>g.far then g.farRate else Cues.Specs.glimmer.sparkle.rate
+end
+-- Pure: may this Glimmer pet light up at night (fewer than `max` other Glimmer pets nearer the camera)? others: their
+-- distances.
+function Cues.glimmerLit(distance,others,daylight)
+	local L=Cues.Specs.glimmer.glimmer.light
+	if type(distance)~="number"or(tonumber(daylight)or 1)>L.dusk then return false end
+	local nearer=0
+	for _,d in ipairs(type(others)=="table"and others or {})do if d<distance then nearer+=1 end end
+	return nearer<L.max
 end
 -- Pure: a shell's transparency over its source part's (a hidden source hides its shell).
 function Cues.shellTransparency(source,own)
@@ -391,6 +432,15 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 		emitter.Rate=sp.rate;emitter.Lifetime=NumberRange.new(sp.lifetime);emitter.LightEmission=1;emitter.LockedToPart=true
 		emitter.Color=ColorSequence.new(Color3.new(1,1,1));emitter.ZOffset=.15;emitter.Rotation=NumberRange.new(0,360)
 		emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,0),NumberSequenceKeypoint.new(1,1)})
+		if sp.motes then
+			-- Glimmer's motes: they rise off the body in the three colours and fade, never locked to it
+			local C=Cues.GlimmerColours
+			emitter.Shape=Enum.ParticleEmitterShape.Sphere;emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume
+			emitter.EmissionDirection=Enum.NormalId.Top;emitter.Speed=NumberRange.new(1.2);emitter.SpreadAngle=Vector2.new(20,20)
+			emitter.LockedToPart=false;emitter.LightEmission=.8;emitter.LightInfluence=0;emitter.Drag=.4
+			emitter.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,C[1]),ColorSequenceKeypoint.new(.5,C[2]),ColorSequenceKeypoint.new(1,C[3])})
+			emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.2,.1),NumberSequenceKeypoint.new(1,1)})
+		end
 		emitter.Enabled=false;emitter.Parent=src
 	end
 	if emitter and emitter.Enabled~=useEmitter then emitter.Enabled=useEmitter end
@@ -425,13 +475,71 @@ local function syncSparkle(visual,entry,spec,axesOf,hidden,reduced,now,useWeld)
 			entry.cueDotOffsets[i]=surfaceFrame(src,Cues.dotDirection(i,front,up,right),.99,up)
 			if dot.Size~=size then dot.Size=size end
 		end
-		if emitter then emitter.Size=NumberSequence.new(math.max(key.X,key.Y,key.Z)*sp.size)end
+		if emitter then
+			local s=math.max(key.X,key.Y,key.Z)*sp.size
+			-- Glimmer's motes shrink to nothing as they rise (.12 of a stud on a pet of scale 1)
+			emitter.Size=if sp.motes then NumberSequence.new({NumberSequenceKeypoint.new(0,math.max(s,.12)),NumberSequenceKeypoint.new(1,0)})
+				else NumberSequence.new(s)
+		end
 		entry.cueDotKey=key
 	end
 	for i,dot in ipairs(dots)do
 		follow(useWeld,dot,src,entry.cueDotOffsets[i])
 		setTransparency(dot,src,Cues.dotTransparency(i,now,reduced,sp),hidden)
 	end
+end
+-- Glimmer's world extras (slice R1): the motes' rate by distance and budget, the trail while it moves, the night light.
+local glimmerSeen=setmetatable({},{__mode="k"}) -- visual -> {d (studs from the camera), at (os.clock)}
+local budgetOf=nil
+local function aliveBudget()
+	if budgetOf==nil then
+		local ok,Budget=pcall(function()return require(script.Parent.AliveBudget)end)
+		budgetOf=if ok and type(Budget)=="table"and Budget.level then Budget.level else function()return 0 end
+	end
+	local ok,level=pcall(budgetOf)
+	return if ok then tonumber(level)or 0 else 0
+end
+local function syncGlimmer(visual,body,spec,hidden,reduced,now,daylight)
+	local g=spec.glimmer
+	local src=body.part
+	local camera=workspace.CurrentCamera
+	local d=if camera then(src.Position-camera.CFrame.Position).Magnitude else 0
+	local world=visual.worldContext==true and not hidden
+	local budget=aliveBudget()
+	local emitter=src:FindFirstChild(Cues.Names.sparkle)
+	if emitter and emitter:IsA("ParticleEmitter")and emitter.Enabled then
+		local rate=Cues.moteRate(d,budget)
+		if rate<=0 then emitter.Enabled=false elseif emitter.Rate~=rate then emitter.Rate=rate end
+	end
+	-- the trail: two attachments through the body, on while it moves faster than trailSpeed
+	local trail=src:FindFirstChild(Cues.Names.trail)
+	if world and not trail then
+		local top=Instance.new("Attachment");top.Name=Cues.Names.trailTop;top.Position=Vector3.new(0,src.Size.Y*.3,0);top.Parent=src
+		local bottom=Instance.new("Attachment");bottom.Name=Cues.Names.trailBottom;bottom.Position=Vector3.new(0,-src.Size.Y*.3,0);bottom.Parent=src
+		trail=Instance.new("Trail");trail.Name=Cues.Names.trail;trail.Attachment0=top;trail.Attachment1=bottom
+		local C=Cues.GlimmerColours
+		trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,C[1]),ColorSequenceKeypoint.new(.5,C[2]),ColorSequenceKeypoint.new(1,C[3])})
+		trail.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.55),NumberSequenceKeypoint.new(1,1)})
+		trail.Lifetime=g.trailLife;trail.LightEmission=.7;trail.FaceCamera=true;trail.Enabled=false;trail.Parent=src
+	end
+	if trail then
+		local last=body.cueGlimmerAt
+		local speed=0
+		if last and now>last.t then speed=(src.Position-last.p).Magnitude/(now-last.t)end
+		body.cueGlimmerAt={p=src.Position,t=now}
+		local on=world and speed>g.trailSpeed and budget<3
+		if trail.Enabled~=on then trail.Enabled=on end
+	end
+	-- the night light: the max nearest Glimmer pets only
+	glimmerSeen[visual]={d=d,at=now}
+	local others={}
+	for v,seen in pairs(glimmerSeen)do if v~=visual and now-seen.at<1 then table.insert(others,seen.d)end end
+	local lit=world and Cues.glimmerLit(d,others,daylight)
+	local light=src:FindFirstChild(Cues.Names.light)
+	if lit and not light then
+		light=Instance.new("PointLight");light.Name=Cues.Names.light;light.Color=Cues.GlimmerColours[1]
+		light.Range=g.light.range;light.Brightness=g.light.brightness;light.Shadows=false;light.Parent=src
+	elseif light and not lit then light:Destroy()end
 end
 -- Does this visual need Cues.sync this frame: its cue puts up parts, or the last one's must come down.
 function Cues.wants(visual)
@@ -474,9 +582,14 @@ function Cues.sync(visual,now,daylight)
 	end
 	local reduced=reducedNow(visual)
 	if spec.rim then
+		-- Glimmer's coat drifts (sampled at DriftHz, like Pearl's)
+		local coat=if spec.rim.glimmer then Cues.glimmerColour(Cues.driftTime(now or os.clock()),reduced)else nil
 		for _,name in ipairs(Cues.RimPieces)do
 			local entry=find(visual.pieces,name)
-			if entry then syncRim(entry,spec.rim,entry.renderHidden==true,useWeld)end
+			if entry then
+				syncRim(entry,spec.rim,entry.renderHidden==true,useWeld)
+				if coat and entry.cueRim and entry.cueRim.Color~=coat then entry.cueRim.Color=coat end
+			end
 		end
 	end
 	if spec.shine then
@@ -489,6 +602,13 @@ function Cues.sync(visual,now,daylight)
 	if spec.sparkle then
 		local body=find(visual.pieces,"Body")
 		if body then syncSparkle(visual,body,spec,axesOf,body.renderHidden==true,reduced,now or os.clock(),useWeld)end
+	end
+	if spec.glimmer then
+		local body=find(visual.pieces,"Body")
+		if body then
+			local ok,problem=pcall(syncGlimmer,visual,body,spec,body.renderHidden==true,reduced,now or os.clock(),daylight)
+			if not ok and not visual.cueGlimmerWarned then visual.cueGlimmerWarned=true;warn("[Glimmer] "..tostring(problem))end
+		end
 	end
 end
 -- PetMaterials / PetNightSurfaces: a body piece's colour, glow and Reflectance under the cue. -> the toned colour.

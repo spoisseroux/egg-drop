@@ -568,6 +568,8 @@ function Hub:buildSelector(body,W,H,phone)
  if heart then self.heartChip.root.AnchorPoint=Vector2.new(1,0);self.heartChip.root.Position=UDim2.fromOffset(pw-pad,y+(if phone then 0 else 3))end
  y+=if phone then 22 else 34
  self.paneLine=txt(pane,"Small","","soft",pad,y,pw-pad*2,18,{TextSize=if phone then 12 else 14,TextTruncate=Enum.TextTruncate.AtEnd})
+ -- Slice G2 (FABLE-BRIEFS 1.4): "{stage} · Day {n}" and the next stage's day under the line (empty while `grow` is off)
+ self.paneGrow=txt(pane,"Small","","soft",pad,y+(if phone then 16 else 20),pw-pad*2,14,{Name="GrowLine",TextSize=if phone then 11 else 13,TextTruncate=Enum.TextTruncate.AtEnd,AutoLocalize=false})
  local action,state=Kit.button(pane,"Action",{variant="primary",text="Follow",glyph="A",size=Vector2.new(pw-pad*2,actionH),textSize=if phone then 16 else nil,selectable=false})
  action.Position=UDim2.fromOffset(pad,ph-pad-actionH);self.action,self.actionState=action,state
  action.Activated:Connect(function()self:act()end)
@@ -597,6 +599,8 @@ function Hub:buildSelector(body,W,H,phone)
   local tx=10+side+12
   local nameLabel=txt(b,"Name",card.name,"text",tx,cardH/2-20,cardW-tx-8,20,{TextSize=if phone then 14 else 16,TextTruncate=Enum.TextTruncate.AtEnd,AutoLocalize=false})
   local status=txt(b,"Label","","soft",tx,cardH/2+2,cardW-tx-8,18,{Name="Status",TextSize=12})
+  -- Slice G2 (FABLE-BRIEFS 1.4): five leaf pips under the name, filled to the pet's stage (no public.grow: none)
+  if not card.adopt then pcall(require(script.Parent.GrowClient).cardPips,b,tx,cardH/2+21,self.ctx.state,card.id)end
   self.cardButtons[index]={id=card.id,button=b,stroke=stroke,name=nameLabel,status=status}
   b.Activated:Connect(function()
    if self.cardIndex==index then self:act()else self:focusCard(index);Kit.boing(b)end
@@ -712,6 +716,7 @@ function Hub:paintSelectorPane()
  local entry=self.cardButtons[self.cardIndex]
  if not entry then
   self.paneName.Text="";self.paneLine.Text="";self.action.Visible=false
+  if self.paneGrow then self.paneGrow.Text=""end -- slice G2
   if self.pips then self.pips.set(nil)end
   if self.heartChip then self.heartChip.set(nil)end
   return
@@ -742,6 +747,11 @@ function Hub:paintSelectorPane()
   self.paneLine.Text="Tap Follow to bring "..pet.name.." along";Kit.setText(self.action,"Follow");Kit.setEnabled(self.action,true)
  end
  if self.view then Kit.setGlyphVisible(self.action,not Kit.lastInputTouch())end
+ -- Slice G2: the focused pet's stage and day (an adopt card has none)
+ if self.paneGrow then
+  local okGrow,line=pcall(function()local G=require(script.Parent.GrowClient);return G.paneText(G.entry(self.ctx.state,entry.id))end)
+  self.paneGrow.Text=if okGrow and type(line)=="string"and not adopting then line else ""
+ end
  self.root:SetAttribute("FocusedPet",entry.id)
  if self.visible then self:paintPreview(entry.id)end
 end

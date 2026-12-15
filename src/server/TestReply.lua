@@ -20,7 +20,9 @@ Reply.Max=200  -- characters of the message quoted back
 -- PlayerScale's word is "/scale" (PlayerScale.parse), not "/playerscale".
 Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,feel=true,bounds=true,finds=true,welcomesim=true,
 	thisweek=true,rack=true,hour=true,catchup=true,rarehatch=true,hush=true,tier=true,tierpets=true,scale=true,petscale=true,den=true,
-	netsim=true,freshsave=true,stars=true,unlockall=true,dailyegg=true,invite=true,nest=true,days=true,levels=true})
+	netsim=true,freshsave=true,stars=true,unlockall=true,dailyegg=true,invite=true,nest=true,days=true,levels=true,
+	grow=true, -- slice G2: GrowState.parse ("/grow <n>", "/grow clear")
+	moment=true}) -- slice M1: GardenMoments.parse ("/moment <name>")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})
 

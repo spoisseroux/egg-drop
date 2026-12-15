@@ -19,6 +19,12 @@
 --               units (no duplicates, ever); all owned = the egg rests (never a 100% sparkle).
 --   fixed       restricted players (PaidRandomPolicy) never roll: `next` is the first unowned row, commons first, then
 --               deal order (colours, finishes, charms). The sparkle colour is never on the fixed path.
+--   glimmer     slice R1 (PLAN-G2-M1-R1 R1, switch rack_glimmer frozen by the caller): the Glimmer finish, unowned, is a
+--               flat 0.2% (1 in 500) in every Paint Egg: total 500 x 100 x W, Glimmer 100 W, the sparkle 499 W, each row
+--               499 x 99 x w (499 x 100 x w with no sparkle slot open). It takes its share first; the sparkle and the
+--               rows keep their proportions (each shown figure x 0.998). Reachable only while W > 0 (the egg still rests
+--               when every row is owned). Owned, or the switch off: no row and today's odds exactly. Fixed mode: 0
+--               units and no row (restricted players never get it). The switch state and the row fold into poolKey.
 --
 -- Save (inside the tolerant `rack` field, never part of HatchProgress.valid; older builds keep it as unknown data):
 --   rack.paint = {owned = {colourId = true}, mats = {finishId = true},
@@ -35,6 +41,7 @@ local Paint={Version=1,Egg="paint",Price=Catalog.Price}
 Paint.Every=table.freeze({common=6,rare=10,epic=20,sparkle=30}) -- [PLACEHOLDER] days between a colour's appearances
 Paint.Weights=table.freeze({common=18,rare=6,epic=2}) -- [PLACEHOLDER] DailyRack's, without uncommon
 Paint.SparkleShare=Rack.SparkleShare
+Paint.GlimmerShare=500 -- slice R1: the Glimmer row is 1 / GlimmerShare (a flat 0.2%)
 Paint.Channels=table.freeze({main=true,secondary=true,mat=true})
 Paint.RowTiers=table.freeze({"common","rare","epic"}) -- the rows' order on a day (the sparkle has its own slot)
 local rank={common=1,rare=2,epic=3}
@@ -209,8 +216,10 @@ end
 -- ── The egg's view (the DailyRack.view shape, rolled by DailyRack.roll) ──────────────────────────────────────────
 -- owned = Paint.owned(...) (or {colours, mats}); missing = LookEggCatalog.missing(charmUnlocks); mode "random" | "fixed".
 -- -> {egg, day, mode, rest, next?, total, poolKey, price, items = {{id, kind, tier, rarity, weight, units, percent, owned,
---     name, hex?}}, sparkle = {id, kind, tier="sparkle", rarity="legendary", units, percent, owned, name, hex} or nil}
-function Paint.view(day,owned,mode,missing)
+--     name, hex?}}, sparkle = {id, kind, tier="sparkle", rarity="legendary", units, percent, owned, name, hex} or nil,
+--     glimmer = {id, kind="mat", tier="glimmer", rarity="glimmer", units, percent, owned=false, name} or nil}
+-- glimmer (slice R1): the rack_glimmer switch as the caller froze it (true: on); anything else is off.
+function Paint.view(day,owned,mode,missing,glimmer)
 	mode=if mode=="fixed"then "fixed"else "random"
 	owned=type(owned)=="table"and owned or {}
 	local colours=type(owned.colours)=="table"and owned.colours or {}
@@ -241,6 +250,11 @@ function Paint.view(day,owned,mode,missing)
 	local s=d.sparkle and(if sKind=="mat"then Catalog.mat(d.sparkle)else Catalog.colour(d.sparkle))
 	local sOwned=s~=nil and(if sKind=="mat"then mats[s.id]==true else colours[s.id]==true)
 	local sparkleOpen=s~=nil and not sOwned and W>0
+	-- slice R1: the Glimmer row (random mode, the switch on, not owned); open while the egg can roll at all
+	local gOn=glimmer==true
+	local gRow=if gOn and mode=="random"and mats[Catalog.Glimmer]~=true then Catalog.mat(Catalog.Glimmer)else nil
+	local gOpen=gRow~=nil and W>0
+	local rest=if gOpen then Paint.GlimmerShare-1 else 1
 	local nextId=nil
 	if W>0 then
 		local best=nil
@@ -251,29 +265,39 @@ function Paint.view(day,owned,mode,missing)
 	end
 	local total
 	if mode=="fixed"then total=if nextId then 1 else 0
+	elseif gOpen then total=Paint.GlimmerShare*Paint.SparkleShare*W
 	else total=if sparkleOpen then Paint.SparkleShare*W else W end
 	for _,row in ipairs(rows)do
 		local units=0
 		if not row.owned then
 			if mode=="fixed"then units=if row.id==nextId then 1 else 0
+			elseif gOpen then units=rest*(if sparkleOpen then Paint.SparkleShare-1 else Paint.SparkleShare)*row.weight
 			else units=if sparkleOpen then(Paint.SparkleShare-1)*row.weight else row.weight end
 		end
 		row.units=units;row.percent=if total>0 then units/total*100 else 0
 	end
 	local sparkle=nil
 	if s then
-		local units=if mode=="random"and sparkleOpen then W else 0
+		local units=if mode=="random"and sparkleOpen then rest*W else 0
 		sparkle={id=s.id,kind=sKind or "colour",tier="sparkle",rarity="legendary",name=s.name,hex=s.hex,owned=sOwned,
 			units=units,percent=if total>0 then units/total*100 else 0}
 	end
+	local glimmerView=nil
+	if gRow then
+		local units=if gOpen then Paint.SparkleShare*W else 0
+		glimmerView={id=gRow.id,kind="mat",tier="glimmer",rarity="glimmer",name=gRow.name,owned=false,
+			units=units,percent=if total>0 then units/total*100 else 0}
+	end
 	return {egg=Paint.Egg,day=day,mode=mode,rest=W==0,next=if mode=="fixed"then nextId else nil,total=total,price=Paint.Price,
-		poolKey=Rack.poolKey(unowned,if sparkleOpen then s.id else nil),items=rows,sparkle=sparkle}
+		poolKey=Rack.poolKey(unowned,if sparkleOpen then s.id else nil,if gOn then(if gOpen then "glimmer"else "glimmer0")else nil),
+		items=rows,sparkle=sparkle,glimmer=glimmerView}
 end
 -- The tier of an id on `day`'s deal (nil when it is not on it). Charms are epic every day.
 function Paint.tierOf(day,id,missing)
 	local view=Paint.view(day,{},"random",missing)
 	for _,row in ipairs(view.items)do if row.id==id then return row.tier end end
 	if view.sparkle and view.sparkle.id==id then return "sparkle"end
+	if id==Catalog.Glimmer then return "glimmer"end -- slice R1: the egg's own flat row, any day
 	return nil
 end
 

@@ -237,6 +237,12 @@ for _,kind in ipairs({"bear","toy","hue","material","feature"})do
  local id=DisplayAssets.Audio["hatch_"..kind]
  if id then local cue="hatch_display_"..kind;assetIds[cue]=id;table.insert(cues,cue)end
 end
+-- Slice R1 (artifacts/handoff-2026-12/AUDIO-NOTES.md): the Glimmer finish's sting (HatchRarityCue.Sting.Glimmer) and the
+-- garden party's Glimmer bell (RareHatchParty, 3D from the hatcher).
+assetIds.rarity_glimmer=97475046676981;table.insert(cues,"rarity_glimmer")
+assetIds.garden_glimmer_bell=75839178316972;table.insert(cues,"garden_glimmer_bell")
+-- Slice M1 (AUDIO-NOTES.md): the pet sneeze (MomentsClient: the family pitch, its "chi" .20 s in, volume .40).
+assetIds.pet_sneeze=91186131622103;table.insert(cues,"pet_sneeze")
 
 function Audio.uri(cue)
 	local id = assetIds[cue]

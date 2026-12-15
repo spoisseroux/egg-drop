@@ -45,7 +45,7 @@ actions[Catalog.ApproachAction]=true;actions[Catalog.HopOffAction]=true
 Pose.Actions=table.freeze(actions)
 
 local function ease(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
-local function scaleOf(visual)return(visual.worldScale or .72)/.72 end
+local function scaleOf(visual)return(visual.poseScale or visual.worldScale or .72)/.72 end -- slice G2 row 7: stage-free
 
 -- Polylines with cumulative lengths, built once.
 local function polyline(points)

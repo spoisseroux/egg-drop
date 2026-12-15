@@ -19,11 +19,13 @@ return function(server)
 
 	test("the threshold (Spencer 2026-12-01): Rare, Epic and Sparkle at 8% or less (his 7% Rare says it); Common and Uncommon never",function()
 		assert(A.TopMaxPercent==8 and A.AnyMaxPercent==8)
-		for _,ok in ipairs({{"epic",2.152},{"epic",5},{"epic",8},{"epic",.4},{"legendary",1},{"sparkle",1},{"rare",1.2},{"rare",2},{"rare",6},{"rare",7},{"rare",8},{"EPIC",3}})do
+		for _,ok in ipairs({{"epic",2.152},{"epic",5},{"epic",8},{"epic",.4},{"legendary",1},{"sparkle",1},{"rare",1.2},{"rare",2},{"rare",6},{"rare",7},{"rare",8},{"EPIC",3},
+			-- slice R1 (architect row 4): a rarity this build does not know is legendary, never dropped
+			{"mythic",1},{"glimmer",.2}})do
 			assert(A.eligible(ok[1],ok[2]),ok[1].." "..ok[2])
 		end
 		for _,no in ipairs({{"epic",8.01},{"epic",16.7},{"legendary",30},{"rare",8.01},{"rare",10},{"rare",11},{"uncommon",1},{"common",.5},
-			{"epic",0},{"epic",100},{"epic",0/0},{"epic",math.huge},{"mythic",1},{nil,1},{"epic","2"}})do
+			{"epic",0},{"epic",100},{"epic",0/0},{"epic",math.huge},{"mythic",30},{"",1},{nil,1},{"epic","2"}})do
 			assert(not A.eligible(no[1],no[2]),tostring(no[1]).." "..tostring(no[2]))
 		end
 	end)

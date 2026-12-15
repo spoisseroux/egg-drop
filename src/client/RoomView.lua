@@ -182,6 +182,19 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 		-- garden slice G1 (Alive `petcam`): the pet-weighted camera's move, inside the clamp's step (nil: none)
 		offset=function(dt,cframe,focus)return self.petCamera and self.petCamera:offset(dt,cframe,focus)end})
 	self:garden1Start(gui,controls,progress,audio)
+	-- Slice G2 (PLAN-G2-M1-R1 G2 rows 5, 6; Alive `grow`, snapshot-driven): my pet held at its celebrated stage until its
+	-- moment, the moment, its card (GrowClient). Nothing in the snapshot or the token (off): it draws and sends nothing.
+	do
+		local okGrow,grow=pcall(function()return require(script.Parent.GrowClient).new(self,{gui=function()return gui.Parent end})end)
+		if okGrow then self.grow=grow else warn("[Grow] "..tostring(grow))end
+	end
+	-- Slice M1 (PLAN-G2-M1-R1 M1; Alive `moments`): the cute moments on my pet and the camera's moment and sit leans
+	-- (MomentsClient; PetCamera reads lean()). Off: one cached read a frame, nothing drawn, sent or listened to.
+	do
+		local okMoments,moments=pcall(function()return require(script.Parent.MomentsClient).new(self)end)
+		if okMoments then self.moments=moments else warn("[Moments] "..tostring(moments))end
+		if self.petCamera then self.petCamera.deps.lean=function()if self.moments then return self.moments:lean()end;return nil end end
+	end
  self.companions.garden=self.garden
  -- Pet Park (K3): nil unless FeatureFlags.Park; companions drive their pets through it too.
  self.park=ParkClient.new({garden=self.garden,reduced=reduceEffects})
@@ -189,6 +202,7 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
  -- QA v685 R6: inspect and greet a visitor's pet (read-only card; PetInspect.lua).
  self.inspect=require(script.Parent.PetInspect).new({companions=self.companions,garden=self.garden,reduce=reduceEffects,parent=gui.Parent,
   ownPet=function()return self.pet end,
+  ownTap=function(x,y)return self.moments~=nil and self.moments:ownTap(x,y)end, -- slice M1: the helmet, a hiccup bubble
   racing=function(userId)return type(userId)=="number"and self.dash~=nil and self.dash:racing(userId)==true end,
   canOpen=function()
    return not self.destroyed and self.mode=="Room"and self.target=="Room"and not self.focusing and not self.busy and not self.focusTransitioning
@@ -513,10 +527,21 @@ function Room:garden1Step(dt)
 		local held=self:garden1Blocked()or self.busy or(actor~=nil and(actor.parkId~=nil or actor.care~=nil))
 		if not held then
 			self.petScaleDirty=nil
-			local okScale,scale=pcall(function()return PetFactory.worldScale()end)
+			-- Slice G2 (G2 row 5): against the knob times the stage drawn (Shared.GrowStages.world; no stage: the knob alone)
+			local okScale,scale=pcall(function()return require(ReplicatedStorage.Shared.GrowStages).world(PetFactory.worldScale(),self.pet.growStage)end)
 			if okScale and type(scale)=="number"and math.abs((self.pet.worldScale or .72)-scale)>1e-3 then self:showPet(self.shownPet)end
 		end
 	elseif self.petScaleDirty and not self.pet then self.petScaleDirty=nil end
+	-- Slice G2: the growth moment when it is owed and the garden is free; a changed stage (a day tick, /grow) rebuilds
+	if self.grow then
+		local okGrow,problem=pcall(self.grow.step,self.grow)
+		if not okGrow and not self.growWarned then self.growWarned=true;warn("[Grow] step: "..tostring(problem))end
+	end
+	-- Slice M1: the cute moments (off: one cached read)
+	if self.moments then
+		local okMoments,problem=pcall(self.moments.poll,self.moments)
+		if not okMoments and not self.momentsWarned then self.momentsWarned=true;warn("[Moments] poll: "..tostring(problem))end
+	end
 end
 
 -- Slice V1 (SLICE-V1-PLAN row 6): the visitor pets and the drawn garden guests in one list ({visual, board?, root?};
@@ -593,6 +618,7 @@ function Room:petClickGate(direct)
 	if self.menuOpen then return "Menu" end
 	if not self.pet then return "NoPet" end
 	if not self.focusing and not direct and self:stationInReach() then return "Station" end
+	if self.moments and self.moments:capturesTap() then return "Moment" end -- slice M1: the helmet's tap knocks it off
 	return nil
 end
 -- Studio only: the player's PetClickRefused attribute names the last gate that refused the pet (nil once it opened).
@@ -669,7 +695,9 @@ function Room:showPet(pet)
 	local dock=rendered and rendered.care and rendered.care.state=="Docked"
 	local position = if dock then GardenActivity.vector(rendered.to)else oldOrigin or (if root then root.Position - root.CFrame.LookVector * 3 + root.CFrame.RightVector * 2.6 else Vector3.new(0, 4.025, -5))
 	local rank, legacy = PetPrestige.read(self.progress, pet)
-	self.pet = (self.createPet or createPet)(workspace, position, pet, self.progress:GetAttribute("MasteryMask"), rank, legacy,self.garden:appearance(self.progress,pet.id))
+	-- Slice G2 (G2 row 6): a pet whose growth moment is owed is drawn at its celebrated stage until the moment plays
+	local growHold=self.grow and self.grow:hold(pet.id)
+	self.pet = (self.createPet or createPet)(workspace, position, pet, self.progress:GetAttribute("MasteryMask"), rank, legacy,self.garden:appearance(self.progress,pet.id),if growHold then {growStage=growHold}else nil)
     self.pet.cosmeticSeed=Players.LocalPlayer.UserId
     local shown=self.pet
     shown.onRigChanged=function()
@@ -1798,6 +1826,8 @@ function Room:destroy()
 	if self.cameraClamp then self.cameraClamp:destroy();self.cameraClamp=nil end
 	if self.mineMarker then self.mineMarker:destroy();self.mineMarker=nil end
 	if self.petCome then self.petCome:destroy();self.petCome=nil end
+	if self.grow then self.grow:destroy();self.grow=nil end -- slice G2
+	if self.moments then self.moments:destroy();self.moments=nil end -- slice M1
 	self.petCamera=nil
  if self.care then self.care:destroy();self.care=nil end
  if self.careArms then self.careArms:destroy();self.careArms=nil end

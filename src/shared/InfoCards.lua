@@ -80,6 +80,8 @@ function Cards.egg(id,ctx)
 	elseif id=="paint"then
 		-- the colour system's Paint Egg (rack_colours): today's colours, shines and the missing charms
 		add(fact("drop","info.egg.paint.per"));add(price);add(fact("sparkle","info.egg.daily"));add(fact("target","info.egg.paint.see"))
+		-- slice R1 (FABLE-BRIEFS 3.2): while the Glimmer row is on the egg, its status pill states the flat 1 in 500
+		if ctx.glimmer==true and not restricted then status={text=get("colours.glimmer.info")}end
 	elseif id=="name"then
 		-- the Names Egg (beta 57): one piece; the pieces left while it rolls (a restricted player's next piece is the
 		-- Next line in the pill). Beta (62) row 8 (Spencer: "we should not be guaranteed to get a new piece every

@@ -200,6 +200,16 @@ function Follow.activity(visual,actor,now,dt,state,reduced)
 			visual.leadLookYaw=Lead.lookYaw(look,rel)
 		end
 	end
+	-- Slice M1 zoomies (GardenState "zoomies", Shared.PetMoments.zoomPose): the lean into the turn, the flop and the pop
+	-- back up, from the shared clock on every screen. Reduced Motion: the face alone. Any other action: none.
+	if action=="zoomies"and type(actor.startTime)=="number"and type(actor.endTime)=="number"then
+		local turn=if state.zoomYaw and dt>0 then math.atan2(math.sin(sample.yaw-state.zoomYaw),math.cos(sample.yaw-state.zoomYaw))/dt else 0
+		state.zoomRate=(state.zoomRate or 0)+(turn-(state.zoomRate or 0))*(1-math.exp(-10*math.max(dt,0)))
+		visual.zoomPose=require(game:GetService("ReplicatedStorage").Shared.PetMoments).zoomPose(sampleTime-actor.startTime,
+			actor.endTime-actor.startTime,state.zoomRate,reduced==true,visual.scale)
+		visual.poseDirty=true
+	elseif visual.zoomPose then visual.zoomPose=nil;state.zoomRate=nil;visual.poseDirty=true end
+	state.zoomYaw=sample.yaw
 	local traveled=Vector2.new(visual.origin.X-old.X,visual.origin.Z-old.Z).Magnitude
 	if sample.mode=="Focus"or dt<=0 or traveled>8 then
 		Follow.rest(visual)

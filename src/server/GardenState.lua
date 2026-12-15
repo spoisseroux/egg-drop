@@ -37,6 +37,8 @@ function Garden:transition(actor,behavior,target,duration,action,actionId,via,pr
     local continuing=actor.behavior==behavior and actor.action==action and behavior=="follow"
     -- any other action ends the first hatch's stand (and the lead's jump-spin holds the same way)
     if action~="firstStand"and action~="leadCheer"then actor.standUntil=nil end
+    -- slice M1: any other action ends a moment's hold
+    if action~="moment"then actor.momentUntil=nil end
     local previousTarget=Activity.vector(actor.to)
     if not continuing then actor.generation+=1 end
     actor.behavior,actor.action=behavior,action
@@ -158,6 +160,8 @@ function Garden:sync(inputs,freshOwnerId)
         -- taken in (lastOwner stays put), so the first sync after it still sees them moved and the pet follows, whether
         -- or not they stand still by then (beta 38 review 3); the rest's own end follows too.
         local standing=actor.standUntil~=nil and self.options.now()<actor.standUntil
+        -- slice M1: a moment's hold (momentHold) waits the same way
+        if not standing and actor.momentUntil~=nil and self.options.now()<actor.momentUntil then standing=true end
         if not standing and distance(actor.lastOwner,input.position)>.65 then
             actor.lastOwner,actor.idleSince=input.position,self.options.now()
             actor.wanderCount,actor.nextWanderAt=0,nil
@@ -379,6 +383,11 @@ function Garden:decide()
         if actor.toyActionId then continue end
         if actor.pairId then
             if now>=actor.endTime then local prior=self:release(actor);self:resume(actor,input,prior)end
+            continue
+        end
+        -- Slice M1: a moment's hold or the zoomies run their length (a call, the leash, the deck or a race end them first)
+        if actor.action=="moment"or actor.action=="zoomies"then
+            if now>=actor.endTime then actor.momentUntil=nil;actor.idleSince=now;self:transition(actor,"follow",input.anchor,1)end
             continue
         end
         -- G1 `come`: a walk-over may yet happen this still spell: the wander, the settle and the far pause wait for it
@@ -1004,6 +1013,73 @@ function Garden:toyRequest(id,packet)
  return ToyReturn.request(self,id,packet)
 end
 function Garden:toyReplay(id,packet)return ToyReturn.replay(self,id,packet)end
+-- ── Cute moments (slice M1, Alive `moments`; GardenMoments' rules) ──────────────────────────────────────────────────
+-- The pet free for a moment: in the garden roam, nothing else holding it (park, care, the dash, a lead, the toy, a
+-- greeting, a call, the first hatch's stand).
+function Garden:momentFree(actor,now)
+    if not actor or actor.mode~="Room"or actor.park or actor.care or actor.dash or actor.lead or actor.toyReservation or actor.pairId
+        or actor.call then return false end
+    if actor.standUntil and now<actor.standUntil then return false end
+    return true
+end
+-- Helmet and butterfly (GardenIntent "moment"): the pet stands where it is, facing as it faces, for `seconds` (at most
+-- GardenMoments' HoldMax, 20), and an owner who walks about meanwhile does not pull it away (sync waits for momentUntil).
+-- The client moves it at most 1.5 studs on its own screen. Then it follows as usual. False: not free.
+Garden.MomentMax=20
+function Garden:momentHold(id,seconds)
+    local actor,input=self.actors[id],self.inputs[id]
+    local now=self.options.now()
+    if not input or type(seconds)~="number"or seconds~=seconds or not self:momentFree(actor,now)then return false end
+    seconds=math.clamp(seconds,.05,Garden.MomentMax)
+    local sample=Activity.sample(actor,now)
+    local at=sample and sample.position or input.anchor
+    local yaw=sample and sample.yaw or actor.yaw or 0
+    self:release(actor)
+    self:transition(actor,"play",at,seconds,"moment",nil,nil,{path={holdLeg(at,yaw,seconds)},duration=seconds})
+    actor.from,actor.to=Activity.pack(at),Activity.pack(at)
+    actor.momentUntil=now+seconds;actor.idleSince=now+seconds
+    return true
+end
+-- The zoomies stopped early (the switch turned off mid-run): the plain follow again.
+function Garden:zoomiesEnd(id)
+    local actor,input=self.actors[id],self.inputs[id]
+    if not actor or not input or actor.action~="zoomies"then return false end
+    actor.idleSince=self.options.now()
+    self:transition(actor,"follow",input.anchor,.5)
+    return true
+end
+-- The moment is over early (the helmet knocked off, the butterfly gone): the plain follow again.
+function Garden:momentEnd(id)
+    local actor,input=self.actors[id],self.inputs[id]
+    if not actor or not input or actor.action~="moment"then return false end
+    actor.momentUntil=nil;actor.idleSince=self.options.now()
+    self:transition(actor,"follow",input.anchor,.5)
+    return true
+end
+-- The zoomies (GardenMoments.plan's checked points): laps at `speed` studs a second, the skid, then a hold of `hold` s
+-- (the flop and the pop up) where it stopped. Every screen draws the run (PetFollow's zoomPose). False: not free or no path.
+function Garden:zoomies(id,points,speed,hold)
+    local actor,input=self.actors[id],self.inputs[id]
+    local now=self.options.now()
+    if not input or type(points)~="table"or #points<2 or not self:momentFree(actor,now)then return false end
+    for _,p in ipairs(points)do if typeof(p)~="Vector3"then return false end end
+    speed=math.clamp(tonumber(speed)or 11,1,20);hold=math.clamp(tonumber(hold)or 1.4,0,4)
+    local sample=Activity.sample(actor,now)
+    local from=sample and sample.position or input.anchor
+    local yaw=sample and sample.yaw or actor.yaw or 0
+    local velocity=if sample and now<actor.endTime then sample.velocity else ZERO
+    local path,seconds=Activity.through(from,points,velocity,speed/Activity.ThroughPace,yaw)
+    if not path and velocity.Magnitude>.001 then path,seconds=Activity.through(from,points,ZERO,speed/Activity.ThroughPace,yaw)end
+    if not path then return false end
+    local last=path[#path]
+    local stop=points[#points]
+    if hold>0 then table.insert(path,holdLeg(stop,(last.yaw or yaw)+(last.turn or 0),hold));seconds+=hold end
+    self:release(actor)
+    self:transition(actor,"play",stop,seconds,"zoomies",nil,nil,{path=path,duration=seconds})
+    actor.from,actor.to=Activity.pack(from),Activity.pack(stop)
+    actor.idleSince=now+seconds
+    return true
+end
 function Garden:snapshot()
     local actors={}
     for id,actor in pairs(self.actors) do

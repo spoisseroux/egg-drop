@@ -265,7 +265,7 @@ function Client:drive(visual,actor,now,dt,state,reduced)
 			visual.movementBob=(visual.movementBob or 0)+math.abs(math.sin(now*5+actor.ownerId))*.05
 			-- catchHop: a hop as the pet turns back with the ball.
 			if actor.action=="parkFetchReturn"and type(actor.startTime)=="number"and self:perksFor(actor.ownerId,actor.petId).catchHop then
-				visual.movementBob+=PetPose.catchHop(now-Data.Delay-actor.startTime,(visual.worldScale or .72)/.72)
+				visual.movementBob+=PetPose.catchHop(now-Data.Delay-actor.startTime,(visual.poseScale or visual.worldScale or .72)/.72)
 			end
 		end
 		return state
@@ -326,7 +326,7 @@ function Client:updateRing(pet,ownerInside,serverNow)
 		self.ringX,self.ringZ=base.X,base.Z
 		self.ring.CFrame=CFrame.new(base.X,ground,base.Z)
 	end
-	local k=(pet.worldScale or .72)/.72
+	local k=(pet.poseScale or pet.worldScale or .72)/.72
 	local bob=if self.reduced()then 0 else .08*math.sin(serverNow*2.4)
 	local top=pet.origin+UP*(1.75*k+bob)
 	if self.chevronTop~=top then self.chevronTop=top;self.chevron.CFrame=CFrame.new(top)end

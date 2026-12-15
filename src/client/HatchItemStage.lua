@@ -691,6 +691,8 @@ function Stage.show(parent,options)
  self.useLid=options.lid~=false and not self.instant and handover==nil
  self.handedFrom=handover
  self:build()
+ -- slice R1: a Glimmer pick's stamp reads GLIMMER! (the jackpot's RARE! otherwise)
+ if type(options.result)=="table"and options.result.rarity=="glimmer"and self.stamp then self.stamp.Text=Copy.get("hatch.result.stamp.glimmer")end
  self.reducedStart=self:reduced()
  if self.reducedStart then self.useLid=false end
  if self.instant then self.age=timingFor(tier,self.reducedStart,self.hatchClock).duration end

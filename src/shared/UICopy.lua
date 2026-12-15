@@ -1128,6 +1128,23 @@ Table.invite={pal={title="Show a friend your new pal?"},go="Invite",later="Not n
  land={here="{name} invited you! They're here in the garden.",away="{name} invited you. Welcome!",joined="{name} is here! They came from your invite."},
  find="Find {name}",someone="A friend"}
 Table.daily={beat="Beat {name}: {score}"}
+-- Slice G2 Growing up (artifacts/handoff-2026-12/FABLE-BRIEFS.md 1.2-1.4, Fable's words and caps): the five stage names
+-- (12 characters at most), the growth card and the Pets page lines. Never a timer: the day number only.
+Table.grow={stage={["1"]="Newborn",["2"]="Little one",["3"]="Scamp",["4"]="Big little",["5"]="Old pal"},
+ title="{name} grew!",day="Day {n} with you",now="Now a {stage}",nowLast="An old pal now. Still your baby.",ok="Aww!",
+ pane="{stage} · Day {n}",next="Next: {stage} on Day {day}",last="Old pal. Still your baby."}
+-- Slice R1 rare-hatch party, Glimmer and Photo (artifacts/handoff-2026-12/FABLE-BRIEFS.md 3, Fable's words and caps).
+-- The chat line keeps the exact chance ({chance}); the egg's row, note and "?" line state the flat 1 in 500.
+Table.rareHatch.say.glimmer="🌟 {player} hatched a GLIMMER finish! ({chance})"
+Table.rack.rarity.glimmer="Glimmer"
+Table.rack.sticker.glimmer="Glimmer!"
+Table.hatch.result.stamp.glimmer="GLIMMER!"
+Table.colours.tier.glimmer="Glimmer"
+Table.colours.mat.glimmer="Soft light in three colours. It glows a little in the dark."
+Table.colours.glimmer={row="Glimmer finish",note="Glimmer: 0.2% in every Paint Egg. Find it once and it's yours to keep.",
+ info="Glimmer is the rarest finish: 1 in 500.",description="One in five hundred. It glows a little in the dark.",
+ chip="Glimmer · {chance}"}
+Table.rarePhoto={pill="Photo",title="Got it!",share="Share",save="Save",done="Done"}
 UICopy.Table=freeze(Table)
 
 local warned={}

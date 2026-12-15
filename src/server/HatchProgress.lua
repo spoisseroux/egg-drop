@@ -87,6 +87,8 @@ local NestState=require(script.Parent.NestState)
 local Onboard=require(ReplicatedStorage.Shared.Onboard)
 -- Retention slice 6 (SLICE6-PLAN 3, Onboard `days`): the optional `days` field (DaysState), never part of `valid`.
 local DaysState=require(script.Parent.DaysState)
+-- Slice G2 (PLAN-G2-M1-R1 G2, Alive `grow` with Onboard `days`): the optional `grow` field (GrowState), never part of `valid`.
+local GrowState=require(script.Parent.GrowState)
 -- v2 pet names: optional names / petNames fields (NameState); earned pieces granted by catchUp.
 local Names=require(script.Parent.NameState)
 -- Paint pots (PAINT-SHINE-DRESS-PLAN): the optional paintPots field and the potBuy rules.
@@ -129,7 +131,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261215 -- retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261216 -- slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -686,6 +688,8 @@ function Hatching.public(handle)
 		-- "I missed you!" (Fable 4): this session's tick came after a gap of 2 or more game days (never how many)
 		if public.days and public.days.ticked then public.days.missed = (handle.daysGap or 0) >= 2 end
 	end
+	-- Slice G2 (G2 rows 2, 4; GrowState.public): each owned pet's day, shown stage and celebrated stage (off: no key).
+	if GrowState.on() then public.grow = GrowState.public(state) end
 	-- Onboarding: one-time coach cards already shown (0 when the field is missing).
 	public.coachMask = Coach.mask(state.coachMask)
 	-- The lessons remembered: latched lessons, tips and `done`. No key while nothing is latched (the client reads that as
@@ -887,6 +891,8 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 	local seen, seenWritten = seenCopy(handle), nil
 	-- New finds are recorded only while the daily rack is on (DailyRack's rule: off, nothing written).
 	local tracking = freshTracked(pending.signature) and DailyRack.on("rack")
+	-- Slice G2 (G2 rows 3, 4): read once per write, outside the callback (a retried callback acts the same)
+	local growing = GrowState.on()
 	local ok, record = pcall(handle.adapter.update, handle.key, function(previous)
 		seenWritten = nil
 		if type(previous) ~= "table" or not fenced(handle, previous.hatching, handle.adapter.now()) then
@@ -910,6 +916,10 @@ local function transact(handle, signature, expectedRevision, apply, candidate, o
 			local latched = pcall(TeachMarks.latch, state)
 			if not latched then warn("Egg Drop: teach latch skipped") end
 		end
+		-- Slice G2 (G2 row 3; GrowState.adopt): while `grow` is on, a pet this write granted (not in `before`) starts on
+		-- its own Day 1 in the same write; any other pet with no `grow` entry is recorded from the save's Day 1 (code
+		-- review 1). Never fails the write; off: nothing read, nothing written.
+		if growing and not pcall(GrowState.adopt, state, before.inventoryMask) then warn("Egg Drop: grow adopt skipped") end
 		-- `now` is read here, inside the callback, so the state-derived Discoveries
 		-- (BookCatalog.stateBits) see the clock of this attempt.
 		Lifetime.record(before, state, pending.signature, handle.adapter.now())
@@ -1622,7 +1632,9 @@ end
 -- InvalidRack), refused NotReady while FeatureFlags.DeckDailyEgg is off; `free` is frozen in the candidate and bound in
 -- the digest. RackState.apply spends the bank instead of Stars (NoFreeEgg when none). An older server answers the price-0
 -- request PriceChanged and charges nothing.
-function Hatching.rackEgg(handle, egg, request)
+-- frozen (optional, server-side only, slice R1): {glimmer} read once by the caller, so the announce's odds read
+-- (HatchAnnounceHost.rackBefore) and this candidate see one rack_glimmer value; nil reads the switch here.
+function Hatching.rackEgg(handle, egg, request, frozen)
 	if type(egg) ~= "string" or RackState.Eggs[egg] == nil or type(request) ~= "table" then return false, "InvalidRack" end
 	local op, petId, price, mode, poolKey = request.requestId, request.petId, request.price, request.mode, request.poolKey
 	local day = DailyRack.dayArg(request.day)
@@ -1655,7 +1667,10 @@ function Hatching.rackEgg(handle, egg, request)
 		if mode ~= current then return false, "PolicyChanged" end
 		candidate = table.freeze({ op = op, egg = egg, petId = petId, day = day, price = price, mode = mode, poolKey = poolKey,
 			equip = request.equip == true, unit = if mode == "random" then handle.adapter.random() else nil,
-			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil, free = if free then true else nil, bank = bank })
+			wings = if egg == "outfit" and DailyRack.on("wings") then true else nil, free = if free then true else nil, bank = bank,
+			glimmer = if egg ~= "paint" then nil
+				elseif type(frozen) == "table" then (if frozen.glimmer == true then true else nil)
+				elseif DailyRack.on("glimmer") then true else nil }) -- slice R1: frozen for the view and roll
 	end
 	local digest = "rack:" .. egg .. ":" .. candidate.petId .. ":" .. candidate.day .. ":" .. candidate.price .. ":" .. candidate.mode .. ":" .. candidate.poolKey
 		.. (if candidate.free then ":free" .. (if candidate.bank then ":" .. candidate.bank else "") else "")
@@ -2517,6 +2532,31 @@ function Hatching.betaDays(handle, n, env)
 	return transact(handle, "betadays:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
 		return DaysState.betaSet(state, c.n, c.day)
 	end, table.freeze({ n = n, day = day }))
+end
+-- Slice G2 (FABLE-BRIEFS 1.3: "the server writes `seen` when the client reports the moment shown (idempotent)"): the
+-- equipped pet's growth moment played up to `stage`. The switch is frozen in the candidate; inside the write GrowState.see
+-- clamps to the pet's stage and only moves up (AlreadySeen: no write). -> ok, reason.
+function Hatching.growSeen(handle, petId, stage)
+	if type(petId) ~= "string" or #petId > 32 or not integer(stage, GrowState.Max) or stage < 2 then return false, "InvalidGrow" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local signature = "growseen:" .. petId .. ":" .. stage
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	local candidate = if pending then pending.candidate else table.freeze({ pet = petId, stage = stage, on = GrowState.on() })
+	return transact(handle, signature, handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		return GrowState.see(state, c)
+	end, candidate, nil, nil, signature)
+end
+-- Beta place or Studio, the owner (`/grow <n>`; `env` as betaUnlockAll): the pet's own day at n (its moment replays at a
+-- stage's first day); n = 0 drops `grow`. Needs the switch on (row 4: and a days record).
+function Hatching.betaGrow(handle, petId, n, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if not GrowState.on() then return false, "Off" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	return transact(handle, "betagrow:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		return GrowState.betaSet(state, c.pet, c.n)
+	end, table.freeze({ pet = petId, n = n }))
 end
 -- Beta place or Studio, the owner (`/nest ready`): the egg in the nest is ready now (its clock moved back Nest.Seconds;
 -- a waiting first egg counts as tucked).

@@ -145,9 +145,25 @@ function Client:tryPop()
 		if not free()then return end
 		if self.session.celebrated or not self.model or not self.model.ticked then return end
 		self.session.celebrated=true
+		-- slice G2 code review 2: a join that plays a growth moment (stages land on the Days milestone days 3 and 7) has
+		-- no "Day n!" pop; the gift line still comes, after the growth card closes. Off: owed() is false, today's pop.
+		if Days.growthOwed()then
+			local model=self.model
+			local held=0
+			while held<Days.GrowthWait and(Days.growthOwed()or not free())do task.wait(.5);held+=.5 end
+			local gift=Days.giftLine(model)
+			if gift and self.d.toast then pcall(self.d.toast,gift)end
+			return
+		end
 		local ok,problem=pcall(self.pop,self)
 		if not ok then warn("[Days] pop: "..tostring(problem))end
 	end)
+end
+-- Slice G2: GrowClient.owed() (my pet's growth moment is owed, playing or its card up), pcall'd; false when absent.
+Days.GrowthWait=600
+function Days.growthOwed()
+	local ok,owed=pcall(function()return require(script.Parent.GrowClient).owed()end)
+	return ok and owed==true
 end
 function Client:pop()
 	local gui=self.d.gui and self.d.gui()

@@ -165,6 +165,14 @@ SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Se
 # Slice V1 (artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md): the garden guests (GuestCast, GuestSchedule, GuestDirector,
 # GuestBake, the `guests` default).
 SPECS += ["GuestsServer"]
+# Slice G2 (artifacts/handoff-2026-12/PLAN-G2-M1-R1.md G2): Growing up's stages, save field, hook, switch and token; and the
+# live build v1211 keeping `grow`.
+SPECS += ["GrowServer", "GrowCrossVersion"]
+# Slice R1 (PLAN-G2-M1-R1 R1): Glimmer's odds, pool key and roll; the glimmer word; party/share defaults; rare_photo.
+SPECS += ["RareHatchR1"]
+# Slice M1 (PLAN-G2-M1-R1 M1): the cute moments' server half (the zoomies decided from server-seen causes, its cooldown,
+# lap points through the checks; the 20 s hold through the real GardenIntent listener; /moment; pet_moment).
+SPECS += ["MomentsServer"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -365,6 +373,12 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           "SliceN1"]
 # Slice V1: the garden guests' client (GuestClient, the idle and walk beats a guest uses).
 CLIENT += ["GuestsClient"]
+# Slice G2: Growing up's client (GrowClient: the hold, the words, the controller's rebuilds).
+CLIENT += ["GrowClient"]
+# Slice R1: the garden party's plan, the Photo flow's failure path, the Glimmer sting, rack row and coat.
+CLIENT += ["RareHatchR1Client"]
+# Slice M1: the cute moments' client (trigger rules and cooldowns, the budget tiers, the poses, the camera lean).
+CLIENT += ["MomentsClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -466,6 +480,12 @@ def client_modules():
                     "TestReplyClient.lua",
                     # Slice V1: the garden guests' client (GuestsClient spec).
                     "GuestClient.lua",
+                    # Slice G2: Growing up's client (GrowClient spec).
+                    "GrowClient.lua",
+                    # Slice R1: the rare-hatch party and the Photo pill (RareHatchR1Client spec).
+                    "RareHatchParty.lua", "RarePhoto.lua",
+                    # Slice M1: the cute moments' client (MomentsClient spec; its engine parts are never required offline).
+                    "MomentsClient.lua",
                     # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
                     "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.
@@ -556,6 +576,18 @@ def client_modules():
     modal = init[init.index("clientUI.anyModalOpen=function(others)"):init.index("-- QA v2 R2.1/R2.2: the same edge")]
     out["client/InitModal"] = "return function(clientUI,isPickerOpen,journal,nurseryView,gameMenu,modal)\n" + modal + "\nreturn clientUI.anyModalOpen\nend"
     out["client/MovementLock"] = (ROOT / "src/client/MovementLock.lua").read_text(encoding="utf-8")
+    # Slice M1 (MomentsServer spec): init.server's GardenIntent listener and its /moment handler, cut out as they are.
+    host = (ROOT / "src/server/init.server.lua").read_text(encoding="utf-8")
+    first = host.index("gardenIntentRemote.OnServerEvent:Connect")
+    last = host.index("for _, player in ipairs(Players:GetPlayers())", first)
+    out["client/MomentIntentListener"] = (
+        "return function(e)local boards,os,gardenIntentRemote,garden,gardenInput,gardenToyResult,parkResult,script,workspace="
+        "e.boards,e.os,e.remote,e.garden,e.input,e.toyResult,e.parkResult,e.script,e.workspace\n" + host[first:last] + "\nend")
+    start = host.index("player.Chatted:Connect(function(message)\n\t\t\tlocal name = require(script.GardenMoments).parse(message)")
+    stop = host.index("\n\t\tend)\n", start) + len("\n\t\tend)\n")
+    out["client/MomentChatHandler"] = (
+        "return function(e)local player,boards,board,garden,reply,script=e.player,e.boards,e.board,e.garden,e.reply,e.script\n"
+        + host[start:stop] + "\nend")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

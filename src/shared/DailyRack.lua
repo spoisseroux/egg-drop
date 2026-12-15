@@ -44,6 +44,10 @@
 --                                and Shine tabs' single picks (paintWear), worn colours on every pet. It needs daily_rack
 --                                AND the Alive `paint` switch (Rack.NeedsAlive). Missing = on (beta and Studio only: the
 --                                ceiling); off = the game before (the old Paint Egg, lookBuy, its pots and doses).
+-- Slice R1 (artifacts/handoff-2026-12/PLAN-G2-M1-R1.md, architect table rows 1-3), one more part, needing rack_colours:
+--   DailyRack.on("glimmer")     rack_glimmer: the Glimmer finish, a flat 0.2% (1 in 500) row in every Paint Egg until it
+--                                is owned (PaintRack.view's `glimmer`). Missing = OFF everywhere until Spencer OKs the
+--                                odds; `/rack glimmer on` opens it on the beta and in Studio; /unlockall grants the finish.
 local RunService=game:GetService("RunService")
 local Shared=script.Parent
 local Flags=require(Shared.FeatureFlags)
@@ -60,15 +64,15 @@ Rack.Weights=table.freeze({common=18,uncommon=12,rare=6,epic=2}) -- [PLACEHOLDER
 Rack.SparkleShare=100 -- the sparkle pick is 1 / SparkleShare (a flat 1%)
 Rack.RarityOrder=table.freeze({"common","uncommon","rare","epic","legendary"})
 Rack.TierRarity=table.freeze({common="common",rare="rare",showcase="epic"})
-Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings","toydaily","colours"})
+Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings","toydaily","colours","glimmer"})
 Rack.Attributes=table.freeze({rack="DailyRack_on",lookdaily="LookDaily_on",looknopity="LookNoPity_on",
-	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on",colours="RackColours_on"})
+	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on",colours="RackColours_on",glimmer="RackGlimmer_on"})
 Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings",
-	toydaily="toy_daily",colours="rack_colours"})
+	toydaily="toy_daily",colours="rack_colours",glimmer="rack_glimmer"})
 -- Beta (62) row 9 ("We shouldn't also be guaranteed to get charms after so many hatches etc"): looknopity is on by default.
-Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true})
+Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true,glimmer=false})
 -- A part that also needs another part on (slice 2's three and the colour system sit under daily_rack; the daily Toy Egg under rack_toys).
-Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack"})
+Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack",glimmer="colours"})
 -- A part that also needs an Alive switch on (the colour system dresses the Alive `paint` Dress up door).
 Rack.NeedsAlive=table.freeze({colours="paint"})
 -- The egg each slice 2 part opens (Rack.on(Rack.EggSwitch[egg]) is the egg's switch).
@@ -210,8 +214,11 @@ function Rack.sparkleFor(petId,day,have,wings)
 end
 
 -- The pool key the client sends back (architect review 2): today's unowned picks and the unowned sparkle pick.
-function Rack.poolKey(unowned,sparkleId)
-	return string.format("%08x",hash(table.concat(unowned,","),sparkleId or ""))
+-- Slice R1 (architect row 1): `extra` (optional) folds one more part of the pool in, the Paint Egg's Glimmer row and its
+-- switch state (PaintRack.view); nil is the key exactly as before.
+function Rack.poolKey(unowned,sparkleId,extra)
+	local tail=if type(extra)=="string"then "|"..extra else ""
+	return string.format("%08x",hash(table.concat(unowned,","),(sparkleId or "")..tail))
 end
 local function ownedSet(owned)
 	local set={}
@@ -281,6 +288,10 @@ function Rack.roll(view,unit)
 		r-=row.units
 	end
 	if view.sparkle and r<view.sparkle.units then return view.sparkle.id,"legendary"end
+	-- Slice R1: the Paint Egg's Glimmer row (PaintRack.view `glimmer`), after the sparkle's units
+	if view.sparkle then r-=view.sparkle.units end
+	local g=view.glimmer
+	if type(g)=="table"and type(g.units)=="number"and r<g.units then return g.id,g.rarity end
 	return nil
 end
 -- The rarity of an id the egg gives this pet on `day` (nil when it is not on that day's egg). `wings` as Rack.view: on a
@@ -323,7 +334,7 @@ function Rack.resolve(feature,configValue,override,ceiling)
 	return Rack.Defaults[feature]==true
 end
 -- Server only (RackConfig): the resolved values every server check reads. Off until they are set.
-local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false,toydaily=false,colours=false}
+local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false,toydaily=false,colours=false,glimmer=false}
 function Rack.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true

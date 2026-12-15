@@ -29,6 +29,9 @@ Sting.Lines=table.freeze({
  Common=line({0,2,4,7},{.62,.46,.33,.23},.16,.24,{{12,.02,.30}},.20,nil,1.12),
  Uncommon=line({0,2,4,7,9},{.80,.62,.46,.33,.23},.18,.28,{{12,.02,.30},{16,.02,.26}},.28,nil,1.12),
  Rare=line({0,2,4,7,9,12,14},{1.20,.99,.80,.62,.46,.33,.23},.18,.30,{{19,.02,.32},{24,.08,.34}},.34,{at=.15,gain=.30},1.0),
+ -- Slice R1 (FABLE-BRIEFS 3.3, the Glimmer reveal): Rare's climb two notes longer, resolving on a three-note chord
+ Glimmer=line({0,2,4,7,9,12,14,16,19},{1.62,1.40,1.20,.99,.80,.62,.46,.33,.23},.18,.32,{{24,.02,.32},{28,.08,.30},{31,.16,.28}},.34,
+  {at=.15,gain=.30},1.0),
 })
 Sting.Gains=table.freeze({max=.34}) -- the layer stays under the tier sting (its quietest is 0.55)
 

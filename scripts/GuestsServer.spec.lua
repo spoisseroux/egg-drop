@@ -470,9 +470,10 @@ return function(server)
 		assert(at(Places.Live,false,nil,true)==true and at(Places.Beta,false,true,false)==false,"the override")
 		assert(table.find(Alive.Features,"guests")and require(Shared.FeatureFlags).AliveGuests==true)
 		assert(Alive.resolve("guests",nil,nil,false,true)==false,"no ceiling, no guests")
-		-- every other feature's missing value is unchanged by the beta argument
+		-- every other feature's missing value is unchanged by the beta argument (slice G2: `grow` and `moments` share
+		-- the pattern, pinned in GrowServer.spec)
 		for _,f in ipairs(Alive.Features)do
-			if f~="guests"then assert(Alive.resolve(f,nil,nil,true,true)==Alive.resolve(f,nil,nil,true,false),f)end
+			if Alive.BetaDefaults[f]==nil then assert(Alive.resolve(f,nil,nil,true,true)==Alive.resolve(f,nil,nil,true,false),f)end
 		end
 	end)
 

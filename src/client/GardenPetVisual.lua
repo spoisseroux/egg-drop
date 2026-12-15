@@ -294,6 +294,9 @@ function Visual:update(dt)
   and self.gardenAction~="greet"and self.gardenAction~="shove"and self.gardenAction~="toyReturn"and self.gardenAction~="focus"
  if not sitAllowed and(self.careState or self.focusPose or self.gardenFocus or self.petting)then self.sitBlend=0 end
  local sit=Sit.step(self,dt,sitAllowed and(self.activitySit==true or Sit.fromOwner(self.ownerStillNearFor,self.gaitWeight)),if beat=="sit"then IdleBeats.sitWeight(self.idleBeat)else 0)
+ -- Slice M1 (MomentsClient's poses on my pet; PetFollow's zoomies on every screen): a moment's own sit and face win.
+ local moment=self.momentPose or self.zoomPose
+ if moment and type(moment.sit)=="number"and moment.sit>sit then sit=moment.sit;self.poseDirty=true end
  if not sitAllowed and sit>0 and not self.reducedEffects then self.poseDirty=true end
  -- A visitor's hello (R6): a glance and a wave; never over the owner's own play.
  local helloYaw,helloHand,helloExpression=0,0,nil
@@ -308,6 +311,7 @@ function Visual:update(dt)
  if PersonalPlay.holdsTwo(self)then beatHandL+=holdFold end -- v850: two paws on the Pocket Deck
  local expression=toyExpression or reactExpression or helloExpression or beatExpression or Expression.name(self)
  if sit>.5 and not toyExpression and not reactExpression and not self.petting then expression=Sit.face(self.sitAge)or(if expression=="neutral"then "content"else expression)end
+ if moment and moment.face and not toyExpression and not reactExpression and not self.petting then expression=moment.face end
  local pose=Expression.get(expression)
  local reveal=if not self.worldContext then self.revealPose else nil
  if reveal then pose={eye=reveal.eye or 1,mouth="smile",tilt=reveal.headRoll or 0,hand=0,head=0,blush=0}end
@@ -331,6 +335,7 @@ function Visual:update(dt)
  -- The gift chain's moments (GIFT-ART-BRIEF 3 and 4: the paint wipe's look up, shake, paws and jump-spin; the Bear's
  -- lean and gasp at the nest Peek): a local overlay set by GiftPaintWipe / NestClient, nil the rest of the time.
  local gift=self.giftPose
+ if not gift and moment then gift=moment end
  if gift then
   headYaw+=gift.headYaw or 0;headPitch+=gift.headPitch or 0;eye*=gift.eye or 1
   beatHandL+=gift.paws or 0;beatHandR+=gift.paws or 0
@@ -369,6 +374,7 @@ function Visual:update(dt)
  local shove=if self.gardenAction=="shove"then math.sin(math.clamp(self.actionPhase or 0,0,1)*math.pi*4)else 0
  local root=CFrame.new(self.origin)*CFrame.Angles(0,(self.yaw or 0)+(if gift then gift.spin or 0 else 0),0)*CFrame.Angles(self.carePitch or 0,0,0)
  if gift and gift.back and gift.back~=0 then root*=CFrame.new(0,0,-gift.back)end
+ if gift and typeof(gift.offset)=="Vector3"then root=CFrame.new(gift.offset)*root end -- slice M1: the helmet's blind steps
  local u=((self.gaitPhase or 0)/(math.pi*2))%1;local support=0
  if not reduced and not self.focusPose and not self.gardenFocus then
   if u>.08 and u<.50 then support=-math.sin((u-.08)/.42*math.pi)
@@ -422,6 +428,11 @@ function Visual:update(dt)
   if cuddle and isFace and((cuddle.eyeX or 0)~=0 or(cuddle.eyeY or 0)~=0)and(string.find(name,"Eye")or string.find(name,"Glint"))then
    if self.glanceScale~=self.scale or self.glanceRig~=self.definition then self.glanceScale,self.glanceRig=self.scale,self.definition;self.glanceCentre=EyeGlance.headCentre(self.definition,self.scale)end
    cf=EyeGlance.frame(head,cf,self.glanceCentre,self.scale,cuddle.eyeX or 0,cuddle.eyeY or 0)
+  end
+  -- Slice M1: the eyes cross toward the fluff or the butterfly on the nose (each eye inward, PetEyeGlance's turn).
+  if gift and(gift.cross or 0)~=0 and not cuddle and isFace and(string.find(name,"Eye")or string.find(name,"Glint"))then
+   if self.glanceScale~=self.scale or self.glanceRig~=self.definition then self.glanceScale,self.glanceRig=self.scale,self.definition;self.glanceCentre=EyeGlance.headCentre(self.definition,self.scale)end
+   cf=EyeGlance.frame(head,cf,self.glanceCentre,self.scale,if string.sub(name,-1)=="L"then gift.cross else -gift.cross,gift.crossUp or 0)
   end
   if channel=="Head"and(entry.earSide or string.sub(name,1,3)=="Ear")then
    -- Ear pieces and anything pierced through an ear roll about the ear's base anchor.

@@ -73,7 +73,9 @@ function Host:forget(userId)self.queue.sent[userId]=nil end
 Host.RackKinds=table.freeze({outfit="outfit",toycolour="toy",toy="toy",deck="item",paint="item"})
 -- The egg's odds for this request before the roll (RackState.Eggs[egg].view over this save), or nil: the switch off, a
 -- fixed (restricted) request, a malformed day, a broken field. Read-only.
-function Host.rackBefore(state,egg,request)
+-- frozen (optional, slice R1): {glimmer}, the caller's one read of rack_glimmer (the same one HatchProgress.rackEgg
+-- freezes into its candidate); nil reads the switch here.
+function Host.rackBefore(state,egg,request,frozen)
 	if not Announce.on()or type(request)~="table"or request.mode~="random"then return nil end
 	local ok,view=pcall(function()
 		local RackState=require(script.Parent.RackState)
@@ -81,7 +83,9 @@ function Host.rackBefore(state,egg,request)
 		local entry=RackState.Eggs[egg]
 		local day=Rack.dayArg(request.day)
 		if not entry or day==nil or type(request.petId)~="string"then return nil end
-		local c={petId=request.petId,day=day,mode="random",wings=if egg=="outfit"and Rack.on("wings")then true else nil}
+		local c={petId=request.petId,day=day,mode="random",wings=if egg=="outfit"and Rack.on("wings")then true else nil,
+			glimmer=if egg~="paint"then nil elseif type(frozen)=="table"then(if frozen.glimmer==true then true else nil)
+				elseif Rack.on("glimmer")then true else nil} -- slice R1: the Glimmer row (rack_glimmer)
 		return(entry.view(state,c))
 	end)
 	return if ok then view else nil
@@ -107,6 +111,27 @@ function Host.nameHit(receipt)
 	if not item then return nil end
 	local rarity=if type(receipt.rarity)=="string"then receipt.rarity else Names.rarity(piece)
 	return {rarity=rarity,percent=Names.percent(piece),item=item,kind="name"}
+end
+
+-- The Photo pill (slice R1, architect row 7) -----------------------------------------------------------------------
+-- Analytics only: the hatcher's taps on the Photo pill after a rare hatch, one event `rare_photo` with the action in
+-- field 1 ("photo" | "share" | "save": FABLE-BRIEFS 3.4, taps and nothing else). Whitelisted, at most PhotoCap of each
+-- action a session, only while rare_hatch_share is on. Nothing is granted, saved or counted toward anything.
+Host.PhotoActions=table.freeze({photo=true,share=true,save=true})
+Host.PhotoCap=10
+-- -> true when it was logged. `Economy` (specs): EconomyAnalytics' stand-in.
+function Host.photo(player,board,value,Economy)
+	if type(board)~="table"or not Announce.extraOn("share")then return false end
+	local action=if type(value)=="table"then value.action else value
+	if type(action)~="string"or not Host.PhotoActions[action]then return false end
+	board.rarePhotoTaps=board.rarePhotoTaps or {}
+	local n=(board.rarePhotoTaps[action]or 0)+1
+	if n>Host.PhotoCap then return false end
+	board.rarePhotoTaps[action]=n
+	Economy=Economy or require(script.Parent.EconomyAnalytics)
+	local ok,problem=pcall(function()Economy.event(player,"rare_photo",1,{action})end)
+	if not ok then warn("[RareHatch] rare_photo: "..tostring(problem))end
+	return ok
 end
 
 -- The one host in the game ----------------------------------------------------------------------------------------

@@ -128,6 +128,8 @@ end
 Stage.Picks=table.freeze({rack={description="rack.reveal.description",primary="rack.reveal.wear"},
 	rackToy={description="rack.toy.description",primary="rack.toy.use"},rackDeck={description="rack.deck.description",primary="rack.deck.use"},
 	rackPaint={description="colours.reveal.description",primary="colours.reveal.use"}})
+-- The rarities a rack pick's words know (slice R1: Glimmer joins; anything else reads as legendary).
+Stage.Rarities=table.freeze({common=true,uncommon=true,rare=true,epic=true,legendary=true,glimmer=true})
 -- Pure: the stage's words. -> {sticker, name, detail, primary, secondary (nil: one key), description?, fresh (the NEW!
 -- sticker), egg? (options.eggName: the card's egg pill)}
 function Stage.words(record,options)
@@ -158,11 +160,13 @@ function Stage.words(record,options)
 		w.secondary=nil
 	elseif Stage.Picks[record.kind]then
 		local rarity=if type(record.rarity)=="string"then record.rarity else "common"
+		-- slice R1 (architect row 4): a rarity this build does not know reads as legendary (Sparkle)
+		if not Stage.Rarities[rarity]then rarity="legendary"end
 		local keys=Stage.Picks[record.kind]
 		w.sticker=text("rack.sticker."..rarity)
 		w.name=options.itemName or record.item
 		w.detail=options.detail or text("rack.rarity."..rarity)
-		w.description=text(keys.description)
+		w.description=text(if rarity=="glimmer"then "colours.glimmer.description"else keys.description)
 		w.primary=text(keys.primary)
 		w.secondary=text("rack.reveal.later")
 	elseif record.kind=="paint"then
@@ -225,11 +229,13 @@ function Stage.show(playerGui,record,options)
 	if current then current.lose("replaced")end -- the old one finishes first (chosen or not), then this one takes over
 	local entry={}
 	local gui,reveal,unregisterCursor,popWatch
+	local photo=nil -- slice R1: the Photo pill (RarePhoto), when options.photo offers it
 	local ContextActionService=game:GetService("ContextActionService")
 	local function reduced()return options.reduced~=nil and options.reduced()==true end
 	local function teardown()
 		pcall(function()ContextActionService:UnbindAction(Stage.Action)end)
 		if popWatch then popWatch:Disconnect();popWatch=nil end
+		if photo then pcall(photo.destroy);photo=nil end
 		if unregisterCursor then pcall(unregisterCursor);unregisterCursor=nil end
 		if reveal then pcall(reveal.destroy,reveal);reveal=nil end
 		if gui then gui:Destroy();gui=nil end
@@ -337,6 +343,15 @@ function Stage.show(playerGui,record,options)
 			end)
 		end
 		gui:SetAttribute("GiftKind",record.kind);gui:SetAttribute("GiftItem",record.item)
+		-- Slice R1 (rare_hatch_share): the Photo pill over the card's primary key, after an Epic, Sparkle or Glimmer pick.
+		-- Anything failing here leaves the card exactly as it was.
+		if type(options.photo)=="table"then
+			local okPhoto,attached=pcall(function()
+				return require(script.Parent.RarePhoto).attach({gui=gui,host=host,art=art,audio=options.audio,
+					primary=function()local s=reveal and reveal.stage;local b=s and s.buttons and s.buttons[2];return b and b.node end},options.photo)
+			end)
+			if okPhoto then photo=attached else warn("[GiftStage] photo: "..tostring(attached))end
+		end
 		unregisterCursor=require(script.Parent:WaitForChild("ModalCursor")).register(entry,function()return current==entry end)
 		-- keys: A / Enter the primary, B / Esc Later, once the card has settled; before that they skip (the stage's rule)
 		ContextActionService:BindActionAtPriority(Stage.Action,function(_,state,input)

@@ -9,6 +9,9 @@
 --          (back to the pet's old look). Refused while another reveal or reservation is open (Guard.other), on a
 --          malformed rack or rack.paint (RackBroken, never written over), for a pet the save does not own, an id it does
 --          not own (NotOwned), anything else (InvalidPaint); an unchanged pick is NoChange.
+--   glimmer slice R1 (architect row 1): the egg's view takes c.glimmer, the rack_glimmer switch frozen once in the request's
+--          candidate (HatchProgress.rackEgg), so the view, its poolKey and the roll agree; the snapshot reads the switch
+--          as it publishes (a flip in between answers PoolChanged, no charge).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Paint=require(Shared.PaintRack)
 local Catalog=require(Shared.ColourCatalog)
@@ -40,7 +43,7 @@ State.egg={price=Paint.Price,switch="colours",
 	view=function(state,c)
 		local owned=Paint.owned(state)
 		if owned.read.broken then return nil,"RackBroken"end
-		local view=Paint.view(c.day,owned,c.mode,missing(state))
+		local view=Paint.view(c.day,owned,c.mode,missing(state),c.glimmer==true)
 		local full=owned.read.count>=Catalog.OwnedLimit or owned.read.matCount>=Catalog.OwnedLimit
 		return view,if full then "ShelfFull"else nil
 	end,
@@ -67,6 +70,7 @@ State.egg={price=Paint.Price,switch="colours",
 		return false,"InvalidRack"
 	end,
 	rarity=function(c,item)
+		if item==Catalog.Glimmer then return "glimmer"end -- slice R1 (DailyRack.roll answers it itself)
 		local tier=Paint.tierOf(c.day,item,Look.EggShapes)
 		return if tier then Catalog.TierRarity[tier]else "common"
 	end,
@@ -100,7 +104,7 @@ end
 --    owned = {colourId = true}, mats = {finishId = true}, worn = {[petId] = {main, secondary, mat}}, derived = {colours, mats}}
 function State.public(state,day,mode)
 	local owned=Paint.owned(state)
-	local view=Paint.view(day,owned,mode,missing(state))
+	local view=Paint.view(day,owned,mode,missing(state),require(Shared.DailyRack).on("glimmer"))
 	view.broken=owned.read.broken
 	view.full=owned.read.count>=Catalog.OwnedLimit or owned.read.matCount>=Catalog.OwnedLimit
 	if view.broken then view.rest=true end

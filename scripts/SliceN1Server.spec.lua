@@ -51,6 +51,8 @@ return function(server)
 			{"/freshsave",require(server.FreshSave).parse},{"/unlockall",require(server.TestUnlock).parse},
 			{"/dailyegg bank",require(server.DeckDailyEggState).parse},{"/invite from 88",require(server.InviteState).parse},
 			{"/days 2",require(server.DaysState).parse},
+			{"/grow 7",require(server.GrowState).parse}, -- slice G2
+			{"/moment sneeze",require(server.GardenMoments).parse}, -- slice M1
 			{"/stars 500",function(m)return string.match(m,"^%s*/stars%s+(%d+)%s*$")end},
 			{"/nest ready",function(m)return string.match(m,"^/nest%s+ready%s*$")end},
 		}

@@ -70,6 +70,8 @@ function Companions:update(dt,serverNow)
 				entry = nil
 			end
 			local appearance=if self.garden then self.garden:appearance(item.board,item.pet.id)else nil
+			-- Slice G2 (G2 row 8): a stage on the token other than the one drawn rebuilds the pet at its size (no puff)
+			if entry and appearance and entry.visual.growStage~=appearance.grow then entry.visual:destroy();self.active[item.player]=nil;entry=nil end
 			if not entry then
 				local dock=item.actor and item.actor.care and item.actor.care.state=="Docked"
 				local position = if dock then require(ReplicatedStorage.Shared.GardenActivity).vector(item.actor.to)else item.root.Position + item.root.CFrame.RightVector * 2.2

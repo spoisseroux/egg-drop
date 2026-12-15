@@ -202,7 +202,7 @@ end
 -- count: the racers in the heat (DashGrid centres the lanes on them).
 function Pose.step(visual,state,cs,onStones,lane,flags,running,dt,reduced,count)
 	local x,y,z,yaw=Grid.at(cs,onStones,lane,count)
-	local k=(visual.worldScale or Pose.StudScale)/Pose.StudScale
+	local k=(visual.poseScale or visual.worldScale or Pose.StudScale)/Pose.StudScale
 	local dx,dz=x-state.x,z-state.z
 	local moved=if state.placed then math.sqrt(dx*dx+dz*dz)else 0
 	if moved>4 then moved=0 end -- a snap, not a run
@@ -300,7 +300,7 @@ function Pose.treadmill(visual,state,dt,reduced)
 		state.pickAge+=dt
 		if state.pickAge>1 then state.pickAge=nil end
 	end
-	local k=(visual.worldScale or Pose.StudScale)/Pose.StudScale
+	local k=(visual.poseScale or visual.worldScale or Pose.StudScale)/Pose.StudScale
 	visual.reducedEffects=reduced==true
 	visual.gardenPivot,visual.gardenFocus=false,false
 	visual.yaw=0;visual.activitySit=false
@@ -330,7 +330,7 @@ function Pose.podium(visual,state,dt,place,reduced)
 	local prev=state.podiumAge or 0
 	state.podiumAge=prev+dt
 	local age=state.podiumAge
-	local k=(visual.worldScale or Pose.StudScale)/Pose.StudScale
+	local k=(visual.poseScale or visual.worldScale or Pose.StudScale)/Pose.StudScale
 	local out=state.out or {};state.out=out
 	Pose.podiumSample(out,age,prev,place,reduced)
 	visual.reducedEffects=reduced==true

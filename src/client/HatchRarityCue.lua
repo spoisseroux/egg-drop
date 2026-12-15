@@ -20,6 +20,9 @@ local function sting(cue,hit,length,gain)return table.freeze({cue=cue,hit=hit,le
 Policy.Sting=table.freeze({
  Common=sting("rarity_common",0,.50,.55),Neutral=sting("rarity_common",0,.50,.55),
  Uncommon=sting("rarity_uncommon",0,1.25,.75),Rare=sting("rarity_rare",.70,2.70,1),
+ -- Slice R1 (AUDIO-NOTES): a Glimmer pick's own sting, its pop 1.40 s in, landing on the jackpot's burst; it replaces
+ -- the jackpot layer and the Rare sting (never stacked). Its tier is Rare (the jackpot clock and look).
+ Glimmer=sting("rarity_glimmer",1.40,3.60,1),
 })
 local Cue={};Cue.__index=Cue
 local valid={Common=true,Uncommon=true,Rare=true,Neutral=true}
@@ -38,6 +41,8 @@ function Policy.tier(kind,result)
  if kind=="toy"then return tier(Toys.ById[result.toyId])end
  -- The daily rack (ROTATION-BRIEF 1): an Outfit Egg item's own rarity (epic and the sparkle pick read Rare).
  if kind=="hue"and result.wearableId then return wearTier[result.rarity]or "Common"end
+ -- Slice R1: the Paint Egg's Glimmer finish plays the jackpot (its own sting: Policy.glimmer)
+ if kind=="hue"and result.rarity=="glimmer"then return "Rare"end
  if kind=="hue"then
   local k=Look.kind(result.itemId)
   if k=="finish"then return lookTier[result.itemId]end
@@ -266,16 +271,26 @@ end
 -- passes its cracks, creak, pop and flakes here; without it the line is exactly as before.
 -- Beta 61 row 18: the treasure sting (HatchSting) is one more layer on every item hatch (not the pets: their crack
 -- ritual and RevealStage entrance keep their own sound). stingU (optional, specs): its per-hatch jitter number.
+-- Slice R1: is this result the Glimmer finish (its own sting and treasure line)?
+function Policy.glimmer(kind,result)return kind=="hue"and type(result)=="table"and result.rarity=="glimmer"end
+-- Pure: a Glimmer hatch's tier line: rarity_glimmer alone, its pop on the jackpot's burst (Reduced Motion: at 0).
+function Policy.glimmerEvents(reduced,streak)
+ local G=Policy.Sting.Glimmer
+ if reduced then return {{at=0,cue=G.cue,speed=1,gain=G.gain,pre=true}}end
+ local T=Policy.timing("Rare","item",false,streak)
+ return {{at=math.max(0,T.burst-G.hit),cue=G.cue,speed=1,gain=G.gain,pre=true}}
+end
 function Policy.new(kind,result,readyAt,reduced,extra,stingU)
  local classification=Policy.tier(kind,result)
+ local glimmer=Policy.glimmer(kind,result)
  -- Round 3: pets get the tier line too (the Bear's rarity_common lands as the shell opens);
  -- RevealStage.Cues stay as the entrance after it.
  -- The egg foley leads in (not under Reduced Motion); Policy.events stays the tier's own line.
- local events=Policy.events(classification,readyAt,reduced,kind)
+ local events=if glimmer then Policy.glimmerEvents(reduced)else Policy.events(classification,readyAt,reduced,kind)
  local pet=kind=="companion"
  if not reduced then events=withFoley(events,Policy.timing(classification,kind,false),pet)end
  if not pet then
-  local layer=StingLayer.schedule(classification,Policy.timing(classification,kind,reduced==true),stingU or math.random())
+  local layer=StingLayer.schedule(if glimmer then "Glimmer"else classification,Policy.timing(classification,kind,reduced==true),stingU or math.random())
   if type(extra)=="table"then table.move(extra,1,#extra,#layer+1,layer)end
   extra=layer
  end
