@@ -6,31 +6,31 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 
 ## In flight
 
-- [ ] N1: test command replies, the Bear's "Come with me!" lead, whistle key hidden (`artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md`). Built, reviewed.
-- [ ] V1: garden guests, 11 when alone, unlabelled (`SLICE-V1-PLAN.md`, Fable's cast). Building. Then the spot bake in Studio.
+- [x] N1 (54c89113): test command replies, the Bear's "Come with me!" lead, whistle key hidden (`artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md`). Built, reviewed.
+- [x] V1 (54c89113): garden guests, 11 when alone, unlabelled. Studio spot bake still owed.
 - [ ] Onboarding re-time on the new build (R2 stopwatch method), then cut what drags.
 
 ## Living garden (Fable's LIVING-GARDEN-DESIGN order)
 
-- [ ] Growing up: visible stages per pet, always babies (Q4 approved).
-- [ ] Cute moments batch 1 + the pet-weighted camera.
+- [x] Growing up (G2, 25937a13): visible stages per pet, always babies (Q4 approved).
+- [x] Cute moments batch 1 + the pet-weighted camera (M1, 25937a13).
 - [ ] Sprout pot v1.
 - [ ] Cute moments batch 2, wishing star, golden guest (no stated odds: cute extras).
 
 ## Clip moments and rare (memory: clip-moments-next)
 
-- [ ] Rare-hatch garden celebration (growth plan).
-- [ ] Rare tier with stated odds (a "Glimmer" variant, its own hatch sting).
+- [x] Rare-hatch garden celebration (R1, 25937a13).
+- [x] Rare tier with stated odds (R1; rack_glimmer off until Spencer OKs 1 in 500) (a "Glimmer" variant, its own hatch sting).
 - [ ] Rare pets look rare across the garden (glow/trail).
-- [ ] Share prompt after a rare hatch (CaptureService, built in, no off-platform reward).
+- [x] Share prompt after a rare hatch (R1) (CaptureService, built in, no off-platform reward).
 
 ## Retention slices
 
-- [ ] Slice 8: pings (never for under-13s; Creator Hub templates are Spencer's: default off).
-- [ ] Slice 9: away finds.
+- [x] Slice 8 (42033ac6, dark): pings (never for under-13s; Creator Hub templates are Spencer's: default off).
+- [x] Slice 9: away finds (602f27bf).
 - [ ] Slice 10: Friend Egg + Mailbox (default off until Spencer answers the five questions).
-- [ ] Slice 11: treats. Slice 12: Pals app. Slice 13: friends and Top today as guest sources. Slice 14: Together.
-- [ ] A visible streak and a clear "come back tomorrow for ..." at session end (ROADMAP v1204 item 4), if Days together doesn't already cover it.
+- [ ] Slice 11: treats. [x] 12a PalCard writer (602f27bf). [ ] 12b Pals screen (NO-GO until 12a has run and a second account exists). [x] 13a your other pal as a guest (49c16398). [ ] 13b friends' pals (after 12a). Top today guests dropped (Fable). [x] Slice 14: Together (42033ac6).
+- [x] (Comeback, 49c16398) A visible streak and a clear "come back tomorrow for ..." at session end (ROADMAP v1204 item 4), if Days together doesn't already cover it.
 
 ## Content
 
