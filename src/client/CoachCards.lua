@@ -580,6 +580,31 @@ function Cards:serverNow()
  if type(own)=="function"then local ok,t=pcall(own);if ok and type(t)=="number"then return t end end
  return workspace:GetServerTimeNow()
 end
+-- The retention Comeback slice: is it on (options.comeBack, specs; else ComeBack.on())?
+function Cards:comeBackOn()
+ local own=self.options.comeBack
+ if type(own)=="function"then local ok,on=pcall(own);return ok and on==true end
+ local ok,on=pcall(function()return require(script.Parent.ComeBack).on()end)
+ return ok and on==true
+end
+-- The Comeback slice's once-a-session line: ComeBack.pick in the "tomorrow" slot (Cards.tomorrowReady's rules: a free,
+-- settled garden, onboarding done, after a results screen or 240 s in), ComeBackShown recorded, and the pet's goodbye
+-- (DaysClient.goodbye: the wave, the bubble, one soft chime). The picked line is kept for the Days card.
+function Cards:stepComeBack(base,roomFor,now)
+ local ComeBack=require(script.Parent.ComeBack)
+ if type(self.companionId)=="string"then ComeBack.remember(self.companionId)end
+ if self.garden or self.tomorrowShown
+  or not Cards.tomorrowReady(base,roomFor,{sawResults=self.sawResults,sessionFor=now-self.bornAt,shown=self.tomorrowShown})then return end
+ local pick=ComeBack.pick(self.snapshot,self:serverNow(),{petId=self.companionId})
+ if not pick then return end
+ self.tomorrowShown=true
+ ComeBack.remember(self.companionId,pick)
+ local Days=require(script.Parent.DaysClient)
+ local data=ComeBack.railData(pick,function()return Days.openCard()end,Notices)
+ self.tomorrowRail=require(script.Parent.NotificationRail).enqueue(self.host,"tomorrow",data)
+ if self.options.event then pcall(self.options.event,"ComeBackShown")end
+ pcall(Days.goodbye,pick.text)
+end
 -- Retention slice 6: is the nest's pal hatch playing (options.nestPalBusy, NestClient:palBusy)? No option: no.
 function Cards:nestPalBusy()
  local own=self.options.nestPalBusy
@@ -774,9 +799,13 @@ function Cards:step(now,ctx)
    self:showGarden("park","once",vars,now)
   else
    self:stepIntro(now,base,vars,roomFor)
+   -- The retention Comeback slice (Onboard `comeback` with `days`; ComeBack.lua): ONE picker owns this once-a-session
+   -- slot and stands in for both lines below; the pet waves goodbye with the same words. Off: the two lines as before.
+   local comeBackOn=self:comeBackOn()
+   if comeBackOn then self:stepComeBack(base,roomFor,now)end
    -- Growth cuts: the lowest line, once a session, only when no Things to do line took the rail; a tap opens
    -- "See you tomorrow" (its button opens Quests). The Sleepy Nest on (options.v3Tomorrow): v3's strip and ticket.
-   if not self.garden and not self.tomorrowShown and Chips.live({flags=(self.flags or Cards.NoFlags),nest=self:v3Tomorrow()})
+   if not comeBackOn and not self.garden and not self.tomorrowShown and Chips.live({flags=(self.flags or Cards.NoFlags),nest=self:v3Tomorrow()})
     and Cards.tomorrowReady(base,roomFor,{sawResults=self.sawResults,sessionFor=now-self.bornAt,shown=self.tomorrowShown})then
     local text=Chips.rail(self.snapshot)
     if text then
@@ -788,7 +817,7 @@ function Cards:step(now,ctx)
    -- Retention slice 6 (architect review 7, the come-back card's cut): with the Sleepy Nest owning the moment, the
    -- same once-a-session rail slot says the pal is on its way while the nest egg holds it and is not ready (its real
    -- clock; untucked: the ask to tuck). Never "tomorrow".
-   if not self.garden and not self.tomorrowShown and self:v3Tomorrow()
+   if not comeBackOn and not self.garden and not self.tomorrowShown and self:v3Tomorrow()
     and Cards.tomorrowReady(base,roomFor,{sawResults=self.sawResults,sessionFor=now-self.bornAt,shown=self.tomorrowShown})then
     local text=Chips.palRail(self.snapshot,self:serverNow())
     if text then

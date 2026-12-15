@@ -73,7 +73,7 @@ local Flags=require(script.Parent.FeatureFlags)
 local Things=require(script.Parent.Things)
 local Onboard={}
 local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Onboard.PlaceId, the beta alone)
-Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff","nestpal","days","invitedby","invite","dailybeat"})
+Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff","nestpal","days","invitedby","invite","dailybeat","comeback"})
 Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",nest="Onboard_nest",corner="Onboard_corner",landmark="Onboard_landmark",capsule="Onboard_capsule",opener="Onboard_opener",crack="Onboard_crack",nestfirst="Onboard_nestfirst",
 	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3",
 	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere",handoff="Onboard_handoff",
@@ -81,11 +81,15 @@ Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",n
 	nestpal="Onboard_nestPal",days="Onboard_days",
 	-- retention slice 7 (SLICE7-PLAN, architect review 7.3: the switch split): recording the referral, the invite's prompts
 	-- and toasts, and the Daily picker's "Beat Sam" line
-	invitedby="Onboard_invitedBy",invite="Onboard_invite",dailybeat="Onboard_dailyBeat"})
+	invitedby="Onboard_invitedBy",invite="Onboard_invite",dailybeat="Onboard_dailyBeat",
+	-- the retention Comeback slice (artifacts/handoff-2026-12/PLAN-RETENTION.md): the HUD Day chip, the one Tomorrow line,
+	-- the pet's goodbye wave and the day 14 Outfit Egg (with DailyRack `rack`)
+	comeback="Onboard_comeBack"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
 	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3",
 	petfirst="onboard_petfirst",gifthere="onboard_gifthere",handoff="onboard_handoff",nestpal="onboard_nestpal",days="onboard_days",
 	invitedby="onboard_invitedby",invite="onboard_invite",dailybeat="onboard_dailybeat",
+	comeback="onboard_comeback",
 	-- retention slice 4: the R5 split's share (a number, Onboard.share), never a switch: not in Features or Attributes
 	order4="onboard_order4"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
@@ -140,7 +144,18 @@ end
 -- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2; Spencer's beta (89) note 2): `gifthere` ships OFF: the
 -- first gift's Bear runs to its spot by the machine and the player follows ("Come with me!"), no hop. A ConfigService
 -- `onboard_gifthere` true still turns the hop back on. "Egg time!" no longer rides it (Onboard.eggTimeOn).
-Onboard.Defaults=table.freeze({petfirst=true,gifthere=false,handoff=true,nestpal=true,days=true,invitedby=true,invite=false,dailybeat=false})
+Onboard.Defaults=table.freeze({petfirst=true,gifthere=false,handoff=true,nestpal=true,days=true,invitedby=true,invite=false,dailybeat=false,
+	-- the retention Comeback slice (PLAN-RETENTION cross-cutting): off when missing (live is today exactly); BetaDefaults
+	-- below turns it on in the beta place and Studio. An explicit config value or `/onboard comeback on|off` still wins.
+	comeback=false})
+-- Alive.BetaDefaults' pattern: with no config key, these resolve to this value in the beta place and in Studio.
+Onboard.BetaDefaults=table.freeze({comeback=true})
+-- The beta place or Studio (specs pass place and studio; the game passes nothing).
+function Onboard.beta(place,studio)
+	if studio==nil then studio=RunService:IsStudio()end
+	if place==nil then place=game.PlaceId end
+	return studio==true or place==Places.Beta
+end
 function Onboard.attribute(feature)return Onboard.Attributes[feature]end
 function Onboard.key(feature)return Onboard.Keys[feature]end
 
@@ -162,18 +177,24 @@ function Onboard.open(env)
 	return Things.on()
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the shipped default: on, or
--- Onboard.Defaults[feature] (L1: all on). `feature` nil: on, as before.
-function Onboard.resolve(configValue,override,ceiling,feature)
+-- Onboard.Defaults[feature] (L1: all on). `feature` nil: on, as before. `beta` (specs): the beta place or Studio, for
+-- Onboard.BetaDefaults; nil asks Onboard.beta().
+function Onboard.resolve(configValue,override,ceiling,feature,beta)
 	if ceiling==nil then ceiling=Onboard.open()end
 	if not ceiling then return false end
 	if type(override)=="boolean"then return override end
 	if type(configValue)=="boolean"then return configValue end
+	local betaDefault=Onboard.BetaDefaults[feature or ""]
+	if betaDefault~=nil then
+		if beta==nil then beta=Onboard.beta()end
+		if beta then return betaDefault end
+	end
 	return Onboard.Defaults[feature or ""]~=false
 end
 -- Server only (OnboardConfig): the resolved values every server check reads. Off until they are set.
 local switches={follow=false,needs=false,nest=false,corner=false,landmark=false,capsule=false,opener=false,crack=false,nestfirst=false,
 	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false,petfirst=false,gifthere=false,handoff=false,nestpal=false,days=false,
-	invitedby=false,invite=false,dailybeat=false}
+	invitedby=false,invite=false,dailybeat=false,comeback=false}
 function Onboard.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true

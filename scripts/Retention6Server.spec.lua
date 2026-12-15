@@ -136,7 +136,7 @@ return function(server)
 			local ok5,info5=Days.tick(s,{day="110"})
 			assert(ok5 and info5.n==3 and info5.gap==9)
 		end)
-		test("milestones: day 3 banks a Toy Egg, day 7 a Paint Egg, each once; day 14 stays owed (cut)",function()
+		test("milestones: day 3 banks a Toy Egg, day 7 a Paint Egg, each once; day 14 stays owed with the Comeback gate off",function()
 			local s={days={v=1,n=2,day="100",paid=0,eggs={toy=0,paint=0}}}
 			local _,info=Days.tick(s,{day="101"})
 			assert(info.n==3 and info.credited[1]=="toy"and s.days.eggs.toy==1 and bit32.band(s.days.paid,1)==1)
@@ -145,6 +145,7 @@ return function(server)
 			for d=106,113 do Days.tick(s,{day=tostring(d)})end
 			assert(s.days.n==15 and bit32.band(s.days.paid,Days.Bits.outfit14)==0,"day 14's bit stays clear (owed)")
 			assert(Days.nextMilestone(Days.read(s))==nil,"nothing ahead this build credits")
+			assert(s.days.eggs.outfit==nil,"the Comeback gate off: no outfit key written")
 		end)
 		test("a full bank leaves the milestone owed; the next tick after a spend pays it",function()
 			local s={days={v=1,n=2,day="100",paid=0,eggs={toy=Days.Cap,paint=0}}}
@@ -174,10 +175,12 @@ return function(server)
 			assert(s.days.n==12 and s.days.eggs.toy==0,"n from the stamps: "..tostring(s.days.n))
 		end)
 		test("spend: refuses an empty or unknown bank; unknown keys (in the field and in eggs) survive every write",function()
-			local s={days={v=1,n=3,day="100",paid=1,eggs={toy=1,paint=0,outfit=2},future="keep"}}
-			assert(not Days.spend(s,"paint")and not Days.spend(s,"outfit")and not Days.spend(s,"deck"))
+			local s={days={v=1,n=3,day="100",paid=1,eggs={toy=1,paint=0,outfit=2,later=4},future="keep"}}
+			assert(not Days.spend(s,"paint")and not Days.spend(s,"deck")and not Days.spend(s,"later"))
 			assert(Days.spend(s,"toy")and s.days.eggs.toy==0)
-			assert(s.days.eggs.outfit==2 and s.days.future=="keep")
+			assert(s.days.eggs.outfit==2 and s.days.eggs.later==4 and s.days.future=="keep")
+			-- the Comeback slice banks the Outfit Egg: a "days" pull spends it
+			assert(Days.spend(s,"outfit")and s.days.eggs.outfit==1)
 			assert(not Days.spend(s,"toy"),"empty")
 		end)
 		test("public: the count, today, next milestone, banked eggs, stampEgg until paid; nil with no record",function()
@@ -231,7 +234,7 @@ return function(server)
 		-- ── The switches ──────────────────────────────────────────────────────────────────────────────────────────────
 		test("switches: nestpal and days appended, attributes, keys, default on; explicit false is off",function()
 			local n=#Onboard.Features
-			assert(Onboard.Features[n-4]=="nestpal"and Onboard.Features[n-3]=="days","slice 7 appends invitedby, invite and dailybeat after them")
+			assert(Onboard.Features[n-5]=="nestpal"and Onboard.Features[n-4]=="days","slice 7 appends invitedby, invite and dailybeat after them; Comeback appends comeback")
 			assert(Onboard.Attributes.nestpal=="Onboard_nestPal"and Onboard.Attributes.days=="Onboard_days")
 			assert(Onboard.Keys.nestpal=="onboard_nestpal"and Onboard.Keys.days=="onboard_days")
 			assert(Onboard.Defaults.nestpal==true and Onboard.Defaults.days==true)

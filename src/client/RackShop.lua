@@ -173,8 +173,9 @@ end
 -- The tile that wears the FREE sticker for the Daily egg (nil: none; the gift chain's own sticker is EggHatchView's).
 function Rack.dailyTile(state,gift)return if Rack.dailyOffer(state,gift)then Rack.DailyTile else nil end
 -- Retention slice 6 (Days together): the eggs its milestones banked (public.days.eggs: the Toy Egg on day 3, the Paint
--- Egg on day 7 or stamp seven). A free pull sends bank = "days" (HatchProgress.rackEgg). 0 with no snapshot key.
-Rack.DaysEggs=table.freeze({toy=true,paint=true})
+-- Egg on day 7 or stamp seven; the Comeback slice: the Outfit Egg on day 14). A free pull sends bank = "days"
+-- (HatchProgress.rackEgg). 0 with no snapshot key.
+Rack.DaysEggs=table.freeze({toy=true,paint=true,outfit=true})
 function Rack.daysBanked(state,egg)
 	local days=type(state)=="table"and state.days or nil
 	local eggs=type(days)=="table"and type(days.eggs)=="table"and days.eggs or nil
@@ -388,7 +389,7 @@ function Rack.request(rack,view,id,equip,egg,petId,free,bank)
 	if type(pet)~="string"or type(day)~="number"or type(price)~="number"or(mode~="random"and mode~="fixed")
 		or type(view.poolKey)~="string"then return nil end
 	if free==true then
-		-- slice 6: bank "days" frees the Toy Egg or the Paint Egg; no bank: the weekly Daily egg (the Paint Egg)
+		-- slice 6: bank "days" frees the Toy Egg or the Paint Egg (Comeback: the Outfit Egg); no bank: the weekly Daily egg
 		if bank=="days"then
 			if not Rack.DaysEggs[egg]then return nil end
 		elseif egg~=Rack.DailyTile then return nil end

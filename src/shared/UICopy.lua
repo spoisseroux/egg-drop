@@ -1145,6 +1145,16 @@ Table.colours.glimmer={row="Glimmer finish",note="Glimmer: 0.2% in every Paint E
  info="Glimmer is the rarest finish: 1 in 500.",description="One in five hundred. It glows a little in the dark.",
  chip="Glimmer · {chance}"}
 Table.rarePhoto={pill="Photo",title="Got it!",share="Share",save="Save",done="Done"}
+-- The retention Comeback slice (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 1, Fable's words and caps; PLAN-RETENTION
+-- wins): the HUD Day chip (8) and the one Tomorrow line (ComeBack.pick). The nest lines use the egg's real clock and never
+-- say "tomorrow"; the days lines may (a day really is a game day). {gift} is days.gift.*. Never "streak".
+Table.days.hud="Day {n}"
+Table.comeBack={egg="Your Bonus Egg hatches in {hours} h.",eggMinutes="Your Bonus Egg hatches in {minutes} min.",
+ milestoneTomorrow="Tomorrow is Day {day}: {gift}!",milestoneSoon="Day {day} is {count} days away: {gift}.",
+ grow="{pet} grows a little tomorrow!"}
+-- Retention slice 13a (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 5, Fable's words and caps 24 / 56 / 12): the
+-- card of your other pal while it roams the garden as a guest ({pet} and {other} are species names). No guest tag.
+Table.guest={mine={title="Your {pet}",line="Playing in the garden while {other} is with you.",switch="Switch pal"}}
 UICopy.Table=freeze(Table)
 
 local warned={}

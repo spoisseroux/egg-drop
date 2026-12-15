@@ -14,7 +14,7 @@ local Hello={}
 Hello.MaxYaw=math.rad(50)
 local cache=setmetatable({},{__mode="k"})
 
-function Hello.read(board)
+local function serverRead(board)
  if not board then return nil end
  local raw=board:GetAttribute(Rules.Attribute)
  if type(raw)~="string"then return nil end
@@ -28,6 +28,30 @@ function Hello.read(board)
  end
  local hello=cached.value
  if not hello or hello.petId~=board:GetAttribute("CompanionId")or hello.petGeneration~=board:GetAttribute("CompanionGeneration")then return nil end
+ return hello
+end
+
+-- The retention Comeback slice (PLAN-RETENTION): the owner's own goodbye wave as the Tomorrow line shows. Client only,
+-- never sent: read() answers it for that one board (the local player's) while it names the pet out now and is newer
+-- than the board's last accepted hello. Same curve, same "the owner has it" block, the glance at the local player.
+local mine=nil
+function Hello.wave(board,at)
+ if typeof(board)~="Instance"then return false end
+ local petId,generation=board:GetAttribute("CompanionId"),board:GetAttribute("CompanionGeneration")
+ if type(petId)~="string"or type(generation)~="number"then return false end
+ local player=Players.LocalPlayer
+ mine={board=board,value={id=-1,from=player and player.UserId or 0,at=if type(at)=="number"then at else workspace:GetServerTimeNow(),
+  petId=petId,petGeneration=generation}}
+ return true
+end
+function Hello.read(board)
+ local hello=serverRead(board)
+ local own=mine
+ if own and board~=nil and own.board==board then
+  local v=own.value
+  if v.petId==board:GetAttribute("CompanionId")and v.petGeneration==board:GetAttribute("CompanionGeneration")
+   and(hello==nil or hello.at<v.at)then return v end
+ end
  return hello
 end
 

@@ -801,10 +801,14 @@ function Inspect:buildGuest(identity)
  local Names=require(Shared.NameCatalog)
  local NameText=require(script.Parent.PetNameText)
  local title=Names.display(identity.row.name,nil)or NameText.species(identity.petId)
+ -- Retention slice 13a: my other pal's card ("Your Bunny", one line, Switch pal; no guest tag, no look rows, no remote)
+ -- the pal with me is read as the card opens (code review 2), never stored on the guest
+ local mine=identity.mine and require(script.Parent.GuestClient).card({mine=identity.mine},self.guests and self.guests:withMe()[1])
+ if mine then title=mine.title end
  local name=Kit.text(card,"Name",title,"text",{Name="PetName",Position=UDim2.fromOffset(g.x0,g.pad),Size=UDim2.fromOffset(g.rightW-40,g.head),TextSize=if g.compact then 18 else 22,TextTruncate=Enum.TextTruncate.AtEnd})
  Kit.fixedText(name)
  card:SetAttribute("PetName",title)
- local sub=Kit.text(card,"Small",NameText.species(identity.petId),"soft",{Name="Species",Position=UDim2.fromOffset(g.x0,g.pad+g.head),Size=UDim2.fromOffset(g.rightW,g.sub),TextSize=if g.compact then 12 else 13,TextTruncate=Enum.TextTruncate.AtEnd})
+ local sub=Kit.text(card,"Small",if mine then "" else NameText.species(identity.petId),"soft",{Name="Species",Position=UDim2.fromOffset(g.x0,g.pad+g.head),Size=UDim2.fromOffset(g.rightW,g.sub),TextSize=if g.compact then 12 else 13,TextTruncate=Enum.TextTruncate.AtEnd})
  Kit.fixedText(sub)
  local close=Instance.new("TextButton")
  close.Name="Close";close.Text="×";close.AutoButtonColor=false;close.AnchorPoint=Vector2.new(1,0)
@@ -814,10 +818,19 @@ function Inspect:buildGuest(identity)
  close.Activated:Connect(function()self:close("button")end)
  local list=Kit.frame(card,"Looks",nil,UDim2.fromOffset(g.x0,g.tabsY),UDim2.fromOffset(g.rightW,g.gridY+g.bodyH-g.tabsY))
  local lineH=if g.compact then 18 else 22
- for index,text in ipairs(require(Shared.GuestCast).lookRows(identity.row))do
-  Kit.text(list,"Small",text,"text",{Name="Look_"..index,Position=UDim2.fromOffset(0,(index-1)*lineH),Size=UDim2.fromOffset(g.rightW,lineH),TextSize=if g.compact then 12 else 14,TextTruncate=Enum.TextTruncate.AtEnd})
+ if mine then
+  sub.Visible=false
+  if mine.line then
+   local line=Kit.text(list,"Small",mine.line,"text",{Name="MineLine",Position=UDim2.fromOffset(0,0),Size=UDim2.fromOffset(g.rightW,lineH*3),TextSize=if g.compact then 13 else 15,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top})
+   line.TextTruncate=Enum.TextTruncate.AtEnd
+  end
+ else
+  for index,text in ipairs(require(Shared.GuestCast).lookRows(identity.row))do
+   Kit.text(list,"Small",text,"text",{Name="Look_"..index,Position=UDim2.fromOffset(0,(index-1)*lineH),Size=UDim2.fromOffset(g.rightW,lineH),TextSize=if g.compact then 12 else 14,TextTruncate=Enum.TextTruncate.AtEnd})
+  end
  end
- local hello=Kit.button(card,"SayHello",{variant="primary",text=UICopy.get("inspect.hello"),size=Vector2.new(g.rightW,g.button),textSize=if g.compact then 16 else 18})
+ local hello=Kit.button(card,"SayHello",{variant="primary",text=if mine then mine.button else UICopy.get("inspect.hello"),size=Vector2.new(g.rightW,g.button),textSize=if g.compact then 16 else 18})
+ if mine then card:SetAttribute("GuestMine",identity.mine.petId)end
  hello.Position=UDim2.fromOffset(g.x0,g.gridY+g.bodyH+8)
  hello.Activated:Connect(function()self:hello()end)
  local drag=nil
@@ -853,7 +866,7 @@ function Inspect:openGuest(id)
  if not entry or not root then return false end
  local distance=guestDistance(entry,root)
  if not distance or distance>Rules.InspectRange then return false end
- local identity={player=key,guest=id,row=entry.row,pet=entry.pet,petId=entry.pet.id}
+ local identity={player=key,guest=id,row=entry.row,pet=entry.pet,petId=entry.pet.id,mine=entry.mine}
  local card=self:buildGuest(identity)
  card.identity=identity;card.freeMemo={};self.card=card;self.spin=0
  local create=self.options.createPreview or require(script.Parent.PetFactory).new
@@ -883,6 +896,12 @@ function Inspect:stepGuest(card,now,serverNow)
  local distance=entry and root and guestDistance(entry,root)
  if not distance then self:close("gone");return end
  if distance>Rules.InspectLeave then self:close("far");return end
+ -- slice 13a: my pal's card has one button, Switch pal, always ready (its look changing closes the card: `entry` is nil)
+ if card.identity.mine then
+  if entry.mine==nil or entry.mine.petId~=card.identity.mine.petId then self:close("gone");return end
+  if not card.helloReady then card.helloReady=true;Kit.setEnabled(card.hello,true)end
+  return
+ end
  local key,ready=Inspect.helloState({off=false,sent=now<(card.sentUntil or 0),cooling=now<(card.coolUntil or 0),distance=distance,
   free=Inspect.stableFree(card.freeMemo,not self.guests:asleep(id),now)})
  if card.helloKey~=key then card.helloKey=key;Kit.setText(card.hello,UICopy.get(key))end
@@ -893,6 +912,11 @@ end
 function Inspect:helloGuest()
  local card=self.card
  if not card or not card.guest or not card.helloReady then return false end
+ -- slice 13a: Switch pal closes the card and opens the Pets page (no remote here; following is the Pets page's own)
+ if card.identity.mine then
+  self:close("switch")
+  return self.options.openPets~=nil and self.options.openPets()==true
+ end
  local entry=self.guests and self.guests:entry(card.identity.guest)
  if not entry then return false end
  entry.visual.hello={at=workspace:GetServerTimeNow(),from=Players.LocalPlayer.UserId}

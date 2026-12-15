@@ -960,5 +960,13 @@ function Hub:close(reason)
  if self.callbacks.closed then self.callbacks.closed(reason)end
  return true
 end
+-- Retention slice 13a (PLAN-RETENTION 13a, code review 3): "Switch pal" on my other pal's card in the garden (PetInspect)
+-- opens the Pets page through init's clientUI.openHub({page="pets"}), which init registers here as Hub.opener, so it
+-- keeps that path's guards and its nursery fallback. False with no opener registered.
+function Hub.openPets()
+ local opener=Hub.opener
+ if type(opener)~="function"then return false end
+ return opener()==true
+end
 function Hub:destroy()self:close("destroy");if self.sizeConnection then self.sizeConnection:Disconnect()end;self.root:Destroy();self.shade:Destroy()end
 return Hub

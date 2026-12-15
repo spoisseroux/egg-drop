@@ -185,6 +185,11 @@ ui.colours.tier.epic,Epic,,Menu text; also ui.rack.rarity.epic
 ui.colours.tier.glimmer,Glimmer,,"Menu text; also ui.rack.rarity.glimmer, catalog.ColourCatalog.MatById.glimmer.name"
 ui.colours.tier.rare,Rare,,Menu text; also ui.rack.rarity.rare
 ui.colours.tier.sparkle,Sparkle,,Menu text; also ui.rack.rarity.legendary
+ui.comeBack.egg,Your Bonus Egg hatches in {hours} h.,,Menu text; e.g. Your Bonus Egg hatches in 7 h.
+ui.comeBack.eggMinutes,Your Bonus Egg hatches in {minutes} min.,,Menu text; e.g. Your Bonus Egg hatches in 40 min.
+ui.comeBack.grow,{pet} grows a little tomorrow!,,Menu text; e.g. Bear grows a little tomorrow!
+ui.comeBack.milestoneSoon,Day {day} is {count} days away: {gift}.,,Menu text; e.g. Day {day} is 3 days away: {gift}.
+ui.comeBack.milestoneTomorrow,Tomorrow is Day {day}: {gift}!,,Menu text; e.g. Tomorrow is Day {day}: {gift}!
 ui.companions.adopt.inNest,Your Bunny is in the Bonus Egg! It hatches soon.,,Companions screen
 ui.companions.adopt.nestLine,Napping in your Bonus Egg. Hatches in {hours} h.,,Companions screen; e.g. Napping in your Bonus Egg. Hatches in 7 h.
 ui.companions.adopt.nestLineMinutes,Napping in your Bonus Egg. Hatches in {minutes} min.,,Companions screen; e.g. Napping in your Bonus Egg. Hatches in 40 min.
@@ -302,7 +307,7 @@ ui.dash.title,Garden Dash,,"Menu text; also ui.notice.dashIntro.title, ui.r3.hel
 ui.dash.trial,Time Trial,,Menu text
 ui.dash.trip,Oops!,,Menu text
 ui.dash.zoom,Zoomies!,,Menu text
-ui.days.chip,Day {n},,Menu text; e.g. Day {n}; also ui.days.title
+ui.days.chip,Day {n},,"Menu text; e.g. Day {n}; also ui.days.hud, ui.days.title"
 ui.days.eggReady,Day {day} gift: {gift}! It's at the egg machine.,,Menu text; e.g. Day {day} gift: {gift}! It's at the egg machine.
 ui.days.gift.charm,the Sunny charm,,Menu text
 ui.days.gift.outfit,a free Outfit Egg,,Menu text
@@ -456,6 +461,9 @@ ui.grow.stage.3,Scamp,,Menu text
 ui.grow.stage.4,Big little,,Menu text
 ui.grow.stage.5,Old pal,,Menu text
 ui.grow.title,{name} grew!,,Menu text; e.g. Pet Park grew!
+ui.guest.mine.line,Playing in the garden while {other} is with you.,,Menu text; e.g. Playing in the garden while {other} is with you.
+ui.guest.mine.switch,Switch pal,,Menu text
+ui.guest.mine.title,Your {pet},,Menu text; e.g. Your Bear
 ui.hatch.display.charm,A charm for your pet,,Hatch eggs screen
 ui.hatch.display.finish,A material for your pet,,Hatch eggs screen; also ui.paint.egg.shineFor
 ui.hatch.display.firstFriend,Your first friend,,Hatch eggs screen

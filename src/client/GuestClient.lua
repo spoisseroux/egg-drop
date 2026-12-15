@@ -10,6 +10,14 @@
 --               for the shy one, from players (10); never on a walk, never off its spot's clear circle
 --   entries     {visual, guest=id, row} for RoomView's visitorBeats, coos and the heart's `others` (no board)
 -- Off (the switch, the deck, no bake, live's default): nothing is drawn.
+-- Retention slice 13a (PLAN-RETENTION 13a, Alive `guestmine`; FABLE-BRIEFS-RETENTION 5): on THIS screen only, one slot
+-- wears my other pal's look. The schedule, the slot and its motion stay the server's (every viewer sees the same guest
+-- walk there; theirs wear the cast look). Only `build` changes:
+--   pin         the first in-garden slot inside the budget cap, held until that guest leaves the drawn list
+--   pick        my newest owned pal that is not with me (smallest public.grow day; else the last in collection order)
+--   look        its published paint (GardenClient:appearance) + the snapshot's outfit and features, no toy, G2's stage
+--   swap        a slot whose look should change fades out and is rebuilt in its new look; never re-skinned mid-walk
+--   off         (the switch, one pal, no snapshot) no override: every slot wears the cast exactly as before
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local UserInputService=game:GetService("UserInputService")
@@ -36,6 +44,9 @@ Guests.StillNear=6        -- the local player this close and still: a guest may 
 -- options: createPet (RoomView's), reduce(), companions (RoomCompanions: player pets to ease from), ownPet(), folder
 -- (GardenState; default ReplicatedStorage.GardenState), level() (default AliveBudget.level), on() (default Alive.on),
 -- bunnyOn() (default EarnedPets.enabled("blip")), hour() (default GardenHour), bake (default GuestSpots).
+-- Slice 13a: mineOn() (default Alive.on("guestmine")), snapshot() (default OwnerSnapshot.read), withMe() -> the pet ids
+-- that are with me (RoomView: the board's CompanionId and the shown pet), lookOf(petId) -> the published appearance
+-- (RoomView: GardenClient:appearance on my board).
 function Guests.new(options)
 	options=options or {}
 	return setmetatable({options=options,entries={},list={},actors={},refreshIn=0,tokens=Guests.BuildsPerSecond,raw=nil,
@@ -49,6 +60,10 @@ function Guests:hour()
 	if self.options.hour then return self.options.hour()end
 	local Hour=require(Shared.GardenHour)
 	return {on=Hour.on(),offset=Hour.offset()}
+end
+function Guests:mineOn()
+	if self.options.mineOn then return self.options.mineOn()==true end
+	return require(Shared.Alive).on("guestmine")
 end
 function Guests:bunnyOn()
 	if self.options.bunnyOn then return self.options.bunnyOn()==true end
@@ -127,23 +142,34 @@ local function beatWeights(row)
 	return {day=day,night=Beats.NightWeights}
 end
 
-function Guests:build(id,actor,now)
+function Guests:build(id,actor,now,mine)
 	local row=Cast.ById[id]
 	local Pets=require(Shared.PetCatalog)
-	local species=Cast.species(row,self:bunnyOn())
-	local pet=Pets.byId[species]or Pets.byId.pip
-	local wear=require(Shared.WearableCatalog).forPet(pet.id,math.huge).byId
-	local appearance=Cast.appearance(row,pet.id,wear)
-	pcall(function()require(Shared.ColourCatalog).dress(appearance)end)
+	local pet,appearance
+	if mine then
+		-- slice 13a: my other pal's look on this slot (a fresh copy: the factory may keep the table)
+		pet=Pets.byId[mine.petId]
+		appearance=table.clone(mine.appearance)
+	end
+	if not pet then
+		mine=nil
+		local species=Cast.species(row,self:bunnyOn())
+		pet=Pets.byId[species]or Pets.byId.pip
+		local wear=require(Shared.WearableCatalog).forPet(pet.id,math.huge).byId
+		appearance=Cast.appearance(row,pet.id,wear)
+		pcall(function()require(Shared.ColourCatalog).dress(appearance)end)
+	end
 	local sample=Activity.sample(actor,now)
 	local start=sample and sample.position or Activity.vector(actor.to)or Vector3.zero
 	local ok,visual=pcall(self.options.createPet,workspace,start,pet,0,0,nil,appearance,{priority=1})
 	if not ok or not visual then warn("[Guests] build "..id..": "..tostring(visual));return nil end
 	visual.cosmeticSeed=Cast.Index[id]*7919
-	visual.beatWeights=beatWeights(row)
+	-- the slot's habit; none keeps what the factory set (slice 13a: a Newborn pal's beats)
+	visual.beatWeights=beatWeights(row)or visual.beatWeights
 	visual.origin=start
 	if visual.model then visual.model:SetAttribute("GardenGuest",id)end
-	local entry={visual=visual,guest=id,row=row,pet=pet,appearance=appearance,offset=Vector3.zero,fade=0,fadeTo=1,born=now}
+	local entry={visual=visual,guest=id,row=row,pet=pet,appearance=appearance,offset=Vector3.zero,fade=0,fadeTo=1,born=now,
+		look=if mine then mine.key else Guests.CastLook,mine=if mine then {petId=mine.petId}else nil}
 	self.entries[id]=entry
 	setFade(entry,1)
 	return entry
@@ -157,6 +183,120 @@ end
 function Guests:clear()
 	for id in pairs(self.entries)do self:drop(id)end
 	table.clear(self.list);table.clear(self.actors)
+	self.pinned=nil
+end
+
+-- ── Slice 13a: my other pal as a guest (PLAN-RETENTION 13a) ──────────────────────────────────────────────────────
+Guests.CastLook="cast"
+-- Pure: the slot my pal wears: the pinned one while it is still drawn, else the first in-garden slot inside the cap.
+function Guests.pin(ids,pinned)
+	if pinned~=nil and table.find(ids,pinned)then return pinned end
+	return ids[1]
+end
+-- Pure: my newest owned pal that is not with me, or nil. `withMe` = a list of pet ids (the companion, the shown pet).
+-- Newest = the smallest public.grow day (the pal I have had the shortest time); without `grow` (or on a tie) the last
+-- in collection order (the slot order hatches fill: the Bunny after the Bear). Only pets with a rig in this build.
+function Guests.pick(state,withMe)
+	if type(state)~="table"or type(state.inventoryMask)~="number"then return nil end
+	local Pets=require(Shared.PetCatalog)
+	local Eggs=require(Shared.EggCatalog)
+	local grow=type(state.grow)=="table"and type(state.grow.pets)=="table"and state.grow.pets or nil
+	local best,bestDay=nil,math.huge
+	for _,pet in ipairs(Pets.collection)do
+		if Pets.isActive(pet)and Eggs.isOwned(state.inventoryMask,pet.id)and not table.find(withMe or {},pet.id)then
+			local e=grow and grow[pet.id]
+			local day=if type(e)=="table"and type(e.day)=="number"and e.day==e.day then e.day else math.huge
+			if best==nil or day<=bestDay then best,bestDay=pet.id,day end
+		end
+	end
+	return best
+end
+local function stageOf(state,petId)
+	local Stages=require(Shared.GrowStages)
+	local e=type(state.grow)=="table"and type(state.grow.pets)=="table"and state.grow.pets[petId]or nil
+	return if type(e)=="table"and Stages.valid(e.stage)then e.stage else nil
+end
+-- Pure: the look my pal wears as a guest: `base` (its published token: paint, finish, charm) with the snapshot's outfit,
+-- features and worn colours (as the Pets page draws it), no toy, and G2's stage (public.grow; else the token's).
+function Guests.look(base,state,petId)
+	local a=if type(base)=="table"then table.clone(base)else {}
+	a.toyId,a.toySkin,a.toySkins="none",nil,nil
+	a.appearanceGeneration=0
+	local row=type(state.petFeatures)=="table"and state.petFeatures[petId]or {}
+	local function stage(f)return if type(f)=="table"and type(f.visible)=="number"then f.visible else 0 end
+	a.featureStages={horns=stage(row.horns),claws=stage(row.claws),wings=stage(row.wings)}
+	local worn=type(state.petWearables)=="table"and state.petWearables[petId]or nil
+	a.wearables={}
+	if type(worn)=="table"and type(worn.equipped)=="table"then
+		for key,id in pairs(worn.equipped)do if type(key)=="string"and type(id)=="string"then a.wearables[key]=id end end
+	end
+	local paint=type(state.rack)=="table"and state.rack.paint or nil
+	local w=type(paint)=="table"and type(paint.worn)=="table"and paint.worn[petId]or nil
+	if type(paint)=="table"then a.mainColour,a.secondaryColour,a.paintMat=nil,nil,nil end
+	if type(w)=="table"then a.mainColour,a.secondaryColour,a.paintMat=w.main,w.secondary,w.mat end
+	a.grow=stageOf(state,petId)or(if require(Shared.GrowStages).valid(a.grow)then a.grow else nil)
+	pcall(function()require(Shared.ColourCatalog).dress(a)end)
+	return a
+end
+-- A stable text of a look (sorted keys), so an unrelated save change never rebuilds my pal.
+local function canon(v)
+	if type(v)~="table"then return tostring(v)end
+	local keys={}
+	for k in pairs(v)do table.insert(keys,tostring(k))end
+	table.sort(keys)
+	local out={}
+	for _,k in ipairs(keys)do
+		local value=v[k];if value==nil then value=v[tonumber(k)]end
+		table.insert(out,k.."="..canon(value))
+	end
+	return "{"..table.concat(out,",").."}"
+end
+Guests.canon=canon
+-- The override this screen wears now: {petId, other, appearance, key}, or nil (the switch off, `guests` off, no
+-- snapshot, no spare pal). Rebuilt only when its inputs change.
+function Guests:mine()
+	if not self:mineOn()then self.mineMemo=nil;return nil end
+	local state=if self.options.snapshot then self.options.snapshot()else require(script.Parent.OwnerSnapshot).read()
+	if type(state)~="table"then return nil end
+	local petId=Guests.pick(state,self:withMe())
+	if not petId then self.mineMemo=nil;return nil end
+	local base=if self.options.lookOf then self.options.lookOf(petId)else nil
+	local memo=self.mineMemo
+	local baseKey=canon(base)
+	if memo and memo.state==state and memo.petId==petId and memo.baseKey==baseKey then return memo.value end
+	local appearance=Guests.look(base,state,petId)
+	-- the key is the pal and its look only: switching between two pals that are not the guest never rebuilds it (review 2)
+	local value={petId=petId,appearance=appearance,key="mine:"..petId..":"..canon(appearance)}
+	self.mineMemo={state=state,petId=petId,baseKey=baseKey,value=value}
+	return value
+end
+-- The pet ids with me now (RoomView: the companion, then the shown pet); {} without the option.
+function Guests:withMe()
+	local list=if self.options.withMe then self.options.withMe()else nil
+	return if type(list)=="table"then list else {}
+end
+-- Review 1: a guest wearing a pal that is with me now (I just followed it) goes at once, no fade: never two of one pal.
+function Guests:dropWithMe()
+	local withMe=nil
+	for id,entry in pairs(self.entries)do
+		if entry.mine then
+			withMe=withMe or self:withMe()
+			if table.find(withMe,entry.mine.petId)then self:drop(id)end
+		end
+	end
+end
+-- Pure: my pal's card words (PetInspect): {title, line, button}. `entry.mine` = {petId}; `otherId` = the pal with me
+-- when the card opens (review 2: read then, never baked into the guest).
+function Guests.card(entry,otherId)
+	local Pets=require(Shared.PetCatalog)
+	local UICopy=require(Shared.UICopy)
+	local mine=entry and entry.mine
+	if not mine then return nil end
+	local pet=Pets.byId[mine.petId]
+	local other=Pets.byId[otherId or ""]
+	return {title=UICopy.get("guest.mine.title",{pet=pet and pet.name or ""}),
+		line=if other then UICopy.get("guest.mine.line",{other=other.name})else nil,
+		button=UICopy.get("guest.mine.switch")}
 end
 
 -- Holding still: lean away from player pets (and players, for the shy one), within the spot's clear radius.
@@ -197,6 +337,7 @@ function Guests:step(dt,serverNow,inRoom)
 	self.refreshIn-=dt
 	self.tokens=math.min(Guests.BuildsPerSecond,self.tokens+dt*Guests.BuildsPerSecond)
 	local on=self:on()
+	self:dropWithMe() -- slice 13a review 1: every frame (only reads anything while a guest wears my pal)
 	if self.refreshIn<=0 then
 		self.refreshIn=Guests.Refresh
 		self:read()
@@ -206,24 +347,31 @@ function Guests:step(dt,serverNow,inRoom)
 			-- Fable's rule (code review 4): a budget-limited screen draws the FIRST `cap` guests of the server's list that
 			-- are in the garden, the same set on every such screen; nearest first only orders the builds.
 			local cap=self:budget()
-			local queue={}
+			local queue,ids={},{}
 			for _,slot in ipairs(self.data.slots)do
 				if #queue>=cap then break end
 				local actor=self:actor(slot.id,serverNow)
 				local sample=actor and Activity.sample(actor,serverNow)
-				if sample then table.insert(queue,{id=slot.id,d=(sample.position-root.Position).Magnitude,actor=actor})end
+				if sample then table.insert(queue,{id=slot.id,d=(sample.position-root.Position).Magnitude,actor=actor});table.insert(ids,slot.id)end
 			end
+			-- slice 13a: my other pal's slot (nil: the switch off or no spare pal; every slot wears the cast)
+			local mine=self:mine()
+			self.pinned=if mine then Guests.pin(ids,self.pinned)else nil
 			table.sort(queue,function(a,b)return a.d<b.d end)
 			for _,item in ipairs(queue)do
 				wanted[item.id]=true
+				local look=if item.id==self.pinned then mine else nil
 				local entry=self.entries[item.id]
-				if not entry and self.tokens>=1 then
+				if entry and entry.look~=(if look then look.key else Guests.CastLook)then
+					-- the look changed: fade out, drop, then rebuild in the new look (never a re-skin mid-walk)
+					entry.fadeTo=0;entry.swap=true
+				elseif not entry and self.tokens>=1 then
 					self.tokens-=1
-					entry=self:build(item.id,item.actor,serverNow)
+					entry=self:build(item.id,item.actor,serverNow,look)
 				end
-				if entry then entry.fadeTo=1;entry.distance=item.d end
+				if entry and not entry.swap then entry.fadeTo=1;entry.distance=item.d end
 			end
-		end
+		else self.pinned=nil end
 		for id,entry in pairs(self.entries)do if not wanted[id]then entry.fadeTo=0 end end
 	end
 	local reduced=self.options.reduce and self.options.reduce()==true

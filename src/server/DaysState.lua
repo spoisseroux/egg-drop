@@ -14,6 +14,12 @@
 -- charm are cut. Their bits stay clear (owed to a later build); the first tick of an existing save still closes every
 -- milestone at or below its count, so a veteran is never owed a passed one.
 -- Days are compared as numbers (architect review 3): "20435" < "20436", never as strings.
+-- The retention Comeback slice (artifacts/handoff-2026-12/PLAN-RETENTION.md Comeback row): day 14's Outfit Egg is banked
+-- (`eggs.outfit`, spent by a "days" free pull of the Outfit Egg) but GATED: tick and public credit and promise it only
+-- while the caller passes `outfit = true` (HatchProgress: Onboard `comeback` and DailyRack `rack`, frozen in the tick's
+-- candidate). Off, the bit stays clear (owed), so a save past day 14 gets one egg at the first tick with it on (by
+-- design). `eggs.outfit` is written only once it is non-zero or already stored, so a save written with the gate off is
+-- byte-for-byte today's. Day 30's charm is still cut.
 local State={}
 State.Version=1
 State.StoredV=255      -- frozen: the most `v` a later build may write
@@ -27,10 +33,17 @@ State.AllBits=7
 State.Milestones=table.freeze({
 	table.freeze({day=3,kind="toy",bit=1,banked=true}),
 	table.freeze({day=7,kind="paint",bit=2,banked=true}),
-	table.freeze({day=14,kind="outfit",bit=4,banked=false}),
+	table.freeze({day=14,kind="outfit",bit=4,banked=true,gate="outfit"}), -- Comeback: only while opts.outfit
 })
--- The rack eggs a "days" free pull may spend (architect review 7: toy and paint only).
-State.Banks=table.freeze({toy=true,paint=true})
+-- The rack eggs a "days" free pull may spend (architect review 7: toy and paint; the Comeback slice adds outfit).
+State.Banks=table.freeze({toy=true,paint=true,outfit=true})
+-- Banks written only once non-zero or already stored (the Comeback slice: a gate-off save stays today's exactly).
+State.Optional=table.freeze({outfit=true})
+-- Pure: does this build credit (and promise) milestone `m` under `opts` ({outfit = bool})?
+function State.credits(m,opts)
+	if not m.banked then return false end
+	return m.gate==nil or(type(opts)=="table"and opts[m.gate]==true)
+end
 -- Stamp seven pays the same Paint Egg as day 7: one bit, whichever comes first.
 State.StampEgg=7
 
@@ -87,16 +100,19 @@ local function write(state,view)
 	field.paid=view.paid
 	local eggs={}
 	if type(raw)=="table"and type(raw.eggs)=="table"then for k,v in pairs(raw.eggs)do eggs[k]=v end end
-	for kind in pairs(State.Banks)do eggs[kind]=view.eggs[kind]or 0 end
+	for kind in pairs(State.Banks)do
+		local n=view.eggs[kind]or 0
+		if not State.Optional[kind]or n~=0 or eggs[kind]~=nil then eggs[kind]=n end
+	end
 	field.eggs=eggs
 	state.days=field
 end
 
 -- Credit every banked milestone at or below `n` whose bit is clear (a full bank leaves it owed). -> list of kinds.
-local function credit(view)
+local function credit(view,opts)
 	local paid={}
 	for _,m in ipairs(State.Milestones)do
-		if m.banked and view.n>=m.day and bit32.band(view.paid,m.bit)==0 and(view.eggs[m.kind]or 0)<State.Cap then
+		if State.credits(m,opts)and view.n>=m.day and bit32.band(view.paid,m.bit)==0 and(view.eggs[m.kind]or 0)<State.Cap then
 			view.paid=bit32.bor(view.paid,m.bit)
 			view.eggs[m.kind]=(view.eggs[m.kind]or 0)+1
 			table.insert(paid,m.kind)
@@ -122,7 +138,8 @@ function State.ensure(state,today,stampsBefore)
 	return view,true
 end
 
--- The day tick (inside Hatching.daysTick). c = {day, stamps}. -> true, info | false, reason
+-- The day tick (inside Hatching.daysTick). c = {day, stamps, outfit? (the Comeback gate, frozen by the caller)}.
+-- -> true, info | false, reason
 --   AlreadyToday  the stored day is today or later (no write: the count never moves back)
 --   InvalidDay    `day` is not a day number
 -- info = {n, created (the first record: backfilled), credited = {kinds}, gap = game days since the last tick (nil when
@@ -141,7 +158,7 @@ function State.tick(state,c)
 	local gap=if view.day then t-view.day else nil
 	view.n=math.min(State.NLimit,view.n+1)
 	view.day=t
-	local credited=credit(view)
+	local credited=credit(view,{outfit=c.outfit==true})
 	write(state,view)
 	return true,{n=view.n,created=false,credited=credited,gap=gap}
 end
@@ -175,24 +192,31 @@ function State.spend(state,kind)
 	return true
 end
 
--- The next milestone ahead of `n` this build credits and has not paid: {day, kind} or nil.
-function State.nextMilestone(view)
+-- The next milestone ahead of `n` this build credits (under `opts`, as credit) and has not paid: {day, kind} or nil.
+function State.nextMilestone(view,opts)
 	for _,m in ipairs(State.Milestones)do
-		if m.banked and view.n<m.day and bit32.band(view.paid,m.bit)==0 then return {day=m.day,kind=m.kind}end
+		if State.credits(m,opts)and view.n<m.day and bit32.band(view.paid,m.bit)==0 then return {day=m.day,kind=m.kind}end
 	end
 	return nil
 end
 
 -- The snapshot (`public.days`, only while Onboard "days" is on; nil with no record yet).
--- {n, today, ticked, next = {day, kind}?, eggs = {toy, paint}, stampEgg, paid = {toy3, paint7}}
-function State.public(state,today,ticked,stamps)
+-- {n, today, ticked, next = {day, kind}?, eggs = {toy, paint, outfit?}, stampEgg, paid = {toy3, paint7, outfit14?}}
+-- opts.outfit (the Comeback gate): day 14 may be `next`, and eggs.outfit / paid.outfit14 are sent. Off: no outfit key
+-- unless an Outfit Egg is already banked (it stays spendable), so the snapshot is today's.
+function State.public(state,today,ticked,stamps,opts)
 	local t=State.dayNumber(today)
 	local view=State.read(state,t,stamps)
 	if not view.present then return nil end
-	return {n=view.n,today=view.day~=nil and view.day==t,ticked=ticked==true,next=State.nextMilestone(view),
+	local outfitOn=type(opts)=="table"and opts.outfit==true
+	local out={n=view.n,today=view.day~=nil and view.day==t,ticked=ticked==true,next=State.nextMilestone(view,opts),
 		eggs={toy=math.min(view.eggs.toy or 0,State.StoredCap),paint=math.min(view.eggs.paint or 0,State.StoredCap)},
 		stampEgg=bit32.band(view.paid,State.Bits.paint7)==0 and stampsOf(stamps)<State.StampEgg,
 		paid={toy3=bit32.band(view.paid,State.Bits.toy3)~=0,paint7=bit32.band(view.paid,State.Bits.paint7)~=0}}
+	local outfit=view.eggs.outfit or 0
+	if outfitOn or outfit>0 then out.eggs.outfit=math.min(outfit,State.StoredCap)end
+	if outfitOn then out.paid.outfit14=bit32.band(view.paid,State.Bits.outfit14)~=0 end
+	return out
 end
 
 -- Test command (`/days <n>`, beta place or Studio, owner): the count set to n with yesterday as its day, so the next

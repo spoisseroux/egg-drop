@@ -131,7 +131,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261216 -- slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261217 -- retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -684,7 +684,8 @@ function Hatching.public(handle)
 	-- Days together (slice 6, Onboard `days`): the count, today's tick, the next milestone and the banked eggs.
 	if Onboard.on("days") then
 		local today = dayOf(handle.adapter.now())
-		public.days = DaysState.public(state, today, handle.daysTicked == today, state.stamps)
+		-- the Comeback slice: day 14's Outfit Egg is promised (and banked) only while its gate is on
+		public.days = DaysState.public(state, today, handle.daysTicked == today, state.stamps, { outfit = Hatching.daysOutfitOn() })
 		-- "I missed you!" (Fable 4): this session's tick came after a gap of 2 or more game days (never how many)
 		if public.days and public.days.ticked then public.days.missed = (handle.daysGap or 0) >= 2 end
 	end
@@ -2510,18 +2511,25 @@ function Hatching.daysTick(handle)
 		local view = DaysState.read(handle.state, day, handle.state.stamps)
 		if view.present and view.day and tonumber(day) <= view.day then return false, "AlreadyToday" end
 	end
-	local candidate = if pending then pending.candidate else table.freeze({ day = day, on = Onboard.on("days") })
+	-- the Comeback slice: whether day 14 banks its Outfit Egg is frozen in the candidate with the switch
+	local candidate = if pending then pending.candidate else table.freeze({ day = day, on = Onboard.on("days"),
+		outfit = if Hatching.daysOutfitOn() then true else nil })
 	local info
 	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
 		if c.on ~= true then return false, "Off" end
 		if dayOf(handle.adapter.now()) ~= c.day then return false, "DayChanged" end
-		local done, result = DaysState.tick(state, { day = c.day, stamps = state.stamps })
+		local done, result = DaysState.tick(state, { day = c.day, stamps = state.stamps, outfit = c.outfit == true })
 		if not done then return false, result end
 		info = result
 		return true
 	end, candidate, nil, nil, "days:" .. candidate.day)
 	if ok then handle.daysTicked = candidate.day; handle.daysGap = if info then info.gap else nil end
 	return ok, reason, if ok then info else nil
+end
+-- The retention Comeback slice (PLAN-RETENTION Comeback row): day 14's Outfit Egg is credited and promised only while
+-- Onboard `comeback` and the daily rack (DailyRack `rack`, the egg it is pulled from) are both on. Off: today exactly.
+function Hatching.daysOutfitOn()
+	return Onboard.on("comeback") and DailyRack.on("rack")
 end
 -- Beta place or Studio, the owner (`/days <n>`; `env` as betaUnlockAll): the count at n with yesterday as its day, so the
 -- next tick counts today. n = 0 clears the record.

@@ -173,6 +173,9 @@ SPECS += ["RareHatchR1"]
 # Slice M1 (PLAN-G2-M1-R1 M1): the cute moments' server half (the zoomies decided from server-seen causes, its cooldown,
 # lap points through the checks; the 20 s hold through the real GardenIntent listener; /moment; pet_moment).
 SPECS += ["MomentsServer"]
+# The retention Comeback slice: the `comeback` switch (live off, beta and Studio on), day 14's gated Outfit Egg, and the
+# live build v1211 keeping days.eggs.outfit.
+SPECS += ["ComebackServer", "ComebackCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -379,6 +382,9 @@ CLIENT += ["GrowClient"]
 CLIENT += ["RareHatchR1Client"]
 # Slice M1: the cute moments' client (trigger rules and cooldowns, the budget tiers, the poses, the camera lean).
 CLIENT += ["MomentsClient"]
+# The retention Comeback slice (artifacts/handoff-2026-12/PLAN-RETENTION.md): the picker's order and skip rules, the slot,
+# the HUD chip's rules, the card's line, the Outfit Egg in the days bank.
+CLIENT += ["Comeback"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -588,6 +594,8 @@ def client_modules():
     out["client/MomentChatHandler"] = (
         "return function(e)local player,boards,board,garden,reply,script=e.player,e.boards,e.board,e.garden,e.reply,e.script\n"
         + host[start:stop] + "\nend")
+    # The retention Comeback slice: the one Tomorrow line's picker (Comeback spec; CoachCards and DaysClient require it).
+    out["client/ComeBack"] = (ROOT / "src/client/ComeBack.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

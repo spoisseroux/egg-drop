@@ -191,6 +191,9 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- AliveGrow / AliveMoments (slices G2 and M1, artifacts/handoff-2026-12/PLAN-G2-M1-R1.md): Growing up (GrowState,
  -- GrowClient) and the cute moments. With no config key each is on in the beta place and Studio, off on live.
  AliveGrow=true,AliveMoments=true,
+ -- AliveGuestMine (retention slice 13a, artifacts/handoff-2026-12/PLAN-RETENTION.md): your other pal as one of the
+ -- garden guests (GuestClient, client only). With no config key on in the beta place and Studio, off on live.
+ AliveGuestMine=true,
  -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
  PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,

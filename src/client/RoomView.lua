@@ -203,6 +203,10 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
  self.inspect=require(script.Parent.PetInspect).new({companions=self.companions,garden=self.garden,reduce=reduceEffects,parent=gui.Parent,
   ownPet=function()return self.pet end,
   ownTap=function(x,y)return self.moments~=nil and self.moments:ownTap(x,y)end, -- slice M1: the helmet, a hiccup bubble
+  -- retention slice 13a: "Switch pal" on my other pal's card opens the Pets page (CompanionsHub.openPets: init's openHub)
+  openPets=function()
+   return require(script.Parent.CompanionsHub).openPets()
+  end,
   racing=function(userId)return type(userId)=="number"and self.dash~=nil and self.dash:racing(userId)==true end,
   canOpen=function()
    return not self.destroyed and self.mode=="Room"and self.target=="Room"and not self.focusing and not self.busy and not self.focusTransitioning
@@ -211,7 +215,17 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
  -- Garden guests (slice V1, SLICE-V1-PLAN row 9): RoomView owns GuestClient; the inspect card reads it for a guest's card.
  do
   local okGuests,guests=pcall(function()
-   return require(script.Parent.GuestClient).new({createPet=createPet,reduce=reduceEffects,companions=self.companions,ownPet=function()return self.pet end})
+   return require(script.Parent.GuestClient).new({createPet=createPet,reduce=reduceEffects,companions=self.companions,ownPet=function()return self.pet end,
+    -- retention slice 13a (Alive `guestmine`): the pals with me, and a pal's published look on my board
+    withMe=function()
+     local out={}
+     local companion=self.progress:GetAttribute("CompanionId")
+     if type(companion)=="string"then table.insert(out,companion)end
+     local shown=self.shownPet and self.shownPet.id
+     if type(shown)=="string"and shown~=companion then table.insert(out,shown)end
+     return out
+    end,
+    lookOf=function(petId)return self.garden:appearance(self.progress,petId)end})
   end)
   if okGuests then self.guests=guests;self.inspect.guests=guests else warn("[Guests] "..tostring(guests))end
  end

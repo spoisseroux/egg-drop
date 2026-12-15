@@ -1536,6 +1536,9 @@ do
   return clientUI.hub:open(context(nurseryState),options)
  end
  clientUI.syncHub=function(state)if clientUI.hub:isOpen()then clientUI.hub:setContext(context(state))end end
+ -- Retention slice 13a (code review 3): the garden's "Switch pal" (PetInspect -> CompanionsHub.openPets) opens the Pets page
+ -- through openHub, with its guards and the nursery fallback. No new locals (the register limit).
+ CompanionsHub.opener=function()return clientUI.openHub({page="pets",slideFrom=Kit.SlideOffset})==true end
  clientUI.insetProbe:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncInsets)
  local keys={Enum.KeyCode.Left,Enum.KeyCode.Right,Enum.KeyCode.Up,Enum.KeyCode.Down,Enum.KeyCode.A,Enum.KeyCode.D,Enum.KeyCode.W,Enum.KeyCode.S,
   Enum.KeyCode.Q,Enum.KeyCode.E,Enum.KeyCode.X,Enum.KeyCode.ButtonX,Enum.KeyCode.ButtonL1,Enum.KeyCode.ButtonR1,Enum.KeyCode.DPadLeft,Enum.KeyCode.DPadRight,
