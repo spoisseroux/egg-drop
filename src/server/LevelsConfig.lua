@@ -50,4 +50,5 @@ local shared=Config.new({service=function()return game:GetService("ConfigService
  wait=task.wait,spawn=task.spawn,now=os.clock,ceiling=function()return Levels.allowed()end,warn=warn})
 Config.start=shared.start
 Config.command=shared.command
+Config.readback=shared.readback -- slice N1 (SLICE-N1-PLAN 1): the owner's test reply
 return Config

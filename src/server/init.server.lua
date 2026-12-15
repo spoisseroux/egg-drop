@@ -596,6 +596,55 @@ local garden = GardenState.new({sharedToyEnabled=false,now=function()return work
 	end})
 -- Pets go up (TierPets): the rest spots on the terrace and at the path's turn while the gate is open; nil otherwise.
 GardenState.tierRests=function()if petsUp()then return TierPets.rests()end;return nil end
+-- Garden guests (slice V1, artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md rows 3 and 9): the director publishes who is
+-- in the garden on GardenState's "Guests" attribute; its boot and scene re-checks walk the baked spots through this
+-- server's own validWander. A do block: no new top-level locals. Off (live's default) it publishes nothing.
+do
+ local ok,problem=pcall(function()
+  local Alive=require(ReplicatedStorage.Shared.Alive)
+  if not Alive.ceiling("guests")then return end
+  local GuestDirector=require(script.GuestDirector)
+  local Hour=require(ReplicatedStorage.Shared.GardenHour)
+  local function guestValid(a,b)return validWander({anchor=b,position=a},b,a)~=nil end
+  local director=GuestDirector.new({
+   now=function()return workspace:GetServerTimeNow()end,
+   players=function()return #Players:GetPlayers()end,
+   on=function()return Alive.on("guests")end,
+   -- the 15-stud rule (architect review 4): nothing comes or goes while a new save's first petting is pending
+   quiet=function()
+    local Come=require(script.GardenCome)
+    for _,board in pairs(boards)do if not Come.petted(board.nursery and board.nursery.state)then return true end end
+    return false
+   end,
+   hour=function()return {on=Hour.on(),offset=Hour.offset()}end,
+   ready=function()local room=workspace:FindFirstChild("EggDropLounge");return room~=nil and room:FindFirstChild("Floor")~=nil end,
+   valid=guestValid,
+   scene=function()return gardenScene()end,
+   publish=function(text)gardenShared:SetAttribute(GuestDirector.Attribute,text)end,
+   log=function(text)print("[Guests] "..text)end,
+   seed=math.floor(os.time()/60)%100000+Random.new():NextInteger(1,999),
+  })
+  task.spawn(function()
+   while true do
+    task.wait(1)
+    local stepped,why=pcall(director.step,director)
+    if not stepped then warn("[Guests] step: "..tostring(why))end
+   end
+  end)
+  -- Studio only: the spot bake's probe (scripts/BakeGuestSpots.server.lua asks this server's validWander).
+  if RunService:IsStudio()then
+   local probe=Instance.new("BindableFunction")
+   probe.Name="GuestBakeProbe"
+   probe.OnInvoke=function(from,target)
+    if typeof(from)~="Vector3"or typeof(target)~="Vector3"then return nil end
+    local valid,grounded=pcall(validWander,{anchor=target,position=from},target,from)
+    return if valid then grounded else nil
+   end
+   probe.Parent=game:GetService("ServerStorage")
+  end
+ end)
+ if not ok then warn("[Guests] not started: "..tostring(problem))end
+end
 -- The Top Lawn (ParkLayout, WORLD-FINISH-LOOK slice B): membership up there only while pets can go up. No effect on a
 -- site without a floor (the arrival, the Hollow, the old grove: live).
 require(ReplicatedStorage.Shared.ParkLayout).setTerraceGate(petsUp)
@@ -1324,75 +1373,105 @@ local function addPlayer(player)
 	-- (Stars store access testing, Spencer 2026-11-21). Live: never connected.
 	-- Live release (2026-11-30): dev-only, deliberately NOT on Shared.Places; it stays on the beta place (or Studio).
 	if (game.PlaceId == Nursery.BetaPlaceId or RunService:IsStudio()) and require(ReplicatedStorage.Shared.SimCheck).isOwner(player) then
+		-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 1; Spencer's beta (89) note 1: the commands were silent):
+		-- every handler below claims its message as it parses (TestReply), answers with the value as resolved or its own
+		-- warn line, and a known word nobody took (or refused) answers "not done"; an unknown "/word": "Not a test command".
+		-- To this owner only (the TestReply remote; TestReplyClient's chat line). This block only: live never runs it.
+		local TestReply = require(script.TestReply)
+		local testRemote = TestReply.remote()
+		local reply = TestReply.new({ send = function(text) testRemote:FireClient(player, text) end, delay = task.delay, warn = warn })
+		player.Chatted:Connect(function(message) pcall(reply.heard, message) end)
 		-- "/alive <feature|all> <on|off|clear>": its own connection, never behind the board and busy checks below.
-		player.Chatted:Connect(function(message) pcall(function() require(script.AliveConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.AliveConfig)) end)
 		-- "/levels <on|off|clear>": the Levels matter switch, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.LevelsConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.LevelsConfig)) end)
 		-- "/dash <on|off|clear>" and "/dash prizes <on|off|clear>": the Garden Dash switches, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.DashConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.DashConfig)) end)
 		-- "/aero <on|off|clear>" and "/aero <lime|coral>": the Frutiger Aero look, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.AeroConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.AeroConfig)) end)
 		-- "/todo <on|off|clear>" and "/todo tips <on|off|clear>": the Things to do switches, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.ThingsConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.ThingsConfig)) end)
 		-- "/onboard <follow|needs|nest|all> <on|off|clear>": the onboarding v3 switches, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.OnboardConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.OnboardConfig)) end)
 		-- "/feel <feel|walk|all> <on|off|clear>": the beta 14 world feel switches, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.WorldFeelConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.WorldFeelConfig)) end)
 		-- "/bounds <on|off|clear>": the island edges switch (wall top-ups, safe-spot return), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.IslandBoundsConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.IslandBoundsConfig)) end)
 		-- "/finds <on|off|clear>": the Garden finds switch, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.FindsConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.FindsConfig)) end)
 		-- "/welcomesim <on|off|testers|clear>": the Welcome round on the client sim (beta 54), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.WelcomeSimConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.WelcomeSimConfig)) end)
 		-- "/thisweek <on|off|clear>": the This week wardrobe pick switch, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.ThisWeekConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.ThisWeekConfig)) end)
 		-- "/rack <rack|lookdaily|looknopity|toys|deck|wings|all> <on|off|clear>": the daily rack's switches, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.RackConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.RackConfig)) end)
 		-- "/finds now": one find at once near you, past the timer (beta (12) QA G2), this server only.
 		player.Chatted:Connect(function(message)
-			if not garden.findsHost or not garden.findsHost.parseNow(message) then return end
-			pcall(garden.findsHost.now, garden.findsHost, board)
+			pcall(reply.run, message, type(message) == "string" and string.match(string.lower(message), "^%s*/finds%s+now%s*$") ~= nil, function(token)
+				if not garden.findsHost then token.refuse("finds are not running"); return end
+				local done, ok, why = pcall(garden.findsHost.now, garden.findsHost, board)
+				if done and ok then token.done("finds now: one placed near you") else token.refuse(if done then why else ok) end
+			end)
 		end)
 		-- "/hour <on|off|clear>" and "/hour at <0-3599>": the garden hour switch and its test clock, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.GardenHourConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.GardenHourConfig)) end)
 		-- "/catchup <on|off|clear>": pets hop to their owner when far or stuck (beta (12) QA G1), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.CatchupConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.CatchupConfig)) end)
 		-- "/rarehatch <on|off|clear>": the server-wide rare hatch line and burst (2026-11-30), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.HatchAnnounceConfig).command(message) end) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.HatchAnnounceConfig)) end)
 		-- "/hush <on|off|clear>": the Hush switch; "/hush go" and "/hush home": the owner's own passage. This server only.
-		player.Chatted:Connect(function(message) pcall(function() if not require(script.HushConfig).command(message) and garden.hushHost then garden.hushHost:command(board, message) end end) end)
-		-- "/tier <on|off|clear>": the upper tier switch, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.TierConfig).command(message) end) end)
-		-- "/tierpets <on|off|clear>": pets follow their owners up the cliff path (WORLD-FINISH-LOOK slice A), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.TierPetsConfig).command(message) end) end)
-		-- "/scale <0.6-1.2|clear>": the player's drawn scale (the world reads bigger), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.PlayerScaleConfig).command(message) end) end)
-		-- "/petscale <0.8-1.6|clear>": the garden pets' drawn size, a multiplier on 0.72 (garden slice G1), this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.PetScaleConfig).command(message) end) end)
-		-- "/den <on|off|clear>": the Play Den switch, this server only.
-		player.Chatted:Connect(function(message) pcall(function() require(script.DenConfig).command(message) end) end)
-		-- "/netsim <rtt ms> [jitter ms] [loss %]" and "/netsim off" (Studio only): artificial Pocket Deck latency
-		-- (DeckNetSim; deck net audit 2026-11-26). Sets the board folder's DeckNetSim attribute.
-		if RunService:IsStudio() then
-			player.Chatted:Connect(function(message)
-				local value = DeckNetSim.command(message)
-				if value == nil then return end
-				board.folder:SetAttribute(DeckNetSim.Attribute, if value then value else nil)
-				print("[DeckNetSim] " .. (if value then "on: rtt,jitter,loss = " .. value else "off"))
+		player.Chatted:Connect(function(message) pcall(function()
+			if reply.switch(message, require(script.HushConfig)) then return end
+			local host = garden.hushHost
+			reply.run(message, host and host.parse and host.parse(message), function(token)
+				if host:command(board, message) then token.done("hush: on the way") else token.refuse("refused there") end
 			end)
-		end
+		end) end)
+		-- "/tier <on|off|clear>": the upper tier switch, this server only.
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.TierConfig)) end)
+		-- "/tierpets <on|off|clear>": pets follow their owners up the cliff path (WORLD-FINISH-LOOK slice A), this server only.
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.TierPetsConfig)) end)
+		-- "/scale <0.6-1.2|clear>": the player's drawn scale (the world reads bigger), this server only.
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.PlayerScaleConfig)) end)
+		-- "/petscale <0.8-1.6|clear>": the garden pets' drawn size, a multiplier on 0.72 (garden slice G1), this server only.
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.PetScaleConfig)) end)
+		-- "/den <on|off|clear>": the Play Den switch, this server only.
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.DenConfig)) end)
+		-- "/netsim <rtt ms> [jitter ms] [loss %]" and "/netsim off" (Studio only): artificial Pocket Deck latency
+		-- (DeckNetSim; deck net audit 2026-11-26). Sets the board folder's DeckNetSim attribute. Slice N1: on the beta
+		-- it answers "not done (Studio only)".
+		player.Chatted:Connect(function(message)
+			local value = DeckNetSim.command(message)
+			pcall(reply.run, message, value ~= nil, function(token)
+				if not RunService:IsStudio() then token.refuse("Studio only"); return end
+				board.folder:SetAttribute(DeckNetSim.Attribute, if value then value else nil)
+				local text = "[DeckNetSim] " .. (if value then "on: rtt,jitter,loss = " .. value else "off")
+				print(text)
+				token.done(text)
+			end)
+		end)
 		-- "/freshsave" and "/freshsave restore": the owner's next join is a brand-new save, or the old one again
 		-- (beta (12) QA T1). One pointer write and a kick; FreshSave refuses unless ProgressKey's gate is open.
-		player.Chatted:Connect(function(message) pcall(function() require(script.FreshSave).command(player, message) end) end)
+		player.Chatted:Connect(function(message)
+			local FreshSave = require(script.FreshSave)
+			pcall(reply.run, message, FreshSave.parse(message), function(token)
+				local ok, why = FreshSave.command(player, message, { warn = function(text) warn(text); token.done(text) end })
+				if not ok then token.refuse(if why ~= nil then why else "fresh saves are closed here") end
+			end)
+		end)
 		player.Chatted:Connect(function(message)
 			local amount = type(message) == "string" and tonumber(string.match(message, "^%s*/stars%s+(%d+)%s*$"))
-			if not amount or boards[player] ~= board or board.closing then return end
-			if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then return end
-			board.nurseryBusy = true
-			local ok = Nursery.betaSetStars(board.nursery, amount)
-			board.nurseryBusy = false
-			if boards[player] ~= board then return end
-			if ok then publishNursery(board); publishState(board) end
+			-- Slice N1: answered ("Stars: set to N", or not done and why)
+			pcall(reply.run, message, amount, function(token)
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then token.refuse("busy, try again"); return end
+				board.nurseryBusy = true
+				local ok, why = Nursery.betaSetStars(board.nursery, amount)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if ok then publishNursery(board); publishState(board); token.done("[Stars] /stars: set to " .. tostring(amount))
+				else token.refuse(why) end
+			end)
 		end)
 		-- "/unlockall": Test unlock (2026-11-30). Spencer: "we should always have access to everything in testing".
 		-- Every collectible in this build onto the test save in one HatchProgress write (TestUnlock), plus the club
@@ -1400,25 +1479,29 @@ local function addPlayer(player)
 		-- This block is the beta place or Studio and the owner; TestUnlock.command and Nursery.betaUnlockAll check again.
 		player.Chatted:Connect(function(message)
 			local TestUnlock = require(script.TestUnlock)
-			if not TestUnlock.parse(message) then return end
-			TestUnlock.command(player, message, {
-				unlock = function()
-					if boards[player] ~= board or board.closing then return false, "Closing" end
-					if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then return false, "Busy" end
-					board.nurseryBusy = true
-					local done, ok, why = pcall(Nursery.betaUnlockAll, board.nursery)
-					board.nurseryBusy = false
-					if not done then return false, tostring(ok) end
-					return ok, why
-				end,
-				after = function()
-					if boards[player] ~= board or board.closing then return end
-					local t = TestUnlock.Trials
-					Progress.recordTrials(board.profile, t.chain, t.score, t.clears)
-					publishNursery(board); publishState(board)
-				end,
-				state = function() return board.nursery.state end,
-			})
+			-- Slice N1: its warn lines are the answer; a refusal it does not say (NotAllowed) answers "not done"
+			pcall(reply.run, message, TestUnlock.parse(message), function(token)
+				local _, ok, why = TestUnlock.command(player, message, {
+					warn = function(text) warn(text); token.done(text) end,
+					unlock = function()
+						if boards[player] ~= board or board.closing then return false, "Closing" end
+						if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then return false, "Busy" end
+						board.nurseryBusy = true
+						local done, ok, why = pcall(Nursery.betaUnlockAll, board.nursery)
+						board.nurseryBusy = false
+						if not done then return false, tostring(ok) end
+						return ok, why
+					end,
+					after = function()
+						if boards[player] ~= board or board.closing then return end
+						local t = TestUnlock.Trials
+						Progress.recordTrials(board.profile, t.chain, t.score, t.clears)
+						publishNursery(board); publishState(board)
+					end,
+					state = function() return board.nursery.state end,
+				})
+				if not ok then token.refuse(why) end
+			end)
 		end)
 		-- "/dailyegg" and "/dailyegg bank": Weekly Daily egg tests (WEEKLY-DAILY-EGG "Testing"; /unlockall's family). This
 		-- week at 4 Dailies with the week's egg not yet given (and today's Daily counting again), or one more banked egg.
@@ -1426,26 +1509,34 @@ local function addPlayer(player)
 		player.Chatted:Connect(function(message)
 			local DailyEggState = require(script.DeckDailyEggState)
 			local action = DailyEggState.parse(message)
-			if not action or boards[player] ~= board or board.closing then return end
-			if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then warn("[DailyEgg] busy, try again"); return end
-			board.nurseryBusy = true
-			local done, ok, why = pcall(Nursery.betaDailyEgg, board.nursery, action)
-			board.nurseryBusy = false
-			if boards[player] ~= board then return end
-			if done and ok then
-				publishNursery(board); publishState(board)
-				local egg = DailyEggState.public(board.nursery.state, Daily.dayOf(os.time()))
-				warn(string.format("[DailyEgg] %s: %d/%d days, granted %s, banked %d", action, egg.days, egg.need, tostring(egg.granted), egg.banked))
-			else
-				warn("[DailyEgg] /dailyegg not done: " .. tostring(if done then why else ok))
-			end
+			-- Slice N1: each warn line below is the answer too
+			pcall(reply.run, message, action, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[DailyEgg] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaDailyEgg, board.nursery, action)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					local egg = DailyEggState.public(board.nursery.state, Daily.dayOf(os.time()))
+					say(string.format("[DailyEgg] %s: %d/%d days, granted %s, banked %d", action, egg.days, egg.need, tostring(egg.granted), egg.banked))
+				else
+					say("[DailyEgg] /dailyegg not done: " .. tostring(if done then why else ok))
+				end
+			end)
 		end)
 		-- Retention slice 7 tests (InviteHost:command; Nursery.betaInviteClear refuses the live place again): "/invite from
 		-- <userId or player name> [returning]" runs this join's invite path as if it carried that referral (the toasts, the
 		-- Find trail and, on a new save such as after /freshsave, the record); "/invite clear" drops `invite`.
 		player.Chatted:Connect(function(message)
-			if not garden.inviteHost or boards[player] ~= board then return end
-			pcall(garden.inviteHost.command, garden.inviteHost, board, message)
+			-- Slice N1: InviteHost's warn lines are the answer (its `say`); a refusal it does not say answers "not done"
+			pcall(reply.run, message, require(script.InviteState).parse(message), function(token)
+				if not garden.inviteHost or boards[player] ~= board then token.refuse("invites are not running"); return end
+				local ok = garden.inviteHost:command(board, message, token.done)
+				if not ok then token.refuse("refused there") end
+			end)
 		end)
 		-- Retention slice 6 tests (/dailyegg's family; Nursery.betaNestReady / betaDays refuse the live place again):
 		-- "/nest ready" makes the egg in the nest ready now; "/days <n>" sets Days together to n with yesterday as its day
@@ -1454,22 +1545,25 @@ local function addPlayer(player)
 			local DaysState = require(script.DaysState)
 			local nest = type(message) == "string" and string.match(message, "^/nest%s+ready%s*$") ~= nil
 			local days = DaysState.parse(message)
-			if not nest and days == nil then return end
-			if boards[player] ~= board or board.closing then return end
-			if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then warn("[Days] busy, try again"); return end
-			board.nurseryBusy = true
-			local done, ok, why
-			if nest then done, ok, why = pcall(Nursery.betaNestReady, board.nursery)
-			else done, ok, why = pcall(Nursery.betaDays, board.nursery, days) end
-			board.nurseryBusy = false
-			if boards[player] ~= board then return end
-			if done and ok then
-				publishNursery(board); publishState(board)
-				if garden.nestHost and nest then pcall(garden.nestHost.sendState, garden.nestHost, board) end
-				warn(if nest then "[Nest] /nest ready: the egg is ready" else "[Days] /days: set to " .. tostring(days) .. ", the next tick counts today")
-			else
-				warn("[Days] " .. (if nest then "/nest ready" else "/days") .. " not done: " .. tostring(if done then why else ok))
-			end
+			-- Slice N1: each warn line below is the answer too
+			pcall(reply.run, message, nest or days ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Days] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why
+				if nest then done, ok, why = pcall(Nursery.betaNestReady, board.nursery)
+				else done, ok, why = pcall(Nursery.betaDays, board.nursery, days) end
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					if garden.nestHost and nest then pcall(garden.nestHost.sendState, garden.nestHost, board) end
+					say(if nest then "[Nest] /nest ready: the egg is ready" else "[Days] /days: set to " .. tostring(days) .. ", the next tick counts today")
+				else
+					say("[Days] " .. (if nest then "/nest ready" else "/days") .. " not done: " .. tostring(if done then why else ok))
+				end
+			end)
 		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
@@ -3092,6 +3186,8 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		-- Retention slice 3 (architect review 5): "Egg time!"'s two latches (TeachMarks.AfterDone) ride Onboard
 		-- `gifthere`, not `teach`, and are taken after graduation too (the invite mostly comes after the course).
 		-- Slice 7 (architect review 7.1): gated per id, so `inviteAsked` rides Onboard `invite` (TeachMarks.afterDoneOpen)
+		-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2): "Egg time!"'s latches ride `gifts` and `corner` now
+		-- (Onboard.eggTimeOn), so they stay open with `gifthere` off
 		local afterDone=request.kind=="mark"and TeachMarks.AfterDone[request.id]~=nil
 		if afterDone then
 			if not TeachMarks.afterDoneOpen(request.id)then return end

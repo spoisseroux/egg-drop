@@ -185,6 +185,9 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- AliveDeckFeel2 (DECK-FEEL2-PLAN, qa-2026-12-09): the merge feel pass (DeckFeel2); beta and Studio only, needs
  -- AliveDeckJuice too. Its switch's missing value is OFF (Alive.Defaults).
  AliveDeckFeel2=true,
+ -- AliveGuests (slice V1, artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md): the garden guests (GuestDirector, GuestClient).
+ -- With no config key the switch is on in the beta place and Studio, off on live (Alive.BetaDefaults).
+ AliveGuests=true,
  -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
  PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,

@@ -258,7 +258,24 @@ function Inspect:hit(point)
   local gap=measure(own)
   if gap and gap<=bestGap then return nil end
  end
- return best
+ if best then return best end
+ -- Garden guests (slice V1, SLICE-V1-PLAN row 7): only after every player's pet and my own pet missed. "guest:<id>".
+ local guests=self.guests
+ if not guests then return nil end
+ local guest,guestGap=nil,math.huge
+ for _,entry in ipairs(guests:entriesList())do
+  local v=entry.visual
+  local d=v.origin-root.Position
+  if math.abs(d.Y)<=Rules.HeightReach and Vector2.new(d.X,d.Z).Magnitude<=Rules.InspectRange then
+   local gap=measure(v)
+   if gap and gap<guestGap then guest,guestGap=entry.guest,gap end
+  end
+ end
+ if guest and own and not own.destroyed then
+  local gap=measure(own)
+  if gap and gap<=guestGap then return nil end
+ end
+ return if guest then "guest:"..guest else nil
 end
 -- Identity of the pet behind a card: any change closes it.
 function Inspect:identity(player)
@@ -612,6 +629,7 @@ function Inspect:refresh()
  self:paintStats()
 end
 function Inspect:open(player)
+ if type(player)=="string"and string.sub(player,1,6)=="guest:"then return self:openGuest(string.sub(player,7))end
  if self.destroyed or not self:allowed()then return false end
  if self.card then
   if self.card.identity.player==player then return true end
@@ -675,6 +693,7 @@ function Inspect:gone()
 end
 function Inspect:hello()
  local card=self.card
+ if card and card.guest then return self:helloGuest()end
  if not card or card.goneAt or not self.remote or not card.helloReady then return false end
  local identity=card.identity
  self.seq+=1
@@ -705,6 +724,7 @@ function Inspect:step(dt,serverNow)
   if card.goneAt then
    if now-card.goneAt>=Inspect.GoneHold then self:close("gone")end
   elseif not allowed then self:close("covered")
+  elseif card.guest then self:stepGuest(card,now,serverNow)
   else
    local identity=card.identity
    local current=self:identity(identity.player)
@@ -753,6 +773,131 @@ function Inspect:step(dt,serverNow)
   end
  end
  if self.chip.Enabled~=show then self.chip.Enabled=show end
+end
+-- ── Garden guests (slice V1, SLICE-V1-PLAN row 7; FABLE-CALLS Job 2 "The tap card") ──────────────────────────────────
+-- Their own card, keyed "guest:<id>": the name, the species, the 3D pet, a row per look `{item} · {egg}` (no row for the
+-- standard finish, an undyed channel or a starter name piece), and one Say hello (a local wave; a dozing guest is busy).
+-- No owner line, bond, stats, Compare, prompt chip or remote; the word "guest" never shows.
+function Inspect:buildGuest(identity)
+ local camera=workspace.CurrentCamera
+ local view=camera and camera.ViewportSize or Vector2.new(1280,720)
+ local g=Inspect.geometry(view.X,view.Y,false)
+ local card=Kit.frame(self.root,"InspectCard","panel",nil,UDim2.fromOffset(g.W,g.H),14)
+ card.AnchorPoint=Vector2.new(.5,0);card.Active=true;Kit.stroke(card)
+ card.Position=if g.compact then UDim2.new(.5,0,0,6)else UDim2.new(1,-g.W/2-24,.5,-g.H/2)
+ card:SetAttribute("Guest",identity.guest)
+ local well=Kit.well(card,"Preview",UDim2.fromOffset(g.pad,g.pad),UDim2.fromOffset(g.preview,g.H-g.pad*2),12)
+ well.ClipsDescendants=true;Kit.stage(well)
+ local viewport=Instance.new("ViewportFrame")
+ viewport.Name="PetViewport";viewport.BackgroundTransparency=1;viewport.BorderSizePixel=0;viewport.Size=UDim2.fromScale(1,1)
+ Kit.petLight(viewport)
+ viewport.ZIndex=well.ZIndex+1;viewport.Active=true;viewport.Parent=well
+ local world=Instance.new("WorldModel");world.Parent=viewport
+ local lens=Instance.new("Camera");lens.FieldOfView=30;lens.Parent=viewport;viewport.CurrentCamera=lens
+ local hint=Kit.text(well,"Small",UICopy.get("inspect.spin"),"dim",{Name="SpinHint",Size=UDim2.new(1,0,0,16),Position=UDim2.new(0,0,1,-20),TextXAlignment=Enum.TextXAlignment.Center,TextSize=12})
+ hint.ZIndex=viewport.ZIndex+1
+ local Names=require(Shared.NameCatalog)
+ local NameText=require(script.Parent.PetNameText)
+ local title=Names.display(identity.row.name,nil)or NameText.species(identity.petId)
+ local name=Kit.text(card,"Name",title,"text",{Name="PetName",Position=UDim2.fromOffset(g.x0,g.pad),Size=UDim2.fromOffset(g.rightW-40,g.head),TextSize=if g.compact then 18 else 22,TextTruncate=Enum.TextTruncate.AtEnd})
+ Kit.fixedText(name)
+ card:SetAttribute("PetName",title)
+ local sub=Kit.text(card,"Small",NameText.species(identity.petId),"soft",{Name="Species",Position=UDim2.fromOffset(g.x0,g.pad+g.head),Size=UDim2.fromOffset(g.rightW,g.sub),TextSize=if g.compact then 12 else 13,TextTruncate=Enum.TextTruncate.AtEnd})
+ Kit.fixedText(sub)
+ local close=Instance.new("TextButton")
+ close.Name="Close";close.Text="×";close.AutoButtonColor=false;close.AnchorPoint=Vector2.new(1,0)
+ close.Position=UDim2.new(1,-g.pad+4,0,g.pad-4);close.Size=UDim2.fromOffset(36,36);close.BackgroundTransparency=1
+ close.TextColor3=Kit.Color.soft;close.TextSize=24;close.FontFace=Kit.Type.Strong[3];close.ZIndex=card.ZIndex+3;close.AutoLocalize=false;close.Parent=card
+ close:SetAttribute("AccessibleLabel",UICopy.get("inspect.close"))
+ close.Activated:Connect(function()self:close("button")end)
+ local list=Kit.frame(card,"Looks",nil,UDim2.fromOffset(g.x0,g.tabsY),UDim2.fromOffset(g.rightW,g.gridY+g.bodyH-g.tabsY))
+ local lineH=if g.compact then 18 else 22
+ for index,text in ipairs(require(Shared.GuestCast).lookRows(identity.row))do
+  Kit.text(list,"Small",text,"text",{Name="Look_"..index,Position=UDim2.fromOffset(0,(index-1)*lineH),Size=UDim2.fromOffset(g.rightW,lineH),TextSize=if g.compact then 12 else 14,TextTruncate=Enum.TextTruncate.AtEnd})
+ end
+ local hello=Kit.button(card,"SayHello",{variant="primary",text=UICopy.get("inspect.hello"),size=Vector2.new(g.rightW,g.button),textSize=if g.compact then 16 else 18})
+ hello.Position=UDim2.fromOffset(g.x0,g.gridY+g.bodyH+8)
+ hello.Activated:Connect(function()self:hello()end)
+ local drag=nil
+ viewport.InputBegan:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then drag={input=input,x=input.Position.X}end
+ end)
+ local moved=UserInputService.InputChanged:Connect(function(input)
+  if not drag then return end
+  if input.UserInputType==Enum.UserInputType.MouseMovement or input==drag.input then
+   self.spin+=(input.Position.X-drag.x)*Inspect.SpinPerPixel;drag.x=input.Position.X;hint.Visible=false
+  end
+ end)
+ local ended=UserInputService.InputEnded:Connect(function(input)
+  if drag and(input==drag.input or input.UserInputType==Enum.UserInputType.MouseButton1)then drag=nil end
+ end)
+ hello.NextSelectionUp,hello.NextSelectionDown,hello.NextSelectionLeft,hello.NextSelectionRight=hello,hello,hello,hello
+ return {frame=card,geometry=g,viewport=viewport,world=world,lens=lens,name=name,sub=sub,hello=hello,hint=hint,inputs={moved,ended},guest=true}
+end
+local function guestDistance(entry,root)
+ local d=entry.visual.origin-root.Position
+ if math.abs(d.Y)>Rules.HeightReach then return nil end
+ return Vector2.new(d.X,d.Z).Magnitude
+end
+function Inspect:openGuest(id)
+ if self.destroyed or not self:allowed()then return false end
+ local key="guest:"..tostring(id)
+ if self.card then
+  if self.card.identity.player==key then return true end
+  self:close("replace")
+ end
+ local entry=self.guests and self.guests:entry(id)
+ local root=localRoot()
+ if not entry or not root then return false end
+ local distance=guestDistance(entry,root)
+ if not distance or distance>Rules.InspectRange then return false end
+ local identity={player=key,guest=id,row=entry.row,pet=entry.pet,petId=entry.pet.id}
+ local card=self:buildGuest(identity)
+ card.identity=identity;card.freeMemo={};self.card=card;self.spin=0
+ local create=self.options.createPreview or require(script.Parent.PetFactory).new
+ local ok,visual=pcall(create,card.world,Vector3.zero,entry.pet,nil,entry.appearance)
+ if ok and visual then
+  card.visual=visual;visual.cosmeticSeed=entry.visual.cosmeticSeed;visual.yaw=0
+  visual.model:SetAttribute("InspectPreview",true)
+ end
+ self:fitCamera()
+ ContextActionService:BindActionAtPriority(Inspect.Action,function(_,state,input)
+  if state~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+  self:close("back")
+  return if input.KeyCode==Enum.KeyCode.Escape then Enum.ContextActionResult.Pass else Enum.ContextActionResult.Sink
+ end,false,3000,Enum.KeyCode.ButtonB,Enum.KeyCode.Backspace,Enum.KeyCode.Escape)
+ if UserInputService:GetLastInputType().Name:sub(1,7)=="Gamepad"then
+  card.priorSelection=GuiService.SelectedObject;GuiService.SelectedObject=card.hello
+ end
+ self.chip.Enabled=false
+ if self.options.onOpen then self.options.onOpen(identity)end
+ return true
+end
+-- Once a frame while a guest's card is up: gone or far closes it; the button follows the wave's state.
+function Inspect:stepGuest(card,now,serverNow)
+ local id=card.identity.guest
+ local entry=self.guests and self.guests:entry(id)
+ local root=localRoot()
+ local distance=entry and root and guestDistance(entry,root)
+ if not distance then self:close("gone");return end
+ if distance>Rules.InspectLeave then self:close("far");return end
+ local key,ready=Inspect.helloState({off=false,sent=now<(card.sentUntil or 0),cooling=now<(card.coolUntil or 0),distance=distance,
+  free=Inspect.stableFree(card.freeMemo,not self.guests:asleep(id),now)})
+ if card.helloKey~=key then card.helloKey=key;Kit.setText(card.hello,UICopy.get(key))end
+ if card.helloReady~=ready then card.helloReady=ready;Kit.setEnabled(card.hello,ready)end
+ if card.visual then card.visual.hello=entry.visual.hello;card.visual.helloTarget=Vector3.new(0,0,6)end
+end
+-- Say hello to a guest: the wave plays on this screen only (no remote, no reward).
+function Inspect:helloGuest()
+ local card=self.card
+ if not card or not card.guest or not card.helloReady then return false end
+ local entry=self.guests and self.guests:entry(card.identity.guest)
+ if not entry then return false end
+ entry.visual.hello={at=workspace:GetServerTimeNow(),from=Players.LocalPlayer.UserId}
+ entry.visual.helloTarget=nil;entry.visual.poseDirty=true
+ local now=os.clock()
+ card.sentUntil=now+Rules.Duration;card.coolUntil=now+Rules.Duration+1
+ return true
 end
 function Inspect:destroy()
  if self.destroyed then return end

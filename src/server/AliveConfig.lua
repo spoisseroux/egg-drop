@@ -103,6 +103,18 @@ function Config.new(deps)
    end
   end)
  end
+ -- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 1): the owner's test reply. The values as resolved,
+ -- read back from their workspace attributes (deps.get, default workspace:GetAttribute), so a gate that keeps a switch
+ -- off says so: {{feature, value}} for `features` (nil: every one of this switch's).
+ function self.readback(features)
+  local get=deps.get or function(name)return workspace:GetAttribute(name)end
+  local out={}
+  for _,feature in ipairs(if type(features)=="table"then features else switch.Features)do
+   local ok,value=pcall(get,switch.attribute(feature))
+   table.insert(out,{feature,if ok then value else nil})
+  end
+  return out
+ end
  function self.command(message)
   local command=Config.parse(message)
   if not command then return false end
@@ -118,4 +130,5 @@ local shared=Config.new({service=function()return game:GetService("ConfigService
  ceiling=function(feature)return Alive.ceiling(feature)end,warn=warn})
 Config.start=shared.start
 Config.command=shared.command
+Config.readback=shared.readback -- slice N1 (SLICE-N1-PLAN 1): the owner's test reply
 return Config

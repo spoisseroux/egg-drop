@@ -194,6 +194,13 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
    return not self.destroyed and self.mode=="Room"and self.target=="Room"and not self.focusing and not self.busy and not self.focusTransitioning
     and not self.menuOpen and not self.overlayOpen()and(self.canRoam==nil or self.canRoam()==true)
   end})
+ -- Garden guests (slice V1, SLICE-V1-PLAN row 9): RoomView owns GuestClient; the inspect card reads it for a guest's card.
+ do
+  local okGuests,guests=pcall(function()
+   return require(script.Parent.GuestClient).new({createPet=createPet,reduce=reduceEffects,companions=self.companions,ownPet=function()return self.pet end})
+  end)
+  if okGuests then self.guests=guests;self.inspect.guests=guests else warn("[Guests] "..tostring(guests))end
+ end
 	self.ambience=HollowAmbience.new()
  self.affection=PetAffection.new(workspace,function(index)
   if self.petContactActive and self:contactEligible(self.contactContext)then self.audio:play(self.shownPet.cue,if index%2==0 then .96 else 1.06,.26)end
@@ -376,7 +383,9 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 			PetPrestige.update(self.pet, dt, self.reduceEffects())
 			if self.petTarget and self.petTarget.pet == self.pet then PetClickTarget.sync(self.petTarget) end
 		end
-		if self.mode=="Room"then self.companions:update(dt,serverNow);self:visitorBeats()end
+		if self.mode=="Room"then self.companions:update(dt,serverNow)end
+		if self.guests then self.guests:step(dt,serverNow,self.mode=="Room")end -- slice V1: guests (off: nothing drawn)
+		if self.mode=="Room"then self:visitorBeats()end
 		-- v2 Stat Snacks: eating poses on top of this frame's pet poses.
 		if self.snackStep then self.snackStep(dt)end
 		if self.inspect then self.inspect:step(dt,serverNow)end
@@ -400,7 +409,7 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
   if self.coos then
    local root=Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
    local humanoid=Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-   self.coos:step(serverNow,{enabled=self.mode=="Room"and self.target=="Room"and not self.busy and not self.focusing and not self.focusTransitioning and not self.menuOpen and not self.overlayOpen()and not self.arrivalPlacementPending and not self.removingCharacter and self.focusUI.windowActive~=false and not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()and humanoid~=nil and humanoid.Health>0,listener=root and root.Position,identity=root,camera=workspace.CurrentCamera,daylight=CooDaylight()},self.pet,self.companions.active)
+   self.coos:step(serverNow,{enabled=self.mode=="Room"and self.target=="Room"and not self.busy and not self.focusing and not self.focusTransitioning and not self.menuOpen and not self.overlayOpen()and not self.arrivalPlacementPending and not self.removingCharacter and self.focusUI.windowActive~=false and not GuiService.MenuIsOpen and not UserInputService:GetFocusedTextBox()and humanoid~=nil and humanoid.Health>0,listener=root and root.Position,identity=root,camera=workspace.CurrentCamera,daylight=CooDaylight()},self.pet,self:visitors())
   end
 		if not self.focusKey then self.focusKey=PetFocusKey.new()end
         self.focusKey:update(workspace.CurrentCamera,self.pet,gardenFocus)
@@ -441,7 +450,7 @@ function Room:garden1Start(gui,controls,progress,audio)
 			blocked=function()return self:garden1Blocked()end,
 			others=function()
 				local out={}
-				for _,entry in pairs(self.companions.active)do if entry.visual and entry.visual.origin then table.insert(out,entry.visual.origin)end end
+				for _,entry in pairs(self:visitors())do if entry.visual and entry.visual.origin then table.insert(out,entry.visual.origin)end end
 				return out
 			end})
 	end)
@@ -510,12 +519,21 @@ function Room:garden1Step(dt)
 	elseif self.petScaleDirty and not self.pet then self.petScaleDirty=nil end
 end
 
+-- Slice V1 (SLICE-V1-PLAN row 6): the visitor pets and the drawn garden guests in one list ({visual, board?, root?};
+-- a guest has no board). Reused each call; guests are never in companions.active.
+function Room:visitors()
+ local list=self.visitorList or {};self.visitorList=list
+ table.clear(list)
+ for _,entry in pairs(self.companions.active)do table.insert(list,entry)end
+ if self.guests then for _,entry in ipairs(self.guests:entriesList())do table.insert(list,entry)end end
+ return list
+end
 -- Idle beats on the 4 nearest visitor pets within 40 studs (seeded, local; B2).
 Room.VisitorBeats,Room.VisitorBeatRange=4,40
 function Room:visitorBeats()
  local character=Players.LocalPlayer.Character;local root=character and character:FindFirstChild("HumanoidRootPart")
  local near={}
- for _,entry in pairs(self.companions.active)do
+ for _,entry in pairs(self:visitors())do
   local v=entry.visual
   if v then
    v.idleBeatsEnabled=false
@@ -1792,6 +1810,7 @@ function Room:destroy()
 	if self.garden then self.garden:destroy()end
  if self.park then self.park:destroy();self.park=nil end
  if self.inspect then self.inspect:destroy();self.inspect=nil end
+ if self.guests then self.guests:destroy();self.guests=nil end
 	if self.gardenToy then self.gardenToy:destroy();self.gardenToy=nil end
  if self.affection then self.affection:destroy()end
 	if self.ambience then self.ambience:destroy();self.ambience=nil end

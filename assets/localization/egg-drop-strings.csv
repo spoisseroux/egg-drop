@@ -82,7 +82,7 @@ ui.coach.fillLine.line,Keep the pile under the line. Stay over it too long and t
 ui.coach.fillLine.short,Keep the pile under the line,,First-round coaching
 ui.coach.fillLine.title,Fill line,,First-round coaching; also ui.notice.fillLine.title
 ui.coach.firstStars.toast,First round cleared,,First-round coaching
-ui.coach.gotIt,Got it,,"First-round coaching; also ui.info.gotIt, ui.onb3.nest.help.button, ui.r3.help.done, ui.rack.gotIt"
+ui.coach.gotIt,Got it,,"First-round coaching; also ui.days.close, ui.info.gotIt, ui.onb3.nest.help.button, ui.r3.help.done"
 ui.coach.hatch.line,Spend Stars on eggs. The odds are on every label.,,First-round coaching
 ui.coach.hatch.title,Hatch eggs,,"First-round coaching; also ui.hub.tile.hatch.name, ui.onboarding.spend.hatch, ui.r3.help.companions.d.title, ui.r3.help.hatch.title"
 ui.coach.hub.key,"Press M for every machine, any time.",,First-round coaching
@@ -178,6 +178,12 @@ ui.colours.tier.common,Common,,Menu text; also ui.rack.rarity.common
 ui.colours.tier.epic,Epic,,Menu text; also ui.rack.rarity.epic
 ui.colours.tier.rare,Rare,,Menu text; also ui.rack.rarity.rare
 ui.colours.tier.sparkle,Sparkle,,Menu text; also ui.rack.rarity.legendary
+ui.companions.adopt.inNest,Your Bunny is in the Bonus Egg! It hatches soon.,,Companions screen
+ui.companions.adopt.nestLine,Napping in your Bonus Egg. Hatches in {hours} h.,,Companions screen; e.g. Napping in your Bonus Egg. Hatches in 7 h.
+ui.companions.adopt.nestLineMinutes,Napping in your Bonus Egg. Hatches in {minutes} min.,,Companions screen; e.g. Napping in your Bonus Egg. Hatches in 40 min.
+ui.companions.adopt.nestLineReady,Ready to hatch in your Bonus Egg!,,Companions screen
+ui.companions.adopt.nestLineUntucked,In your Bonus Egg. Tuck it in to start its nap.,,Companions screen
+ui.companions.adopt.nestStatus,NAPPING,,Companions screen
 ui.companions.toys.line,Something to carry and chase,,Companions screen
 ui.companions.toys.name,Toys,,Companions screen; also ui.r4.customize.toys.title
 ui.companions.wearing.none,Nothing yet,,Companions screen
@@ -198,6 +204,7 @@ ui.confirm.restartLine,The board starts over from the beginning.,,Menu text
 ui.confirm.restartTitle,Restart this round?,,Menu text
 ui.confirm.restartYes,Restart,,Menu text
 ui.confirm.yes,Confirm,,Menu text
+ui.daily.beat,Beat {name}: {score},,Menu text; e.g. Beat Pet Park: {score}
 ui.dash.again,Race again,,Menu text
 ui.dash.ask.line,"Your pet runs on, but you won't get a ribbon.",,Menu text
 ui.dash.ask.no,Keep racing,,Menu text
@@ -288,6 +295,21 @@ ui.dash.title,Garden Dash,,"Menu text; also ui.notice.dashIntro.title, ui.r3.hel
 ui.dash.trial,Time Trial,,Menu text
 ui.dash.trip,Oops!,,Menu text
 ui.dash.zoom,Zoomies!,,Menu text
+ui.days.chip,Day {n},,Menu text; e.g. Day {n}; also ui.days.title
+ui.days.eggReady,Day {day} gift: {gift}! It's at the egg machine.,,Menu text; e.g. Day {day} gift: {gift}! It's at the egg machine.
+ui.days.gift.charm,the Sunny charm,,Menu text
+ui.days.gift.outfit,a free Outfit Egg,,Menu text
+ui.days.gift.paint,a free Paint Egg,,Menu text
+ui.days.gift.toy,a free Toy Egg,,Menu text
+ui.days.line,Come back tomorrow: Day {next}.,,Menu text; e.g. Come back tomorrow: Day {next}.
+ui.days.lineAll,"Every day together counts. Miss a day, lose nothing.",,Menu text
+ui.days.missed,I missed you!,,Menu text
+ui.days.next,Day {day}: {gift},,Menu text; e.g. Day {day}: {gift}
+ui.days.pop,Day {n}!,,Menu text; e.g. Day {n}!
+ui.days.ready,Ready at the egg machine!,,Menu text
+ui.days.stamps,This week's stamps,,Menu text
+ui.days.sub,Days with {pet},,Menu text; e.g. Days with Bear
+ui.days.subPlain,Days together,,Menu text
 ui.deck.best.beat,Best {old} → {new},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Best {old} → {new}"
 ui.deck.best.chip,BEST {score},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. BEST {score}"
 ui.deck.best.chipNew,NEW BEST,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
@@ -705,6 +727,7 @@ ui.inspect.busy,Playing right now,,Menu text
 ui.inspect.closer,Come closer,,Menu text
 ui.inspect.compare,Compare,,Menu text
 ui.inspect.empty,Empty,,Menu text
+ui.inspect.fromEgg,{item} · {egg},,Menu text; e.g. Squeaky Bone · Toy Egg
 ui.inspect.gone,Pet moved on,,Menu text
 ui.inspect.hello,Say hello,,Menu text
 ui.inspect.hidden,Hidden,,Menu text
@@ -729,6 +752,17 @@ ui.inspect.vibration.off,Vibration: Off,,Menu text
 ui.inspect.vibration.on,Vibration: On,,Menu text
 ui.inspect.wait,In a moment,,Menu text
 ui.inspect.you,You {count},,Menu text; e.g. You 3
+ui.invite.button,Invite a friend,,Menu text
+ui.invite.find,Find {name},,Menu text; e.g. Find Pet Park
+ui.invite.go,Invite,,Menu text
+ui.invite.land.away,{name} invited you. Welcome!,,Menu text; e.g. Pet Park invited you. Welcome!
+ui.invite.land.here,{name} invited you! They're here in the garden.,,Menu text; e.g. Pet Park invited you! They're here in the garden.
+ui.invite.land.joined,{name} is here! They came from your invite.,,Menu text; e.g. Pet Park is here! They came from your invite.
+ui.invite.later,Not now,,Menu text
+ui.invite.pal.title,Show a friend your new pal?,,Menu text
+ui.invite.park,It's quiet today. Invite a friend to play?,,Menu text
+ui.invite.prompt,Pick a friend to meet your pal!,,Menu text
+ui.invite.someone,A friend,,Menu text
 ui.items.note.empty,You have no items,,Round item notes
 ui.items.note.full,Belt's full. Use one first.,,Round item notes
 ui.medal.bloom,Bloom medal,,Menu text
@@ -922,13 +956,17 @@ ui.onb3.nest.help.wait,"Naps can't be hurried. Go play, it will be here.",,"Firs
 ui.onb3.nest.help.what,"A free bonus egg, asleep in the nest. It's not one of the eggs at the machine.",,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.hours,Hatches in {hours} h,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 7 h"
 ui.onb3.nest.how,{pet}'s egg naps for {hours} hours. Come back to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg naps for 7 hours. Come back to hatch a gift."
+ui.onb3.nest.howPal,{pet}'s egg naps for {hours} hours. Come back to meet a new pal!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear's egg naps for 7 hours. Come back to meet a new pal!"
+ui.onb3.nest.howPalPlain,This egg naps for {hours} hours. Come back to meet a new pal!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. This egg naps for 7 hours. Come back to meet a new pal!"
 ui.onb3.nest.howPlain,This egg naps for {hours} hours. Come back to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. This egg naps for 7 hours. Come back to hatch a gift."
 ui.onb3.nest.inside,Inside: {item} and {stars} Stars.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: Squeaky Bone and {stars} Stars."
 ui.onb3.nest.insideKind,Inside: {kind} and {stars} Stars.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: {kind} and {stars} Stars."
+ui.onb3.nest.insidePal,Inside: a new pal!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.insideStars,Inside: {stars} Stars.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Inside: {stars} Stars."
 ui.onb3.nest.kind.charm,a charm,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.kind.hat,a hat,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.kind.neck,a neck piece,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
+ui.onb3.nest.kind.pet,a new pal,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.kind.toy,a toy,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.minutes,Hatches in {minutes} min,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Hatches in 40 min"
 ui.onb3.nest.next,A new egg is napping. Come back in {hours} hours.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. A new egg is napping. Come back in 7 hours."
@@ -942,6 +980,7 @@ ui.onb3.nest.tomorrow,Hatches tomorrow,,"First-session onboarding: pet bubbles, 
 ui.onb3.nest.tuck,Tuck in,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.tucked,Sleep tight. It naps while you're away.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.nest.tuckedFirst,Tucked in! Come back in {hours} hours to hatch a gift.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! Come back in 7 hours to hatch a gift."
+ui.onb3.nest.tuckedFirstPal,Tucked in! Come back in {hours} hours to meet a new pal.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! Come back in 7 hours to meet a new pal."
 ui.onb3.nest.tuckedNow,Tucked in! {clock},,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Tucked in! {clock}"
 ui.onb3.nest.tuckedVerb,Tucked in,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb3.new.line,{pet} has a nest now.,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip; e.g. Bear has a nest now."
@@ -985,6 +1024,7 @@ ui.onb3.week.line,{pet} loves the garden. A new egg naps in the nest after every
 ui.onb3.week.title,Welcome week done!,,"First-session onboarding: pet bubbles, Sleepy Nest, results strip"
 ui.onb4.card.button,Tuck it in,,Menu text
 ui.onb4.card.line,It hatches while you're away.,,Menu text
+ui.onb4.card.linePal,A new pal hatches while you're away.,,Menu text
 ui.onb4.card.title,A second egg!,,Menu text
 ui.onb4.fav,Favourite the game to find your egg again.,,Menu text
 ui.onbAllSet.done,Tutorial complete!,,Menu text
@@ -1017,6 +1057,9 @@ ui.onbGift.fetch,{pet} learned Fetch!,,Menu text; e.g. Bear learned Fetch!
 ui.onbGift.fetchSub,Throw the ball any time,,Menu text
 ui.onbGift.freeEgg,Free egg!,,Menu text
 ui.onbGift.hereSub,Tap to open it!,,Menu text
+ui.onbGift.lead,Come with me!,,Menu text
+ui.onbGift.leadNudge,Over here!,,Menu text
+ui.onbGift.leadSub,A gift at the egg machine!,,Menu text
 ui.onbGift.nestSub,Come and see,,Menu text
 ui.onbGift.nudge,For you!,,Menu text
 ui.onbGift.paintSub,Free egg at the machine!,,Menu text
@@ -1433,6 +1476,10 @@ ui.results.starter.row,Welcome bonus,,Round results screen
 ui.results.today.label,TODAY,,Round results screen
 ui.results.today.line,★ {count} earned,,Round results screen; e.g. ★ 3 earned
 ui.results.today.short,Today: ★ {count},,Round results screen; e.g. Today: ★ 3
+ui.saveCheck.detail,Your save is being checked. Your Stars are safe. Try rejoining in a few minutes.,,Menu text
+ui.saveCheck.narrow,Checking save,,Menu text
+ui.saveCheck.short,Checking your save,,Menu text
+ui.saveCheck.tiny,Check,,Menu text
 ui.shelf.chip,Deal −20%,,Menu text
 ui.shelf.chipShort,−20%,,Menu text
 ui.shelf.deluxe,Deluxe,,Menu text
@@ -1655,8 +1702,12 @@ ui.tomorrow.claimOne,1 to claim,,Results TOMORROW strip and garden line
 ui.tomorrow.label,TOMORROW,,Results TOMORROW strip and garden line
 ui.tomorrow.quests,{count} new quests,,Results TOMORROW strip and garden line; e.g. 3 new quests
 ui.tomorrow.rail,Tomorrow: Stamp {count} ★ {reward} · {quests} new quests,,Results TOMORROW strip and garden line; e.g. Tomorrow: Stamp 3 ★ 5 · 3 new quests
+ui.tomorrow.railPal,A new pal is on the way! It hatches in {hours} h.,,Results TOMORROW strip and garden line; e.g. A new pal is on the way! It hatches in 7 h.
+ui.tomorrow.railPalMinutes,A new pal is on the way! It hatches in {minutes} min.,,Results TOMORROW strip and garden line; e.g. A new pal is on the way! It hatches in 40 min.
+ui.tomorrow.railPalUntucked,A new pal is waiting! Tuck the egg in so it can start its nap.,,Results TOMORROW strip and garden line
 ui.tomorrow.railToday,Today's stamp is waiting  ★ {reward},,Results TOMORROW strip and garden line; e.g. Today's stamp is waiting  ★ 5
 ui.tomorrow.stamp,Stamp {count}  ★ {reward},,Results TOMORROW strip and garden line; e.g. Stamp 3  ★ 5
+ui.tomorrow.stampEgg,Stamp 7  Paint Egg + ★ {reward},,Results TOMORROW strip and garden line; e.g. Stamp 7  Paint Egg + ★ 5
 ui.tomorrow.stampPet,Stamp 7  {pet} + ★ {reward},,Results TOMORROW strip and garden line; e.g. Stamp 7  Bear + ★ 5
 ui.tomorrow.stampToday,Today's stamp  ★ {reward},,Results TOMORROW strip and garden line; e.g. Today's stamp  ★ 5
 ui.tomorrow.statEggs,{count} Stat Eggs,,Results TOMORROW strip and garden line; e.g. 3 Stat Eggs

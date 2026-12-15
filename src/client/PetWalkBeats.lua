@@ -16,6 +16,8 @@ Beats.Actions=table.freeze({wanderPause=true})
 local function ease(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 -- Which beat an action id gets: 0 a look round, 1 a sniff, 2 nothing (about a third each).
 function Beats.kind(actionId)
+	-- Garden guests (slice V1): their string ids end "~<kind>" (GuestSchedule: Crumpet's look round, Bramble's sniff).
+	if type(actionId)=="string"then return tonumber(string.match(actionId,"~([012])$"))or 2 end
 	if type(actionId)~="number"then return 2 end
 	return math.floor(actionId*7919+13)%3
 end

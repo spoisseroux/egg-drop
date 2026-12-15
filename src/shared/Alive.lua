@@ -47,11 +47,11 @@ local Places=require(script.Parent.Places) -- Live release (2026-11-30): the bet
 -- too. Missing = OFF (Alive.Defaults); off = the deck exactly as before.
 Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","snack","windbed","asmr","wobble","balls","crunch","air",
  "fruit","keepout","aerohatch","deckjuice","pet2","paint","deckfeel","music2","deckglass","grove","infocard","freshbadge",
- "mine","come","petcam","deckfeel2"})
+ "mine","come","petcam","deckfeel2","guests"})
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge",
- mine="AliveMine",come="AliveCome",petcam="AlivePetcam",deckfeel2="AliveDeckFeel2"})
+ mine="AliveMine",come="AliveCome",petcam="AlivePetcam",deckfeel2="AliveDeckFeel2",guests="AliveGuests"})
 -- What a missing or malformed config value means (the ceiling first: off outside the beta and live places and Studio).
 -- Slice H5 (SLICE-H-PLAN, architect review): `grove` is pinned ON; it resolved on wherever ConfigService had no key
 -- (live included) since Places.on() (2026-11-30), so this states what live already runs.
@@ -60,7 +60,17 @@ local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="A
 -- ship): ON when missing, so live behaviour is in the repo; a ConfigService false still turns each off
 -- (scripts/GardenG1.spec.lua pins both).
 -- deckfeel2 (DECK-FEEL2-PLAN): off when missing, so the deck is unchanged until `/alive deckfeel2 on` (Spencer's phone check).
-Alive.Defaults=table.freeze({windbed=false,grove=true,mine=true,come=true,petcam=true,deckfeel2=false})
+Alive.Defaults=table.freeze({windbed=false,grove=true,mine=true,come=true,petcam=true,deckfeel2=false,guests=false})
+-- Garden guests (slice V1, artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md row 8, changed by the brief): with no config
+-- key, `guests` is ON in the beta place and in Studio and OFF on the live place (Defaults says off; BetaDefaults wins on
+-- the beta and in Studio). `alive_guests` or `/alive guests on|off|clear` still decides either way.
+Alive.BetaDefaults=table.freeze({guests=true})
+-- The beta place or Studio (specs pass place and studio; the game passes nothing).
+function Alive.beta(place,studio)
+ if studio==nil then studio=RunService:IsStudio()end
+ if place==nil then place=game.PlaceId end
+ return studio==true or place==Places.Beta
+end
 
 function Alive.attribute(feature)return "Alive_"..feature end
 function Alive.key(feature)return "alive_"..feature end
@@ -72,11 +82,17 @@ function Alive.ceiling(feature,flags,place,studio)
  return Places.on(place) or studio==true
 end
 -- A missing or malformed value (anything but a boolean) is the shipped default: on (Alive.Defaults: off for windbed).
-function Alive.resolve(feature,configValue,override,ceiling)
+-- `beta` (specs): the beta place or Studio, for Alive.BetaDefaults; nil asks Alive.beta().
+function Alive.resolve(feature,configValue,override,ceiling,beta)
  if ceiling==nil then ceiling=Alive.ceiling(feature)end
  if not ceiling then return false end
  if type(override)=="boolean"then return override end
  if type(configValue)=="boolean"then return configValue end
+ local betaDefault=Alive.BetaDefaults[feature]
+ if betaDefault~=nil then
+  if beta==nil then beta=Alive.beta()end
+  if beta then return betaDefault end
+ end
  return Alive.Defaults[feature]~=false
 end
 -- A missing attribute is off: the server always writes booleans, so absence means no kill switch.

@@ -61,11 +61,14 @@ return function(client)
 	end)
 
 	-- ── The switches and the teach bits ──────────────────────────────────────────────────────────────────────────────
-	test("switches: petfirst and gifthere default on since L1 (missing or malformed), false off, the override wins, the ceiling",function()
+	-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2): gifthere ships OFF now (the Bear leads the first gift);
+	-- an explicit true (config or override) still turns the hop on
+	test("switches: petfirst defaults on since L1, gifthere off since slice N1; explicit values win, the ceiling",function()
 		for _,feature in ipairs({"petfirst","gifthere"})do
 			assert(table.find(Onboard.Features,feature)and Onboard.Attributes[feature]and Onboard.Keys[feature],feature)
-			assert(Onboard.Defaults[feature]==true)
-			assert(Onboard.resolve(nil,nil,true,feature)==true and Onboard.resolve("yes",nil,true,feature)==true,"missing or malformed: on (L1)")
+			local default=feature=="petfirst"
+			assert(Onboard.Defaults[feature]==default)
+			assert(Onboard.resolve(nil,nil,true,feature)==default and Onboard.resolve("yes",nil,true,feature)==default,"missing or malformed: the default")
 			assert(Onboard.resolve(false,nil,true,feature)==false and Onboard.resolve(nil,false,true,feature)==false,"explicit off: off, as before")
 			assert(Onboard.resolve(true,nil,true,feature)==true and Onboard.resolve(true,false,true,feature)==false)
 			assert(Onboard.resolve(nil,true,true,feature)==true and Onboard.resolve(true,true,false,feature)==false)
@@ -94,7 +97,7 @@ return function(client)
 	end
 	local function facts(state,live)
 		live=live or {}
-		local l={teach=live.teach~=false,giftHere=live.giftHere~=false,order3=live.order3==true,teachMask=live.teachMask,startTeachMask=live.startTeachMask,park=true}
+		local l={teach=live.teach~=false,giftHere=live.giftHere~=false,pullOn=live.pullOn~=false,order3=live.order3==true,teachMask=live.teachMask,startTeachMask=live.startTeachMask,park=true}
 		return Chain.facts(state,l)
 	end
 	test("R4 pure: nearFor 24 only for the first gift with giftHere; hops; the sub; the bubble over the Bear until refused",function()
@@ -109,7 +112,7 @@ return function(client)
 		assert(Chain.bubbleOptions({step="outfit",gift="outfit",locked=true}).machine==true,"giftHere off: over the machine, as before")
 		assert(Chain.Stuck.hopping and not Chain.RunPhases.hopping,"the Bear's run stops while it hops; never stuck")
 	end)
-	test("R4 pure: pullDue: giftHere, graduated, not done, Stars for the cheapest egg, none spent",function()
+	test("R4 pure: pullDue: its gate (N1: pullOn), graduated, not done, Stars for the cheapest egg, none spent",function()
 		local cheapest=Chain.cheapest()
 		assert(Chain.pullDue(facts(pullState({stars=cheapest}))),"due")
 		assert(not Chain.pullDue(facts(pullState({stars=cheapest-1}))),"too few Stars")
@@ -117,7 +120,8 @@ return function(client)
 		assert(not Chain.pullDue(facts(pullState({teachMask=0}))),"the course not finished")
 		assert(not Chain.pullDue(facts(pullState({teachMask=DONE+2^23}))),"done (eggTime)")
 		assert(Chain.pullDue(facts(pullState({teachMask=DONE+2^24}))),"parked once: offered again")
-		assert(not Chain.pullDue(facts(pullState(),{giftHere=false})),"gifthere off")
+		assert(not Chain.pullDue(facts(pullState(),{pullOn=false})),"its gate off (gifts or corner)")
+		assert(Chain.pullDue(facts(pullState(),{giftHere=false})),"slice N1: gifthere off, still due")
 		assert(not Chain.pullDue(facts(pullState(),{teach=false})),"no course: never graduated here")
 		assert(not Chain.pullDue(nil))
 	end)
@@ -126,7 +130,7 @@ return function(client)
 		assert(Chain.next(facts(pullState({ready="toy"})))=="toy"and Chain.next(facts(pullState({ready="snack"})))=="snack","the free gifts first")
 		-- held (order3, the course not over): no pull, even with the Stars (never ahead of the hold)
 		assert(Chain.next(facts(pullState({teachMask=0}),{order3=true}))~="pull")
-		assert(Chain.next(facts(pullState(),{giftHere=false}))~="pull","off: never pull")
+		assert(Chain.next(facts(pullState(),{pullOn=false}))~="pull","off: never pull")
 		local f=facts(pullState())
 		assert(Chain.may({closed={},count=99,rest={}},"pull",0,f,true),"exempt from the count and the gap")
 		assert(not Chain.may({closed={pull=true},count=0,rest={}},"pull",0,f,true),"closed this session")
@@ -245,6 +249,7 @@ return function(client)
 			crank=function()end,replay=function()end,refused=function()end,mask=function()return Coach.with(0,"needHi")end,park=function()return true end,
 			pet=function()return "pip"end,hiAllowed=function()return true end,teachMask=function()return r.teachMask end,
 			shopOpen=function()return r.shopOpen end,giftHere=function()return r.giftHere end,
+			pullOn=function()return o.pullOn~=false end,come=function()return o.come~=false end, -- slice N1
 			hop=function(done)table.insert(r.hops,done);return true end,free=function()return r.free end,
 			latch=function(id)table.insert(r.latches,id);r.teachMask=bit32.bor(r.teachMask,2^Teach.Bits[id])end,
 			pullIntro=function()r.intros+=1 end,hello=function()r.hellos+=1 end,cheer=function()r.cheers+=1 end})
@@ -357,7 +362,7 @@ return function(client)
 	test("review 1: Egg time! parked or done this session is never due again, so park, Dash and nest come next",function()
 		local st=pullState();st.gifts.granted.toy=true
 		assert(Chain.next(facts(st))=="pull")
-		local f=Chain.facts(st,{teach=true,giftHere=true,park=true,pullClosed=true})
+		local f=Chain.facts(st,{teach=true,giftHere=true,pullOn=true,park=true,pullClosed=true})
 		assert(not Chain.pullDue(f)and Chain.next(f)=="park","closed: the park invite next")
 		local r=rig(st,{order3=false})
 		r.teachMask=0 -- the latch never lands (refused): the session's closed flag still ends it
@@ -391,13 +396,15 @@ return function(client)
 	end)
 
 	-- ── Both switches off: as before ────────────────────────────────────────────────────────────────────────────────
-	test("off: no giftHere: Near 12, today's words, over the machine, the tap leads; no pull with the Stars",function()
-		local r=rig(giftState(),{giftHere=false})
+	-- slice N1: with no giftHere the first gift is the come lead (Retention3 N1 cases below); `come` false (the Bear cannot
+	-- lead) is the old path
+	test("off: no giftHere and no lead: Near 12, today's words, over the machine, the tap leads; no pull with its gate off",function()
+		local r=rig(giftState(),{giftHere=false,come=false})
 		r.run(1)
 		assert(r.sub=="onbGift.paintSub"and r.look.machine==true)
 		r.dist=20;r.run(.2);assert(r.head=="onbGift.paint","20 studs is not near without giftHere")
 		r.chain:tap();assert(#r.hops==0 and r.leads[1]=="Eggs")
-		local p=rig(pullState(),{giftHere=false,order3=false})
+		local p=rig(pullState(),{giftHere=false,pullOn=false,order3=false})
 		p.run(10);assert(p.chain.active==nil,"no pull")
 	end)
 	return {passed=#cases,cases=cases}

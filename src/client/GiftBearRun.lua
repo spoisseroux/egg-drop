@@ -15,6 +15,9 @@
 --   lead runs (the nest's).
 -- Retention slice 3 (SLICE3-PLAN.md 3.5): deps.anywhere (true: "Egg time!"'s run, `pullRun`) skips the plaza test, so the
 --   Bear leads from wherever the player is.
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2, FABLE-CALLS.md Job 1): deps.anywhere may be a function,
+--   asked each try (the first gift's "Come with me!" with `gifthere` off: the run starts where the petting ends, so the
+--   line never sits over a Bear standing still); Run:able() tells GiftChain (deps.come) whether a run can still come.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Corner=require(Shared:WaitForChild("EggCorner"))
 local Run={};Run.__index=Run
@@ -56,6 +59,20 @@ function Run.shapeWith(L)
 		end
 		return points
 	end
+end
+-- Slice N1: does a run skip the plaza test now? deps.anywhere true, or a function that answers true.
+function Run:anywhere()
+	local any=self.d.anywhere
+	if type(any)=="function"then return call(any)==true end
+	return any==true
+end
+-- Slice N1: can the Bear still lead (the lead switch on, and this session's tries not given up)? GiftChain's deps.come.
+function Run:able()
+	if call(self.d.on)~=true then return false end
+	if self.state~="idle"then return true end
+	-- Code review N1: another lead holding the pet (the nest's) means no run now, so no "Come with me!" over a still Bear
+	if call(self.d.busy)==true then return false end
+	return self.retryAt~=math.huge and self.starts<Run.MaxStarts
 end
 function Run.new(deps)
 	return setmetatable({d=deps,state="idle",tries=0,starts=0,retryAt=-math.huge,gen=0,seenSeq=0},Run)
@@ -124,7 +141,7 @@ function Run:step(now)
 	elseif self.state=="idle"and now>=self.retryAt and self.starts<Run.MaxStarts then
 		local pet=call(self.d.pet)
 		local spot=call(self.d.spot)
-		if Run.wanted({want=true,root=call(self.d.root),hub=call(self.d.hub),pet=pet,spot=spot,busy=call(self.d.busy)==true,anywhere=self.d.anywhere==true})then
+		if Run.wanted({want=true,root=call(self.d.root),hub=call(self.d.hub),pet=pet,spot=spot,busy=call(self.d.busy)==true,anywhere=self:anywhere()})then
 			self:ask(now,pet,spot)
 		end
 	end

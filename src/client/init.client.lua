@@ -7375,6 +7375,8 @@ do
      pet=petId, -- beta (66): the pet that is out (Chain.helloReady's Outfit block)
      -- Retention slice 3 (SLICE3-BRIEF R4, Onboard `gifthere`): the first gift's hop and "Egg time!"
      giftHere=function()return OnboardSwitch.giftHereOn()end,
+     -- Slice N1 (SLICE-N1-PLAN 2): "Egg time!" rides `gifts` and `corner`, not `gifthere` (deps.come: set after bearRun)
+     pullOn=function()return OnboardSwitch.eggTimeOn()end,
      hop=function(done)return giftHop:start(done)end,
      free=function()
       local dash=clientUI.dash
@@ -7412,6 +7414,8 @@ do
      if type(L)~="table"then return nil end
      local Run=require(script.GiftBearRun)
      return Run.new({on=function()return require(ReplicatedStorage.Shared.Onboard).leadOn()end,
+      -- slice N1: "Come with me!" (gifthere off) runs from wherever the petting ended, not only from the plaza
+      anywhere=function()local a=chain.active;return type(a)=="table"and a.come==true end,
       want=function()return not chain.dead and Chain.runWanted(chain.active)end,
       root=rootPosition,pet=function()return(L.pet())end,
       hub=function()return require(ReplicatedStorage.Shared.HollowWorldLayout).Hub end,
@@ -7419,6 +7423,8 @@ do
       actor=L.actor,send=function(body)request:FireServer("petLead",body)end,plan=L.plan,shape=Run.shapeWith(L),
       busy=function()local lead=needs.nestLead;return lead~=nil and(lead.leading==true or lead.planning==true)end})
     end)()
+    -- Slice N1: the first gift's "Come with me!" only while the Bear can still lead (else the old words over the machine)
+    chain.d.come=function()return bearRun~=nil and bearRun:able()end
     -- Retention slice 3 (SLICE3-PLAN.md 3.5): "Egg time!"'s run, from anywhere (no plaza test), while its lead is on and
     -- it is not at the machine yet; never beside the first gift's run or the nest lead
     local pullRun=(function()

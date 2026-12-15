@@ -84,6 +84,15 @@ Chain.HopWait=1.5    -- s an early hello's hop waits for the snapshot to say the
 Chain.PullAfter=3    -- s clear (and free) before "Egg time!" (after a deck round's result closes)
 Chain.PullLead=4     -- s "Egg time!" is shown before the Bear starts the run by itself
 Chain.Moving=1.5     -- s after the last step closer that the pull's ignore clock stands still (the player follows)
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2, FABLE-CALLS.md Job 1; Spencer's beta (89) note 2): with
+-- `gifthere` off (its default now) the course's first gift is "Come with me!": its bubble rides over the Bear
+-- (onbGift.lead / leadSub) while GiftBearRun runs it to its spot by the machine from wherever the petting ended
+-- (Chain.comes; init's `anywhere`); a player who does not follow gets "Over here!" (onbGift.leadNudge, the head only)
+-- with the bubble's hop, every LockedNudge s; the ignore clock stands still while they head there (Chain.Moving). At the
+-- machine (Near) the bubble says "Open the egg machine!" as before. deps.come() (optional) false: the Bear cannot lead
+-- (the lead switch off, the run given up), so the old words over the machine. "Egg time!" rides its own gate now
+-- (deps.pullOn: Onboard.eggTimeOn, `gifts` and `corner`), never `gifthere`.
+Chain.First=table.freeze({outfit=true,paint=true}) -- slice N1: the first gift's steps (the come lead)
 -- Pure (code review): ask again after this reply? A giftEgg ask: a busy save, a throttle or a second ask while one
 -- runs, a few times. A giftSeen: also Pending and RevealPending (another write or reveal first), so the card never
 -- replays on the next join for want of a retry.
@@ -246,6 +255,8 @@ function Chain.facts(state,live)
 	local giftHere=live.giftHere==true
 	return{
 		giftHere=giftHere,
+		-- slice N1: "Egg time!"'s own gate (Onboard.eggTimeOn), and whether the Bear can lead the first gift (deps.come)
+		pullOn=live.pullOn==true,come=live.come~=false,
 		eggTime=latched(23),eggTimeParked=latched(24),
 		-- architect review 5: "parked before, so now done" reads the save's mask as this session began, never the live one
 		parkedBefore=bit32.band(tonumber(live.startTeachMask)or 0,2^24)~=0,
@@ -311,10 +322,12 @@ function Chain.next(f)
 	if f.nestReady then return "nest"end
 	return nil
 end
--- Pure (retention slice 3, architect review 6): is "Egg time!" due? Onboard `gifthere`, the course finished (graduated),
+-- Pure (retention slice 3, architect review 6): is "Egg time!" due? Its gate (slice N1: `pullOn`, Onboard.eggTimeOn; was
+-- `gifthere`), the course finished (graduated),
 -- never done (eggTime), the Stars to cover the cheapest egg and none spent yet.
 function Chain.pullDue(f)
-	if type(f)~="table"or f.giftHere~=true or f.graduated~=true or f.eggTime==true or f.paid==true then return false end
+	-- slice N1: its own gate (`gifts` and `corner`), no longer `gifthere`
+	if type(f)~="table"or f.pullOn~=true or f.graduated~=true or f.eggTime==true or f.paid==true then return false end
 	-- code review: parked or done this session (the latch may not have landed): it never stands ahead of park, Dash, nest
 	if f.pullClosed==true then return false end
 	return(tonumber(f.stars)or 0)>=(tonumber(f.cheapest)or math.huge)
@@ -364,7 +377,7 @@ function Chain.may(session,step,now,f,teach)
 	if f and f.veteran and not owedTeach then return false end
 	local r=Chain.rules(teach)
 	if r.exempt[step]then return true end
-	if step=="pull"and f~=nil and f.giftHere==true then return true end -- retention slice 3: once per save, exempt
+	if step=="pull"and f~=nil and f.pullOn==true then return true end -- retention slice 3: once per save, exempt (N1: pullOn)
 	if(session.count or 0)>=r.perSession and not(owedTeach and Chain.LessonInvites[step])then return false end
 	return now-(session.lastReveal or -math.huge)>=r.gap
 end
@@ -383,11 +396,24 @@ function Chain.bubbleOptions(active)
 	-- retention slice 3: the first gift with giftHere hangs over the Bear until its hop is refused; "Egg time!" carries
 	-- the cheapest egg's price (a Star chip) and moves onto the machine there
 	local here=type(active)=="table"and active.here==true and active.hopRefused~=true
+	-- slice N1: "Come with me!" rides over the running Bear, never over the machine
+	local come=type(active)=="table"and active.come==true
 	if type(active)=="table"and active.step=="pull"then
 		local at=active.phase=="here"
 		return{locked=false,machine=at,icon=nil,price=if at then nil else active.price}
 	end
-	return{locked=locked,machine=locked and active.gift~=nil and not here,icon=icon}
+	return{locked=locked,machine=locked and active.gift~=nil and not here and not come,icon=icon}
+end
+-- Pure (slice N1): is this active step the first gift's "Come with me!" lead? A locked first gift (Chain.First) with
+-- `gifthere` off (no hop) and the Bear able to lead (f.come).
+function Chain.comes(active,f)
+	return type(active)=="table"and active.locked==true and active.gift~=nil and Chain.First[active.step or ""]==true
+		and active.here~=true and type(f)=="table"and f.giftHere~=true and f.come~=false
+end
+-- Pure (slice N1): the come lead's words: the head ("Over here!" once nudged while the player is not heading there) and
+-- the sub-line (it stays through the nudge).
+function Chain.comeWords(nudged,following)
+	return if nudged==true and following~=true then "onbGift.leadNudge"else "onbGift.lead","onbGift.leadSub"
 end
 -- Pure (beta (64) row 2): does the Bear run to the machine for this active step (GiftBearRun)? A locked gift's, from its
 -- invite until it cranks (its card's reveal lets the Bear go).
@@ -453,6 +479,8 @@ function Chain:read()
 		petId=if maybe and d.pet then d.pet()else nil,hiAllowed=maybe and self:hiAllowed(),
 		-- retention slice 3 (optional dep): Onboard `gifthere`
 		giftHere=d.giftHere~=nil and d.giftHere()==true,startTeachMask=self.startTeachMask,
+		-- slice N1 (optional deps): "Egg time!"'s gate (Onboard.eggTimeOn) and whether the Bear can lead the first gift
+		pullOn=d.pullOn~=nil and d.pullOn()==true,come=d.come==nil or d.come()~=false,
 		pullClosed=self.session.closed.pull==true}) -- code review: parked or done this session: never due again
 end
 -- Beta (66): does the server take the needHi coach bit (CoachMarks.allows, as its coachMark handler asks)? deps.hiAllowed
@@ -468,6 +496,16 @@ function Chain:focused()return self.d.focused==nil or self.d.focused()~=false en
 function Chain:teaching()return self.d.teach~=nil and self.d.teach()==true end
 -- At the machine, within `range` studs (nil: Near). Retention slice 3: deps.near takes the range.
 function Chain:near(range)return self.d.near(range)==true end
+-- Slice N1: is the player heading for the machine (a step Progress studs closer within Moving s)? The pull's rule, but
+-- the first reading is only the start (standing still is not following).
+function Chain:following(a,now)
+	local distance=self.d.distance and self.d.distance()or nil
+	if type(distance)=="number"then
+		if a.best==nil then a.best=distance
+		elseif distance<=a.best-Chain.Progress then a.best,a.bestAt=distance,now end
+	end
+	return a.bestAt~=nil and now-a.bestAt<Chain.Moving
+end
 -- True while the chain holds the garden's prompts back (BearNeeds and the tips read it through the gate).
 function Chain:holds()
 	if self.dead then return false end
@@ -747,7 +785,7 @@ function Chain:step(now)
 		if not still then self.active=nil;self:hide();a=nil end
 	end
 	-- beta (64) row 3: locked while the course holds (graduation, or the course's end, lets it go as before)
-	if a then a.locked=Chain.locked(a.step,f);a.here=f.giftHere==true and a.step=="outfit"end
+	if a then a.locked=Chain.locked(a.step,f);a.here=f.giftHere==true and a.step=="outfit";a.come=Chain.comes(a,f)end
 	local look=Chain.bubbleOptions(a)
 	-- beta 44 (ARCH-REVIEW-SIMPLIFY 10): the bubble's own clock, focused time only, one step at most MaxDt
 	local dt=math.clamp(now-(self.lastNow or now),0,Chain.MaxDt)
@@ -778,20 +816,26 @@ function Chain:step(now)
 	end
 	if a and a.step~="pull"and(a.phase=="invited"or a.phase=="nudged")then
 		local showing=false
+		local following=a.come==true and self:following(a,now) -- slice N1
 		if self.d.gate()~=nil or self.d.busy()then self.d.bubble.set(false)
 		else
 			local s=Chain.Steps[a.step]
 			local near=a.gift~=nil and self:near(Chain.nearFor(a.step,f)) -- retention slice 3: the summon's range with giftHere
 			-- retention slice 3: the first gift's nudge says "For you!" with giftHere
 			local head=if a.phase=="nudged"and a.here then "onbGift.nudge"else(Chain.head(a.step,f)or s.head)
-			self.d.bubble.set(true,if near then "onbGift.atMachine"else head,if near then "onbGift.atMachineSub"else Chain.sub(a.step,f,a),look)
+			local sub=Chain.sub(a.step,f,a)
+			-- slice N1: "Come with me!" over the running Bear ("Over here!" once nudged, while not following)
+			if a.come then head,sub=Chain.comeWords(a.phase=="nudged",following)end
+			self.d.bubble.set(true,if near then "onbGift.atMachine"else head,if near then "onbGift.atMachineSub"else sub,look)
 			showing=true
 		end
-		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock)
+		-- only time the bubble is up counts (a menu, the deck or another prompt over it stops its clock); slice N1: and
+		-- not while the player follows the Bear
 		a.showing=showing
-		if showing then a.held=(a.held or 0)+held end
+		a.held=a.held or 0
+		if showing and not following then a.held+=held end
 		if a.phase=="invited"and a.held>=Chain.NudgeAfter then a.phase="nudged";a.held=0;self.d.bubble.hop()
-		elseif a.phase=="nudged"and a.held>=(if a.locked and a.here then Chain.LockedNudge else Chain.ParkAfter)then
+		elseif a.phase=="nudged"and a.held>=(if a.locked and(a.here or a.come)then Chain.LockedNudge else Chain.ParkAfter)then
 			-- beta (64) row 3: a locked bubble is never parked for being ignored: it hops again (retention slice 3: every
 			-- LockedNudge s for the first gift with giftHere)
 			if a.locked then a.held=0;self.d.bubble.hop()else self:park("ignored");a=nil end
@@ -812,7 +856,9 @@ function Chain:step(now)
 			-- straying or stopping never parks it
 			a.nearAt=nil
 			local s=Chain.Steps[a.step]
-			if self.d.gate()==nil and not self.d.busy()then self.d.bubble.set(true,Chain.head(a.step,f)or s.head,Chain.sub(a.step,f,a),look)else self.d.bubble.set(false)end
+			local head,sub=Chain.head(a.step,f)or s.head,Chain.sub(a.step,f,a)
+			if a.come then head,sub=Chain.comeWords(false)end -- slice N1: over the Bear on the way (tapped: the prints lead)
+			if self.d.gate()==nil and not self.d.busy()then self.d.bubble.set(true,head,sub,look)else self.d.bubble.set(false)end
 		else
 			a.nearAt=nil
 			self.d.bubble.set(false)
@@ -841,7 +887,7 @@ function Chain:step(now)
 		-- retention slice 3: "Egg time!" wants its full PullAfter s free (3 s after a round's result closes)
 		local freeFor=if step=="pull"then wait else math.min(wait,Chain.Free)
 		if step and free and Chain.may(self.session,step,now,f,f.teach)and now-(self.waitingSince or now)>=wait and now-(self.lastFree or now)>=freeFor then
-			if not Chain.rules(f.teach).exempt[step]and not(step=="pull"and f.giftHere)then self.session.count+=1 end
+			if not Chain.rules(f.teach).exempt[step]and not(step=="pull"and f.pullOn)then self.session.count+=1 end
 			if step=="park"then self.session.parkLed=true end
 			self.active={step=step,gift=Chain.giftOf(step,f),phase="invited",at=now,locked=Chain.locked(step,f),here=f.giftHere==true and step=="outfit"}
 			if step=="pull"then

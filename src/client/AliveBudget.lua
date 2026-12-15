@@ -26,6 +26,7 @@ function Budget.frame(sampler,now,dt,ignore)
  table.insert(sampler.samples,dt*1000);sampler.span+=dt
  if sampler.span>=Budget.Window then
   sampler.state=Budget.step(sampler.samples,sampler.state)
+  sampler.windows=(sampler.windows or 0)+1 -- slice V1: measured() once a window has been read
   table.clear(sampler.samples);sampler.span=0
  end
  return sampler.state
@@ -61,5 +62,10 @@ end
 function Budget.level()
  if not started then start()end
  return sampler.state.level
+end
+-- Slice V1 (garden guests: a phone starts at 6 until measured): true once the first window has been read.
+function Budget.measured()
+ if not started then start()end
+ return(sampler.windows or 0)>=1
 end
 return Budget

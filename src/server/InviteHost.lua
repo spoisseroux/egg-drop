@@ -236,7 +236,13 @@ end
 --       the landing and, on a new save, the record run again; "returning" treats the save as not new: no record, the
 --       Find chip 5 s after the toast). A name finds a player in this server (Studio's test players have ids below 0).
 --   "/invite clear"  drop `invite` from this save.
-function Host:command(board,message)
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 1): say(text) (optional) gets each warn line too (the owner's
+-- test reply in chat).
+function Host:command(board,message,say)
+	local warn=function(text)
+		warn(text)
+		if say then pcall(say,text)end
+	end
 	-- Code review 2: the beta place or Studio, never the live place (not even Studio on it: a live save would record)
 	if not TestUnlock.placeAllowed(self.d.env)then return false end
 	local command=InviteState.parse(message)

@@ -50,14 +50,17 @@ Teach.Bits=table.freeze({
 -- Slice 3 (architect review 5): latches the server takes whatever `teach` says and after `done` (graduation refuses
 -- every other latch): "Egg time!" mostly comes after the course. Each id names the Onboard part that gates it (slice 7,
 -- architect review 7.1: per id, so `inviteAsked` follows `invite`, never `gifthere`); Teach.afterDoneOpen asks it.
-Teach.AfterDone=table.freeze({eggTime="gifthere",eggTimeParked="gifthere",inviteAsked="invite"})
--- Is the after-done latch `id` open now (its own gate on)? Unknown ids: no. `gifthere` is Onboard.giftHereOn (the gift
--- chain and the egg corner with it), any other gate is Onboard.on(gate). Required lazily: this module stays pure.
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2): "Egg time!"'s latches ride `eggtime` (Onboard.eggTimeOn:
+-- the gift chain and the egg corner), no longer `gifthere`, which now ships off.
+Teach.AfterDone=table.freeze({eggTime="eggtime",eggTimeParked="eggtime",inviteAsked="invite"})
+-- Is the after-done latch `id` open now (its own gate on)? Unknown ids: no. `eggtime` is Onboard.eggTimeOn (slice N1),
+-- `gifthere` Onboard.giftHereOn, any other gate is Onboard.on(gate). Required lazily: this module stays pure.
 function Teach.afterDoneOpen(id)
 	local gate=Teach.AfterDone[id]
 	if type(gate)~="string"then return false end
 	local ok,on=pcall(function()
 		local Onboard=require(script.Parent.Onboard)
+		if gate=="eggtime"then return Onboard.eggTimeOn()end
 		if gate=="gifthere"then return Onboard.giftHereOn()end
 		return Onboard.on(gate)
 	end)

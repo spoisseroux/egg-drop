@@ -86,4 +86,5 @@ function Config.start()
 	shared.start()
 end
 Config.command=shared.command
+Config.readback=shared.readback -- slice N1 (SLICE-N1-PLAN 1): the owner's test reply
 return Config

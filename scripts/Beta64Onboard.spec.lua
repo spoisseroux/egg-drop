@@ -39,7 +39,10 @@ return function(client)
 			ribbon=function(v)r.ribbon=v end,row=function()end,lead=function(t)table.insert(r.leads,t)end,
 			crank=function(kind,done)table.insert(r.cranks,{kind=kind,done=done})end,replay=function()end,
 			refused=function(why)table.insert(r.refusals,why)end,event=function(n)if n=="GiftParked"then r.parked+=1 end end,
-			mask=function()return 0 end,park=function()return true end})
+			mask=function()return 0 end,park=function()return true end,
+			-- slice N1 (SLICE-N1-PLAN 2): with gifthere off the first gift is "Come with me!" over the Bear (SliceN1 spec);
+			-- these pins keep the beta 64 path it falls back to when the Bear cannot lead (deps.come false)
+			come=function()return opts.come==true end})
 		function r.run(seconds)
 			local t=0
 			while t<seconds-1e-9 do r.now+=.25;t+=.25;r.chain:step(r.now)end

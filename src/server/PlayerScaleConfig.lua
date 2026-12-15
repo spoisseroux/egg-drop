@@ -175,6 +175,10 @@ function Config.command(message)
 	Config.publish()
 	return true
 end
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 1): the owner's test reply: the chat parse, and the value
+-- as published (the workspace attribute; nil with the build ceiling off).
+Config.parse=Scale.parse
+function Config.readback()return{{"scale",workspace:GetAttribute(Scale.Attribute)}}end
 -- Specs: the current resolved value.
 function Config.current()return current()end
 return Config

@@ -6,7 +6,7 @@
 --                 anything stored refuses); clear; the beta command's parse
 --   Hatching      inviteRecord (the candidate frozen, AlreadyRecorded inside the write, nothing paid), betaInviteClear
 --                 refused on the live place, the invite field outside `valid`, Build bumped
---   TeachMarks    inviteAsked (26) is an after-done latch gated per id on `invite` (eggTime stays on `gifthere`)
+--   TeachMarks    inviteAsked (26) is an after-done latch gated per id on `invite` (eggTime: `gifts` and `corner`, slice N1)
 --   Switches      invitedby default on, invite and dailybeat default off, appended last
 --   InviteHost    the join read and its retries, `joined` once, the record only on a new save with `invitedby` on, a
 --                 self-invite logs and records nothing, the one-shot landing attributes only with `invite` on, the
@@ -198,15 +198,21 @@ return function(server)
 		end)
 
 		-- ── TeachMarks and the switches ───────────────────────────────────────────────────────────────────────────────
-		test("TeachMarks: inviteAsked is bit 26, a valid mark, gated per id on `invite` (eggTime stays on gifthere)",function()
+		-- Slice N1 (SLICE-N1-PLAN 2): eggTime's gate is `eggtime` (Onboard.eggTimeOn: gifts and corner), open by default
+		-- with `gifthere` off
+		test("TeachMarks: inviteAsked is bit 26, a valid mark, gated per id on `invite` (eggTime on gifts and corner)",function()
 			assert(Teach.Bits.inviteAsked==26 and Teach.validId("inviteAsked"))
-			assert(Teach.AfterDone.inviteAsked=="invite"and Teach.AfterDone.eggTime=="gifthere"and Teach.AfterDone.eggTimeParked=="gifthere")
+			assert(Teach.AfterDone.inviteAsked=="invite"and Teach.AfterDone.eggTime=="eggtime"and Teach.AfterDone.eggTimeParked=="eggtime")
 			Onboard.inject(env())
 			assert(not Teach.afterDoneOpen("inviteAsked"),"invite defaults off")
 			Onboard.inject(env({invite=true}))
 			assert(Teach.afterDoneOpen("inviteAsked"))
-			Onboard.inject(env({invite=true,gifthere=false}))
+			Onboard.inject(env({invite=true,gifts=false}))
 			assert(Teach.afterDoneOpen("inviteAsked")and not Teach.afterDoneOpen("eggTime"),"each id its own gate")
+			Onboard.inject(env({invite=true,corner=false}))
+			assert(not Teach.afterDoneOpen("eggTime"),"no egg corner: no Egg time!")
+			Onboard.inject(env({gifthere=false}))
+			assert(Teach.afterDoneOpen("eggTime"),"gifthere off: Egg time! still latches")
 			Onboard.inject(env({invite=false}))
 			assert(not Teach.afterDoneOpen("inviteAsked")and Teach.afterDoneOpen("eggTime"))
 			assert(not Teach.afterDoneOpen("dress")and not Teach.afterDoneOpen("nope"))

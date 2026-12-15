@@ -158,7 +158,13 @@ SPECS = ["FirstSessionV4", "Retention3Server", "Retention4Server", "Retention5Se
          "Retention6Server", "Retention6CrossVersion",
          # Retention slice 7 (SLICE7-PLAN): invites (the join read, the record on a new save, the switches, the landing
          # one-shots, the client action's caps, Beat's label); and the live build v1211 keeping `invite` and bit 26.
-         "Invite7Server", "Invite7CrossVersion"]
+         "Invite7Server", "Invite7CrossVersion",
+         # Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md): the owner's test replies (TestReply, the configs'
+         # readback, InviteHost's say), gifthere off by default and Egg time! on its own gate.
+         "SliceN1Server"]
+# Slice V1 (artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md): the garden guests (GuestCast, GuestSchedule, GuestDirector,
+# GuestBake, the `guests` default).
+SPECS += ["GuestsServer"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -353,7 +359,12 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           # Retention slice 6: the pal in the nest, its rail line, the stamp-seven chip, the days bank tiles, Days together.
           "Retention6",
           # Retention slice 7 (SLICE7-PLAN): the invite client and the Daily picker's Beat line.
-          "Invite7"]
+          "Invite7",
+          # Slice N1 (SLICE-N1-PLAN): the first gift's "Come with me!" lead and its run from anywhere, Egg time! with gifthere
+          # off, the whistle's dock key hidden (the edge key kept), the test reply's chat line.
+          "SliceN1"]
+# Slice V1: the garden guests' client (GuestClient, the idle and walk beats a guest uses).
+CLIENT += ["GuestsClient"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -451,6 +462,10 @@ def client_modules():
                     "DaysClient.lua",
                     # Retention slice 7: the invite offers, the landing toasts, the Find line and Beat's line (Invite7 spec).
                     "InviteClient.lua", "DailyBeat.lua",
+                    # Slice N1: the owner's test reply line (SliceN1 spec).
+                    "TestReplyClient.lua",
+                    # Slice V1: the garden guests' client (GuestsClient spec).
+                    "GuestClient.lua",
                     # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
                     "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.

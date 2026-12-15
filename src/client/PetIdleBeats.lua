@@ -29,14 +29,21 @@ local function seedFor(visual)
 	return (math.abs(math.floor(visual.cosmeticSeed or 0)) + hash) % 2147483647
 end
 
-function Beats.weights(daylight)
-	return if type(daylight) == "number" and daylight < Beats.Night then Beats.NightWeights else Beats.DayWeights
+-- Garden guests (slice V1, FABLE-CALLS Job 2 habits): an optional per-visual {day, night} weight pair (visual.beatWeights);
+-- nil (every player's pet) is the tables above, unchanged.
+function Beats.weights(daylight, custom)
+	local night = type(daylight) == "number" and daylight < Beats.Night
+	if type(custom) == "table" then
+		local w = if night then custom.night else custom.day
+		if type(w) == "table" then return w end
+	end
+	return if night then Beats.NightWeights else Beats.DayWeights
 end
 
 -- Weighted pick that never returns `previous`. A wave without the owner standing
 -- near gives its weight to look (B2).
-function Beats.pick(random, daylight, previous, ownerNearStill)
-	local weights = Beats.weights(daylight)
+function Beats.pick(random, daylight, previous, ownerNearStill, custom)
+	local weights = Beats.weights(daylight, custom)
 	local total = 0
 	local function weightOf(kind)
 		if kind == previous then return 0 end
@@ -96,7 +103,7 @@ function Beats.step(visual, dt, eligible, ownerNearStill, stationary, daylight)
 		s.jitter = s.random:NextNumber(0, 2)
 	end
 	if stationary and s.idle > Beats.IdleAfter + s.jitter and s.clock - s.last >= Beats.Gap then
-		local kind = Beats.pick(s.random, daylight, s.previous, ownerNearStill)
+		local kind = Beats.pick(s.random, daylight, s.previous, ownerNearStill, visual.beatWeights)
 		s.kind, s.age, s.jitter, s.previous, s.landed = kind, 0, s.random:NextNumber(0, 2), kind, false
 		s.duration = if kind == "sit" then Beats.SitIn + s.random:NextNumber(Beats.SitHoldMin, Beats.SitHoldMax) + Beats.SitOut else Beats.Durations[kind]
 		s.side = if s.random:NextNumber() < .5 then -1 else 1

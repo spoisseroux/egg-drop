@@ -418,6 +418,9 @@ local Table={
   -- (pull, above) at the machine.
   hereSub="Tap to open it!",pullHere="Pick an egg!",pullHereSub="Stars turn the crank",
   atMachine="Open the egg machine!",atMachineSub="Your free egg is inside",nudge="For you!",throw="Throw it!",
+  -- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2, FABLE-CALLS.md Job 1): `gifthere` off, the Bear leads
+  -- the first gift to the machine; the bubble rides over it (the pet invites, never a button; paint stays the Paint gift's)
+  lead="Come with me!",leadSub="A gift at the egg machine!",leadNudge="Over here!",
   fetch="{pet} learned Fetch!",fetchSub="Throw the ball any time",
   freeEgg="Free egg!",wipe="{pet} is {colour}!",
   -- Spencer 2026-12-03: "it should say a gift from your pet"
@@ -1047,6 +1050,9 @@ Table.info.egg.paint={tagline="New colours and materials for your pet.",per="1 c
 Table.hatch.egg.paint={name="Customization Egg",line="New colours every day",
 	description="Hatches one of today's colours or materials for your pet. Now and then, a charm. Tap a pick to see it on.",
 	per="1 colour, material or charm per egg"}
+-- Garden guests (slice V1, FABLE-CALLS Job 2 "The tap card"): a guest card's look row, "{item} · {egg}" (the egg names are
+-- hatch.egg.outfit / paint / name).
+Table.inspect.fromEgg="{item} · {egg}"
 -- Beta 57 notes ("dont we need a names egg??"; Spencer: "Yes, add it"): the Names Egg on Hatch eggs (RackShop.namesOdds,
 -- InfoCards "name"). The pieces themselves stay proper names in NameCatalog.
 Table.hatch.egg.name={name="Names Egg",line="A name piece",

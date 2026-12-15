@@ -106,7 +106,8 @@ return function(client)
 			deckNext=function()return false end,ribbon=function()end,row=function()end,lead=function(t)table.insert(r.leads,t)end,
 			crank=function(kind,done,ask)table.insert(r.cranks,{kind=kind,done=done,ask=ask})end,replay=function()end,
 			refused=function(why)table.insert(r.refusals,why)end,mask=function()return r.mask end,park=function()return true end,
-			pet=function()return "pip"end,hiAllowed=function()return r.allowed end})
+			pet=function()return "pip"end,hiAllowed=function()return r.allowed end,
+			come=function()return false end}) -- slice N1: the beta 66 words (the come lead's are the SliceN1 spec's)
 		function r.run(seconds)
 			local t=0
 			while t<seconds-1e-9 do r.now+=.1;t+=.1;r.chain:step(r.now)end

@@ -8,6 +8,10 @@ every run byte-identical.
   Uncommon  a brighter pop, a rising three-note chime and glitter    1.25 s, hit at 0.00
   Rare      a harp run and shimmer rising into the pop and a big     2.70 s, hit at 0.70
             chord chime, an answering twinkle and a long glitter tail
+  Glimmer   a slower two-octave harp rise, a 0.45 s held breath, the     3.60 s, hit at 1.40
+            pop under a three-bell C major chord, a glass shimmer tail
+            (FABLE-BRIEFS 3.2; written by scripts/synth_glimmer_and_sneeze.py,
+            not by this script's main, so the three masters above stay as they are)
 
 Each tier contains the tier below it (pop -> pop + chime + sparkle -> rise + pop + big
 chime + sparkle), all in C major pentatonic, so they sound like one family and climb.
@@ -31,9 +35,9 @@ MASTERS = os.path.join(ROOT, "assets", "audio", "custom")
 OUT = os.path.join(ROOT, "artifacts", "hatch-sounds-2026-11-15")
 BODY = os.path.join(ROOT, "assets", "audio", "original-2026-11-14", "hatch-v3", "hatch-material-v3-tightened-burst.wav")
 SR = 44100
-HIT = {"common": 0.0, "uncommon": 0.0, "rare": 0.70}
+HIT = {"common": 0.0, "uncommon": 0.0, "rare": 0.70, "glimmer": 1.40}
 # Suggested playback gains (HatchRarityCue events), also used for the in-context mixes.
-GAIN = {"common": 0.55, "uncommon": 0.75, "rare": 1.0}
+GAIN = {"common": 0.55, "uncommon": 0.75, "rare": 1.0, "glimmer": 1.0}
 BURST = 0.98   # HatchRarityCue.BurstAt
 
 # C major pentatonic, equal temperament.
@@ -223,6 +227,52 @@ def rare(rng):
         add(x, bell(NOTE[name], 0.7, 0.22, bright=0.6, detune=4), hit + at, gain)
     add(x, glitter(rng, 1.55, 30), hit + 0.07, 0.17)
     return finish(reverb(x, 0.22, 1.0, 0.80), release=0.55)
+
+
+def glass(freq, seconds, attack, tau, cents=7.0):
+    """A rubbed wine-glass note: two pure sines a few cents apart, so it swells in slowly and
+    beats. No strike."""
+    t = np.arange(int(round(seconds * SR))) / SR
+    env = (0.5 - 0.5 * np.cos(np.pi * np.minimum(1, t / attack))) * np.exp(-t / tau)
+    pair = tone(freq * 2 ** (-cents / 2400), seconds) + tone(freq * 2 ** (cents / 2400), seconds, 2.1)
+    return 0.5 * pair * env
+
+
+def glimmer(rng):
+    """The tier above Rare (1 in 500). Rare's shape, stretched: the run takes its time, then
+    0.45 s of held breath (only the harp's room tail), and the hit is a clear triad, not a
+    stack of octaves, with glass that swells in after it. The triad is HatchSting's resolve
+    (24, 28, 31 semitones: C, E, G)."""
+    hit = HIT["glimmer"]
+    rise_end = hit - 0.45
+    x = buf(3.60)
+    # Two octaves of pentatonic harp, C5 to C7, speeding up; the top four get a bell glint.
+    run = ["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6", "G6", "A6", "C7"]
+    for i, name in enumerate(run):
+        u = i / (len(run) - 1)
+        at = 0.015 + (rise_end - 0.06) * (1 - (1 - u) ** 1.45)
+        add(x, harp(NOTE[name], 0.60, 0.19), at, 0.20 + 0.28 * u)
+        if i >= len(run) - 4:
+            add(x, bell(NOTE[name] * 2, 0.30, 0.07, bright=0.5), at, 0.05 + 0.03 * (i - len(run) + 4))
+    # The breath of shimmer under the run, climbing, cut where the run ends.
+    n = int(round(rise_end * SR))
+    u = np.arange(n) / n
+    swell = u ** 2.4 * np.minimum(1, (1 - u) / 0.04)
+    low, mid, high = (band_noise(rng, rise_end, a, b) for a, b in ((1800, 3600), (3600, 7000), (7000, 13000)))
+    shimmer = low * np.clip(1 - 2 * u, 0, 1) + mid * (1 - np.abs(2 * u - 1)) + high * np.clip(2 * u - 1, 0, 1)
+    add(x, shimmer * swell, 0.0, 0.13)
+    # The hit: the family pop with weight, and three bells, strummed, ringing long.
+    add(x, pop(rng, 0.90, weight=0.62), hit, 0.90)
+    for i, (name, gain, tau) in enumerate((("C6", 0.46, 0.95), ("E6", 0.40, 0.90), ("G6", 0.38, 0.85))):
+        add(x, bell(NOTE[name], 2.15, tau, bright=1.5, detune=(6, -5, 7)[i]), hit + 0.004 + i * 0.014, gain)
+    # The glass tail: the same triad an octave and two up, swelling in after the strike.
+    for name, at, gain in (("C7", 0.10, 0.165), ("E7", 0.22, 0.140), ("G7", 0.34, 0.120), ("C8", 0.50, 0.085)):
+        add(x, glass(NOTE[name], 1.95 - at, 0.32, 0.62), hit + at, gain)
+    air = band_noise(rng, 1.6, 8000, 14000)
+    t = np.arange(len(air)) / SR
+    add(x, air * np.minimum(1, t / 0.25) * np.exp(-t / 0.45), hit + 0.05, 0.034)
+    add(x, glitter(rng, 1.90, 40, lean=1.4), hit + 0.09, 0.27)
+    return finish(reverb(x, 0.24, 1.1, 0.82), release=0.70)
 
 
 def write_wav(path, x):

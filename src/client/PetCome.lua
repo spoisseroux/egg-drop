@@ -44,6 +44,10 @@ Come.NoteVolume=.3
 Come.Answer=table.freeze({cue="pet",pitch=1.12,volume=.26})
 Come.Land=table.freeze({cue="land",pitch=1.3,volume=.22})
 Come.Ring=table.freeze({size=5,life=1,from=.7,to=1.15,thick=6,see=.1,color=Color3.fromHex("#FF8FC0")})
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 3; Spencer's beta (89) note 5: the whistle duplicates follow):
+-- the dock key is never shown (built as before, Visible false); Come.showKey, the edge key (its tap calls), the stand-still
+-- walk-over and the arrival run stay.
+Come.DockKey=false
 
 local function call(fn,...)
 	if type(fn)~="function"then return nil end
@@ -316,8 +320,9 @@ function Come:step(dt,camera)
 	local reduced=call(d.reduced)==true
 	local color=pet and call(d.color,pet)or nil
 	if self.key then
-		if self.key.Visible~=show then self.key.Visible=show end
-		if show then self:paintKey(now)end
+		local dock=show and Come.DockKey==true -- slice N1 3: the dock key hidden; the edge key below still reads `show`
+		if self.key.Visible~=dock then self.key.Visible=dock end
+		if dock then self:paintKey(now)end
 	end
 	-- the edge key: my pet off screen, the trail chip not showing
 	local edgeAt=nil

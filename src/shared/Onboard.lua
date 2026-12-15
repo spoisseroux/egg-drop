@@ -137,7 +137,10 @@ end
 -- Retention slice 7 (architect review 7.3): `invitedby` (the join's referral recorded on a new save, nothing paid) ships ON
 -- with the build so no Roblox-menu invite is lost; `invite` (the three offers, the prompt and the landing toasts) and
 -- `dailybeat` ship OFF until Spencer OKs the line and Fable's render review (the beta turns them on in its config).
-Onboard.Defaults=table.freeze({petfirst=true,gifthere=true,handoff=true,nestpal=true,days=true,invitedby=true,invite=false,dailybeat=false})
+-- Slice N1 (artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md 2; Spencer's beta (89) note 2): `gifthere` ships OFF: the
+-- first gift's Bear runs to its spot by the machine and the player follows ("Come with me!"), no hop. A ConfigService
+-- `onboard_gifthere` true still turns the hop back on. "Egg time!" no longer rides it (Onboard.eggTimeOn).
+Onboard.Defaults=table.freeze({petfirst=true,gifthere=false,handoff=true,nestpal=true,days=true,invitedby=true,invite=false,dailybeat=false})
 function Onboard.attribute(feature)return Onboard.Attributes[feature]end
 function Onboard.key(feature)return Onboard.Keys[feature]end
 
@@ -211,6 +214,9 @@ function Onboard.order3On()return Onboard.on("order3")and Onboard.on("teach")end
 -- Slice 3: R3 rides the guide's "Pet me!"; R4 rides the gift chain and the egg corner (the machine it hops to).
 function Onboard.petFirstOn()return Onboard.on("petfirst")and Onboard.on("guide")end
 function Onboard.giftHereOn()return Onboard.on("gifthere")and Onboard.on("gifts")and Onboard.on("corner")end
+-- Slice N1 (SLICE-N1-PLAN 2): "Egg time!" (GiftChain's pullDue, TeachMarks' eggTime latches) has its own gate: the gift
+-- chain and the egg corner it walks to, never `gifthere` (off by default now).
+function Onboard.eggTimeOn()return Onboard.on("gifts")and Onboard.on("corner")end
 -- Slice 5 (SLICE5-PLAN, R6): Onboard.on("handoff") is read through the client's OnboardHandoff.session() only (captured
 -- once a session, at the crack or the needs' first ready); the server never reads it.
 -- ── Retention slice 4: the R5 split (SLICE4-PLAN, "Revised after the architect review") ──────────────────────────────

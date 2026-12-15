@@ -96,6 +96,7 @@ local shared = Config.new({ service = function() return game:GetService("ConfigS
 	wait = task.wait, spawn = task.spawn, now = os.clock, ceiling = function() return Config.ceiling() end, warn = warn })
 Config.start = shared.start
 Config.command = shared.command
+Config.readback = shared.readback -- slice N1 (SLICE-N1-PLAN 1): the owner's test reply
 
 -- Is the Welcome round on the client sim for this player (read once, in reset())? Never errors.
 function Config.on(player)
