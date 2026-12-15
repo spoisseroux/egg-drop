@@ -63,7 +63,7 @@ return function(server)
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
 		test("switch: comeback appended last, Onboard_comeBack / onboard_comeback, an explicit false default",function()
-			assert(Onboard.Features[#Onboard.Features]=="comeback","appended, nothing renumbered")
+			assert(table.find(Onboard.Features,"comeback")==table.find(Onboard.Features,"dailybeat")+1,"appended after dailybeat, nothing renumbered (slice 9 appends awayfinds)")
 			assert(Onboard.Attributes.comeback=="Onboard_comeBack"and Onboard.Keys.comeback=="onboard_comeback")
 			assert(Onboard.Defaults.comeback==false,"explicit =false (a missing key resolves ON otherwise)")
 			assert(Onboard.BetaDefaults.comeback==true)

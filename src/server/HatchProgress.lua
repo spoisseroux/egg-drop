@@ -131,7 +131,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261217 -- retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261218 -- retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -443,6 +443,8 @@ function Hatching.load(userId, profile, adapter)
 	local function note(name) if not table.find(repairs, name) then table.insert(repairs, name) end end
 	local function acquire(previous)
 		repairs, failing = {}, nil
+		-- Retention slice 9 (AwayState): the save's lastAt as this acquire read it, before any lease renew stamps a new one
+		handle.joinLastAt = if type(previous) == "table" and type(previous.hatching) == "table" and type(previous.hatching.lastAt) == "number" then previous.hatching.lastAt else nil
 		local root = if type(previous) == "table" then clone(previous) else legacyRecord(profile)
 		local state = root.hatching
 		-- Slice H1 (code review): a record a newer build stamped keeps every field as written. The repairs below still
@@ -688,6 +690,11 @@ function Hatching.public(handle)
 		public.days = DaysState.public(state, today, handle.daysTicked == today, state.stamps, { outfit = Hatching.daysOutfitOn() })
 		-- "I missed you!" (Fable 4): this session's tick came after a gap of 2 or more game days (never how many)
 		if public.days and public.days.ticked then public.days.missed = (handle.daysGap or 0) >= 2 end
+	end
+	-- Retention slice 9 (Onboard `awayfinds`, AwayState.public): today's find paid, and a paid find not opened yet (any day).
+	-- Off: no key (ComeBack's row 6 skips). Nil until the save has graduated.
+	if Onboard.on("awayfinds") then
+		public.away = require(script.Parent.AwayState).public(state, dayOf(handle.adapter.now()), handle.userId, handle.awaySeen)
 	end
 	-- Slice G2 (G2 rows 2, 4; GrowState.public): each owned pet's day, shown stage and celebrated stage (off: no key).
 	if GrowState.on() then public.grow = GrowState.public(state) end
@@ -2768,6 +2775,73 @@ function Hatching.studioGrantStat(handle, petId, statId, xp)
 	end, candidate)
 end
 
+-- Away finds (retention slice 9, PLAN-RETENTION row 9; AwayState, AwayHost): the find's pay, one write at load. The
+-- Stars are worked out from the join's lastAt (handle.joinLastAt, read by the acquire before any renew), frozen in the
+-- candidate with the switch, the game day and the pet out; inside the write AwayState.pay checks the day, the graduation
+-- and "not paid today" again (AlreadyToday: no write). Once a session (handle.awayDone): a session across the game day
+-- never pays twice on one absence. -> ok, reason, info ({stars, xp, repaired, bucket}; ok only).
+function Hatching.awayPay(handle)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local AwayState = require(script.Parent.AwayState)
+	local now = handle.adapter.now()
+	local day = dayOf(now)
+	local signature = "away:" .. day
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	local candidate
+	if pending then candidate = pending.candidate
+	else
+		if handle.awayDone then return false, "AlreadySession" end
+		local stars, tier = AwayState.owed(handle.state, { today = day, lastAt = handle.joinLastAt, now = now })
+		if stars == nil then return false, tier end
+		candidate = table.freeze({ day = day, stars = stars, on = Onboard.on("awayfinds"), pet = statPet(handle), xpDay = day,
+			bucket = if type(tier) == "table" then tier.bucket else nil })
+	end
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		if dayOf(handle.adapter.now()) ~= c.day then return false, "DayChanged" end
+		local done, result = AwayState.pay(state, c)
+		if not done then return false, result end
+		-- code review 1: the pay write also stamps lastAt, so a crash before the first renew (around 05:00 UTC) can never
+		-- pay the same absence again on the new day
+		state.lastAt = math.floor(handle.adapter.now())
+		info = result
+		return true
+	end, candidate, nil, nil, signature)
+	if ok then
+		handle.awayDone = true
+		if info then info.bucket = candidate.bucket end
+	end
+	return ok, reason, if ok then info else nil
+end
+-- The bundle's tap (the client's "awaySeen"): memory only, merged into the save by the next lease renew or the release
+-- (no write of its own). Hidden from the snapshot at once. -> true when it changed something.
+function Hatching.awaySeen(handle, day)
+	if type(handle) ~= "table" or type(handle.state) ~= "table" or type(day) ~= "string" or #day > 16 then return false end
+	local open = require(script.Parent.AwayState).public(handle.state, dayOf(handle.adapter.now()), handle.userId, handle.awaySeen)
+	if not (open and open.open and open.open.day == day) then return false end
+	handle.awaySeen = day
+	return true
+end
+-- Beta place or Studio, the owner (`/away <hours>`; `env` as betaUnlockAll): the join's lastAt moved to `hours` ago and the
+-- stored find day cleared (one write, only when there is a field), so AwayHost pays again within seconds.
+function Hatching.betaAway(handle, hours, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if type(hours) ~= "number" or hours ~= hours or hours < 0 or hours > 2160 then return false, "InvalidAway" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local AwayState = require(script.Parent.AwayState)
+	if handle.state.away ~= nil then
+		local ok, why = transact(handle, "betaaway:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+			return AwayState.betaClear(state)
+		end, table.freeze({}))
+		if not ok then return false, why end
+	end
+	handle.joinLastAt = math.floor(handle.adapter.now() - hours * 3600)
+	handle.awayDone, handle.awaySeen = nil, nil
+	return true, "Saved"
+end
+
 local function maintain(handle, releasing)
 	if handle.busy then return false, "Busy" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
@@ -2776,6 +2850,7 @@ local function maintain(handle, releasing)
 	-- PLAN-ONE-ENTRY "Revised": the lease write carries the tapped keys (no revision bump), pcall-wrapped so a failed
 	-- merge never fails the lease.
 	local seen, seenWritten = seenCopy(handle), nil
+	local awaySeen, awayWritten = handle.awaySeen, nil -- retention slice 9: the away find's tap
 	local ok, record = pcall(handle.adapter.update, handle.key, function(previous)
 		seenWritten = nil
 		if type(previous) ~= "table" or not fenced(handle, previous.hatching, handle.adapter.now()) then return nil end
@@ -2790,12 +2865,20 @@ local function maintain(handle, releasing)
 			if pcall(Hatching.mergeFresh, merged, seen) then root.hatching = merged; seenWritten = seen
 			else warn("Egg Drop: fresh merge skipped") end
 		end
+		-- Retention slice 9 (AwayState.markSeen): the away find's tap held in memory rides this write (pcall: never fails it)
+		awayWritten = nil
+		if awaySeen ~= nil then
+			local merged = clone(root.hatching)
+			if pcall(function() return require(script.Parent.AwayState).markSeen(merged, awaySeen) end) then root.hatching = merged; awayWritten = awaySeen
+			else warn("Egg Drop: away seen merge skipped") end
+		end
 		return root
 	end)
 	handle.busy = false
 	if ok and record and record.hatching and record.hatching.lease.token == handle.token then
 		accept(handle, record)
 		seenMerged(handle, seenWritten)
+		if awayWritten ~= nil and handle.awaySeen == awayWritten then handle.awaySeen = nil end -- slice 9: now in the save
 		if handle.pending and committed(handle.pending,handle.state)then
 			handle.pending = nil
 		end

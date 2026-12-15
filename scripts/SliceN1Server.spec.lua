@@ -53,6 +53,8 @@ return function(server)
 			{"/days 2",require(server.DaysState).parse},
 			{"/grow 7",require(server.GrowState).parse}, -- slice G2
 			{"/moment sneeze",require(server.GardenMoments).parse}, -- slice M1
+			{"/palcard",require(server.PalCard).parse}, -- retention slice 12a
+			{"/away 5",require(server.AwayState).parse}, -- retention slice 9
 			{"/stars 500",function(m)return string.match(m,"^%s*/stars%s+(%d+)%s*$")end},
 			{"/nest ready",function(m)return string.match(m,"^/nest%s+ready%s*$")end},
 		}

@@ -22,7 +22,9 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	thisweek=true,rack=true,hour=true,catchup=true,rarehatch=true,hush=true,tier=true,tierpets=true,scale=true,petscale=true,den=true,
 	netsim=true,freshsave=true,stars=true,unlockall=true,dailyegg=true,invite=true,nest=true,days=true,levels=true,
 	grow=true, -- slice G2: GrowState.parse ("/grow <n>", "/grow clear")
-	moment=true}) -- slice M1: GardenMoments.parse ("/moment <name>")
+	moment=true, -- slice M1: GardenMoments.parse ("/moment <name>")
+	palcard=true, -- retention slice 12a: PalCard.parse ("/palcard")
+	away=true}) -- retention slice 9: AwayState.parse ("/away <hours>")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})
 

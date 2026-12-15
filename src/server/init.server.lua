@@ -932,6 +932,12 @@ local function publishNursery(board)
 	board.folder:SetAttribute("MasteryRanks", HttpService:JSONEncode(state.masteryRanks or {}))
 
 	board.folder:SetAttribute("MasteryMask", masteryMask)
+	-- Retention slice 12a (PalCard, Alive `palcard`; off: nothing built, no DataStore opened): the card a friend may read
+	-- later, from this publish while the save is Ready; written at most every 5 min and only on a change. Never fails this.
+	pcall(function()
+		local PalCard = require(script.PalCard)
+		PalCard.shared():note(board.player.UserId, board.nursery.status == "Ready" and not board.closing, function() return PalCard.fromBoard(board) end)
+	end)
 end
 
 -- The First Hatch (artifacts/onboarding-2026-11-26/PLAN.md; Spencer: "three combos and the egg hatches"): with
@@ -1228,9 +1234,11 @@ local function logReturn(player, board, lastAt)
 	pcall(function()
 		local state = board.nursery.state
 		local now = DateTime.now().UnixTimestampMillis / 1000
+		-- Retention slice 9 (AwayHost.waiting; Onboard `awayfinds`): field 2 says "find" when an away find waits for this join
+		local okAway, awayFind = pcall(function() return require(script.AwayHost).waiting(state, lastAt, now, require(ReplicatedStorage.Shared.Onboard).on("awayfinds")) end)
 		local name, value, fields = require(script.ReturnVisit).event({ lastAt = lastAt, nest = state.nest,
 			dailyClaimDay = state.dailyClaimDay }, now, { dayOf = require(ReplicatedStorage.Shared.DailyContracts).dayOf,
-			nestReady = require(ReplicatedStorage.Shared.Nest).ready })
+			nestReady = require(ReplicatedStorage.Shared.Nest).ready, awayFind = okAway and awayFind == true })
 		if name then Economy.event(player, name, value, fields) end
 	end)
 end
@@ -1605,6 +1613,39 @@ local function addPlayer(player)
 				token.done(if ok then "[Moment] /moment " .. name .. ": playing" else "[Moment] /moment " .. tostring(name) .. " not played: " .. tostring(why))
 			end)
 		end)
+		-- Retention slice 12a (PalCard): "/palcard" says this player's card as last built and whether it is written.
+		player.Chatted:Connect(function(message)
+			local PalCard = require(script.PalCard)
+			pcall(reply.run, message, PalCard.parse(message), function(token)
+				local text = PalCard.shared():describe(player.UserId)
+				print(text); token.done(text)
+			end)
+		end)
+		-- Retention slice 9 tests (AwayState.parse; Nursery.betaAway refuses the live place again): "/away <hours>" moves this
+		-- join's lastAt back that many hours and clears the stored find day, so AwayHost pays again within a few seconds
+		-- (2 Stars from 4 h, 3 from 8 h, 5 from 24 h; under 4 h nothing). Needs Onboard `awayfinds` and a graduated save.
+		player.Chatted:Connect(function(message)
+			local hours = require(script.AwayState).parse(message)
+			pcall(reply.run, message, hours ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Away] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaAway, board.nursery, hours)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					if garden.awayHost then garden.awayHost:reset(board) end
+					publishNursery(board); publishState(board)
+					local stars = require(script.AwayState).stars(hours * 3600)
+					local on = require(ReplicatedStorage.Shared.Onboard).on("awayfinds")
+					say(string.format("[Away] /away: away %s h (pays %d Stars%s)", tostring(hours), stars,
+						if on then ", within a few seconds" else "; awayfinds is OFF here"))
+				else
+					say("[Away] /away not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
@@ -1739,6 +1780,10 @@ local function closeBoard(board)
 	if board.closing then return end
 	closing[board] = true
 	board.closing = true
+	-- Retention slice 12a (PalCard, code review 5): the player's card entry leaves the tracker now, before anything below
+	-- can throw, so a close that never finishes leaks nothing; the leave write after the release gets it.
+	board.palCard = false
+	pcall(function() board.palCard = require(script.PalCard).shared():take(board.player.UserId) end)
 	-- B2: a lockstep round's reward held for the save is settled now, so CloseProgress.drain saves it.
 	if board.lockstep and board.lockstep.rewardHeld then
 		board.lockstep.rewardHeld = false
@@ -1850,6 +1895,14 @@ local function closeBoard(board)
 			timeout = CloseProgress.remaining(settled),
 		})
 		if not ok then warn("Egg Drop close save did not finish:", reason) end
+		-- Retention slice 12a (PalCard): the leave write, after the release above and only when it released; spawned (it
+		-- never holds closing[board] or BindToClose), in pcall, skipped while shutting down, under the Set budget reserve
+		-- (one more per release still pending) or with no change. Never touches the save.
+		do
+			local released, pending = ok == true and reason == "Released", -1
+			for _ in pairs(closing) do pending += 1 end
+			task.spawn(pcall, function() require(script.PalCard).shared():leave(board.player.UserId, released, pending, board.palCard or false) end)
+		end
 		closing[board] = nil
 	end)
 end
@@ -2820,6 +2873,19 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if #list>0 and Nursery.freshSeen(board.nursery,list)then
 			-- the snapshot the cheap way (as the "snapshot" action): no publishPetAppearance, nothing saved
 			board.nursery.passMultiplier=StoreService.boost(board).multiplier
+			local state=Nursery.public(board.nursery);if board.nurseryBusy then state.status="Busy"end
+			nurserySnapshot:FireClient(player,state)
+		end
+		return
+	end
+	-- Retention slice 9 (AwayState): value = {day}, the away find's bundle opened. Memory only (Nursery.awaySeen), merged into
+	-- the save by the next lease renew or the release: never a write of its own. Its own throttle; the snapshot answers.
+	if action=="awaySeen"then
+		local now=os.clock()
+		if now-(board.lastAwaySeen or -math.huge)<.5 then return end
+		board.lastAwaySeen=now
+		local day=if type(value)=="table"and type(value.day)=="string"then value.day else nil
+		if day and Nursery.awaySeen(board.nursery,day)then
 			local state=Nursery.public(board.nursery);if board.nurseryBusy then state.status="Busy"end
 			nurserySnapshot:FireClient(player,state)
 		end
@@ -3825,6 +3891,14 @@ do
 	end)
 	if not ok then warn("[Days] not mounted: " .. tostring(problem)) end
 end
+-- Away finds (retention slice 9, Onboard `awayfinds`): the find's Stars paid in one write at load (AwayHost).
+do
+	local ok, problem = pcall(function()
+		garden.awayHost = require(script.AwayHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
+			publishNursery = publishNursery, publishState = publishState, economy = Economy })
+	end)
+	if not ok then warn("[Away] not mounted: " .. tostring(problem)) end
+end
 -- Invites (retention slice 7, SLICE7-PLAN 7.3/7.5, architect review 7.3-7.6; Onboard `invitedby` and `invite`): the join's
 -- referral read, logged and recorded on a new save (nothing paid), and the one-shot landing toasts (InviteHost).
 do
@@ -4379,6 +4453,7 @@ if RunService:IsStudio() then
 end
 
 game:BindToClose(function()
+	pcall(function() require(script.PalCard).shared():shutdown() end) -- retention slice 12a: no card writes from here on
 	for _, board in pairs(boards) do closeBoard(board) end
 	local deadline = os.clock() + 25
 	while next(closing) and os.clock() < deadline do task.wait(.1) end

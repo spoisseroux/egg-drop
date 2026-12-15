@@ -176,6 +176,12 @@ SPECS += ["MomentsServer"]
 # The retention Comeback slice: the `comeback` switch (live off, beta and Studio on), day 14's gated Outfit Egg, and the
 # live build v1211 keeping days.eggs.outfit.
 SPECS += ["ComebackServer", "ComebackCrossVersion"]
+# Retention slice 9, away finds: the `awayfinds` switch, AwayState's tiers and fail-closed read, the pay at load, the
+# farm and the lock, the tap's seen on the renew, AwayHost; and the live build v1211 keeping `away`.
+SPECS += ["AwayServer", "AwayCrossVersion"]
+# Retention slice 12a (PLAN-RETENTION 12a): the PalCard writer (switch, card shape and size, throttle, Ready gate, the
+# leave write, errors, userIds, the fail-closed read).
+SPECS += ["PalCardServer"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -385,6 +391,8 @@ CLIENT += ["MomentsClient"]
 # The retention Comeback slice (artifacts/handoff-2026-12/PLAN-RETENTION.md): the picker's order and skip rules, the slot,
 # the HUD chip's rules, the card's line, the Outfit Egg in the days bank.
 CLIENT += ["Comeback"]
+# Retention slice 9: away finds on the client (the snapshot view, the phases, the line, ComeBack row 6, the caps).
+CLIENT += ["AwayFinds"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -596,6 +604,8 @@ def client_modules():
         + host[start:stop] + "\nend")
     # The retention Comeback slice: the one Tomorrow line's picker (Comeback spec; CoachCards and DaysClient require it).
     out["client/ComeBack"] = (ROOT / "src/client/ComeBack.lua").read_text(encoding="utf-8")
+    # Retention slice 9: the away find's bundle (AwayFinds spec; RoomView requires it).
+    out["client/AwayClient"] = (ROOT / "src/client/AwayClient.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

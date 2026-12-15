@@ -5,6 +5,7 @@
 --   field 1   how long away, a bucket ("<1h", "1-4h", "4-24h", "1-2d", "2-7d", "7d+")
 --   field 2   what was waiting for them: "pal" (the nest egg ready holds the night-one pal, slice 6), "egg" (a nest egg
 --             ready), "stamp" (today's stamp not claimed), "none"
+--             (retention slice 9: "find", an away find waiting, deps.awayFind; after "pal" and "egg", before "stamp")
 --   field 3   where the join came from: "none" until pings (R7) and invites (S2) add their launch data
 -- Nil (no event) for a save with no valid `lastAt`. Never throws on a malformed save.
 local Return = {}
@@ -38,6 +39,9 @@ function Return.event(state, now, deps, source)
 	end)
 	if okEgg and egg then
 		waiting = if type(state.nest.gift) == "string" and string.sub(state.nest.gift, 1, 4) == "pet:" then "pal" else "egg"
+	elseif deps.awayFind == true then
+		-- retention slice 9: an away find waits (AwayHost.waiting; the switch on), after the nest's, before the stamp
+		waiting = "find"
 	else
 		local okStamp, stamp = pcall(function()
 			return type(state.dailyClaimDay) == "string" and state.dailyClaimDay ~= deps.dayOf(now)

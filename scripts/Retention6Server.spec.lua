@@ -233,7 +233,7 @@ return function(server)
 
 		-- ── The switches ──────────────────────────────────────────────────────────────────────────────────────────────
 		test("switches: nestpal and days appended, attributes, keys, default on; explicit false is off",function()
-			local n=#Onboard.Features
+			local n=table.find(Onboard.Features,"comeback")
 			assert(Onboard.Features[n-5]=="nestpal"and Onboard.Features[n-4]=="days","slice 7 appends invitedby, invite and dailybeat after them; Comeback appends comeback")
 			assert(Onboard.Attributes.nestpal=="Onboard_nestPal"and Onboard.Attributes.days=="Onboard_days")
 			assert(Onboard.Keys.nestpal=="onboard_nestpal"and Onboard.Keys.days=="onboard_days")

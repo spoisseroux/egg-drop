@@ -188,6 +188,12 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 		local okGrow,grow=pcall(function()return require(script.Parent.GrowClient).new(self,{gui=function()return gui.Parent end})end)
 		if okGrow then self.grow=grow else warn("[Grow] "..tostring(grow))end
 	end
+	-- Retention slice 9 (Onboard `awayfinds`, snapshot-driven): the away find's leaf bundle, carried, dropped and opened
+	-- (AwayClient). No public.away (off): nothing drawn or sent.
+	do
+		local okAway,away=pcall(function()return require(script.Parent.AwayClient).new(self)end)
+		if okAway then self.away=away else warn("[Away] "..tostring(away))end
+	end
 	-- Slice M1 (PLAN-G2-M1-R1 M1; Alive `moments`): the cute moments on my pet and the camera's moment and sit leans
 	-- (MomentsClient; PetCamera reads lean()). Off: one cached read a frame, nothing drawn, sent or listened to.
 	do
@@ -550,6 +556,11 @@ function Room:garden1Step(dt)
 	if self.grow then
 		local okGrow,problem=pcall(self.grow.step,self.grow)
 		if not okGrow and not self.growWarned then self.growWarned=true;warn("[Grow] step: "..tostring(problem))end
+	end
+	-- Retention slice 9: the away find's bundle (no public.away: nothing)
+	if self.away then
+		local okAway,problem=pcall(self.away.step,self.away)
+		if not okAway and not self.awayWarned then self.awayWarned=true;warn("[Away] step: "..tostring(problem))end
 	end
 	-- Slice M1: the cute moments (off: one cached read)
 	if self.moments then
@@ -1841,6 +1852,7 @@ function Room:destroy()
 	if self.mineMarker then self.mineMarker:destroy();self.mineMarker=nil end
 	if self.petCome then self.petCome:destroy();self.petCome=nil end
 	if self.grow then self.grow:destroy();self.grow=nil end -- slice G2
+	if self.away then self.away:destroy();self.away=nil end -- retention slice 9
 	if self.moments then self.moments:destroy();self.moments=nil end -- slice M1
 	self.petCamera=nil
  if self.care then self.care:destroy();self.care=nil end

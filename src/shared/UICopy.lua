@@ -1155,6 +1155,11 @@ Table.comeBack={egg="Your Bonus Egg hatches in {hours} h.",eggMinutes="Your Bonu
 -- Retention slice 13a (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 5, Fable's words and caps 24 / 56 / 12): the
 -- card of your other pal while it roams the garden as a guest ({pet} and {other} are species names). No guest tag.
 Table.guest={mine={title="Your {pet}",line="Playing in the garden while {other} is with you.",switch="Switch pal"}}
+-- Retention slice 9, away finds (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 2, Fable's words and caps: bubble 24,
+-- line 64, things 20, promise 56, open 8). Each thing is a whole phrase with its article. Never a word about "missed".
+Table.away={bubble="Look what I found!",line="{pet} found {thing} while you were away! +{count} ★",
+ promise="{pet} will look for treasure while you're away.",open="Open",
+ thing={pebble="a shiny pebble",acorn="an acorn",feather="a soft feather",shell="a smooth shell",leaf="a curly leaf"}}
 UICopy.Table=freeze(Table)
 
 local warned={}

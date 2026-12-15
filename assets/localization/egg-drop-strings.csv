@@ -1,4 +1,13 @@
 Key,Source,Context,Example
+ui.away.bubble,Look what I found!,,Menu text
+ui.away.line,{pet} found {thing} while you were away! +{count} ★,,Menu text; e.g. Bear found {thing} while you were away! +3 ★
+ui.away.open,Open,,"Menu text; also ui.deck.quests.open, ui.things.open"
+ui.away.promise,{pet} will look for treasure while you're away.,,Menu text; e.g. Bear will look for treasure while you're away.
+ui.away.thing.acorn,an acorn,,Menu text
+ui.away.thing.feather,a soft feather,,Menu text
+ui.away.thing.leaf,a curly leaf,,Menu text
+ui.away.thing.pebble,a shiny pebble,,Menu text
+ui.away.thing.shell,a smooth shell,,Menu text
 ui.bond.level,Bond level {count},,"Menu text; e.g. Bond level 3; also ui.bond.levelUpPlain, ui.inspect.bond"
 ui.bond.levelUp,Bond level {count} · New trick: {name},,Menu text; e.g. Bond level 3 · New trick: Pet Park
 ui.bond.max,Lv {count} · more soon,,Menu text; e.g. Lv 3 · more soon
@@ -412,7 +421,6 @@ ui.deck.praise.bubbly,Bubbly!,,"Pocket Deck round screen: goal instructions ({ba
 ui.deck.praise.fizzy,Fizzy!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.praise.sky,Sky high!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.praise.sparkly,Sparkly!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
-ui.deck.quests.open,Open,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.things.open"
 ui.deck.stars.goals,Goals,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.headline.one,ROUND WON!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.stars.headline.three,PERFECT ROUND!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"

@@ -26,7 +26,7 @@ return function(client)
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
 		test("switch: handoff appended, its attribute and key, default on since L1 (missing or malformed), the override wins",function()
-			assert(Onboard.Features[#Onboard.Features-6]=="handoff","appended last (slices 6 and 7 append nestpal, days, invitedby, invite and dailybeat after it; Comeback appends comeback)")
+			assert(Onboard.Features[table.find(Onboard.Features,"comeback")-6]=="handoff","appended last (slices 6 and 7 append nestpal, days, invitedby, invite and dailybeat after it; Comeback appends comeback)")
 			assert(Onboard.Attributes.handoff=="Onboard_handoff"and Onboard.Keys.handoff=="onboard_handoff")
 			assert(Onboard.Defaults.handoff==true)
 			assert(Onboard.resolve(nil,nil,true,"handoff")==true and Onboard.resolve("yes",nil,true,"handoff")==true,"missing or malformed: on (L1)")
