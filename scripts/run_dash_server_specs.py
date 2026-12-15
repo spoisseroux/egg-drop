@@ -182,6 +182,14 @@ SPECS += ["AwayServer", "AwayCrossVersion"]
 # Retention slice 12a (PLAN-RETENTION 12a): the PalCard writer (switch, card shape and size, throttle, Ready gate, the
 # leave write, errors, userIds, the fail-closed read).
 SPECS += ["PalCardServer"]
+# Retention slice 14, Together (PLAN-RETENTION 14): the switch, the award's Star (friend only, 30 s, 5 a day, the rollover,
+# a retry paying once, the frozen friend check, the caps, fail closed), TogetherHost's cache, /together, the client row; and
+# the live build v1211 keeping `together`.
+SPECS += ["TogetherServer", "TogetherCrossVersion"]
+# Retention slice 8, pings (PLAN-RETENTION 8): the switch off everywhere, the value and key, due time and quiet hours,
+# the daily and weekly caps and the refund, the 3-unanswered structure, the ask rules, the fail-closed read, PingHost (join
+# delete, launch whitelist, reports, leave write after the release); and the live build v1211 keeping `ping`.
+SPECS += ["PingServer", "PingCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -393,6 +401,8 @@ CLIENT += ["MomentsClient"]
 CLIENT += ["Comeback"]
 # Retention slice 9: away finds on the client (the snapshot view, the phases, the line, ComeBack row 6, the caps).
 CLIENT += ["AwayFinds"]
+# Retention slice 8: the ping ask on the client (the view, the tuck, Roblox's answer gating the card, the copy).
+CLIENT += ["Pings"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -606,6 +616,8 @@ def client_modules():
     out["client/ComeBack"] = (ROOT / "src/client/ComeBack.lua").read_text(encoding="utf-8")
     # Retention slice 9: the away find's bundle (AwayFinds spec; RoomView requires it).
     out["client/AwayClient"] = (ROOT / "src/client/AwayClient.lua").read_text(encoding="utf-8")
+    # Retention slice 8: the ping ask (Pings spec; RoomView requires it).
+    out["client/PingClient"] = (ROOT / "src/client/PingClient.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

@@ -194,6 +194,12 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 		local okAway,away=pcall(function()return require(script.Parent.AwayClient).new(self)end)
 		if okAway then self.away=away else warn("[Away] "..tostring(away))end
 	end
+	-- Retention slice 8 (PingClient; snapshot-driven): the ping ask after a tuck, the zone report, a tapped ping's way to
+	-- the nest. No public.ping (the switch off or no strings): nothing drawn, sent or asked of Roblox.
+	do
+		local okPing,ping=pcall(function()return require(script.Parent.PingClient).new(self)end)
+		if okPing then self.ping=ping else warn("[Ping] "..tostring(ping))end
+	end
 	-- Slice M1 (PLAN-G2-M1-R1 M1; Alive `moments`): the cute moments on my pet and the camera's moment and sit leans
 	-- (MomentsClient; PetCamera reads lean()). Off: one cached read a frame, nothing drawn, sent or listened to.
 	do
@@ -561,6 +567,11 @@ function Room:garden1Step(dt)
 	if self.away then
 		local okAway,problem=pcall(self.away.step,self.away)
 		if not okAway and not self.awayWarned then self.awayWarned=true;warn("[Away] step: "..tostring(problem))end
+	end
+	-- Retention slice 8: the ping ask (no public.ping: one cached read)
+	if self.ping then
+		local okPing,problem=pcall(self.ping.step,self.ping)
+		if not okPing and not self.pingWarned then self.pingWarned=true;warn("[Ping] step: "..tostring(problem))end
 	end
 	-- Slice M1: the cute moments (off: one cached read)
 	if self.moments then
@@ -1853,6 +1864,7 @@ function Room:destroy()
 	if self.petCome then self.petCome:destroy();self.petCome=nil end
 	if self.grow then self.grow:destroy();self.grow=nil end -- slice G2
 	if self.away then self.away:destroy();self.away=nil end -- retention slice 9
+	if self.ping then self.ping:destroy();self.ping=nil end -- retention slice 8
 	if self.moments then self.moments:destroy();self.moments=nil end -- slice M1
 	self.petCamera=nil
  if self.care then self.care:destroy();self.care=nil end

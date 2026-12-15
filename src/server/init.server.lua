@@ -83,6 +83,10 @@ local function deckRoundStarted(player, board, drops)
 	local d = board.field.descriptor
 	sendDeckEvents(player, DeckEvents.started(board, { heat = board.runHeat, templateId = d and d.id, variant = d and d.variant,
 		guided = board.heatGuided == true, beat = board.runDaily ~= nil and board.runDailyBeat == true }))
+	-- Retention slice 14 (Alive `together`): the round's first drop on the server's own clock (settleReward measures the
+	-- round from it; never a client claim), and this player's friend pairs asked now so the answers are in by the end.
+	require(script.TogetherHost).start(board, os.clock())
+	if require(ReplicatedStorage.Shared.Alive).on("together") then pcall(function() require(script.TogetherHost).shared():warm(player) end) end
 end
 local HeatPayout = require(ReplicatedStorage.Shared.HeatPayout)
 local HeatRequest = require(script.HeatRequest)
@@ -1239,6 +1243,8 @@ local function logReturn(player, board, lastAt)
 		local name, value, fields = require(script.ReturnVisit).event({ lastAt = lastAt, nest = state.nest,
 			dailyClaimDay = state.dailyClaimDay }, now, { dayOf = require(ReplicatedStorage.Shared.DailyContracts).dayOf,
 			nestReady = require(ReplicatedStorage.Shared.Nest).ready, awayFind = okAway and awayFind == true })
+		-- Retention slice 8 (PingHost:join, Pings.parseLaunch): a join from a tapped ping says "ping" in field 3
+		if name and board.pingLaunch then fields[3] = "ping" end
 		if name then Economy.event(player, name, value, fields) end
 	end)
 end
@@ -1378,6 +1384,9 @@ local function addPlayer(player)
 	-- Slice E repair-on-join: a pet already earned but not granted yet.
 	if board.profileReady then grantEarned(player, board) end
 	-- Return visits (retention R1): a save that has played before reports how long it was away and what waited for it.
+	-- Retention slice 8 (PingHost:join): the launch label from a tapped ping (a label only) and the queue's delete when this
+	-- save queued an entry lately (spawned; a save that never queued one opens no OrderedDataStore). Before logReturn.
+	pcall(function() require(script.PingHost).shared():join(board) end)
 	if board.profileReady then logReturn(player, board, joinLastAt) end
 	-- Private beta and Studio: the owner can set the test save's Stars with "/stars N" in chat
 	-- (Stars store access testing, Spencer 2026-11-21). Live: never connected.
@@ -1646,6 +1655,48 @@ local function addPlayer(player)
 				end
 			end)
 		end)
+		-- Retention slice 8 tests (PingState.parse, PingHost): "/ping due" says the queue entry a leave now would write (key,
+		-- value, due in UTC and local time, kind, launch data) and everything that blocks it today (the switch, the strings,
+		-- the opt-in, the offset); "/ping ask" shows the ask card on this owner's client as a preview (nothing is saved or
+		-- asked of Roblox). Nothing here writes the queue or the save.
+		player.Chatted:Connect(function(message)
+			local word = require(script.PingState).parse(message)
+			pcall(reply.run, message, word ~= nil, function(token)
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				local host = require(script.PingHost).shared()
+				local text = if word == "ask" then host:preview(board) else host:due(board)
+				print(text); token.done(text)
+			end)
+		end)
+		-- Retention slice 14 tests (TogetherState.parse; Nursery.betaTogether refuses the live place again): "/together" says
+		-- the switch, the friend here (TogetherHost's cache) and today's count; "/together reset" drops today's count so the
+		-- next five rounds with a friend pay again. Needs a second account that is a Roblox friend in the same server.
+		player.Chatted:Connect(function(message)
+			local action = require(script.TogetherState).parse(message)
+			pcall(reply.run, message, action ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				local host = require(script.TogetherHost).shared()
+				local on = require(ReplicatedStorage.Shared.Alive).on("together")
+				if action == "status" then
+					host:warm(player)
+					local count = if canProgress(board) then Nursery.togetherToday(board.nursery) else 0
+					say(host:describe(player, on, count, require(script.TogetherState).Cap))
+					return
+				end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Together] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaTogether, board.nursery)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					say("[Together] /together reset: today's count is 0" .. (if on then "" else "; together is OFF here"))
+				else
+					say("[Together] /together reset not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
@@ -1889,6 +1940,15 @@ local function closeBoard(board)
 			if not called then warn("[Invite] leave write: " .. tostring(problem)) end
 			settled += os.clock() - from
 		end
+		-- Retention slice 8 (PingHost:leavePlan; off or nothing to ping: no write): the ping a leave queues, counted in the
+		-- save on this lease before the final drain; its OrderedDataStore entry is written after the release, below.
+		local pingPlan = false
+		do
+			local from = os.clock()
+			local called, plan = pcall(function() return require(script.PingHost).shared():leavePlan(board) end)
+			if called then pingPlan = plan else warn("[Ping] leave plan: " .. tostring(plan)) end
+			settled += os.clock() - from
+		end
 		local ok, reason = CloseProgress.drain(Nursery, board.nursery, board.earnedPayout, {
 			profileFlush = function() return Progress.flushOnce(board.profile) end,
 			dash = garden.dashHost and garden.dashHost:drain(board) or nil,
@@ -1903,6 +1963,13 @@ local function closeBoard(board)
 			for _ in pairs(closing) do pending += 1 end
 			task.spawn(pcall, function() require(script.PalCard).shared():leave(board.player.UserId, released, pending, board.palCard or false) end)
 		end
+		-- Retention slice 8 (PingHost:leave): the queue entry u_<id>, after the release and only when it released; spawned,
+		-- in pcall, skipped while shutting down and under the SetIncrementSortedAsync reserve (one more per pending release).
+		if pingPlan then
+			local released, pending = ok == true and reason == "Released", -1
+			for _ in pairs(closing) do pending += 1 end
+			task.spawn(pcall, function() require(script.PingHost).shared():leave(board.player.UserId, released, pending, pingPlan) end)
+		end
 		closing[board] = nil
 	end)
 end
@@ -1914,6 +1981,9 @@ StoreService.start({
 	end,
 })
 Players.PlayerAdded:Connect(addPlayer)
+-- Retention slice 14 (Alive `together`): a player who joins has their friend pairs asked now (TogetherHost's cache), so a
+-- friend who arrives mid-round counts at that round's end.
+Players.PlayerAdded:Connect(function(player) if require(ReplicatedStorage.Shared.Alive).on("together") then pcall(function() require(script.TogetherHost).shared():warm(player) end) end end)
 -- code review: queued Daily bests are written before the server closes
 game:BindToClose(function() pcall(function() if FeatureFlags.DeckDaily == true then dailyBoard:flush(math.huge, true) end end) end)
 -- Deck v2 Daily boards: every 5 s write queued bests and publish Here; every 60 s refresh Top today (ReplicatedStorage
@@ -2878,6 +2948,12 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		end
 		return
 	end
+	-- Retention slice 8 (PingHost:clientEvent): the ask's answers {k = "yes" | "no" | "accepted" | "zone", off}. Off (no
+	-- switch or no strings): ignored. Each kind capped a session; the writes run in PingHost's own task and publish.
+	if action=="ping"then
+		pcall(function() require(script.PingHost).shared():clientEvent(board,value) end)
+		return
+	end
 	-- Retention slice 9 (AwayState): value = {day}, the away find's bundle opened. Memory only (Nursery.awaySeen), merged into
 	-- the save by the next lease renew or the release: never a write of its own. Its own throttle; the snapshot answers.
 	if action=="awaySeen"then
@@ -3633,6 +3709,15 @@ settleReward = function(player, board)
 	-- the boost table so the close-drain path (CloseProgress passes payout.boost) carries it too.
 	local passBoost = StoreService.boost(board)
 	local boost = { multiplier = passBoost.multiplier, bonus = passBoost.bonus, petId = board.profile.companionId }
+	-- Retention slice 14 (Alive `together`; off: no key, the award exactly as before): a known Roblox friend in the server now
+	-- and the round's length from its first drop, from TogetherHost's cache (never yields). HatchProgress freezes it into
+	-- the award candidate, and this boost rides earnedPayout (the close-drain path), so every retry pays the same.
+	if require(ReplicatedStorage.Shared.Alive).on("together") and not board.welcome then
+		local startedAt, endedAt = require(script.TogetherHost).take(board, os.clock())
+		local okTogether, together = pcall(function() return require(script.TogetherHost).shared():candidate(player, startedAt, endedAt) end)
+		if okTogether then boost.together = together end
+	end
+	require(script.TogetherHost).take(board, os.clock()) -- (code review) cleared whatever the switch says
 	board.earnedPayout = { sequence = board.runSequence, amount = amount, summary = summary, saved = false, boost = boost }
 	board.payoutPending, board.payoutRunning = true, true
 	board.folder:SetAttribute("RewardStatus", "Saving")
@@ -3673,7 +3758,10 @@ settleReward = function(player, board)
 						-- Growth cuts: the Welcome bonus is its own source, so it is never read as round income.
 						local starter = if type(saved.starter) == "number" and saved.starter > 0 then saved.starter else 0
 						local balance = Nursery.public(board.nursery).nectar
-						Economy.source(player, saved.total - starter, balance - starter, "Gameplay", "RoundReward:" .. (summary.heat or "medium"))
+						-- Retention slice 14: the Together Star is its own source (Gameplay "Together"), never read as round income.
+						local together = if type(saved.together) == "number" and saved.together > 0 then saved.together else 0
+						Economy.source(player, saved.total - starter - together, balance - starter - together, "Gameplay", "RoundReward:" .. (summary.heat or "medium"))
+						if together > 0 then Economy.source(player, together, balance - starter, "Gameplay", "Together") end
 						if starter > 0 then Economy.source(player, starter, balance, "Onboarding", "StarterBonus") end
 						-- Weekly Daily egg (WEEKLY-DAILY-EGG "Analytics"): the day that counted, and the egg when it banked.
 						local egg = saved.dailyEgg
@@ -3899,6 +3987,12 @@ do
 	end)
 	if not ok then warn("[Away] not mounted: " .. tostring(problem)) end
 end
+-- Pings (retention slice 8; Onboard `pings` and the strings, off everywhere): PingHost's hooks for the ask's writes
+-- (publish the snapshot, the progress gate). Nothing runs on a timer; the host acts at join, on a client answer and at leave.
+pcall(function()
+	require(script.PingHost).shared():bind({ canProgress = canProgress,
+		publish = function(board) if boards[board.player] == board and not board.closing then publishNursery(board); publishState(board) end end })
+end)
 -- Invites (retention slice 7, SLICE7-PLAN 7.3/7.5, architect review 7.3-7.6; Onboard `invitedby` and `invite`): the join's
 -- referral read, logged and recorded on a new save (nothing paid), and the one-shot landing toasts (InviteHost).
 do
@@ -4045,6 +4139,8 @@ lockstepHooks = {
 	end,
 	over = function(player, board)
 		local lockstep = board.lockstep
+		-- Retention slice 14 (code review): the round's end, before any hold for the save (the first call wins)
+		require(script.TogetherHost).ended(board, os.clock())
 		if not canProgress(board) then
 			-- Held until the save is usable (Heartbeat above); the board itself never waits.
 			lockstep.rewardHeld = true
@@ -4454,6 +4550,7 @@ end
 
 game:BindToClose(function()
 	pcall(function() require(script.PalCard).shared():shutdown() end) -- retention slice 12a: no card writes from here on
+	pcall(function() require(script.PingHost).shared():shutdown() end) -- retention slice 8: no ping plan, queue write or delete from here on
 	for _, board in pairs(boards) do closeBoard(board) end
 	local deadline = os.clock() + 25
 	while next(closing) and os.clock() < deadline do task.wait(.1) end

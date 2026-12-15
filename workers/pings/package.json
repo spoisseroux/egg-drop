@@ -1,0 +1,9 @@
+{
+  "name": "egg-drop-pings",
+  "private": true,
+  "type": "module",
+  "description": "The ping sender for Hatch a Handheld Pal (retention slice 8). Cron Worker; DRY_RUN on by default.",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

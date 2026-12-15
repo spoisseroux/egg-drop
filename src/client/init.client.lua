@@ -2770,10 +2770,12 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
   end
   -- Deck v2 Daily: the first Daily finished today pays a flat +3 (its own row; it used to show as "2× Stars")
   local dailyFirst=if type(reward.dailyBonus)=="number"and reward.dailyBonus>0 then math.floor(reward.dailyBonus)else 0
-  local doubled=(reward.total or roundStars)-roundStars-(reward.bonus or 0)-(if starterRow then starterRow.amount else 0)-dailyFirst
+  local doubled=(reward.total or roundStars)-roundStars-(reward.bonus or 0)-(if starterRow then starterRow.amount else 0)-dailyFirst-require(script.ResultsNudge).togetherAmount(reward)
   if doubled>0 then table.insert(rows,{name="2× Stars",short=UIC.get("results.short.double"),amount=doubled,signed=true})end
   if(reward.bonus or 0)>0 then table.insert(rows,{name="Supporter",short=UIC.get("results.short.supporter"),amount=reward.bonus,signed=true})end
   if dailyFirst>0 then table.insert(rows,{name=UIC.get("deck.daily.firstRow"),short=UIC.get("results.short.dailyFirst"),amount=dailyFirst,signed=true})end
+  -- Retention slice 14: the Together Star's row (ResultsNudge; none when it paid none)
+  if require(script.ResultsNudge).togetherRow(reward)then table.insert(rows,require(script.ResultsNudge).togetherRow(reward))end
  end
  -- The quest this round moved (come-back strip), first daily then weekly.
  local quest

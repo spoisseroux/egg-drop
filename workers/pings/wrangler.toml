@@ -1,0 +1,30 @@
+# The ping sender (retention slice 8). NO SECRETS IN THIS FILE.
+# The Open Cloud key is a Worker secret: `npx wrangler secret put ROBLOX_OPEN_CLOUD_KEY` (Spencer pastes it himself).
+# Not deployed by agents. See README.md.
+name = "egg-drop-pings"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# every 15 minutes (the game's last due is 20:30 local and the sender sends at most 30 min late: no night pings)
+crons = ["*/15 * * * *"]
+
+[vars]
+# "true" (the default, and anything but "false"): list and log what would be sent; never delete, never send.
+DRY_RUN = "true"
+# Ask Open Cloud whether the player is opted in before sending (scope user.user-notification:read). "false" to skip.
+CHECK_OPT_IN = "true"
+# An entry more than this many minutes past due is deleted unsent (must match Pings.LateMinutes in src/shared/Pings.lua).
+LATE_MINUTES = "30"
+MAX_PAGES = "10"
+# Outbound requests a run may make. The Workers FREE plan allows 50 subrequests per invocation; a send costs 3 (the
+# opt-in check, the delete, the send; 2 with CHECK_OPT_IN = "false"), plus one listing per universe and phase. On a paid
+# plan raise both (e.g. MAX_REQUESTS = "900", MAX_SENDS = "290").
+MAX_REQUESTS = "50"
+MAX_SENDS = "15"
+# The universes and their notification string ids (Creator Hub > Engagement > Notifications > Copy Asset ID). The ids
+# are not secret; they must match Pings.MessageIds in src/shared/Pings.lua. Empty: that kind is never sent.
+UNIVERSES = '''[
+  {"name": "beta", "universeId": "10777916361", "messageIds": {"pal": "", "egg": ""}},
+  {"name": "live", "universeId": "10774758591", "messageIds": {"pal": "", "egg": ""}}
+]'''

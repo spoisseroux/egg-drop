@@ -131,7 +131,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261218 -- retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261219 -- retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -695,6 +695,11 @@ function Hatching.public(handle)
 	-- Off: no key (ComeBack's row 6 skips). Nil until the save has graduated.
 	if Onboard.on("awayfinds") then
 		public.away = require(script.Parent.AwayState).public(state, dayOf(handle.adapter.now()), handle.userId, handle.awaySeen)
+	end
+	-- Retention slice 8 (Onboard `pings` AND this place's two notification strings, Pings.sendable; PingState.public): may
+	-- this save be asked today, and is it opted in. Off or no strings: no key, so the client never asks Roblox anything.
+	if require(ReplicatedStorage.Shared.Pings).sendable() then
+		public.ping = require(script.Parent.PingState).public(state, dayOf(handle.adapter.now()))
 	end
 	-- Slice G2 (G2 rows 2, 4; GrowState.public): each owned pet's day, shown stage and celebrated stage (off: no key).
 	if GrowState.on() then public.grow = GrowState.public(state) end
@@ -2257,6 +2262,9 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 	-- Weekly Daily egg: its switch read once and frozen too (a retry counts the day the same way).
 	local candidate = { summary = clone(summary), day = dayOf(handle.adapter.now()), multiplier = multiplier, bonus = bonus, userId = handle.userId, petId = petId, starter = starter,
 		dailyEgg = DailyEgg.on() }
+	-- Retention slice 14 (TogetherState; Alive `together`, read by the host): the friend check and the server-measured
+	-- round length, frozen here (nil: nothing read or written). A pending retry reuses this candidate, so it pays the same.
+	candidate.together = require(script.Parent.TogetherState).freeze(boost.together)
 	local signature = "award:" .. runSequence .. ":" .. amount .. ":" .. heat
 	return transact(handle, signature, handle.state.revision, function(state, captured)
 		if runSequence <= state.lastAwardSeq then return false, "AwardChanged" end
@@ -2287,7 +2295,16 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 		-- Deck v2 Daily: the first Daily played to its end this game day adds a flat +3 (never the pass or heat).
 		local dailyBonus = if run and run.daily == true and state.deckDailyDay ~= captured.day then DeckDaily.FirstBonus else 0
 		local total = paid + starter + dailyBonus
+		-- Retention slice 14 (Together): +1 flat (never the pass, heat or Supporter) inside this same write, at most
+		-- TogetherState.Cap a game day; a malformed field pays nothing and is repaired below. Never fails the award.
+		local togetherStars, togetherField, togetherDone = 0, nil, false
+		if captured.together and run then
+			local okT, stars, field, _, done = pcall(require(script.Parent.TogetherState).decide, state, captured.day, captured.together, run)
+			if okT and type(stars) == "number" then togetherStars, togetherField, togetherDone = stars, field, done == true end
+		end
+		total += togetherStars
 		if state.nectar + total + credited > 1000000000 then return false, "BalanceLimit" end
+		if togetherField then state.together = togetherField end
 		if dailyBonus > 0 then state.deckDailyDay = captured.day end
 		-- Weekly Daily egg: the day counts in this same write, only where the Daily's +3 pays (finished, win or miss; once a
 		-- game day; a quit never reaches here). The week is the round's day's. Never fails the award: a malformed field, a
@@ -2306,6 +2323,8 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 			dailyBonus = if dailyBonus > 0 then dailyBonus else nil, daily = if run and run.daily == true then true else nil,
 			-- the round that counted today: {days, need, earned, banked} for the results card's pips
 			dailyEgg = if eggDay then { days = eggDay.days, need = DailyEgg.Days, earned = eggDay.earned, banked = eggDay.banked, week = eggDay.week } else nil }
+		-- Retention slice 14: the round's Together Star (in `total`) and whether it used the day's last one.
+		if togetherStars > 0 then state.lastRunReward.together = togetherStars; state.lastRunReward.togetherDone = togetherDone or nil end
 		-- Bond (slice F): a saved round finished with this companion. Ownership is checked
 		-- inside Bond.add against this snapshot; it can never fail the award.
 		if run then Bond.add(state, captured.petId, if run.success then Bond.XP.win else Bond.XP.round) end
@@ -2840,6 +2859,43 @@ function Hatching.betaAway(handle, hours, env)
 	handle.joinLastAt = math.floor(handle.adapter.now() - hours * 3600)
 	handle.awayDone, handle.awaySeen = nil, nil
 	return true, "Saved"
+end
+-- Retention slice 14 test (`/together reset`, owner, beta place or Studio): today's Together count dropped (one write;
+-- nothing to drop answers "NoChange" with no write).
+function Hatching.betaTogether(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	if handle.state.together == nil then return true, "NoChange" end
+	local TogetherState = require(script.Parent.TogetherState)
+	return transact(handle, "betatogether:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		return TogetherState.betaClear(state)
+	end, table.freeze({}))
+end
+-- Retention slice 14: today's Together Stars paid (TogetherState.read; a malformed field reads as the cap).
+function Hatching.togetherToday(handle)
+	return (require(script.Parent.TogetherState).read(handle.state, dayOf(handle.adapter.now())))
+end
+-- Pings (retention slice 8, PLAN-RETENTION row 8; PingState, PingHost). The client's answer to the ask, one write:
+-- "yes" | "no" (an ask counted on today's game day, only while the save may be asked; "no" clears a yes). Roblox's opt-in
+-- is never recorded (code review 2: the sender checks it). The switch and the strings are frozen in the candidate (PingHost reads Pings.sendable).
+function Hatching.pingMark(handle, what, sendable)
+	if what ~= "yes" and what ~= "no" then return false, "InvalidPing" end
+	local day = dayOf(handle.adapter.now())
+	local candidate = table.freeze({ what = what, day = day, on = sendable == true })
+	return transact(handle, "ping:" .. what .. ":" .. day .. ":" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		return require(script.Parent.PingState).mark(state, c.what, c.day)
+	end, candidate)
+end
+-- The leave's queue write (PingHost:leavePlan, in the close task BEFORE the release): the plan's caps counted (and a
+-- refund handed back: an entry the join found unsent). The ODS entry is written only after the release, so a failed
+-- release leaves the caps counted and no entry (fail closed: fewer pings, never more). -> ok, reason
+function Hatching.pingQueue(handle, plan, refund)
+	if type(plan) ~= "table" then return false, "InvalidPing" end
+	local candidate = table.freeze({ due = plan.due, kind = plan.kind, refund = if type(refund) == "table" then table.freeze(table.clone(refund)) else nil })
+	return transact(handle, "pingqueue:" .. tostring(plan.due) .. ":" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		return require(script.Parent.PingState).queue(state, { due = c.due, kind = c.kind }, c.refund)
+	end, candidate)
 end
 
 local function maintain(handle, releasing)

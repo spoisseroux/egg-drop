@@ -65,7 +65,7 @@ return function(server)
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
 		test("switch: palcard appended last with AlivePalCard, an explicit false default, on for the beta and Studio",function()
-			assert(Alive.Features[#Alive.Features]=="palcard","appended, nothing renumbered")
+			assert(table.find(Alive.Features,"palcard")==table.find(Alive.Features,"guestmine")+1,"appended, nothing renumbered") -- (slice 14 appends `together` after it)
 			assert(Flags.AlivePalCard==true)
 			assert(Alive.ceiling("palcard",{AlivePalCard=true},Places.Live,false)==true,"the ceiling opens on live (its default keeps it off)")
 			assert(Alive.ceiling("palcard",{},Places.Live,false)==false,"no flag, no ceiling")

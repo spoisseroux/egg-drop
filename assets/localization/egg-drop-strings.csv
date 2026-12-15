@@ -1256,6 +1256,10 @@ ui.pet.cuddle.touch,Touch {pet}!,,Petting reward; e.g. Touch Bear!
 ui.pet.hello,First hello! +{count} ★,,Petting reward; e.g. First hello! +3 ★
 ui.pet.star,+1 ★,,Petting reward
 ui.phoneDeck.b.items,Items,,Menu text
+ui.ping.ask.no,No thanks,,Menu text
+ui.ping.ask.sub,One Roblox notification when your egg is ready. Nothing else.,,Menu text
+ui.ping.ask.title,Want a ping when it hatches?,,Menu text
+ui.ping.ask.yes,"Yes, ping me",,Menu text
 ui.pool3.charm.earned,Earned,,Menu text
 ui.pool3.charm.fallback.rule,Keep playing to earn this charm,,Menu text
 ui.pool3.charm.findInEggs,Find in eggs,,Menu text
@@ -1740,6 +1744,8 @@ ui.things.tile.line,Every game in the garden,,Things to do page
 ui.things.tile.short,Things,,Things to do page
 ui.thisWeek.status,This week's pick. Back every {weeks} weeks.,,Menu text; e.g. This week's pick. Back every {weeks} weeks.
 ui.thisWeek.statusShort,Back every {weeks} weeks,,Menu text; e.g. Back every {weeks} weeks
+ui.together.badge,Together,,Menu text
+ui.together.done,Together bonus: all 5 today!,,Menu text
 ui.tomorrow.claim,{count} to claim,,Results TOMORROW strip and garden line; e.g. 3 to claim
 ui.tomorrow.claimOne,1 to claim,,Results TOMORROW strip and garden line
 ui.tomorrow.label,TOMORROW,,Results TOMORROW strip and garden line

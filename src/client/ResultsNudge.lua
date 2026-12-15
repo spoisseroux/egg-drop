@@ -46,6 +46,20 @@ function Nudge.starterRow(reward)
 	if type(starter)~="number"or starter~=starter or starter<=0 then return nil end
 	return{name=UICopy.get("results.starter.row"),short=UICopy.get("results.short.welcome"),amount=math.floor(starter),gold=true,starter=true}
 end
+-- Retention slice 14 (Together): the receipt's Together Star (0 when it paid none). Flat, so resultsData takes it out
+-- of the "2× Stars" remainder.
+function Nudge.togetherAmount(reward)
+	local n=type(reward)=="table"and reward.together
+	if type(n)~="number"or n~=n or n<=0 then return 0 end
+	return math.floor(n)
+end
+-- Its payout row ("Together  +1"; on the day's fifth "Together bonus: all 5 today!"), nil when it paid none.
+function Nudge.togetherRow(reward)
+	local n=Nudge.togetherAmount(reward)
+	if n<=0 then return nil end
+	return{name=UICopy.get(if reward.togetherDone==true then "together.done"else "together.badge"),short=UICopy.get("together.badge"),
+		amount=n,signed=true,together=true}
+end
 -- Hatch eggs becomes the primary button: the line says "enough" in a round that paid a Welcome bonus.
 function Nudge.hatchPrimary(line,reward)
 	return type(line)=="table"and line.ready==true and Nudge.starterRow(reward)~=nil

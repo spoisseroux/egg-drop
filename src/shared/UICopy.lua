@@ -1160,6 +1160,15 @@ Table.guest={mine={title="Your {pet}",line="Playing in the garden while {other} 
 Table.away={bubble="Look what I found!",line="{pet} found {thing} while you were away! +{count} ★",
  promise="{pet} will look for treasure while you're away.",open="Open",
  thing={pebble="a shiny pebble",acorn="an acorn",feather="a soft feather",shell="a smooth shell",leaf="a curly leaf"}}
+-- Retention slice 14, Together (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 7, Fable's words and caps: badge 10,
+-- done 32): the round result's payout row for the Together Star (ResultsNudge.togetherRow); `done` on the day's fifth.
+-- Never a line on a solo result.
+Table.together={badge="Together",done="Together bonus: all 5 today!"}
+-- Retention slice 8, pings (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 3, Fable's words and caps: title 34, sub
+-- 68, yes 14, no 12; her ping.on line is cut, code review 2). The ask card shows only when Roblox says this player may be asked (never to under-13s).
+-- The notification strings themselves live in Creator Hub (Pings.MessageIds), never here.
+Table.ping={ask={title="Want a ping when it hatches?",sub="One Roblox notification when your egg is ready. Nothing else.",
+ yes="Yes, ping me",no="No thanks"}} -- no "Done!" line: Roblox never says whether the prompt was accepted
 UICopy.Table=freeze(Table)
 
 local warned={}
