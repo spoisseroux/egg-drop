@@ -200,6 +200,9 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- AliveTogether (retention slice 14, artifacts/handoff-2026-12/PLAN-RETENTION.md): the Together Star (TogetherState,
  -- TogetherHost). With no config key on in the beta place and Studio, off on live.
  AliveTogether=true,
+ -- AliveTreats (retention slice 11 v1, artifacts/handoff-2026-12/PLAN-RETENTION.md): treats to a friend's pal in this
+ -- server (TreatState, TreatHost, TreatClient). With no config key on in the beta place and Studio, off on live.
+ AliveTreats=true,
  -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
  PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,

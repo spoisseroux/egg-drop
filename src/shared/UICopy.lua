@@ -1169,6 +1169,14 @@ Table.together={badge="Together",done="Together bonus: all 5 today!"}
 -- The notification strings themselves live in Creator Hub (Pings.MessageIds), never here.
 Table.ping={ask={title="Want a ping when it hatches?",sub="One Roblox notification when your egg is ready. Nothing else.",
  yes="Yes, ping me",no="No thanks"}} -- no "Done!" line: Roblox never says whether the prompt was accepted
+-- Retention slice 11 v1, treats (artifacts/handoff-2026-12/FABLE-BRIEFS-RETENTION.md 8, Fable's words and caps: give 14,
+-- sent 36, got 28, thanks 10, thanked 28, limit 40, friendLimit 48, far 24). `missed` (cap 40) and the sticker names
+-- are Opus's, for Fable's review: a treat refused for any other reason (the friend left mid-send, a busy save).
+-- {name} is the other player's display name, never typed text.
+Table.treat={give="Give a treat",sent="Treat sent to {name}'s pal!",got="A treat from {name}!",thanks="Thanks!",
+ thanked="{name} says thanks!",limit="That's all your treats for today.",friendLimit="{name}'s pal has had your treat today.",
+ far="Come a little closer.",missed="That treat didn't arrive. Try again.",
+ sticker={paw="Paw",heart="Heart",star="Star"}}
 UICopy.Table=freeze(Table)
 
 local warned={}

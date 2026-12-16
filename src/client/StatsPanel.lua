@@ -28,6 +28,8 @@ local Guide=require(script.Parent.StatGuide)
 local MedalView=require(script.Parent.MedalView)
 -- v2 pet names: the title is "<name>'s stats" (the species while the pet has no name).
 local NameText=require(script.Parent.PetNameText)
+-- Polish bug: a ticket tapped while the pet eats switches once the eat ends (StatFocus).
+local Focus=require(script.Parent.StatFocus)
 local Panel={}
 Panel.__index=Panel
 Panel.Cols=3
@@ -462,9 +464,11 @@ function Panel:noteLevels(petStats)
  end
 end
 -- A tapped ticket while the panel is open: show that stat (and pet), and the guide on its reward.
+-- While the pet eats (the usual case: its own feed levelled it) the switch waits for the eat to end (StatFocus).
 function Panel:focusStat(stat,petId,rowId)
- if not self.visible then return false end
- if self.feeding then return true end
+ return Focus.request(self,stat,petId,rowId,function(...)self:applyFocus(...)end)
+end
+function Panel:applyFocus(stat,petId,rowId)
  if petId and petId~=self:petId()then
   self.petOverride=petId;self.key=nil;self:fit(self.host.AbsoluteSize);self:paintPreview(self:petId())
  end
@@ -544,6 +548,7 @@ function Panel:feedGroup(group)
  local accepted=self.callbacks.feed(group.ids[1],{visual=self.visual,overlay=self.previewWell,onBusy=function(busy)
   self.feeding=busy==true
   if self.tray then self.tray:setBusy(busy)end
+  Focus.settle(self,function(...)self:applyFocus(...)end)
  end})
  return accepted==true
 end
@@ -766,6 +771,7 @@ function Panel:close(reason)
  local seen=self:petId()
  if seen and self.base[seen]then self.base[seen]=Panel.levelsOf(self:viewModel())end
  self.visible=false;self.root.Visible=false;Kit.shadeClose(self);if self.ring then self.ring.hide()end
+ self.pendingFocus=nil -- a closed panel forgets a ticket's waiting switch
  if self.callbacks.cancelFeed then self.callbacks.cancelFeed()end
  if self.clock then self.clock:Disconnect();self.clock=nil end
  if self.visual then self.visual:destroy();self.visual=nil end

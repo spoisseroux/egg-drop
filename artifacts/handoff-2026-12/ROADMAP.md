@@ -43,9 +43,9 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 
 ## Polish and open bugs
 
-- [ ] Stats panel: a level-up ticket tapped while open switches to that stat.
-- [ ] Stars notifications: something to open, or no chevron.
-- [ ] Confirm dialog with a gamepad: the A that opened it never presses Yes.
+- [x] Stats panel: a level-up ticket tapped while open switches to that stat. (built, not on the beta: PolishBugs)
+- [x] Stars notifications: something to open, or no chevron. (built, not on the beta: PolishBugs)
+- [x] Confirm dialog with a gamepad: the A that opened it never presses Yes. (built, not on the beta: PolishBugs)
 - [ ] Fable render reviews owed: slice 7 card, hub button, Beat line; slice 6 "?" card and Days chip; guests line-up day and night.
 
 ## Decisions for Spencer (collected, asked once at the hand-off)

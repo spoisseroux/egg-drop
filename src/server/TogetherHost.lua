@@ -57,6 +57,18 @@ function Host:ask(player,other)
 		if ok and answer~=nil then self.known[key]=answer==true end
 	end)
 end
+-- Retention slice 11 v1 (TreatHost): the pair's answer now, from the cache or (not yet answered) one ask in this thread
+-- (yields; cached the same way, an error not cached). -> true | false | nil (an error: not friends this time).
+function Host:friends(player,other)
+	local a,b=userId(player),userId(other)
+	if not a or not b or a==b then return false end
+	local key=pairKey(a,b)
+	local known=self.known[key]
+	if known~=nil then return known end
+	local ok,answer=pcall(self.check,self,player,b)
+	if ok and answer~=nil then self.known[key]=answer==true;return answer==true end
+	return nil
+end
 -- Ask about every other player in the server now.
 function Host:warm(player)
 	for _,other in ipairs(self:players())do

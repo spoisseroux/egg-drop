@@ -20,6 +20,8 @@ local Players=game:GetService("Players")
 local UserInputService=game:GetService("UserInputService")
 local Kit=require(script.Parent.DeckKit)
 local UICopy=require(game:GetService("ReplicatedStorage").Shared.UICopy)
+-- Polish bug: a gamepad ask's yes waits for the A that opened it (ConfirmArm).
+local Arm=require(script.Parent.ConfirmArm)
 local Confirm={}
 Confirm.DisplayOrder=45 -- above every menu (9 to 16), the How it works cards (40), under the rail (100)
 Confirm.Action="EggDropConfirmDialog"
@@ -48,6 +50,10 @@ local function ensureGui()
 	state.shade.InputBegan:Connect(function(input)
 		if not state.open then return end
 		if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then Confirm.close("outside")end
+	end)
+	-- The A that opened a gamepad ask came up (ConfirmArm; the action's own End may never come for a press it never saw).
+	UserInputService.InputEnded:Connect(function(input)
+		if state.open and input.KeyCode==Enum.KeyCode.ButtonA then Arm.release(state.arm,os.clock())end
 	end)
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()if state.open then Confirm.build()end end)
 	return gui
@@ -112,11 +118,21 @@ function Confirm.build()
 end
 
 local function gamepad()return string.match(UserInputService:GetLastInputType().Name,"^Gamepad")~=nil end
+-- Is an A down on any gamepad?
+local function aDown()
+	for _,pad in ipairs(UserInputService:GetConnectedGamepads())do
+		if UserInputService:IsGamepadButtonDown(pad,Enum.KeyCode.ButtonA)then return true end
+	end
+	return false
+end
 
 local function bind()
 	ContextActionService:BindActionAtPriority(Confirm.Action,function(_,inputState,input)
 		if not state.open then return Enum.ContextActionResult.Pass end
-		if inputState~=Enum.UserInputState.Begin then return Enum.ContextActionResult.Sink end
+		if inputState~=Enum.UserInputState.Begin then
+			if inputState==Enum.UserInputState.End and input.KeyCode==Enum.KeyCode.ButtonA then Arm.release(state.arm,os.clock())end
+			return Enum.ContextActionResult.Sink
+		end
 		local key=input.KeyCode
 		if key==Enum.KeyCode.ButtonB or key==Enum.KeyCode.Backspace or key==Enum.KeyCode.Escape then Confirm.close("back")
 		elseif key==Enum.KeyCode.Return or key==Enum.KeyCode.KeypadEnter or key==Enum.KeyCode.ButtonA then Confirm.accept()
@@ -153,7 +169,11 @@ local function finish(confirmed,reason,alt)
 	return true
 end
 
-function Confirm.accept()return finish(true,"confirm")end
+function Confirm.accept()
+	-- Polish bug: on a gamepad ask, the A that opened it (held, or its release's Activated on Yes) never presses Yes.
+	if state.open and not Arm.ready(state.arm,os.clock(),aDown())then return false end
+	return finish(true,"confirm")
+end
 function Confirm.chooseAlt()
 	if not(state.open and state.options and state.options.alt)then return false end
 	-- alt.after (seconds, beta 14 F2): the alt key is ignored this long after the ask, so the press that opened the
@@ -171,6 +191,7 @@ function Confirm.ask(options)
 	state.options=options
 	state.open=true
 	state.altAt=if options.alt and type(options.alt.after)=="number"then os.clock()+options.alt.after else nil
+	state.arm=Arm.new(os.clock(),gamepad(),aDown())
 	state.previous=GuiService.SelectedObject
 	bind()
 	Confirm.build()

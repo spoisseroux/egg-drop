@@ -190,6 +190,10 @@ SPECS += ["TogetherServer", "TogetherCrossVersion"]
 # the daily and weekly caps and the refund, the 3-unanswered structure, the ask rules, the fail-closed read, PingHost (join
 # delete, launch whitelist, reports, leave write after the release); and the live build v1211 keeping `ping`.
 SPECS += ["PingServer", "PingCrossVersion"]
+# Retention slice 11 v1, treats (PLAN-RETENTION 11 v1): the switch, friend only, the sender's 3 a day and 1 per friend, the
+# receiver's 5 paid, a retry paying once, a send cut off mid-way (the receiver leaving), the rollover, ids for today only,
+# fail closed, TreatHost's checks and two writes, the sticker thanks, /treat, the client's lines; and live v1211 keeping it.
+SPECS += ["TreatServer", "TreatCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -403,6 +407,8 @@ CLIENT += ["Comeback"]
 CLIENT += ["AwayFinds"]
 # Retention slice 8: the ping ask on the client (the view, the tuck, Roblox's answer gating the card, the copy).
 CLIENT += ["Pings"]
+# ROADMAP polish bugs: the stats panel's ticket focus (StatFocus), the Stars chevron (NoticeCards.leads), the confirm arm.
+CLIENT += ["PolishBugs"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -581,6 +587,8 @@ def client_modules():
                     "HatchWarmup.lua", "EggArtAssets.lua", "HatchDisplayAssets.lua", "SnackModel.lua",
                     # Beta (64) row 1: the petting view's framing (pure; PetIdleMotion is bundled above).
                     "PetGreetingShot.lua",
+                    # ROADMAP polish bugs (PolishBugs spec): the stats panel's ticket focus and the confirm dialog's arm.
+                    "StatFocus.lua", "ConfirmArm.lua",
                     # Server-wide rare hatch (2026-11-30): the chat line and burst (pure parts; the burst needs the engine).
                     "HatchAnnounceClient.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
@@ -618,6 +626,8 @@ def client_modules():
     out["client/AwayClient"] = (ROOT / "src/client/AwayClient.lua").read_text(encoding="utf-8")
     # Retention slice 8: the ping ask (Pings spec; RoomView requires it).
     out["client/PingClient"] = (ROOT / "src/client/PingClient.lua").read_text(encoding="utf-8")
+    # Retention slice 11 v1: treats on the client (TreatServer spec; PetInspect requires it).
+    out["client/TreatClient"] = (ROOT / "src/client/TreatClient.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

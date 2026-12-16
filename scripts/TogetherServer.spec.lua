@@ -87,7 +87,7 @@ return function(server,offline)
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
 		test("switch: together appended last with AliveTogether, an explicit false default, on for the beta and Studio",function()
-			assert(Alive.Features[#Alive.Features]=="together"and table.find(Alive.Features,"together")==table.find(Alive.Features,"palcard")+1,
+			assert(table.find(Alive.Features,"together")==table.find(Alive.Features,"palcard")+1, -- retention slice 11 v1's `treats` follows it
 				"appended, nothing renumbered")
 			assert(Flags.AliveTogether==true)
 			assert(Alive.ceiling("together",{AliveTogether=true},Places.Live,false)==true,"the ceiling opens on live (its default keeps it off)")

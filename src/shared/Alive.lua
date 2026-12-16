@@ -51,7 +51,8 @@ Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","sn
  "grow","moments",
  "guestmine", -- retention slice 13a (PLAN-RETENTION 13a): your other pal as a guest (GuestClient)
  "palcard", -- retention slice 12a (PLAN-RETENTION 12a): the PalCard writer (server data only, PalCard)
- "together"}) -- retention slice 14 (PLAN-RETENTION 14): +1 Star a deck round with a Roblox friend here (TogetherHost)
+ "together", -- retention slice 14 (PLAN-RETENTION 14): +1 Star a deck round with a Roblox friend here (TogetherHost)
+ "treats"}) -- retention slice 11 v1 (PLAN-RETENTION 11 v1): Give a treat to a Roblox friend's pal in this server (TreatHost)
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge",
@@ -59,7 +60,8 @@ local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="A
  grow="AliveGrow",moments="AliveMoments",
  guestmine="AliveGuestMine",
  palcard="AlivePalCard",
- together="AliveTogether"})
+ together="AliveTogether",
+ treats="AliveTreats"})
 -- What a missing or malformed config value means (the ceiling first: off outside the beta and live places and Studio).
 -- Slice H5 (SLICE-H-PLAN, architect review): `grove` is pinned ON; it resolved on wherever ConfigService had no key
 -- (live included) since Places.on() (2026-11-30), so this states what live already runs.
@@ -81,7 +83,11 @@ Alive.Defaults=table.freeze({windbed=false,grove=true,mine=true,come=true,petcam
  palcard=false,
  -- Retention slice 14 (PLAN-RETENTION 14): `together`, +1 Star a finished deck round of 30 s or more with a Roblox friend
  -- in the server, 5 a game day (TogetherState, TogetherHost). Off when missing; on in the beta place and Studio below.
- together=false})
+ together=false,
+ -- Retention slice 11 v1 (PLAN-RETENTION 11 v1): `treats`, Give a treat to a Roblox friend's pal in this server (3 a day,
+ -- 1 per friend; the friend's pal +2 Stars and +6 Heart XP, 5 paid a day) (TreatState, TreatHost, TreatClient). Off when
+ -- missing; on in the beta place and Studio below.
+ treats=false})
 -- Garden guests (slice V1, artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md row 8, changed by the brief): with no config
 -- key, `guests` is ON in the beta place and in Studio and OFF on the live place (Defaults says off; BetaDefaults wins on
 -- the beta and in Studio). `alive_guests` or `/alive guests on|off|clear` still decides either way.
@@ -89,7 +95,8 @@ Alive.BetaDefaults=table.freeze({guests=true,
  grow=true,moments=true, -- slices G2 and M1 (PLAN-G2-M1-R1 G2 row 1): V1's pattern, on in the beta place and Studio
  guestmine=true, -- retention slice 13a: the same pattern
  palcard=true, -- retention slice 12a: the same pattern
- together=true}) -- retention slice 14: the same pattern
+ together=true, -- retention slice 14: the same pattern
+ treats=true}) -- retention slice 11 v1: the same pattern
 -- The beta place or Studio (specs pass place and studio; the game passes nothing).
 function Alive.beta(place,studio)
  if studio==nil then studio=RunService:IsStudio()end

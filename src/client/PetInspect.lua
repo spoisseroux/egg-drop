@@ -196,6 +196,23 @@ function Inspect.new(options)
  self.remote=remote
  if remote then watch(remote.OnClientEvent,function(result)self:onReply(result)end)end
  watch(GuiService.MenuOpened,function()self:close("menu")end)
+ -- Retention slice 11 v1 (TreatClient; Alive `treats`): Give a treat on a Roblox friend's pal, the rail lines, the thanks.
+ -- The remote is attached once the server has made it (never blocks the card).
+ local okTreat,treats=pcall(function()
+  return require(script.Parent.TreatClient).new({owner=gui,parent=gui.Parent,reduce=options.reduce,
+   petPart=function(userId)return self:petPart(userId)end})
+ end)
+ if okTreat then
+  self.treats=treats
+  treats.onReply=function(packet)self:onTreatReply(packet)end
+  local found=options.treatRemote or ReplicatedStorage:FindFirstChild("Remotes")and ReplicatedStorage.Remotes:FindFirstChild(treats.Remote or "Treat")
+  if found then treats:attach(found)
+  else task.spawn(function()
+   local remotes=ReplicatedStorage:WaitForChild("Remotes",10)
+   local remote=remotes and remotes:WaitForChild("Treat",10)
+   if remote and not self.destroyed then treats:attach(remote)end
+  end)end
+ else warn("[Treat] "..tostring(treats))end
  return self
 end
 -- open: the card is up (Inspect:step). Beta 52 note 2: the open card is itself a WorldInput "card" (ModalCursor's
@@ -373,6 +390,10 @@ function Inspect:build(identity)
  local compare=Kit.button(card,"Compare",{variant="secondary",text=UICopy.get("inspect.compare"),size=Vector2.new(g.compareW,g.button),textSize=if g.compact then 15 else 17})
  compare.Position=UDim2.fromOffset(g.x0+g.rightW-g.compareW,buttonY)
  compare.Activated:Connect(function()self:toggleCompare()end)
+ -- Retention slice 11 v1: Give a treat, shown on a friend's pal only (Inspect:treatLayout moves Compare up to an icon).
+ local treat=Kit.button(card,"GiveTreat",{variant="secondary",text=UICopy.get("treat.give"),size=Vector2.new(g.compareW,g.button),textSize=if g.compact then 15 else 17})
+ treat.Position=UDim2.fromOffset(g.x0+g.rightW-g.compareW,buttonY);treat.Visible=false
+ treat.Activated:Connect(function()self:treat()end)
  -- Spin: drag on the preview (mouse or touch); the thumbstick turns it too.
  local drag=nil
  viewport.InputBegan:Connect(function(input)
@@ -388,7 +409,7 @@ function Inspect:build(identity)
   if drag and(input==drag.input or input.UserInputType==Enum.UserInputType.MouseButton1)then drag=nil end
  end)
  local built={frame=card,geometry=g,viewport=viewport,world=world,lens=lens,name=name,sub=sub,cells=cells,grid=grid,stats=stats,tabs=tabs,tab=1,
-  hello=hello,compareButton=compare,compare=false,hint=hint,inputs={moved,ended}}
+  hello=hello,compareButton=compare,compare=false,hint=hint,inputs={moved,ended},treat=treat,buttonY=buttonY}
  Inspect.wireSelection(built)
  return built
 end
@@ -408,8 +429,19 @@ function Inspect.wireSelection(card)
  hello.NextSelectionRight=if compareOn then compare else hello
  compare.NextSelectionUp,compare.NextSelectionDown,compare.NextSelectionRight=tab2,compare,compare
  compare.NextSelectionLeft=if helloOn then hello else compare
+ -- Retention slice 11 v1: with Give a treat shown, it sits right of Say hello and Compare is the icon at the top.
+ local treat=card.treat
+ local treatOn=treat~=nil and card.treatShown==true and on(treat)
+ if card.treatShown then
+  hello.NextSelectionRight=if treatOn then treat else hello
+  tab2.NextSelectionDown=if treatOn then treat elseif helloOn then hello else tab2
+  tab1.NextSelectionUp,tab2.NextSelectionUp=tab1,if compareOn then compare else tab2
+  compare.NextSelectionDown,compare.NextSelectionLeft,compare.NextSelectionUp,compare.NextSelectionRight=tab2,compare,compare,compare
+  treat.NextSelectionLeft=if helloOn then hello else treat
+  treat.NextSelectionUp,treat.NextSelectionDown,treat.NextSelectionRight=tab2,treat,treat
+ end
  local selected=GuiService.SelectedObject
- if(selected==hello and not helloOn)or(selected==compare and not compareOn)then GuiService.SelectedObject=tab1 end
+ if(selected==hello and not helloOn)or(selected==compare and not compareOn)or(treat and selected==treat and not treatOn)then GuiService.SelectedObject=tab1 end
 end
 -- v2 S4: the Stats tab. Six tiles (stat icon chip, name, level, tier word or "You 41"), the summary
 -- strip (total level / 594, You, Keeper chip), the privacy line, and a line for no stats.
@@ -690,6 +722,7 @@ function Inspect:gone()
  card.goneAt=os.clock()
  card.name.Text=UICopy.get("inspect.gone")
  Kit.setEnabled(card.hello,false);Kit.setEnabled(card.compareButton,false)
+ if card.treat then Kit.setEnabled(card.treat,false)end
  for _,button in ipairs(card.tabs.buttons)do button.Active=false;button.Interactable=false end
  Inspect.wireSelection(card)
 end
@@ -744,6 +777,8 @@ function Inspect:step(dt,serverNow)
      free=Inspect.stableFree(card.freeMemo,actor~=nil and Rules.free(actor,serverNow),now)and now>=(card.busyUntil or 0)})
     if card.helloKey~=key then card.helloKey=key;Kit.setText(card.hello,UICopy.get(key))end
     if card.helloReady~=ready then card.helloReady=ready;Kit.setEnabled(card.hello,ready);Inspect.wireSelection(card)end
+    -- Retention slice 11 v1: Give a treat on a friend's pal (TreatClient answers the friend check once, cached).
+    self:stepTreat(card,now)
     -- The preview mirrors the real pet's hello.
     if card.visual then card.visual.hello=entry.visual.hello;card.visual.helloTarget=Vector3.new(0,0,6)end
    end
@@ -925,8 +960,73 @@ function Inspect:helloGuest()
  card.sentUntil=now+Rules.Duration;card.coolUntil=now+Rules.Duration+1
  return true
 end
+-- ── Treats (retention slice 11 v1; TreatClient) ─────────────────────────────────────────────────────────────────────
+-- Pure: may Give a treat be pressed? facts = {pending, done (sent, or this friend's pal or my day is used up)}.
+function Inspect.treatReady(facts)
+ return facts.pending~=true and facts.done~=true
+end
+-- A friend's pal: Say hello and Give a treat share the row; Compare moves to a 44 px icon beside the close (the brief).
+function Inspect:treatLayout(card)
+ local g=card.geometry
+ card.treatShown=true
+ local half=math.floor((g.rightW-6)/2)
+ card.hello.Size=UDim2.fromOffset(half,g.button)
+ card.treat.Position=UDim2.fromOffset(g.x0+half+6,card.buttonY);card.treat.Size=UDim2.fromOffset(g.rightW-half-6,g.button)
+ card.treat.Visible=true
+ local compare=card.compareButton
+ compare.AnchorPoint=Vector2.new(1,0);compare.Position=UDim2.new(1,-g.pad+4-36-4,0,g.pad-4);compare.Size=UDim2.fromOffset(44,36)
+ local state=Kit.buttonState(compare)
+ if state and state.label then state.label.Text=""end
+ local icon=Kit.icon(compare,"bars",20,"text");icon.AnchorPoint=Vector2.new(.5,.5);icon.Position=UDim2.fromScale(.5,.5);icon.ZIndex=compare.ZIndex+8
+ card.name.Size=UDim2.fromOffset(g.rightW-40-48,g.head)
+ card.frame:SetAttribute("Treat",true)
+ Inspect.wireSelection(card)
+end
+function Inspect:stepTreat(card,now)
+ local treats=self.treats
+ if not treats or not card.treat then return end
+ local ownerId=card.identity.ownerId
+ if not card.treatShown then
+  if treats:canOffer(ownerId)then self:treatLayout(card)else return end
+ end
+ local ready=Inspect.treatReady({pending=card.treatSeq~=nil and now-(card.treatAt or 0)<4,done=(self.treated and self.treated[ownerId])==true or self.treatsDone==true})
+ if card.treatReady~=ready then card.treatReady=ready;Kit.setEnabled(card.treat,ready);Inspect.wireSelection(card)end
+end
+function Inspect:treat()
+ local card=self.card
+ if not card or card.guest or card.goneAt or not card.treatShown or not card.treatReady or not self.treats then return false end
+ local seq=self.treats:give(card.identity)
+ if not seq then return false end
+ card.treatSeq,card.treatAt=seq,os.clock()
+ return true
+end
+-- The server's answer (TreatClient already put its rail line up): sent, or this friend's pal / my day used up, holds the
+-- button off for the session; anything else lets it be pressed again.
+function Inspect:onTreatReply(packet)
+ local card=self.card
+ if type(packet)~="table"then return end
+ local to=packet.to
+ if card and packet.seq==card.treatSeq then card.treatSeq=nil;to=to or card.identity.ownerId end
+ if packet.status=="Accepted"or packet.reason=="FriendLimit"then
+  self.treated=self.treated or {}
+  if type(to)=="number"then self.treated[to]=true end
+ elseif packet.reason=="Limit"then self.treatsDone=true end
+end
+-- The pal a sticker pops over: mine, or a player's in this garden.
+function Inspect:petPart(userId)
+ local visual
+ if userId==Players.LocalPlayer.UserId then visual=self.options.ownPet and self.options.ownPet()
+ else
+  for player,entry in pairs(self.options.companions.active)do
+   if player.UserId==userId then visual=entry.visual;break end
+  end
+ end
+ local model=visual and not visual.destroyed and visual.model
+ return model and model.PrimaryPart or nil
+end
 function Inspect:destroy()
  if self.destroyed then return end
+ if self.treats then pcall(function()self.treats:destroy()end)end
  self:close("destroy");self.destroyed=true
  self:setCandidate(nil)
  for _,connection in ipairs(self.connections)do connection:Disconnect()end

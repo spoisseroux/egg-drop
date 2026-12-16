@@ -131,7 +131,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261219 -- retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261220 -- retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -2898,6 +2898,61 @@ function Hatching.pingQueue(handle, plan, refund)
 	end, candidate)
 end
 
+-- Treats (retention slice 11 v1, PLAN-RETENTION row 11 v1; TreatState, TreatHost; Alive `treats`, read by the host and
+-- frozen in each candidate). Two writes on two saves, the sender's first. The sender's allowance, keyed by the friend
+-- and the game day (a retry resumes the same write): -> ok, reason, info ({sent, left}; {sent = false, repaired} when a
+-- malformed field closed today; nil when a pending write was resumed).
+function Hatching.treatSend(handle, toId, day, on)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local TreatState = require(script.Parent.TreatState)
+	if type(day) ~= "string" or #day > 16 or TreatState.dayNumber(day) == nil then return false, "InvalidTreat" end
+	local signature = "treatsend:" .. tostring(toId) .. ":" .. day
+	local candidate = table.freeze({ day = day, to = toId, on = on == true, pet = statPet(handle) })
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		local done, result = TreatState.send(state, c)
+		if not done then return false, result end
+		info = result
+		return true
+	end, candidate, nil, nil, signature)
+	return ok, reason, if ok then info else nil
+end
+-- The receiver's credit, keyed treat:<sender>:<day> (the signature and TreatState's `got`): a retry, or the same sender
+-- again today, pays once. `petId` is the treated pal (its Heart XP). -> ok, reason, info ({paid, stars, xp, repaired})
+function Hatching.treatGet(handle, fromId, day, petId, on)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local TreatState = require(script.Parent.TreatState)
+	if type(day) ~= "string" or #day > 16 or TreatState.dayNumber(day) == nil then return false, "InvalidTreat" end
+	local signature = "treat:" .. tostring(fromId) .. ":" .. day
+	local candidate = table.freeze({ day = day, from = fromId, on = on == true, xpDay = day,
+		pet = if type(petId) == "string" and Pets.byId[petId] then petId else nil })
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		local done, result = TreatState.receive(state, c)
+		if not done then return false, result end
+		info = result
+		return true
+	end, candidate, nil, nil, signature)
+	return ok, reason, if ok then info else nil
+end
+-- Today's treats from the save (TreatState.read; a malformed field reads closed).
+function Hatching.treatsToday(handle)
+	return require(script.Parent.TreatState).read(handle.state, dayOf(handle.adapter.now()))
+end
+-- Retention slice 11 v1 test (`/treat reset`, owner, beta place or Studio): today's sent, got and paid dropped (one write;
+-- nothing to drop answers "NoChange" with no write).
+function Hatching.betaTreats(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	if handle.state.treats == nil then return true, "NoChange" end
+	local TreatState = require(script.Parent.TreatState)
+	return transact(handle, "betatreats:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		return TreatState.betaClear(state)
+	end, table.freeze({}))
+end
+
 local function maintain(handle, releasing)
 	if handle.busy then return false, "Busy" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
@@ -2927,6 +2982,13 @@ local function maintain(handle, releasing)
 			local merged = clone(root.hatching)
 			if pcall(function() return require(script.Parent.AwayState).markSeen(merged, awaySeen) end) then root.hatching = merged; awayWritten = awaySeen
 			else warn("Egg Drop: away seen merge skipped") end
+		end
+		-- Retention slice 11 v1 (code review, privacy; TreatState.prune): an earlier day's treat ids leave the save on this
+		-- renew or release (no write of its own; pcall: never fails the lease)
+		if type(root.hatching.treats) == "table" then
+			local merged = clone(root.hatching)
+			local okPrune, changed = pcall(require(script.Parent.TreatState).prune, merged, dayOf(handle.adapter.now()))
+			if okPrune and changed then root.hatching = merged elseif not okPrune then warn("Egg Drop: treats prune skipped") end
 		end
 		return root
 	end)

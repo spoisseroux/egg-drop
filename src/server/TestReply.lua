@@ -26,7 +26,8 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	palcard=true, -- retention slice 12a: PalCard.parse ("/palcard")
 	away=true, -- retention slice 9: AwayState.parse ("/away <hours>")
 	ping=true, -- retention slice 8: PingState.parse ("/ping due", "/ping ask")
-	together=true}) -- retention slice 14: TogetherState.parse ("/together", "/together reset")
+	together=true, -- retention slice 14: TogetherState.parse ("/together", "/together reset")
+	treat=true}) -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})
 

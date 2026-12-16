@@ -57,6 +57,7 @@ return function(server)
 			{"/away 5",require(server.AwayState).parse}, -- retention slice 9
 			{"/together reset",require(server.TogetherState).parse}, -- retention slice 14
 			{"/ping due",require(server.PingState).parse}, -- retention slice 8
+			{"/treat reset",require(server.TreatState).parse}, -- retention slice 11 v1
 			{"/stars 500",function(m)return string.match(m,"^%s*/stars%s+(%d+)%s*$")end},
 			{"/nest ready",function(m)return string.match(m,"^/nest%s+ready%s*$")end},
 		}

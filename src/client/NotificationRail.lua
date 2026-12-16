@@ -101,7 +101,17 @@ Rail.Quiet={}
 function Rail.quiet(reason,on)Rail.Quiet[reason]=if on then true else nil end
 function Rail.quieted()return next(Rail.Quiet)~=nil end
 function Rail.admits(data)return type(data)=="table"and data.through==true end
-function Rail.tappable(data)return type(data)=="table"and(data.activate~=nil or type(data.detail)=="table")end
+function Rail.tappable(data)
+ if type(data)~="table"then return false end
+ if data.activate~=nil then return true end
+ if type(data.detail)~="table"then return false end
+ -- Polish bug: a Stars line's chevron only where its card leads on (NoticeCards.leads); other lines' cards explain.
+ if Rail.kind(data)~="stars"then return true end
+ return require(script.Parent.NoticeCards).leads(data.detail,function(target)
+  if How==nil then Rail.held()end -- loads HowItWorks the one way (its go and canGo are set by init)
+  return How~=false and How.go~=nil and(How.canGo==nil or How.canGo(target)==true)
+ end)
+end
 -- A tap on a ticket: its own action, else its notice card. True when something answered.
 -- The ticket then dissolves; if a card opened (Rail.held) it waits under it until it closes.
 -- A notice card that is already showing is left as it is (no second copy).

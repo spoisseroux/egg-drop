@@ -1697,6 +1697,34 @@ local function addPlayer(player)
 				end
 			end)
 		end)
+		-- Retention slice 11 v1 tests (TreatState.parse; Nursery.betaTreats refuses the live place again): "/treat" says the
+		-- switch, the account age, the friends here (TogetherHost's cache) and today's sent, got and paid; "/treat reset" drops
+		-- today's so the next three treats send again. Needs a second account that is a Roblox friend in the same server.
+		player.Chatted:Connect(function(message)
+			local action = require(script.TreatState).parse(message)
+			pcall(reply.run, message, action ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				local on = require(ReplicatedStorage.Shared.Alive).on("treats")
+				if action == "status" then
+					require(script.TogetherHost).shared():warm(player)
+					if not canProgress(board) or not garden.treatHost then say("[Treat] save not loaded (or the host is not running)"); return end
+					say(garden.treatHost:describe(player, Nursery.treatsToday(board.nursery), on))
+					return
+				end
+				if not canProgress(board) or board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Treat] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaTreats, board.nursery)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					say("[Treat] /treat reset: today's treats are clear" .. (if on then "" else "; treats is OFF here"))
+				else
+					say("[Treat] /treat reset not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
 	end
 	-- Private beta: the owner's test save gets a one-time 1,000 Star top-up (the Bunny is 400).
 	-- Not on a fresh test save (beta (12) QA T1): a first-session test starts with no Stars, so only the base key gets it.
@@ -3986,6 +4014,31 @@ do
 			publishNursery = publishNursery, publishState = publishState, economy = Economy })
 	end)
 	if not ok then warn("[Away] not mounted: " .. tostring(problem)) end
+end
+-- Treats v1 (retention slice 11 v1, Alive `treats`; TreatHost, TreatState): Give a treat to a Roblox friend's pal in this
+-- server, two writes (the sender's allowance, then the friend's credit keyed treat:<sender>:<day>), and the sticker
+-- thanks. The remote always exists; off, every request answers "Off" and nothing is read or written.
+do
+	local ok, problem = pcall(function()
+		local remote = child("RemoteEvent", require(script.TreatHost).Remote, remotes)
+		local host = require(script.TreatHost).new({ boards = boards, nursery = Nursery, canProgress = canProgress, economy = Economy,
+			publish = function(board) if boards[board.player] == board and not board.closing then publishNursery(board); publishState(board) end end,
+			friends = require(script.TogetherHost).shared(), garden = garden, dayOf = Daily.dayOf,
+			now = function() return workspace:GetServerTimeNow() end,
+			player = function(userId) return Players:GetPlayerByUserId(userId) end,
+			point = function(player)
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				return if root and root:IsA("BasePart") then root.Position else nil
+			end,
+			fire = function(player, packet) if player.Parent then remote:FireClient(player, packet) end end })
+		garden.treatHost = host
+		remote.OnServerEvent:Connect(function(player, packet)
+			local answer = host:message(player, packet)
+			if answer and player.Parent then remote:FireClient(player, answer) end
+		end)
+		Players.PlayerRemoving:Connect(function(player) pcall(host.remove, host, player.UserId) end)
+	end)
+	if not ok then warn("[Treat] not mounted: " .. tostring(problem)) end
 end
 -- Pings (retention slice 8; Onboard `pings` and the strings, off everywhere): PingHost's hooks for the ask's writes
 -- (publish the snapshot, the progress gate). Nothing runs on a timer; the host acts at join, on a client answer and at leave.

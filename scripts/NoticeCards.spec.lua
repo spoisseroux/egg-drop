@@ -195,6 +195,15 @@ return function(client,parent)
    toaster.show("Quest done: Merge 10 eggs",3,nil,Notices.detail("questReady",{quest="Merge 10 eggs",reward=3}))
    assert(got.text=="Quest done: Merge 10 eggs"and got.amount==3 and got.detail.id=="questReady"and Rail.tappable(got))
    toaster.show("Saved");assert(got.detail==nil and not Rail.tappable(got),"a plain toast stays plain")
+   -- Polish bug (PolishBugs spec): a Stars line whose card cannot go from here (mid-round, the quest log) gets no chevron;
+   -- other lines' explainer cards keep theirs.
+   local stars={text="Quest claimed",amount=3,detail=Notices.detail("questClaimed",{reward=3})}
+   How.go=How.go or function()end
+   How.canGo=function()return false end
+   assert(not Rail.tappable(stars),"a Stars card with no way on: no chevron")
+   assert(Rail.tappable({text="Your first round",detail=Notices.detail("welcome")}),"an explainer line keeps its chevron")
+   How.canGo=function()return true end
+   assert(Rail.tappable(stars),"in the garden it leads on")
   end)
  end)
  How.close("fixture");How.go,How.canGo=savedGo,savedCan

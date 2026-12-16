@@ -134,8 +134,9 @@ function Host.mount(deps)
   if words then medalTicket("medal:"..watch.serial,MedalView.ticket(crossed),words.stat,crossed[1].petId)end
  end
  local toasts=Toasts.new({rail=Rail,owner=host,held=deps.held,
-  -- S1: a tapped ticket while the panel is open switches it to that stat (today: just dismisses).
-  focus=function(stat,petId,rowId)return Levels.on("track")and panel:focusStat(stat,petId,rowId)end,
+  -- S1: a tapped ticket while the panel is open switches it to that stat. Polish bug: with the track off too (the switch
+  -- only gates the guide, which openGuide checks itself; it used to leave the ticket answering nothing).
+  focus=function(stat,petId,rowId)return panel:focusStat(stat,petId,rowId)end,
   open=function(stat,petId,rowId)api.open({stat=stat,petId=petId,from="rail",guide=rowId~=nil,row=rowId})end})
  api.toasts=toasts
  function api.sync(state)

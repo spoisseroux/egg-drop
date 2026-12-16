@@ -67,6 +67,17 @@ function Notice.go(id)
  if not row or not row.go then return nil end
  return{target=row.go,text=UICopy.get("notice.go."..row.go)}
 end
+-- Polish bug (ROADMAP: "Stars notifications: something to open, or no chevron"): does a rail line's card lead on from
+-- here? Its button shows only where it can go (HowItWorks noticeGo: its own run, else canGo(target), which is the free
+-- garden only). The Stars lines (Quest done, Quest claimed, Your first Stars) come mid-round or in the quest log, where
+-- the card only said the Stars again with no button: the rail gives such a line no chevron (NotificationRail.tappable).
+function Notice.leads(detail,canGo)
+ if type(detail)~="table"then return false end
+ local go=Notice.go(detail.id)
+ if not go then return false end
+ if detail.run~=nil then return true end
+ return type(canGo)=="function"and canGo(go.target)==true
+end
 -- A rail `detail` for `id` (nil for an unknown id, so a caller can pass it straight on).
 function Notice.detail(id,vars,run)
  if not Notice.has(id)then return nil end

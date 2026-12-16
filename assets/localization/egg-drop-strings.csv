@@ -1583,7 +1583,7 @@ ui.stats.levelUpMore,{name} {count} +{target},,Menu text; e.g. Pet Park 3 +3
 ui.stats.levelUpReward,{name} {count} · {reward},,Menu text; e.g. Pet Park 3 · 5
 ui.stats.max,Top level,,Menu text; also ui.stats.next.top
 ui.stats.name.energy,Energy,,Menu text
-ui.stats.name.heart,Heart,,"Menu text; also catalog.PetCharmCatalog.ById.heart.name, catalog.BookCatalog.Pages.charms.items.4.name"
+ui.stats.name.heart,Heart,,"Menu text; also ui.treat.sticker.heart, catalog.PetCharmCatalog.ById.heart.name, catalog.BookCatalog.Pages.charms.items.4.name"
 ui.stats.name.power,Power,,Menu text
 ui.stats.name.smarts,Smarts,,Menu text
 ui.stats.name.speed,Speed,,Menu text
@@ -1760,6 +1760,17 @@ ui.tomorrow.stampEgg,Stamp 7  Paint Egg + ★ {reward},,Results TOMORROW strip a
 ui.tomorrow.stampPet,Stamp 7  {pet} + ★ {reward},,Results TOMORROW strip and garden line; e.g. Stamp 7  Bear + ★ 5
 ui.tomorrow.stampToday,Today's stamp  ★ {reward},,Results TOMORROW strip and garden line; e.g. Today's stamp  ★ 5
 ui.tomorrow.statEggs,{count} Stat Eggs,,Results TOMORROW strip and garden line; e.g. 3 Stat Eggs
+ui.treat.far,Come a little closer.,,Menu text
+ui.treat.friendLimit,{name}'s pal has had your treat today.,,Menu text; e.g. Pet Park's pal has had your treat today.
+ui.treat.give,Give a treat,,Menu text
+ui.treat.got,A treat from {name}!,,Menu text; e.g. A treat from Pet Park!
+ui.treat.limit,That's all your treats for today.,,Menu text
+ui.treat.missed,That treat didn't arrive. Try again.,,Menu text
+ui.treat.sent,Treat sent to {name}'s pal!,,Menu text; e.g. Treat sent to Pet Park's pal!
+ui.treat.sticker.paw,Paw,,Menu text
+ui.treat.sticker.star,Star,,"Menu text; also catalog.BallThemes.ById.midnight.names.5, catalog.PetCharmCatalog.ById.star.name, catalog.BookCatalog.Pages.charms.items.5.name"
+ui.treat.thanked,{name} says thanks!,,Menu text; e.g. Pet Park says thanks!
+ui.treat.thanks,Thanks!,,Menu text
 ui.v2.adopt.button,Adopt for ★ {price},,Menu text; e.g. Adopt for ★ {price}
 ui.v2.adopt.confirm,Press again to adopt for ★ {price},,Menu text; e.g. Press again to adopt for ★ {price}
 ui.v2.adopt.done,{pet} came home with you!,,Menu text; e.g. Bear came home with you!
@@ -1834,7 +1845,6 @@ catalog.BallThemes.ById.marbles.pitch,No faces. Glossy with a pattern each.,,Cat
 catalog.BallThemes.ById.midnight.name,Midnight,,"Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.11.name, catalog.ColourCatalog.ById.midnight.name"
 catalog.BallThemes.ById.midnight.names.1,Dusk,,Catalogue BallThemes (names)
 catalog.BallThemes.ById.midnight.names.3,Iris,,"Catalogue BallThemes (names); also catalog.HueCatalog.ById.iris.name, catalog.ColourCatalog.ById.iris.name"
-catalog.BallThemes.ById.midnight.names.5,Star,,"Catalogue BallThemes (names); also catalog.PetCharmCatalog.ById.star.name, catalog.BookCatalog.Pages.charms.items.5.name"
 catalog.BallThemes.ById.midnight.pitch,Dark balls with glowing eyes.,,Catalogue BallThemes (pitch)
 catalog.BallThemes.ById.pea_soup.name,Pea Soup,,Catalogue BallThemes (name); also catalog.BookCatalog.Pages.balls.items.6.name
 catalog.BallThemes.ById.pea_soup.names.1,Pea,,Catalogue BallThemes (names)
