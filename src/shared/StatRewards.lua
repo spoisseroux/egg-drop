@@ -37,8 +37,9 @@ local function collect()
   for index,unlock in ipairs(Bond.Unlocks)do
    add({id="trick_"..unlock.id,stat="heart",level=Bond.HeartLevels[index],kind="trick",copy="stats.reward.trick",nameCopy=unlock.copy,part="track",ref=unlock.id})
   end
+  local topup=Levels.topup() -- batch 2 lane C: the level 75 and 99 name pieces only while the top-up is on
   for _,piece in ipairs(Names.Pieces)do
-   if not piece.retired then
+   if not piece.retired and(topup or not piece.topup)then
     if piece.lane=="stat"then
      add({id="name_"..piece.id,stat=piece.stat,level=piece.level,kind="name",copy="stats.reward.name",name=piece.text,part="track",ref=piece.id})
     elseif piece.lane=="keeper"and piece.anyLevel then
@@ -81,7 +82,7 @@ local function collect()
 end
 local cache={}
 local function index()
- local key=Levels.key()
+ local key=Levels.key()..(if Levels.on("track")and Levels.topup()then "t"else "") -- batch 2 lane C: the top-up's pieces
  local found=cache[key]
  if found then return found end
  local byStat={};for _,stat in ipairs(Stats.Order)do byStat[stat]={}end

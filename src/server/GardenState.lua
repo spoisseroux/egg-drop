@@ -1040,6 +1040,37 @@ function Garden:momentHold(id,seconds)
     actor.momentUntil=now+seconds;actor.idleSince=now+seconds
     return true
 end
+-- The sprout pot (batch 2 lane A, PotHost): the pet walks to `stand` (beside the pot; PotHost checked the ground and the
+-- keep-outs), turns to `face` (the pot) and holds `seconds` (the planting or the picking), at most MomentMax in all. A pet
+-- already there only turns. Held like a moment (sync waits for momentUntil; momentEnd lets it go). False: not free.
+Garden.PotWalk=8 -- studs a second
+function Garden:potHold(id,stand,face,seconds)
+    local actor,input=self.actors[id],self.inputs[id]
+    local now=self.options.now()
+    if not input or typeof(stand)~="Vector3"or type(seconds)~="number"or seconds~=seconds or not self:momentFree(actor,now)then return false end
+    seconds=math.clamp(seconds,.05,Garden.MomentMax)
+    local sample=Activity.sample(actor,now)
+    local from=sample and sample.position or input.anchor
+    local yaw=sample and sample.yaw or actor.yaw or 0
+    local velocity=if sample and now<actor.endTime then sample.velocity else ZERO
+    local path,total={},0
+    if Vector2.new(stand.X-from.X,stand.Z-from.Z).Magnitude>.3 then
+        local legs,walk=Activity.through(from,{stand},velocity,Garden.PotWalk/Activity.ThroughPace,yaw)
+        if not legs or walk+seconds>Garden.MomentMax then return false end
+        path,total=legs,walk
+        local last=legs[#legs]
+        yaw=(last.yaw or yaw)+(last.turn or 0)
+        velocity=ZERO
+    else stand=from end
+    local settle,hold=Garden.leadSettle(stand,velocity,yaw,face,seconds)
+    for _,leg in ipairs(settle)do table.insert(path,leg)end
+    total+=hold
+    self:release(actor)
+    self:transition(actor,"play",stand,total,"moment",nil,nil,{path=path,duration=total})
+    actor.from,actor.to=Activity.pack(from),Activity.pack(stand)
+    actor.momentUntil=now+total;actor.idleSince=now+total
+    return true
+end
 -- The zoomies stopped early (the switch turned off mid-run): the plain follow again.
 function Garden:zoomiesEnd(id)
     local actor,input=self.actors[id],self.inputs[id]

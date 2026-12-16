@@ -32,14 +32,14 @@ Screen.AnswerWait=12 -- s a Names Egg buy waits for its answer before it offers 
 -- ── Pure rules (scripts/NameScreen.spec.lua) ────────────────────────────────
 function Screen.ownedSet(names)return Names.ownedSet(type(names)=="table"and names.owned or nil)end
 -- Which tab a piece sits on ("stat" holds the keeper tiers too).
-function Screen.tabOf(piece)return if piece.lane=="keeper"then "stat"else piece.lane end
+function Screen.tabOf(piece)return if piece.lane=="keeper"then "stat"elseif piece.lane=="guest"then "book"else piece.lane end -- batch 2: Golden sits with the book pieces
 -- {[tab] = {owned, total}} over the live catalogue.
 function Screen.counts(names)
 	local set=Screen.ownedSet(names)
 	local out={}
 	for _,tab in ipairs(Screen.Tabs)do out[tab]={owned=0,total=0}end
 	for _,piece in ipairs(Names.Pieces)do
-		if not(piece.retired and not set[piece.id])then
+		if not(piece.retired and not set[piece.id])and Names.listed(piece,set)then -- batch 2 lane C: top-up and guest pieces
 			local tab=Screen.tabOf(piece)
 			for _,key in ipairs({"all",tab})do
 				out[key].total+=1
@@ -76,7 +76,7 @@ function Screen.tiles(names,tab,slots)
 	local set=Screen.ownedSet(names)
 	local owned,locked={},{}
 	for _,piece in ipairs(Names.Pieces)do
-		if(tab=="all"or Screen.tabOf(piece)==tab)and not(piece.retired and not set[piece.id])then
+		if(tab=="all"or Screen.tabOf(piece)==tab)and not(piece.retired and not set[piece.id])and Names.listed(piece,set)then
 			local entry={id=piece.id,text=piece.text,lane=piece.lane,stat=piece.stat,owned=set[piece.id]==true,
 				slot=if slots then table.find(slots,piece.id)else nil,lock=if set[piece.id]then nil else Screen.lockText(piece)}
 			table.insert(if entry.owned then owned else locked,entry)
@@ -191,6 +191,7 @@ function Screen.mark(parent,entry,size)
 	if entry.lane=="starter"then icon,color="sparkle","go"
 	elseif entry.lane=="egg"then icon,color="egg",Screen.Pink
 	elseif entry.lane=="keeper"then icon,color="trophy","stars"
+	elseif entry.lane=="guest"then icon,color="sparkle","stars" -- batch 2: Golden (the golden guest)
 	else icon,color="book","accent"end
 	local i=Kit.icon(parent,icon,size,"text")
 	Kit.tintIcon(i,color)
@@ -944,7 +945,7 @@ function Screen.mount(deps)
 			local set=Names.ownedSet(names.owned)
 			if known then
 				for _,piece in ipairs(Names.Pieces)do
-					if set[piece.id]and not known[piece.id]and piece.lane~="starter"and piece.lane~="egg"and deps.notify then
+					if set[piece.id]and not known[piece.id]and piece.lane~="starter"and piece.lane~="egg"and piece.lane~="guest"and deps.notify then
 						deps.notify(UICopy.get("names.unlocked",{piece=piece.text}))
 					end
 				end

@@ -541,10 +541,162 @@ local function syncGlimmer(visual,body,spec,hidden,reduced,now,daylight)
 		light.Range=g.light.range;light.Brightness=g.light.brightness;light.Shadows=false;light.Parent=src
 	elseif light and not lit then light:Destroy()end
 end
--- Does this visual need Cues.sync this frame: its cue puts up parts, or the last one's must come down.
+-- ── Batch 2 lane C: the rare look (RareLook; FABLE-BRIEFS-2 3, PLAN-2 "Rare look"; Alive `rarelook`) ─────────────────
+-- Epic: a catch-light every 5 to 7 s; Sparkle: two gold sparkles every 3 to 4 s and three at its feet on each landing or
+-- stop. Tier once per appearance token (visual.rareFor); one emitter per pet, made once, Rate 0 and Emit(n); the nearest
+-- RareLook.Cap on screen are picked at RareLook.Hz across every pet (and the external claims: the Old pal glint, G2);
+-- the rest stay idle. World only (a viewport draws nothing new); silent. A guest never (visual.rareLookTier forces it:
+-- the golden guest).
+local RareLook=require(game:GetService("ReplicatedStorage").Shared.RareLook)
+Cues.RareNames=table.freeze({body="RareSparkle",feet="RareSteps",foot="RareFoot"})
+local rareSeen=setmetatable({},{__mode="k"}) -- visual (or a claim key) -> {kind, p (Vector3), at, guest, forced, reduced}
+local rareChosen=setmetatable({},{__mode="k"})
+local rarePickAt=-math.huge
+local rareSwitch=nil
+local function rareOn()
+	if rareSwitch==nil then
+		local ok,Alive=pcall(function()return require(game:GetService("ReplicatedStorage").Shared.Alive)end)
+		if not ok then rareSwitch=false;return false end
+		local function read()local fine,on=pcall(Alive.on,"rarelook");rareSwitch=fine and on==true end
+		read()
+		pcall(function()Alive.changed("rarelook"):Connect(read)end)
+	end
+	return rareSwitch==true
+end
+-- Spec seam: force the switch (nil: read it again).
+function Cues.setRareSwitch(value)rareSwitch=value end
+-- The visual's rare signal ("epic" | "sparkle" | nil), worked out once per appearance token (and forced tier).
+function Cues.rareSignal(visual)
+	if visual.rareFor~=visual.appearance or visual.rareForced~=visual.rareLookTier then
+		visual.rareFor,visual.rareForced=visual.appearance,visual.rareLookTier
+		local tier=RareLook.tier(visual.petId or(type(visual.appearance)=="table"and visual.appearance.petId),visual.appearance)
+		visual.rareTier=tier
+		visual.rareSignalOf=RareLook.signal(tier,Cues.of(visual.appearance),false,visual.rareLookTier)
+	end
+	return visual.rareSignalOf
+end
+local function isGuest(visual)
+	local model=visual.model
+	return model~=nil and model:GetAttribute("GardenGuest")~=nil
+end
+-- Pure over the registry: the pick (RareLook.pick) from every candidate seen in the last second. camera: workspace's.
+function Cues.pickRare(now,camera,budget)
+	local list={}
+	local cameraAt=camera and camera.CFrame.Position
+	for key,seen in pairs(rareSeen)do
+		if now-seen.at<1 and not(seen.guest and not seen.forced)then
+			local d,screen=math.huge,false
+			if cameraAt then
+				d=(seen.p-cameraAt).Magnitude
+				local ok,_,on=pcall(camera.WorldToViewportPoint,camera,seen.p)
+				screen=ok and on==true
+			end
+			table.insert(list,{key=key,kind=seen.kind,d=d,screen=screen and not seen.reduced})
+		else
+			rareSeen[key]=nil
+		end
+	end
+	-- RareLook.pick sorts by distance; keys are tables, so ties break on their address (stable within a session)
+	local picked=RareLook.pick(list,budget,false)
+	table.clear(rareChosen)
+	for key in pairs(picked)do rareChosen[key]=true end
+	return picked
+end
+local function pickDue(now)
+	if now-rarePickAt<1/RareLook.Hz then return end
+	rarePickAt=now
+	Cues.pickRare(now,workspace.CurrentCamera,aliveBudget())
+end
+-- The Old pal glint (G2) and anything else that twinkles: a claim each frame it would show, -> true while it is one of
+-- the Cap. key: any table (weak), kind "glint" | "epic" | "sparkle", position: Vector3.
+function Cues.claimRare(key,kind,position,now)
+	if type(key)~="table"or typeof(position)~="Vector3"or not rareOn()then return false end
+	now=now or os.clock()
+	rareSeen[key]={kind=kind,p=position,at=now,reduced=reducedFlag}
+	pickDue(now)
+	return rareChosen[key]==true
+end
+function Cues.rareChosen(key)return rareChosen[key]==true end
+local function rareEmitter(parent,name,beat,s)
+	local e=Instance.new("ParticleEmitter");e.Name=name
+	e.Texture=RareLook.Texture;e.Rate=0;e.Enabled=true;e.LightEmission=1;e.LightInfluence=0;e.LockedToPart=true
+	e.Speed=NumberRange.new(0);e.Rotation=NumberRange.new(0,360);e.ZOffset=.2
+	e.Lifetime=NumberRange.new(beat.life);e.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,beat.size*s),NumberSequenceKeypoint.new(.4,beat.size*s*1.3),NumberSequenceKeypoint.new(1,0)})
+	e.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.25,0),NumberSequenceKeypoint.new(1,1)})
+	e.Color=ColorSequence.new(Color3.fromHex(beat.colour))
+	e.Parent=parent
+	return e
+end
+local function dropRare(visual,body)
+	visual.rareState=nil
+	rareSeen[visual]=nil;rareChosen[visual]=nil
+	if body and body.part then
+		for _,name in pairs(Cues.RareNames)do
+			local c=body.part:FindFirstChild(name)
+			if c then c:Destroy()end
+		end
+	end
+end
+local function syncRare(visual,now)
+	local body=find(visual.pieces,"Body")
+	local signal=if rareOn()and visual.worldContext==true then Cues.rareSignal(visual)else nil
+	if not signal or not body then
+		if visual.rareState then dropRare(visual,body)end
+		return
+	end
+	local src=body.part
+	local st=visual.rareState
+	if not st or st.part~=src then
+		if st then dropRare(visual,nil)end
+		st={part=src,kind=nil,next=0,prev=nil}
+		visual.rareState=st
+	end
+	local reduced=reducedNow(visual)
+	rareSeen[visual]={kind=signal,p=src.Position,at=now,guest=isGuest(visual),forced=visual.rareLookTier~=nil,reduced=reduced}
+	pickDue(now)
+	local hidden=body.renderHidden==true
+	if not rareChosen[visual]or hidden or reduced then st.prev=nil;return end
+	local scale=math.max(src.Size.X,src.Size.Y,src.Size.Z)
+	if st.kind~=signal then
+		-- made once per pet (a tier change re-colours it)
+		local beat=RareLook.Beat[signal]
+		local e=src:FindFirstChild(Cues.RareNames.body)
+		if e then e:Destroy()end
+		st.emitter=rareEmitter(src,Cues.RareNames.body,beat,math.max(1,scale/2))
+		st.emitter.Shape=Enum.ParticleEmitterShape.Sphere;st.emitter.ShapeStyle=Enum.ParticleEmitterShapeStyle.Surface
+		st.kind=signal;st.next=RareLook.nextAt(signal,now,math.random())
+	end
+	if now>=st.next then
+		st.next=RareLook.nextAt(signal,now,math.random())
+		pcall(st.emitter.Emit,st.emitter,RareLook.Beat[signal].count)
+	end
+	-- Sparkle's star steps
+	if signal=="sparkle"then
+		local motion={moving=(tonumber(visual.travelSpeed)or 0)>RareLook.Steps.moving,air=tonumber(visual.airLift)or 0}
+		if RareLook.stepped(st.prev,motion)then
+			if not st.feet or st.feet.Parent==nil then
+				local foot=src:FindFirstChild(Cues.RareNames.foot)or Instance.new("Attachment")
+				foot.Name=Cues.RareNames.foot;foot.Position=Vector3.new(0,-src.Size.Y*.5,0);foot.Parent=src
+				local S=RareLook.Steps
+				st.feet=rareEmitter(foot,Cues.RareNames.feet,{size=S.size,life=S.life,colour=S.colour},math.max(1,scale/2))
+				st.feet.Shape=Enum.ParticleEmitterShape.Disc;st.feet.ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume
+				st.feet.ShapeInOut=Enum.ParticleEmitterShapeInOut.Outward
+				st.feet.ShapePartial=1;st.feet.LockedToPart=false
+				-- the disc's spread: the attachment's parent sizes it; the brief's .6 studs across
+				st.feet.Speed=NumberRange.new(S.spread,S.spread*1.5);st.feet.Drag=6
+				st.feet.EmissionDirection=Enum.NormalId.Top;st.feet.SpreadAngle=Vector2.new(80,80)
+			end
+			pcall(st.feet.Emit,st.feet,RareLook.Steps.count)
+		end
+		st.prev=motion
+	end
+end
+-- Does this visual need Cues.sync this frame: its cue puts up parts, or the last one's must come down. Batch 2 lane C:
+-- or the rare look runs on it (or must come down).
 function Cues.wants(visual)
 	local cue=Cues.of(visual.appearance)
 	if Cues.hasParts(cue)then return true end
+	if visual.rareState~=nil or(visual.worldContext==true and rareOn()and Cues.rareSignal(visual)~=nil)then return true end
 	return visual.cueKey~=nil and visual.cueKey~=(cue or "")
 end
 -- Each frame, after the pieces are posed (GardenPetVisual:update, only while Cues.wants): the shells, catchlights and
@@ -557,6 +709,11 @@ function Cues.sync(visual,now,daylight)
 		-- a changed finish: what the last one put up comes down
 		for _,entry in ipairs(visual.pieces)do if entry.part then clear(entry)end end
 		visual.cueKey=key
+	end
+	-- Batch 2 lane C: the rare look, before the finish's own parts (a pet with no finish cue can still be rare)
+	if visual.rareState~=nil or visual.worldContext==true then
+		local ok,problem=pcall(syncRare,visual,now or os.clock())
+		if not ok and not visual.rareWarned then visual.rareWarned=true;warn("[RareLook] "..tostring(problem))end
 	end
 	if not Cues.hasParts(cue)then return end
 	local spec=Cues.Specs[cue]

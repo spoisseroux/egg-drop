@@ -230,6 +230,10 @@ function Unlock.apply(state)
 	note("names",appendAll(names.owned,t.names,Names.OwnedStored))
 	state.names=names
 
+	-- Batch 2 lane A: the sprout pot's seeds raised to 5 (PotState.unlock; only while Alive `sprout` is on: off writes nothing).
+	local okSprout,sproutOn=pcall(function()return require(Shared.Alive).on("sprout")end)
+	if okSprout and sproutOn==true then note("seeds",require(script.Parent.PotState).unlock(state),0)end
+
 	-- The fields the tolerant readers own must still read clean (never part of valid()).
 	local after=Rack.read(state)
 	if after.broken or after.toy.broken or Paint.read(Paint.field(state)).broken then return false,"RackBroken"end

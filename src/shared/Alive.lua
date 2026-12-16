@@ -52,7 +52,13 @@ Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","sn
  "guestmine", -- retention slice 13a (PLAN-RETENTION 13a): your other pal as a guest (GuestClient)
  "palcard", -- retention slice 12a (PLAN-RETENTION 12a): the PalCard writer (server data only, PalCard)
  "together", -- retention slice 14 (PLAN-RETENTION 14): +1 Star a deck round with a Roblox friend here (TogetherHost)
- "treats"}) -- retention slice 11 v1 (PLAN-RETENTION 11 v1): Give a treat to a Roblox friend's pal in this server (TreatHost)
+ "treats", -- retention slice 11 v1 (PLAN-RETENTION 11 v1): Give a treat to a Roblox friend's pal in this server (TreatHost)
+ "sprout", -- batch 2 lane A (PLAN-2 "Sprout pot"): the sprout pot beside the nest (PotState, PotHost, PotClient)
+ "pal_page", -- batch 2 lane A (PLAN-2 "Pet slots part A"): where-is-my-pal chips and the goodbye (CompanionsHub, PalGone)
+ "wish", -- batch 2 lane B (PLAN-2 "Wishing star"): the pets watch the night's star and one find lands (FindsHost, WishClient)
+ "moments2", -- batch 2 lane B (PLAN-2 "Moments 2a"): the deck peeker, the hat gust, the fountain splash (MomentsClient)
+ "guests_golden", -- batch 2 lane B (PLAN-2 "Golden guest"): a golden Bunny visits on the save's golden day (GuestDirector)
+ "rarelook"}) -- batch 2 lane C (PLAN-2 "Rare look"): Epic and Sparkle looks twinkle in the garden (PetMaterialCues, RareLook)
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",
  crunch="AliveCrunch",air="AliveAir",fruit="AliveFruit",keepout="AliveKeepOut",aerohatch="AliveAeroHatch",deckjuice="AliveDeckJuice",pet2="AlivePet2",paint="AlivePaint",deckfeel="AliveDeckFeel",music2="AliveMusic2",deckglass="AliveDeckGlass",grove="AliveGrove",infocard="AliveInfoCard",freshbadge="AliveFreshBadge",
@@ -61,7 +67,11 @@ local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="A
  guestmine="AliveGuestMine",
  palcard="AlivePalCard",
  together="AliveTogether",
- treats="AliveTreats"})
+ treats="AliveTreats",
+ sprout="AliveSprout",
+ pal_page="AlivePalPage",
+ wish="AliveWish",moments2="AliveMoments2",guests_golden="AliveGuestsGolden",
+ rarelook="AliveRareLook"})
 -- What a missing or malformed config value means (the ceiling first: off outside the beta and live places and Studio).
 -- Slice H5 (SLICE-H-PLAN, architect review): `grove` is pinned ON; it resolved on wherever ConfigService had no key
 -- (live included) since Places.on() (2026-11-30), so this states what live already runs.
@@ -87,7 +97,18 @@ Alive.Defaults=table.freeze({windbed=false,grove=true,mine=true,come=true,petcam
  -- Retention slice 11 v1 (PLAN-RETENTION 11 v1): `treats`, Give a treat to a Roblox friend's pal in this server (3 a day,
  -- 1 per friend; the friend's pal +2 Stars and +6 Heart XP, 5 paid a day) (TreatState, TreatHost, TreatClient). Off when
  -- missing; on in the beta place and Studio below.
- treats=false})
+ treats=false,
+ -- Batch 2 lane A (PLAN-2): `sprout`, the sprout pot (seeds, a planted clock, XP and up to 8 flat Stars a game day), and
+ -- `pal_page`, the Pets page's where-is-my-pal chips and the goodbye that hides a pal and keeps its data. Off when missing
+ -- (a missing key resolves ON otherwise); on in the beta place and Studio below.
+ sprout=false,pal_page=false,
+ -- Batch 2 lane B (PLAN-2): `wish` the wishing star (needs `scene`, the garden hour and finds), `moments2` cute moments
+ -- 2a (needs `moments`), `guests_golden` the golden guest (needs `guests`; GuestDirector). Off when missing (a missing key
+ -- resolves ON otherwise); on in the beta place and Studio below.
+ wish=false,moments2=false,guests_golden=false,
+ -- Batch 2 lane C (PLAN-2 "Rare look"): `rarelook`, the catch-light and gold twinkles on Epic and Sparkle looks and the
+ -- inspect card's gem and Rarest line. Off when missing (a missing key resolves ON otherwise); on in the beta and Studio.
+ rarelook=false})
 -- Garden guests (slice V1, artifacts/qa-2026-12-15-beta89/SLICE-V1-PLAN.md row 8, changed by the brief): with no config
 -- key, `guests` is ON in the beta place and in Studio and OFF on the live place (Defaults says off; BetaDefaults wins on
 -- the beta and in Studio). `alive_guests` or `/alive guests on|off|clear` still decides either way.
@@ -96,7 +117,10 @@ Alive.BetaDefaults=table.freeze({guests=true,
  guestmine=true, -- retention slice 13a: the same pattern
  palcard=true, -- retention slice 12a: the same pattern
  together=true, -- retention slice 14: the same pattern
- treats=true}) -- retention slice 11 v1: the same pattern
+ treats=true, -- retention slice 11 v1: the same pattern
+ sprout=true,pal_page=true, -- batch 2 lane A: the same pattern
+ wish=true,moments2=true,guests_golden=true, -- batch 2 lane B: the same pattern
+ rarelook=true}) -- batch 2 lane C: the same pattern
 -- The beta place or Studio (specs pass place and studio; the game passes nothing).
 function Alive.beta(place,studio)
  if studio==nil then studio=RunService:IsStudio()end

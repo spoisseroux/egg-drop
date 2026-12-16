@@ -33,7 +33,7 @@ Catalog.Price=8
 Catalog.Rarities=table.freeze({"common","uncommon","rare","epic"}) -- the daily eggs' tiers, likeliest first
 Catalog.MaxPieces=2 -- a name is one or two different pieces
 Catalog.Attribute="PetNames" -- the public board attribute: {v=1, pets={[petId]={ids}}}
-Catalog.LaneOrder=table.freeze({"starter","egg","stat","keeper","book"})
+Catalog.LaneOrder=table.freeze({"starter","egg","stat","keeper","book","guest"}) -- batch 2: "guest" (Golden)
 
 local pieces={
 	-- Starter (6).
@@ -83,6 +83,17 @@ local pieces={
 	{id="mittens",text="Mittens",lane="egg",rarity="common"},{id="rumpus",text="Rumpus",lane="egg",rarity="uncommon"},
 	{id="gazebo",text="Gazebo",lane="egg",rarity="rare"},{id="hiccup",text="Hiccup",lane="egg",rarity="uncommon"},
 	{id="somewhat",text="Somewhat",lane="egg",rarity="rare"},{id="encore",text="Encore",lane="egg",rarity="uncommon"},
+	-- Batch 2 lane C, the level top-up (FABLE-BRIEFS-2 4.1, Fable's names): per stat, levels 75 and 99 on any owned pet.
+	-- `topup`: earned and listed only while Levels.topup() is on (an owned one always stays). Never sold, never rolled.
+	{id="darling",text="Darling",lane="stat",stat="heart",level=75,topup=true},{id="starheart",text="Starheart",lane="stat",stat="heart",level=99,topup=true},
+	{id="boulder",text="Boulder",lane="stat",stat="power",level=75,topup=true},{id="titan",text="Titan",lane="stat",stat="power",level=99,topup=true},
+	{id="dynamo",text="Dynamo",lane="stat",stat="energy",level=75,topup=true},{id="supernova",text="Supernova",lane="stat",stat="energy",level=99,topup=true},
+	{id="skyhop",text="Skyhop",lane="stat",stat="jump",level=75,topup=true},{id="cloudleap",text="Cloudleap",lane="stat",stat="jump",level=99,topup=true},
+	{id="whoosh",text="Whoosh",lane="stat",stat="speed",level=75,topup=true},{id="comet",text="Comet",lane="stat",stat="speed",level=99,topup=true},
+	{id="genius",text="Genius",lane="stat",stat="smarts",level=75,topup=true},{id="wizard",text="Wizard",lane="stat",stat="smarts",level=99,topup=true},
+	-- Batch 2 (PLAN-2 "Golden guest"): lane "guest", granted only by meeting the golden guest (lane B's GuestDirector) and
+	-- /unlockall. Never earned from progress, never in the Names Egg, never sold; hidden on the naming screen until owned.
+	{id="golden",text="Golden",lane="guest"},
 }
 local byId,eggOrder,laneCount={},{},{}
 for index,piece in ipairs(pieces)do
@@ -169,12 +180,31 @@ function Catalog.earned(piece,progress)
 	end
 	return false
 end
-function Catalog.earnedIds(progress)
+-- Batch 2 lane C: `topup` (nil asks Levels.topup()) adds the level 75 and 99 stat pieces; off, they are never earned.
+function Catalog.earnedIds(progress,topup)
+	if topup==nil then topup=Catalog.topupOn()end
 	local result={}
 	for _,piece in ipairs(pieces)do
-		if(piece.lane=="stat"or piece.lane=="keeper"or piece.lane=="book")and Catalog.earned(piece,progress)then table.insert(result,piece.id)end
+		if(piece.lane=="stat"or piece.lane=="keeper"or piece.lane=="book")and(topup==true or not piece.topup)and Catalog.earned(piece,progress)then table.insert(result,piece.id)end
 	end
 	return result
+end
+-- Batch 2 lane C: the level top-up switch (read lazily: Levels loads FeatureFlags and Places).
+function Catalog.topupOn()
+	local ok,on=pcall(function()return require(script.Parent.Levels).topup()end)
+	return ok and on==true
+end
+-- Batch 2 lane C: is a piece listed for a player who owns `ownedSet`? A top-up piece only while the top-up is on, a guest
+-- piece only once owned; an owned piece always is. (Retired pieces: the caller's own rule.)
+function Catalog.listed(piece,ownedSet,topup)
+	if type(piece)~="table"then return false end
+	if type(ownedSet)=="table"and ownedSet[piece.id]then return true end
+	if piece.lane=="guest"then return false end
+	if piece.topup then
+		if topup==nil then topup=Catalog.topupOn()end
+		return topup==true
+	end
+	return true
 end
 function Catalog.starterIds()
 	local result={}

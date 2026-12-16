@@ -395,6 +395,9 @@ end
 function Juice:bornAt(id,now)if self:can("overshoot")and id~=nil then self.born[id]=now end end
 -- The chain the server (or the mirror) counted (P2).
 function Juice:playCombo(ctx)
+ -- Batch 2 (the deck peeker): every merge of mine reaches MomentsClient's listener, whatever this switch says.
+ local listen=Juice.mergeListener
+ if listen then pcall(listen,ctx.tier,ctx.chain,ctx.cleared)end
  if not self.isOn or not self.root then return end
  local now=ctx.now or os.clock()
  local c=Juice.combo(ctx.chain,ctx.cleared)

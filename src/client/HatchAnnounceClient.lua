@@ -35,7 +35,7 @@ function Client.post(packet,deps)
 	local translator=deps.translator
 	local text,key,word=Announce.text(packet,function(k,v)return Dash.format(k,v,translator)end)
 	if not text then return nil end
-	local ok,posted=pcall(deps.chat or Dash.chat,text,Announce.ChatColours[word])
+	local ok,posted=pcall(deps.chat or Dash.chat,text,Announce.chatColour(word)) -- batch 2 lane C: a level-99 line's stat colour
 	if ok and posted==true then return "chat"end
 	if not ok then warnOnce("chat message: "..tostring(posted))end
 	if deps.rail and deps.owner then
@@ -105,6 +105,8 @@ end
 -- failing in any way: today's burst exactly. On: the party's plan says whether the burst draws (a busy viewer, Reduced
 -- Motion: the chat line only) and adds the fountain, hops, petals and sound. -> "burst" | "party" | nil.
 function Client.celebrate(packet)
+	if type(packet)=="table"and packet.kind=="level99"then return Client.level99(packet)end -- batch 2 lane C
+	if type(packet)=="table"and packet.kind=="golden"then return nil end -- batch 2 lane B: the line only (GuestClient rings the bell)
 	local ok,Party=pcall(require,script.Parent.RareHatchParty)
 	local plan=nil
 	if ok then
@@ -116,6 +118,29 @@ function Client.celebrate(packet)
 	local played,problem=pcall(Party.play,packet,plan)
 	if not played then warnOnce(problem)end
 	return "party"
+end
+
+-- Batch 2 lane C (FABLE-BRIEFS-2 4.3): a level-99 line's garden moment. The party's Epic plan for this viewer (its
+-- switch, a free viewer, Reduced Motion, AliveBudget), without the fountain, petals, shooting star or wave: free pets
+-- within 60 studs turn and hop once, and two chimes a fifth apart (HatchAnnounce.Level99.sounds). No burst. A viewer who
+-- is not free (deck, reveal, onboarding) reads the line only. -> "level99" | nil.
+function Client.level99Plan(plan)
+	if type(plan)~="table"then return nil end
+	local out=table.clone(plan)
+	out.fountain=nil;out.petals=0;out.shooting=false;out.wave=false
+	if out.hops>1 then out.hops=1 end
+	if #(out.sounds or {})>0 then out.sounds=Announce.Level99.sounds end
+	return out
+end
+function Client.level99(packet)
+	local ok,Party=pcall(require,script.Parent.RareHatchParty)
+	if not ok then return nil end
+	local got,plan=pcall(Party.planFor,{word="epic",userId=packet.userId})
+	if not got or plan==nil then return nil end
+	plan=Client.level99Plan(plan)
+	local played,problem=pcall(Party.play,packet,plan)
+	if not played then warnOnce(problem)end
+	return "level99"
 end
 
 -- Listens on the server's remote (HatchAnnounce.client.lua calls this once).

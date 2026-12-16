@@ -159,6 +159,8 @@ do local ok,problem=pcall(function()require(script.SimCheckHost).mount(remotes)e
 task.spawn(function()local ok,problem=pcall(function()require(script.AliveConfig).start()end);if not ok then warn("[Alive] config not started: "..tostring(problem))end end)
 -- Levels matter off switch (LevelsConfig): the same way, one key. Not started = off for everyone.
 task.spawn(function()local ok,problem=pcall(function()require(script.LevelsConfig).start()end);if not ok then warn("[Levels] config not started: "..tostring(problem))end end)
+-- Batch 2 lane C: the Hatch x3 pass's switch (StoreConfig, `store_hatch3`; off everywhere when missing).
+task.spawn(function()local ok,problem=pcall(function()require(script.StoreConfig).start()end);if not ok then warn("[Store] config not started: "..tostring(problem))end end)
 -- Garden Dash off switches (DashConfig): the same way, two keys. With its build ceiling off nothing starts.
 task.spawn(function()local ok,problem=pcall(function()require(script.DashConfig).start()end);if not ok then warn("[Dash] config not started: "..tostring(problem))end end)
 -- Frutiger Aero off switch (AeroConfig): the same way, one key. With its build ceiling off nothing starts.
@@ -629,7 +631,24 @@ do
    publish=function(text)gardenShared:SetAttribute(GuestDirector.Attribute,text)end,
    log=function(text)print("[Guests] "..text)end,
    seed=math.floor(os.time()/60)%100000+Random.new():NextInteger(1,999),
+   -- batch 2 lane B, the golden guest (Alive `guests_golden`; GuestDirector.Golden): each player's Days-together day and
+   -- whether they are in the garden roam now; its arrival line through the rare hatch queue (HatchAnnounceHost.golden)
+   golden={on=function()return Alive.on("guests_golden")end,
+    players=function()
+     local out={}
+     local day=Daily.dayOf(os.time())
+     for player,board in pairs(boards)do
+      local state=board.nursery and board.nursery.state
+      local days=type(state)=="table"and state.days or nil
+      local actor=garden.actors[player.UserId]
+      table.insert(out,{userId=player.UserId,n=if type(days)=="table"then tonumber(days.n)else nil,day=day,
+       garden=not board.closing and board.mode=="Room"and actor~=nil and actor.mode~="Board"})
+     end
+     return out
+    end,
+    arrived=function()pcall(function()require(script.HatchAnnounceHost).golden()end)end},
   })
+  garden.guestDirector=director -- batch 2 lane B: /golden and the golden hello's check
   task.spawn(function()
    while true do
     task.wait(1)
@@ -897,12 +916,17 @@ local function publishNursery(board)
 	-- falls back to the first owned active pet (never an unrenderable companion).
 	if canProgress(board) and not SessionProfile.usable(state.inventoryMask, board.profile.companionId) then
 		local fallback = SessionProfile.firstOwnedActive(state.inventoryMask)
+		-- batch 2 lane A (code review 2): never a pal that said goodbye (pal_page off: as before)
+		local okHere, here = pcall(Nursery.palFirstHere, board.nursery, state.inventoryMask)
+		if okHere and here then fallback = here end
 		if fallback then
 			Progress.equipCompanion(board.profile, Pets.byId[fallback])
 			publishCompanion(board)
 		end
 	end
 	if board.nurseryBusy then state.status = "Busy" end
+	-- Batch 2 lane C: Hatch x3 at the egg machine (owned and not restricted; StoreService.hatch3). Absent: no x3.
+	if StoreService.hatch3(board) then state.hatch3 = true end
 	-- Beta (66) (Spencer: "a free gift for you! took way too long to appear over the bears head after petting"): the gift
 	-- the hello opens is ready in the snapshot as soon as the hello's coach bit is queued on the board, not only once the
 	-- quiet-window write (flushCoach, 10 s) or the pet award's write saves it. giftEgg already grants with the queued bits
@@ -942,6 +966,9 @@ local function publishNursery(board)
 		local PalCard = require(script.PalCard)
 		PalCard.shared():note(board.player.UserId, board.nursery.status == "Ready" and not board.closing, function() return PalCard.fromBoard(board) end)
 	end)
+	-- Batch 2 lane C (Levels.topup): the level-99 line, fired from the 99 medal's award (HatchAnnounceHost.watch compares this
+	-- publish's levels with the last; no save field, the first look only records). Never fails this.
+	if board.nursery.status == "Ready" and not board.closing then pcall(function() require(script.HatchAnnounceHost).watch(board) end) end
 end
 
 -- The First Hatch (artifacts/onboarding-2026-11-26/PLAN.md; Spencer: "three combos and the egg hatches"): with
@@ -1404,6 +1431,7 @@ local function addPlayer(player)
 		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.AliveConfig)) end)
 		-- "/levels <on|off|clear>": the Levels matter switch, this server only.
 		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.LevelsConfig)) end)
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.LevelsConfig).Topup) end) -- batch 2 lane C: /levels topup on|off|clear
 		-- "/dash <on|off|clear>" and "/dash prizes <on|off|clear>": the Garden Dash switches, this server only.
 		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.DashConfig)) end)
 		-- "/aero <on|off|clear>" and "/aero <lime|coral>": the Frutiger Aero look, this server only.
@@ -1515,6 +1543,8 @@ local function addPlayer(player)
 						if boards[player] ~= board or board.closing then return end
 						local t = TestUnlock.Trials
 						Progress.recordTrials(board.profile, t.chain, t.score, t.clears)
+						-- batch 2 lane C: Hatch x3 for this session only (a pass is never saved; Store.join never undoes true)
+						if board.passes then board.passes.hatch3 = true; pcall(StoreService.publish, board) end
 						publishNursery(board); publishState(board)
 					end,
 					state = function() return board.nursery.state end,
@@ -1722,6 +1752,103 @@ local function addPlayer(player)
 					say("[Treat] /treat reset: today's treats are clear" .. (if on then "" else "; treats is OFF here"))
 				else
 					say("[Treat] /treat reset not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
+		-- Batch 2 lane A tests (PalGone.parse; Nursery.betaPals refuses the live place again): "/pals" says the switch, the
+		-- owned pals, who is here and who is gone; "/pals back" brings every gone pal back (one write).
+		player.Chatted:Connect(function(message)
+			local action = require(script.PalGone).parse(message)
+			pcall(reply.run, message, action ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) then say("[Pals] save not loaded"); return end
+				if action.what == "status" then say(Nursery.palsDescribe(board.nursery, board.profile.companionId)); return end
+				if board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Pals] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaPals, board.nursery)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					say("[Pals] /pals back done. " .. Nursery.palsDescribe(board.nursery, board.profile.companionId))
+				else
+					say("[Pals] /pals back not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
+		-- Batch 2 lane A tests (PotState.parse; Nursery.betaPot refuses the live place again): "/pot" says the switch, the
+		-- graduation, the seeds, what is planted and when it is ripe, the night count and today's pot Stars; "/pot seeds <n>"
+		-- sets the seeds (0..5), "/pot ripe" makes what is planted ripe now, "/pot golden" makes the next night fruit the
+		-- golden one, "/pot clear" removes the field (the 2-seed gift again).
+		player.Chatted:Connect(function(message)
+			local action = require(script.PotState).parse(message)
+			pcall(reply.run, message, action ~= nil, function(token)
+				local function say(text) warn(text); token.done(text) end
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				local on = require(ReplicatedStorage.Shared.Alive).on("sprout")
+				if not canProgress(board) then say("[Pot] save not loaded"); return end
+				if action.what == "status" then say(Nursery.potDescribe(board.nursery, on)); return end
+				if board.nurseryBusy or board.nursery.busy or board.nursery.pending then say("[Pot] busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaPot, board.nursery, action.what, action.n)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					say("[Pot] /pot " .. action.what .. " done. " .. Nursery.potDescribe(board.nursery, on))
+				else
+					say("[Pot] /pot " .. action.what .. " not done: " .. tostring(if done then why else ok))
+				end
+			end)
+		end)
+		-- Batch 2 lane B tests (PLAN-2): "/wish" plays the wishing star now on this owner's screen and lands its find (past
+		-- the night's dedupe; FindsHost:wishNow). "/golden" brings the golden guest in now (GuestDirector:goldenNow, past its
+		-- golden day and hour gap; it still needs `guests` and `guests_golden` on).
+		player.Chatted:Connect(function(message)
+			pcall(reply.run, message, require(script.FindsHost).parseWish(message), function(token)
+				if not garden.findsHost then token.refuse("finds are not running"); return end
+				local done, ok, why = pcall(garden.findsHost.wishNow, garden.findsHost, board)
+				if done and ok then token.done("[Wish] /wish: the star now, its find in a few seconds") else token.refuse(if done then why else ok) end
+			end)
+		end)
+		player.Chatted:Connect(function(message)
+			pcall(reply.run, message, require(script.GuestDirector).parseGolden(message), function(token)
+				local director = garden.guestDirector
+				if not director then token.refuse("guests are not running (the guests ceiling is closed)"); return end
+				local done, ok, why = pcall(director.goldenNow, director)
+				if done and ok then token.done("[Golden] /golden: the golden guest is on its way in") else token.refuse(if done then why else ok) end
+			end)
+		end)
+		-- Batch 2 lane C tests (TopupTests): "/store hatch3 on|off|clear" (the Hatch x3 listing switch), "/rarelook" (the
+		-- switches and the shown pet's rarest worn thing and tier), "/level <stat> <n>" (the shown pet's stat at level n:
+		-- the 75 / 99 name pieces, the medal on the name and the level-99 line; Nursery.betaLevel refuses the live place).
+		player.Chatted:Connect(function(message) pcall(reply.switch, message, require(script.StoreConfig)) end)
+		player.Chatted:Connect(function(message)
+			local Tests = require(script.TopupTests)
+			local action = Tests.parse(message)
+			pcall(reply.run, message, action, function(token)
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not canProgress(board) then token.refuse("save not loaded"); return end
+				local petId = board.profile.companionId
+				if action.kind == "rarelook" then
+					local token2 = PetAppearance.public(board.profile, board.nursery.state.hues, board.nursery.state.petHues, board.nursery.state.petMaterials, board.nursery.state.petToys,
+						board.nursery.state.petFeatures, board.profile.companionId, board.nursery.state.petWearables, board.nursery.state)
+					token.done(Tests.describe({ rarelook = require(ReplicatedStorage.Shared.Alive).on("rarelook"), topup = require(ReplicatedStorage.Shared.Levels).topup(),
+						hatch3 = require(ReplicatedStorage.Shared.StoreCatalog).hatch3On() }, petId, token2 and token2[petId]))
+					return
+				end
+				if action.bad then token.refuse("use /level <heart|power|energy|jump|speed|smarts> <1-99>"); return end
+				if board.nurseryBusy or board.nursery.busy or board.nursery.pending then token.refuse("busy, try again"); return end
+				board.nurseryBusy = true
+				local done, ok, why = pcall(Nursery.betaLevel, board.nursery, petId, action.stat, action.n)
+				board.nurseryBusy = false
+				if boards[player] ~= board then token.refuse("Closing"); return end
+				if done and ok then
+					publishNursery(board); publishState(board)
+					token.done("[Level] " .. tostring(petId) .. " " .. action.stat .. " is level " .. action.n .. " (this save)")
+				else
+					token.refuse(tostring(if done then why else ok))
 				end
 			end)
 		end)
@@ -2995,6 +3122,28 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		end
 		return
 	end
+	-- Batch 2 lane A, pet slots part A (Alive `pal_page`; PalGone): value = {petId}. "palGone" says goodbye (refused for the
+	-- pal out now and for the last pal), "palBack" welcomes it back. One write each; the snapshot answers (the Pets page
+	-- waits for it). Off: Nursery refuses "Off" and nothing is written. Analytics: `pal` (field 1 goodbye | back).
+	if action=="palGone"or action=="palBack"then
+		local petId=if type(value)=="table"and type(value.petId)=="string"and #value.petId<=40 then value.petId else nil
+		if not petId or not canProgress(board)then return end
+		if os.clock()-(board.lastHatchRequest or -math.huge)<.3 then return end
+		board.lastHatchRequest=os.clock()
+		if board.nurseryBusy or board.payoutPending or board.mode~="Room"then return end
+		-- code review 1: never while a Follow is staged, never the pal that Follow equips (PalGone.staged)
+		if require(script.PalGone).staged(board,action,petId)~=nil then publishNursery(board);return end
+		board.nurseryBusy=true
+		local called,ok,reason=pcall(if action=="palGone"then Nursery.palGone else Nursery.palBack,board.nursery,petId,board.profile.companionId)
+		board.nurseryBusy=false
+		if boards[player]~=board then return end
+		if not called then warn("[Pals] "..tostring(ok))end
+		if called and ok and reason=="Saved"then
+			pcall(function()Economy.event(player,"pal",1,{if action=="palGone"then "goodbye"else "back"})end)
+		end
+		publishNursery(board);publishState(board)
+		return
+	end
 	-- Faceplate Star purchase (UI-SPEC 5.5): fixed price, server-validated,
 	-- idempotent by the client's operation id. Success equips the plate.
 	if action=="faceplateBuy"then
@@ -3737,6 +3886,11 @@ settleReward = function(player, board)
 	-- the boost table so the close-drain path (CloseProgress passes payout.boost) carries it too.
 	local passBoost = StoreService.boost(board)
 	local boost = { multiplier = passBoost.multiplier, bonus = passBoost.bonus, petId = board.profile.companionId }
+	-- Batch 2 lane A (Alive `sprout`; off: no key, the award exactly as before): the round's length from its first drop on the
+	-- server's clock (read before the take below clears it). The award freezes it; the day's first such round brings a seed.
+	if require(ReplicatedStorage.Shared.Alive).on("sprout") and not board.welcome and type(board.togetherAt) == "number" then
+		boost.sprout = { on = true, seconds = math.max(0, (board.togetherEndAt or os.clock()) - board.togetherAt) }
+	end
 	-- Retention slice 14 (Alive `together`; off: no key, the award exactly as before): a known Roblox friend in the server now
 	-- and the round's length from its first drop, from TogetherHost's cache (never yields). HatchProgress freezes it into
 	-- the award candidate, and this boost rides earnedPayout (the close-drain path), so every retry pays the same.
@@ -3791,6 +3945,8 @@ settleReward = function(player, board)
 						Economy.source(player, saved.total - starter - together, balance - starter - together, "Gameplay", "RoundReward:" .. (summary.heat or "medium"))
 						if together > 0 then Economy.source(player, together, balance - starter, "Gameplay", "Together") end
 						if starter > 0 then Economy.source(player, starter, balance, "Onboarding", "StarterBonus") end
+						-- Batch 2 lane A: the round's seed, sent as `sprout` by PotHost's next flush
+						if saved.seed == true then pcall(Nursery.potSeedNote, board.nursery, "deck") end
 						-- Weekly Daily egg (WEEKLY-DAILY-EGG "Analytics"): the day that counted, and the egg when it banked.
 						local egg = saved.dailyEgg
 						if type(egg) == "table" and type(egg.days) == "number" then
@@ -3962,7 +4118,11 @@ do
 		garden.findsHost = require(script.FindsHost).mount({ remotes = remotes, garden = garden, boards = boards, players = Players,
 			nursery = Nursery, canProgress = canProgress, publishNursery = publishNursery, publishState = publishState, dayOf = Daily.dayOf,
 			active = function(board) local state = petState(board); return state.alive and not state.conflict end,
-			up = petsUp })
+			up = petsUp,
+			-- Batch 2, the wishing star (PLAN-2): the garden hour's clock (nil with the hour off) and the switch (Alive `wish`
+			-- and `scene`); off, FindsHost places no star find (today exactly).
+			hourClock = function() local Hour = require(ReplicatedStorage.Shared.GardenHour); if not Hour.on() then return nil end; return Hour.time() end,
+			wishOn = function() local Alive = require(ReplicatedStorage.Shared.Alive); return Alive.on("wish") and Alive.on("scene") end })
 	end)
 	if not ok then warn("[Finds] not mounted: " .. tostring(problem)) end
 end
@@ -4039,6 +4199,66 @@ do
 		Players.PlayerRemoving:Connect(function(player) pcall(host.remove, host, player.UserId) end)
 	end)
 	if not ok then warn("[Treat] not mounted: " .. tostring(problem)) end
+end
+-- The sprout pot (batch 2 lane A, Alive `sprout`; PotHost, PotState): plant and pick behind the server's hold, one write
+-- each. The remote always exists; off, every request answers "Off" and nothing is read or written. Every 5 s the seed
+-- notes the round, find and away writes left are sent as `sprout` events.
+do
+	local ok, problem = pcall(function()
+		local remote = child("RemoteEvent", require(script.PotHost).Remote, remotes)
+		local host = require(script.PotHost).new({ boards = boards, nursery = Nursery, canProgress = canProgress, economy = Economy,
+			publish = function(board) if boards[board.player] == board and not board.closing then publishNursery(board); publishState(board) end end,
+			garden = garden, ground = comeGround, keepOut = leadKeepOut,
+			point = function(player)
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				return if root and root:IsA("BasePart") then root.Position else nil
+			end })
+		garden.potHost = host
+		remote.OnServerEvent:Connect(function(player, packet)
+			local answer = host:message(player, packet)
+			if answer and player.Parent then remote:FireClient(player, answer) end
+		end)
+		Players.PlayerRemoving:Connect(function(player) pcall(host.remove, host, player.UserId) end)
+		task.spawn(function()
+			while true do
+				task.wait(5)
+				pcall(host.step, host)
+			end
+		end)
+	end)
+	if not ok then warn("[Pot] not mounted: " .. tostring(problem)) end
+end
+-- The golden guest's first hello (batch 2 lane B, Alive `guests` + `guests_golden`; GuestDirector, Hatching.goldenHello):
+-- Say hello on its card asks here; while it is in the garden, a save that does not own the "golden" name piece gets it in
+-- one write (no new save field) and the client its reveal card. Owned: nothing written, nothing said. No analytics event.
+-- The remote exists under the switch's build ceiling; with the switch off every hello is ignored (nothing read or written).
+do
+	local ok, problem = pcall(function()
+		local Alive = require(ReplicatedStorage.Shared.Alive)
+		if not Alive.ceiling("guests_golden") then return end
+		local remote = child("RemoteEvent", "GoldenHello", remotes)
+		local last = {}
+		remote.OnServerEvent:Connect(function(player, packet)
+			local board = boards[player]
+			if not board or board.closing or board.mode ~= "Room" or type(packet) ~= "table" or packet.kind ~= "hello" then return end
+			local now = os.clock()
+			if now - (last[player.UserId] or -math.huge) < 3 then return end
+			last[player.UserId] = now
+			local director = garden.guestDirector
+			if not (Alive.on("guests") and Alive.on("guests_golden") and director) then return end
+			-- lane B review 2: in the garden and within 20 studs of where the schedule puts the guest now
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if not (root and root:IsA("BasePart") and director:goldenNear(root.Position)) then return end
+			if not canProgress(board) then return end
+			local done, granted, why = pcall(Nursery.goldenHello, board.nursery, true)
+			if done and granted and why == "Granted" then
+				publishNursery(board); publishState(board)
+				if player.Parent then remote:FireClient(player, { kind = "granted" }) end
+			elseif not done then warn("[Golden] hello: " .. tostring(granted)) end
+		end)
+		Players.PlayerRemoving:Connect(function(player) last[player.UserId] = nil end)
+	end)
+	if not ok then warn("[Golden] not mounted: " .. tostring(problem)) end
 end
 -- Pings (retention slice 8; Onboard `pings` and the strings, off everywhere): PingHost's hooks for the ask's writes
 -- (publish the snapshot, the progress gate). Nothing runs on a timer; the host acts at join, on a client answer and at leave.

@@ -9,6 +9,12 @@ Store.Passes = table.freeze({
 		blurb = "Double Stars from every round and quest. Forever." }),
 	table.freeze({ key = "supporter", id = 2078804439, price = 99, name = "Supporter",
 		blurb = "+1 Star for every finished round. Thank you!" }),
+	-- Batch 2 lane C (PLAN-2 "Hatch x3", FABLE-BRIEFS-2 8): three ordinary egg buys in a row at the egg machine. id 0 until
+	-- Spencer creates the pass (then the live universe's id here; on the beta and in Studio /unlockall gives it for the session). `gate`:
+	-- listed only while Store.hatch3On() (`store_hatch3`, off everywhere until set) and the player's paid random items are
+	-- not restricted (it buys eggs); an owner keeps it listed and working whatever the switch says.
+	table.freeze({ key = "hatch3", id = 0, price = 99, name = "Hatch x3", gate = "hatch3",
+		blurb = "Hatch three eggs in one go. Same eggs, same odds. Forever." }),
 })
 
 -- `once` products can be prompted a single time per player (server enforced).
@@ -55,6 +61,52 @@ function Store.boost(passes)
 		multiplier = if passes.doubleStars == true then Store.DoubleStarsMultiplier else 1,
 		bonus = if passes.supporter == true then Store.SupporterRoundBonus else 0,
 	}
+end
+
+-- ── Batch 2 lane C: the Hatch x3 pass's switch and listing ─────────────────────────────────────────────────────────────
+-- ConfigService `store_hatch3` (StoreConfig; owner chat on the beta and in Studio `/store hatch3 on|off|clear`), workspace
+-- attribute Store_hatch3. OFF everywhere when missing (live, beta and Studio alike: Spencer creates the pass first). The
+-- build ceiling: FeatureFlags.StoreHatch3 on the beta or live place, or Studio.
+Store.Hatch3Key = "store_hatch3"
+Store.Hatch3Attribute = "Store_hatch3"
+function Store.hatch3Ceiling(env)
+	env = env or {}
+	local Flags = env.flags or require(script.Parent.FeatureFlags)
+	if Flags.StoreHatch3 ~= true then return false end
+	local studio = env.studio
+	if studio == nil then studio = game:GetService("RunService"):IsStudio() end
+	return require(script.Parent.Places).on(env.place) or studio == true
+end
+-- Pure: the switch value. Anything but a boolean is off (no beta default).
+function Store.resolveHatch3(configValue, override, ceiling)
+	if ceiling == nil then ceiling = Store.hatch3Ceiling() end
+	if not ceiling then return false end
+	if type(override) == "boolean" then return override end
+	return configValue == true
+end
+local hatch3Held = false
+function Store.setHatch3(value)
+	if not game:GetService("RunService"):IsServer() then return false end
+	hatch3Held = value == true
+	return true
+end
+-- On: the server's own value and the attribute (server); the attribute (client).
+function Store.hatch3On()
+	if game:GetService("RunService"):IsServer() and not hatch3Held then return false end
+	return Store.hatch3Ceiling() and workspace:GetAttribute(Store.Hatch3Attribute) == true
+end
+-- Pure: is a pass listed for this player? owned: always (a purchase is never hidden). A gated pass ("hatch3"): only
+-- while its switch is on AND paid random items are allowed (restricted == false; unknown = restricted: fails closed).
+function Store.listed(pass, owned, switchOn, packsAllowed)
+	if type(pass) ~= "table" then return false end
+	if owned == true then return true end
+	if pass.gate == "hatch3" then return switchOn == true and packsAllowed == true end
+	return true
+end
+-- Pure: may this player use Hatch x3 at the egg machine? Owned and not restricted (fails closed). The switch never turns
+-- it off for an owner.
+function Store.hatch3Usable(owned, packsAllowed)
+	return owned == true and packsAllowed == true
 end
 
 return table.freeze(Store)

@@ -200,6 +200,12 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
 		local okPing,ping=pcall(function()return require(script.Parent.PingClient).new(self)end)
 		if okPing then self.ping=ping else warn("[Ping] "..tostring(ping))end
 	end
+	-- Batch 2 lane A (PotClient; snapshot-driven): the sprout pot beside the nest. No public.pot (the switch off or not
+	-- graduated): nothing drawn, sent or listened to.
+	do
+		local okPot,pot=pcall(function()return require(script.Parent.PotClient).new(self)end)
+		if okPot then self.pot=pot else warn("[Pot] "..tostring(pot))end
+	end
 	-- Slice M1 (PLAN-G2-M1-R1 M1; Alive `moments`): the cute moments on my pet and the camera's moment and sit leans
 	-- (MomentsClient; PetCamera reads lean()). Off: one cached read a frame, nothing drawn, sent or listened to.
 	do
@@ -241,6 +247,13 @@ function Room.new(gui, board, progress, audio, onReturn, onCustomize, onCollecti
   end)
   if okGuests then self.guests=guests;self.inspect.guests=guests else warn("[Guests] "..tostring(guests))end
  end
+ -- Batch 2 lane A (pet slots part A): CompanionsHub's "In the garden" chip asks which of my pals a guest wears now.
+ pcall(function()require(script.Parent.CompanionsHub).guestShown=function(petId)
+  if not self.guests or self.destroyed then return false end
+  for _,entry in ipairs(self.guests:entriesList())do if entry.mine and entry.mine.petId==petId then return true end end
+  return false
+ end end)
+ pcall(function()require(script.Parent.CompanionsHub).palAudio=function()return if self.destroyed then nil else self.audio end end)
 	self.ambience=HollowAmbience.new()
  self.affection=PetAffection.new(workspace,function(index)
   if self.petContactActive and self:contactEligible(self.contactContext)then self.audio:play(self.shownPet.cue,if index%2==0 then .96 else 1.06,.26)end
@@ -572,6 +585,11 @@ function Room:garden1Step(dt)
 	if self.ping then
 		local okPing,problem=pcall(self.ping.step,self.ping)
 		if not okPing and not self.pingWarned then self.pingWarned=true;warn("[Ping] step: "..tostring(problem))end
+	end
+	-- Batch 2 lane A: the sprout pot (no public.pot: nothing)
+	if self.pot then
+		local okPot,problem=pcall(self.pot.step,self.pot)
+		if not okPot and not self.potWarned then self.potWarned=true;warn("[Pot] step: "..tostring(problem))end
 	end
 	-- Slice M1: the cute moments (off: one cached read)
 	if self.moments then
@@ -1647,6 +1665,7 @@ end
 -- every 1.5 s), "win" (double hop) or "loss" (startled, then sleepy). Visual and a
 -- chirp only; the pet's server state and other players' views never change.
 function Room:cheerPet(kind,delay)
+ if self.moments and(delay or 0)==0 then pcall(self.moments.deckBeat,self.moments,kind)end -- batch 2: the deck peeker
  local pet=self.pet;local now=os.clock()+(delay or 0)
  if(not pet or pet.destroyed)and kind~="cheer"then self.pendingPlayReaction={kind=kind,at=now};return false end
  if not pet or pet.destroyed or self.focusing then return false end
@@ -1865,6 +1884,7 @@ function Room:destroy()
 	if self.grow then self.grow:destroy();self.grow=nil end -- slice G2
 	if self.away then self.away:destroy();self.away=nil end -- retention slice 9
 	if self.ping then self.ping:destroy();self.ping=nil end -- retention slice 8
+	if self.pot then self.pot:destroy();self.pot=nil end -- batch 2 lane A
 	if self.moments then self.moments:destroy();self.moments=nil end -- slice M1
 	self.petCamera=nil
  if self.care then self.care:destroy();self.care=nil end

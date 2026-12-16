@@ -57,8 +57,11 @@ function Store.snapshot(board)
 	local passes, products = {}, {}
 	local public = if board.nursery and board.nursery.state then api.nursery.public(board.nursery) else {}
 	for _, pass in ipairs(Catalog.Passes) do
-		table.insert(passes, { key = pass.key, name = pass.name, blurb = pass.blurb, price = pass.price,
-			owned = board.passes[pass.key] == true, available = Catalog.configured(pass) })
+		-- batch 2 lane C: a gated pass (Hatch x3) only while Store.listed (its switch and restricted == false; owned: always)
+		if Store.listed(board, pass) then
+			table.insert(passes, { key = pass.key, name = pass.name, blurb = pass.blurb, price = pass.price,
+				owned = board.passes[pass.key] == true, available = Catalog.configured(pass) })
+		end
 	end
 	for _, product in ipairs(Catalog.Products) do
 		local claimed = product.once and public.starterClaimed == true
@@ -73,6 +76,22 @@ function Store.publish(board)
 	if board.player.Parent ~= Players then return end
 	stateRemote:FireClient(board.player, Store.snapshot(board))
 	board.folder:SetAttribute("StorePasses", (if board.passes.doubleStars then "2x" else "") .. (if board.passes.supporter then "+S" else ""))
+	-- batch 2 lane C: Hatch x3 rides the nursery snapshot (`hatch3`); a change republishes it
+	local usable = Store.hatch3(board)
+	if board.hatch3Published ~= usable then
+		board.hatch3Published = usable
+		if api.publish and api.board(board.player) == board then pcall(api.publish, board) end
+	end
+end
+-- Batch 2 lane C: is this pass listed for this board's player (StoreCatalog.listed: the switch, the policy, ownership)?
+function Store.listed(board, pass)
+	local switchOn = false
+	if pass.gate == "hatch3" then switchOn = Catalog.hatch3On() end
+	return Catalog.listed(pass, board.passes and board.passes[pass.key] == true, switchOn, board.packsAllowed == true and board.storeReady == true)
+end
+-- Batch 2 lane C: may this player use Hatch x3 (owned, not restricted; the switch never takes it from an owner)?
+function Store.hatch3(board)
+	return Catalog.hatch3Usable(board.passes and board.passes.hatch3 == true, board.packsAllowed == true and board.storeReady == true)
 end
 
 function Store.boost(board)
@@ -86,6 +105,7 @@ function Store.join(board, deps)
 	local owns, allows, wait = deps.owns or ownsPass, deps.allows or policyAllowsPacks, deps.wait or task.wait
 	board.passes = board.passes or {}
 	board.packsAllowed = false
+	if board.hatch3Published == nil then board.hatch3Published = false end -- Code review lane C: x3 off on live must not republish once at every join
 	local known = {}
 	;(deps.spawn or task.spawn)(function()
 		local player = board.player
@@ -181,6 +201,7 @@ local function prompt(player, key)
 	if pass then
 		if not Catalog.configured(pass) then return "NotConfigured" end
 		if board.passes[pass.key] then return "Owned" end
+		if pass.gate and not Store.listed(board, pass) then return if board.packsAllowed then "NotReady" else "Restricted" end -- batch 2 lane C
 		MarketplaceService:PromptGamePassPurchase(player, pass.id)
 		return "Prompted"
 	end

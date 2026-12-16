@@ -1177,6 +1177,42 @@ Table.treat={give="Give a treat",sent="Treat sent to {name}'s pal!",got="A treat
  thanked="{name} says thanks!",limit="That's all your treats for today.",friendLimit="{name}'s pal has had your treat today.",
  far="Come a little closer.",missed="That treat didn't arrive. Try again.",
  sticker={paw="Paw",heart="Heart",star="Star"}}
+-- Batch 2 lane B (artifacts/handoff-2026-12/FABLE-BRIEFS-2.md 1.3 and 6.3, Fable's words and caps: rail 30, findTip 16;
+-- chat 44, title 28, line 26, ok 6). The wishing star's rail line and its find's tip; the golden guest's chat line (never a
+-- "rare" word, never odds) and the first hello's reveal card.
+Table.wish={rail="A wishing star! Make a wish.",findTip="A bit of star"}
+Table.golden={chat="✨ A golden guest is visiting the garden!",title="You met the golden guest!",line="New name piece: Golden",ok="Aww!"}
+-- Batch 2 lane A, the sprout pot (artifacts/handoff-2026-12/FABLE-BRIEFS-2.md 5.6, Fable's words and caps: prompt.plant 14,
+-- prompt.look 6, prompt.pick 10, title 12, seeds 38, rows 24, value 20, none 60, growing 30, foot 48, rim 34, ripe 36, seed
+-- 8, teach 48, info 80). `fruit`, `fruitLow`, `time`, `stat`, `far`, `busy`, `pick` and `close` are Opus's, for Fable's
+-- review (the names the lines fill in, and a refused tap). {name} is the pet's catalogue name, never typed text.
+Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Sprout pot",
+ seeds="Seeds: {n}. How long shall it grow?",row={quick="Quick berry · 20 min",slow="Slow pear · 4 hours",night="Night fruit · 8 hours",
+ golden="Golden fruit · 8 hours"},value="+{xp} {stat} · {stars} ★",none="No seeds yet. Play a round on your Pocket Deck to find one.",
+ growing="{fruit} · ripe in {time}",foot="It grows while you are away. It waits for you.",rim="Every 5th night fruit is golden.",
+ ripe="{name}'s {fruit} is ripe!",seed="+1 seed",teach="{name} wants to plant something. Tap the pot!",
+ info="Seeds come from your first round each day, from finds, and from long naps away.",
+ fruit={berry="Berry",pear="Pear",sunset="Night fruit",golden="Golden fruit"},
+ fruitLow={berry="berry",pear="pear",sunset="night fruit",golden="golden fruit"},
+ time={hours="{n} h",minutes="{n} min",now="now"},stat={heart="Heart",power="Power",energy="Energy",jump="Jump",speed="Speed",smarts="Smarts"},
+ far="Come a little closer.",busy="Not just now. Try again in a moment.",pick="Pick it!",close="Not now",
+ picked="{fruit}! +{stars} ★"}
+-- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2.md 7.1, Fable's words and caps: chips 10/14/10, bring 12, header 10,
+-- goodbye 12, ask.title 34, ask.line 76, ask.no 8, ask.yes 12, gone 30, back 12). `hold`, `busy` and `backDone` are Opus's,
+-- for Fable's review. {name} is the pal's shown name (its NameCatalog pieces, else the species).
+Table.pal={chip={withYou="With you",garden="In the garden",resting="Resting"},bring="Bring along",header="Your pals",
+ goodbye="Say goodbye",ask={title="Say goodbye to {name}?",line="{name} will go and live in the garden. You can bring them back any time.",
+ no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Welcome back",hold="Hold to say goodbye",
+ busy="Not just now. Try again in a moment.",backDone="{name} is back!"}
+-- Batch 2 lane C (FABLE-BRIEFS-2.md 3.1, 4.3 and 8.1; Fable's words and caps: rareLook.line 36, levelTopup.say99 via the
+-- chat queue, hatch3 button 12 / title 24 / line 52 / summary 14 / need 14). The inspect card's Rarest line ("Rarest:
+-- Pearl finish · Sparkle"; a finish says "finish", a colour or an outfit piece its own name), the level-99 chat line in
+-- the stat's colour, and the Hatch x3 button, ask and summary.
+Table.rareLook={line="Rarest: {item} · {tier}",finish="{name} finish",tier={epic="Epic",sparkle="Sparkle",glimmer="Glimmer"}}
+Table.levelTopup={say99="🌸 {player}'s {species} reached {stat} 99!"}
+Table.hatch3={button="x3 · {price} ★",button2="x2 · {price} ★",title="Hatch 3 {egg}s?",title2="Hatch 2 {egg}s?",
+ line="{price} ★ for three. Same odds as one at a time.",line2="{price} ★ for two. Same odds as one at a time.",
+ confirm="Hatch 3",confirm2="Hatch 2",cancel="Not now",need="Need {price} ★",summary="You hatched",wear="Wear it!",done="Done"}
 UICopy.Table=freeze(Table)
 
 local warned={}

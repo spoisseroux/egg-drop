@@ -93,6 +93,19 @@ function Wind.gust(position,time)
 	local t=Wind.localTime(position,time)
 	return if t then math.clamp(rawGust(t)*strength(),0,1)else 0
 end
+-- Batch 2 (the hat gust, MomentsClient): the gust blowing here (0 to 1, as Wind.gust) and its number (nil: none), so
+-- one gust is one chance however many frames it takes to pass.
+function Wind.gustNumber(position,time)
+	local t=Wind.localTime(position,time)
+	if not t then return 0,nil end
+	local best,which=0,nil
+	local base=math.floor(t/Wind.Slot)
+	for n=base,base+1 do
+		local shape=Wind.envelope(t-Wind.start(n))*Wind.peak(n)
+		if shape>best then best,which=shape,n end
+	end
+	return math.clamp(best*strength(),0,1),which
+end
 -- 0 to 1, breeze and gust together: anything that sways. 0 when the place or time is not a number.
 function Wind.at(position,time)
 	local t=Wind.localTime(position,time)

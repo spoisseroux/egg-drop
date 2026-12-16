@@ -24,6 +24,13 @@ Director.Ahead=2         -- seconds a stamp leads the clock (architect review 2)
 Director.LastOut=3       -- a newcomer is never one of the last three to leave
 Director.Memory=12       -- cycles a departed slot stays published (the schedule's look-back reads it: GuestSchedule.Refresh)
 Director.Attribute="Guests"
+-- Batch 2 lane B, the golden guest (FABLE-BRIEFS-2 6.2; PLAN-2 "Golden guest"): no odds, a schedule. Each save has one
+-- golden day in every Week Days-together days (a hash of the user id and the week, floor((n - 1) / 7)); days 1 and 2
+-- never. On it, once that player has been in the garden InGarden s (this server, this game day), the golden guest comes
+-- at the next guest swap (or within Rotation s). It is extra: never counted in the stage, never picked, never rotated;
+-- its slot carries its own leave (Stay s after it arrives). At most one visit a server a Gap, one a save a game day (in
+-- memory: no save field). deps.golden = {on() (Alive `guests_golden`), players() -> {{userId, n, day, garden}}}.
+Director.Golden=table.freeze({id="golden",stay=120,inGarden=180,gap=3600,week=7,reach=20})
 
 -- deps: now() server time; players() count; on() the switch; quiet() first petting pending; hour() {on, offset};
 -- ready() the garden floor exists; valid(a, b) the server's validWander for a straight walk a -> b (true / false);
@@ -191,6 +198,108 @@ function Director:leaveOldest(now)
 	return slot
 end
 
+-- ── Batch 2 lane B: the golden guest ────────────────────────────────────────────────────────────────────────────────
+-- Pure: is Days-together day `n` this user's golden day? Week w = floor((n - 1) / 7) has one golden day; week 0's is one
+-- of days 3 to 7 (days 1 and 2 never), every later week's any of its seven.
+function Director.goldenDay(userId,n)
+	if type(userId)~="number"or type(n)~="number"or n~=math.floor(n)or n<3 or n>1e6 then return false end
+	local G=Director.Golden
+	local week=math.floor((n-1)/G.week)
+	local h=hash(userId,week*7919+101)
+	local index=if week==0 then 2+h%(G.week-2)else h%G.week
+	return(n-1)%G.week==index
+end
+-- Pure: "/golden" (the owner's test, beta and Studio).
+function Director.parseGolden(message)
+	return type(message)=="string"and string.match(string.lower(message),"^%s*/golden%s*$")~=nil
+end
+function Director:goldenOn()
+	local g=self.deps.golden
+	if type(g)~="table"or type(g.on)~="function"then return false end
+	local ok,on=pcall(g.on)
+	return ok and on==true
+end
+-- The golden slot still in the garden at `now` (arrived or on its way in, not gone), or nil.
+function Director:goldenSlot(now)
+	for _,slot in ipairs(self.slots)do
+		if slot.id==Director.Golden.id and(self.world==nil or now<Schedule.goneAt(self.world,slot))then return slot end
+	end
+	return nil
+end
+-- Is the golden guest in the garden right now (its arrival walk begun, its departure walk not over)? The hello's check.
+function Director:goldenHere(now)
+	now=now or self.deps.now()
+	local slot=self:goldenSlot(now)
+	return slot~=nil and now>=slot.at
+end
+-- Where the golden guest is at `now` by the published schedule (the same sample every screen draws), or nil.
+function Director:goldenPosition(now)
+	now=now or self.deps.now()
+	local slot=self:goldenSlot(now)
+	if not slot or not self.world then return nil end
+	local hour=self.deps.hour and self.deps.hour()or nil
+	local actor=Schedule.actor(self.world,Cast.ById[Director.Golden.id],slot,self.seed,now,hour,Schedule.stage(self.slots))
+	local sample=actor and require(Shared.GardenActivity).sample(actor,now)
+	return sample and sample.position or nil
+end
+-- The hello's check (lane B review 2): is `point` (a player's root) within Director.Golden.reach studs of the guest now?
+function Director:goldenNear(point,now)
+	if typeof(point)~="Vector3"then return false end
+	now=now or self.deps.now()
+	if not self:goldenHere(now)then return false end
+	local at=self:goldenPosition(now)
+	return at~=nil and(at-point).Magnitude<=Director.Golden.reach
+end
+function Director:goldenArrive(now)
+	if self:goldenSlot(now)then return false,"Here"end
+	local at=stamp(now+Director.Ahead)
+	local lane=self:lane(at,now)
+	if lane==nil then return false,"NoLane"end
+	table.insert(self.slots,{id=Director.Golden.id,at=at,leave=stamp(at+Director.Golden.stay),lane=lane,n=0})
+	self.goldenLast=now
+	if self.deps.golden and self.deps.golden.arrived then pcall(self.deps.golden.arrived)end
+	return true
+end
+-- Once a step while the guests run: the garden minutes, the golden day, the swap it waits for.
+function Director:goldenStep(now)
+	if not self:goldenOn()then self.goldenDue=nil;return end
+	local G=Director.Golden
+	local dt=math.clamp(now-(self.goldenAt or now),0,5)
+	self.goldenAt=now
+	self.goldenSeen=self.goldenSeen or {}
+	self.goldenServed=self.goldenServed or {}
+	local ok,list=pcall(self.deps.golden.players)
+	if ok and type(list)=="table"then
+		for _,p in ipairs(list)do
+			local id=p.userId
+			local seen=self.goldenSeen[id]
+			if not seen or seen.day~=p.day then seen={day=p.day,t=0};self.goldenSeen[id]=seen end
+			if p.garden==true then seen.t+=dt end
+			if not self.goldenDue and seen.t>=G.inGarden and self.goldenServed[id]~=p.day and Director.goldenDay(id,p.n)then
+				self.goldenDue={userId=id,day=p.day,at=now}
+			end
+		end
+	end
+	local due=self.goldenDue
+	if not due then return end
+	if now-(self.goldenLast or -math.huge)<G.gap or self:goldenSlot(now)then return end
+	-- at the next guest swap (an arrival, a leave or the rotation), or within one Rotation of the due
+	if(self.swapAt or -math.huge)>=due.at or now-due.at>=Director.Rotation then
+		if self:goldenArrive(now)then
+			self.goldenServed[due.userId]=due.day
+			self.goldenDue=nil
+		end
+	end
+end
+-- `/golden`: in now, past its day and the hour's gap (still one at a time; needs `guests` and `guests_golden`).
+function Director:goldenNow()
+	if not(self.deps.on()and self.usable and self.world and self.world.usable)then return false,"guests are off here (/alive guests on)"end
+	if not self:goldenOn()then return false,"the golden guest is off (/alive guests_golden on)"end
+	local done,why=self:goldenArrive(self.deps.now())
+	if not done then return false,if why=="Here"then "the golden guest is already here"else "no free walk lane right now; try again"end
+	return true
+end
+
 -- ── The step ────────────────────────────────────────────────────────────────────────────────────────────────────────
 function Director:target()
 	return math.clamp(Director.Stage-(self.deps.players()or 0),0,Director.Max)
@@ -220,9 +329,10 @@ function Director:step(now)
 		local here=active(self)
 		if #here>target then
 			for _=1,#here-target do self:leaveOldest(now)end
+			self.swapAt=now -- batch 2: the golden guest waits for a swap
 		elseif #here<target then
 			local id=self:pick(self:neededRole())
-			if id then self:arrive(id,now)end
+			if id then self:arrive(id,now);self.swapAt=now end
 		elseif target>0 then
 			local hour=self.deps.hour()
 			local night=Schedule.isNight(now,hour)
@@ -234,9 +344,13 @@ function Director:step(now)
 				if id then self:arrive(id,now)end
 				self.rotations+=1
 				self.nextRotation=now+(if night then Director.NightRotation else Director.Rotation)
+				self.swapAt=now -- batch 2
 			end
 		end
 		if #active(self)~=target then self.nextRotation=nil end
+		-- batch 2: the golden guest (its own switch; off: nothing, as today)
+		local okGolden,why=pcall(self.goldenStep,self,now)
+		if not okGolden then self:once("golden","guests: golden step: "..tostring(why))end
 	end
 	self:publish()
 end

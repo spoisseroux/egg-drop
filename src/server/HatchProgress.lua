@@ -97,6 +97,18 @@ local PaintPotCatalog=require(ReplicatedStorage.Shared.PaintPotCatalog)
 local NameCatalog=require(ReplicatedStorage.Shared.NameCatalog)
 -- Test unlock (2026-11-30): the owner's /unlockall on the beta or in Studio (Hatching.betaUnlockAll).
 local TestUnlock=require(script.Parent.TestUnlock)
+-- Batch 2 lane A: the sprout pot's shared numbers (PotState owns the field; the riders below read the seed rules).
+local PotRules=require(ReplicatedStorage.Shared.SproutPot)
+-- Alive `sprout`, read where a write's candidate is made (frozen in it, so a retry seeds the same way). Errors read off.
+local function potOn()
+	local ok, on = pcall(function() return require(ReplicatedStorage.Shared.Alive).on("sprout") end)
+	return ok and on == true
+end
+-- Alive `pal_page` (pet slots part A), the same way. Errors read off.
+local function palOn()
+	local ok, on = pcall(function() return require(ReplicatedStorage.Shared.Alive).on("pal_page") end)
+	return ok and on == true
+end
 -- v2 S2: the pet that earns XP for actions with no pet of their own (quests, the daily stamp,
 -- book milestones). The host sets handle.statPetOf; read once per call, so retries are stable.
 local function statPet(handle)
@@ -131,7 +143,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261220 -- retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261222 -- batch 2 lane A: `gone` (pet slots part A: the pals said goodbye to, data kept); `pot` (the sprout pot: seeds, the planted kind and time, night fruits, today's pot Stars, the first-round seed day); retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -763,6 +775,13 @@ function Hatching.public(handle)
 	-- Retention slice 4: the save's course arm ("order4" | "order3"; no key until the hello picks it), read by the client's
 	-- divergence sites from the same message as the state they gate
 	if Onboard.Arms[state.onboardArm or ""] then public.onboardArm = state.onboardArm end
+	-- Batch 2 lane A: the sprout pot (Alive `sprout`; off or not graduated: no key, the snapshot as before)
+	if potOn() then public.pot = Hatching.potPublic(handle) end
+	-- Batch 2 lane A, pet slots part A (Alive `pal_page`; off: no key, the Pets page as before)
+	if palOn() then
+		local Gone = require(script.Parent.PalGone)
+		public.pals = { gone = Gone.public(state) or {}, goodbye = Gone.graduated(state) }
+	end
 	return public
 end
 
@@ -2265,6 +2284,11 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 	-- Retention slice 14 (TogetherState; Alive `together`, read by the host): the friend check and the server-measured
 	-- round length, frozen here (nil: nothing read or written). A pending retry reuses this candidate, so it pays the same.
 	candidate.together = require(script.Parent.TogetherState).freeze(boost.together)
+	-- Batch 2 lane A (sprout pot; Alive `sprout`, read by the host): the switch and the server-measured round length,
+	-- frozen here (nil: no seed read or written). The day's first finished round of 30 s+ that scored brings a seed.
+	if type(boost.sprout) == "table" and boost.sprout.on == true and type(boost.sprout.seconds) == "number" and boost.sprout.seconds == boost.sprout.seconds then
+		candidate.sprout = table.freeze({ on = true, seconds = math.clamp(math.floor(boost.sprout.seconds), 0, 86400) })
+	end
 	local signature = "award:" .. runSequence .. ":" .. amount .. ":" .. heat
 	return transact(handle, signature, handle.state.revision, function(state, captured)
 		if runSequence <= state.lastAwardSeq then return false, "AwardChanged" end
@@ -2347,6 +2371,12 @@ function Hatching.award(handle, runSequence, amount, summary, boost, petId)
 		end
 		-- v2 Stat Eggs: the first finished round each day brings a free Stat Egg (never fails the award).
 		if run and StatEggs.grantDaily(state, captured.day) then state.lastRunReward.freeStatEgg = true end
+		-- Batch 2 lane A (sprout pot): the game day's first finished deck round of 30 s+ that scored brings a seed, in this
+		-- same write (PotState.seed: graduated, under 5 held, once a day by `sday`). Never fails the award.
+		if run and captured.sprout and captured.sprout.seconds >= PotRules.RoundSeconds and type(run.score) == "number" and run.score > 0 then
+			local okSeed, granted = pcall(require(script.Parent.PotState).seed, state, "deck", captured.day, true, handle.adapter.now())
+			if okSeed and granted == true then state.lastRunReward.seed = true end
+		end
 		return true
 	end, candidate)
 end
@@ -2442,10 +2472,28 @@ function Hatching.findClaim(handle, operationId, petId)
 	local signature = "find:" .. operationId
 	local pending = handle.pending
 	if pending and pending.signature ~= signature then return false, "Pending" end
-	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId, n = 1, day = dayOf(handle.adapter.now()) })
-	return transact(handle, signature, handle.state.revision, function(state, captured)
-		return FindsState.apply(state, captured, dayOf(handle.adapter.now()))
+	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, petId = petId, n = 1, day = dayOf(handle.adapter.now()),
+		sprout = if potOn() then true else nil })
+	-- Batch 2 lane A (sprout pot): every 4th paid find of a game day brings a seed in this same write (the switch frozen in
+	-- the candidate; PotState.seed never fails the find).
+	local seeded = false
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, captured)
+		seeded = false
+		local today = dayOf(handle.adapter.now())
+		local before = FindsState.DailyLimit - FindsState.left(state, today)
+		local done, why = FindsState.apply(state, captured, today)
+		if done and captured.sprout == true then
+			local after = FindsState.DailyLimit - FindsState.left(state, today)
+			local PotState = require(script.Parent.PotState)
+			if PotState.findSeedDue(before, after) then
+				local okSeed, granted = pcall(PotState.seed, state, "find", today, true, handle.adapter.now())
+				seeded = okSeed and granted == true
+			end
+		end
+		return done, why
 	end, candidate, operationId, nil, "find:" .. candidate.day .. ":" .. candidate.petId)
+	if ok and reason == "Saved" and seeded then Hatching.potSeedNote(handle, "find") end
+	return ok, reason
 end
 function Hatching.findCommitted(handle, operationId) return FindsState.committed(handle.state, operationId) end
 function Hatching.findReceipt(handle, operationId) return FindsState.receipt(handle.state, operationId) end
@@ -2814,7 +2862,9 @@ function Hatching.awayPay(handle)
 		local stars, tier = AwayState.owed(handle.state, { today = day, lastAt = handle.joinLastAt, now = now })
 		if stars == nil then return false, tier end
 		candidate = table.freeze({ day = day, stars = stars, on = Onboard.on("awayfinds"), pet = statPet(handle), xpDay = day,
-			bucket = if type(tier) == "table" then tier.bucket else nil })
+			bucket = if type(tier) == "table" then tier.bucket else nil,
+			-- batch 2 lane A (sprout pot): an away find of 8 h or more brings a seed in its bundle (the switch frozen here)
+			seed = if potOn() and type(tier) == "table" and require(script.Parent.PotState).awaySeedDue(tier.hours) then true else nil })
 	end
 	local info
 	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
@@ -2826,11 +2876,17 @@ function Hatching.awayPay(handle)
 		-- pay the same absence again on the new day
 		state.lastAt = math.floor(handle.adapter.now())
 		info = result
+		-- batch 2 lane A: the seed in the bundle (a paid find only, never the repair write; never fails the pay)
+		if c.seed == true and type(result) == "table" and (result.stars or 0) > 0 then
+			local okSeed, granted = pcall(require(script.Parent.PotState).seed, state, "away", c.day, true, handle.adapter.now())
+			if okSeed and granted == true then result.seed = true end
+		end
 		return true
 	end, candidate, nil, nil, signature)
 	if ok then
 		handle.awayDone = true
 		if info then info.bucket = candidate.bucket end
+		if info and info.seed then Hatching.potSeedNote(handle, "away") end
 	end
 	return ok, reason, if ok then info else nil
 end
@@ -2951,6 +3007,169 @@ function Hatching.betaTreats(handle, env)
 	return transact(handle, "betatreats:" .. tostring(handle.state.revision), handle.state.revision, function(state)
 		return TreatState.betaClear(state)
 	end, table.freeze({}))
+end
+
+-- The sprout pot (batch 2 lane A, PLAN-2 "Sprout pot"; PotState, PotHost). Plant and pick are one write each through
+-- transact; `operationId` is the host's id, kept across retries (pot.op is the proof, so a retry, a replay or a second
+-- session acts once). The switch (Alive `sprout`, read by the host) and the pet are frozen in the candidate; the clock and
+-- the game day are read inside the write. -> ok, reason, info (ok only: PotState's info, or the receipt when replayed).
+local function potId(value) return type(value) == "string" and #value >= 1 and #value <= 80 end
+function Hatching.potPlant(handle, operationId, kind, on)
+	if not potId(operationId) or type(kind) ~= "string" or #kind > 16 then return false, "InvalidPot" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local PotState = require(script.Parent.PotState)
+	if PotState.committed(handle.state, operationId) then return true, "AlreadySaved" end
+	local signature = "potPlant:" .. operationId
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	local candidate = if pending then pending.candidate else table.freeze({ id = operationId, kind = kind, on = on == true })
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		local now = handle.adapter.now()
+		local done, result = PotState.plant(state, c, now, dayOf(now))
+		if not done then return false, result end
+		info = result
+		return true
+	end, candidate, operationId, nil, "potPlant:" .. candidate.kind)
+	if ok then Hatching.potSeedNote(handle, nil, { what = "planted", kind = candidate.kind }) end
+	return ok, reason, if ok then info else nil
+end
+function Hatching.potPick(handle, operationId, petId, on)
+	if not potId(operationId) or type(petId) ~= "string" or #petId > 40 then return false, "InvalidPot" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local PotState = require(script.Parent.PotState)
+	if PotState.committed(handle.state, operationId) then return true, "AlreadySaved", PotState.receipt(handle.state, operationId) end
+	local signature = "potPick:" .. operationId
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	local candidate = if pending then pending.candidate
+		else table.freeze({ id = operationId, pet = petId, on = on == true, day = dayOf(handle.adapter.now()) })
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		local now = handle.adapter.now()
+		local done, result = PotState.pick(state, c, now, dayOf(now))
+		if not done then return false, result end
+		info = result
+		return true
+	end, candidate, operationId, nil, "potPick:" .. candidate.pet)
+	if ok and info then Hatching.potSeedNote(handle, nil, { what = "picked", kind = info.kind, waited = info.waited, golden = info.golden }) end
+	return ok, reason, if ok then info else nil
+end
+-- The snapshot's `pot` (PotState.public; nil until graduated). Only read while the switch is on.
+function Hatching.potPublic(handle)
+	local now = handle.adapter.now()
+	return require(script.Parent.PotState).public(handle.state, now, dayOf(now))
+end
+-- Analytics notes for PotHost (memory only, drained and sent as the `sprout` event): a seed's source, a plant or a pick.
+-- At most 16 kept (the oldest dropped).
+function Hatching.potSeedNote(handle, source, note)
+	if type(handle) ~= "table" then return end
+	local list = handle.potNotes or {}
+	table.insert(list, note or { what = "seed", source = source })
+	while #list > 16 do table.remove(list, 1) end
+	handle.potNotes = list
+end
+function Hatching.potNotes(handle)
+	local list = handle.potNotes
+	handle.potNotes = nil
+	return list or {}
+end
+-- Batch 2 lane A test (`/pot seeds <n>|ripe|golden|clear`, owner, beta place or Studio; PotState.beta): one write.
+function Hatching.betaPot(handle, what, n, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local PotState = require(script.Parent.PotState)
+	if what == "clear" and handle.state.pot == nil then return true, "NoChange" end
+	return transact(handle, "betapot:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		local now = handle.adapter.now()
+		return PotState.beta(state, c.what, c.n, now, dayOf(now))
+	end, table.freeze({ what = what, n = n }))
+end
+function Hatching.potDescribe(handle, on)
+	local now = handle.adapter.now()
+	return require(script.Parent.PotState).describe(handle.state, now, dayOf(now), on)
+end
+-- Batch 2 lane C test (`/level <stat> <n>`, owner, beta place or Studio): one owned pet's stat at exactly level n (its XP
+-- set to StatCatalog.xpFor(n)), to try the level 75 / 99 name pieces, the medal on the name and the level-99 line.
+function Hatching.betaLevel(handle, petId, stat, level, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local StatRows = require(game:GetService("ReplicatedStorage").Shared.StatCatalog)
+	if not StatRows.ById[stat] or type(level) ~= "number" or level % 1 ~= 0 or level < 1 or level > StatRows.MaxLevel then return false, "InvalidLevel" end
+	if type(petId) ~= "string" or not Pets.byId[petId] or not Catalog.isOwned(handle.state.inventoryMask or 0, petId) then return false, "NotOwned" end
+	return transact(handle, "betalevel:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		local stats = if type(state.petStats) == "table" then clone(state.petStats) else {}
+		local row = if type(stats[c.pet]) == "table" then clone(stats[c.pet]) else {}
+		row[c.stat] = StatRows.xpFor(c.level)
+		stats[c.pet] = row
+		state.petStats = stats
+		return true
+	end, table.freeze({ pet = petId, stat = stat, level = level }))
+end
+
+-- Pet slots part A (batch 2 lane A, PLAN-2 "Pet slots part A"; PalGone): Say goodbye / Welcome back, one write each.
+-- `equipped` (the companion out now) and the switch (Alive `pal_page`) are the host's, frozen in the candidate.
+-- -> ok, reason ("Saved" | "AlreadyGone" | "NotGone" | a refusal)
+local function palWrite(handle, verb, petId, equipped)
+	if type(petId) ~= "string" or #petId < 1 or #petId > 40 then return false, "InvalidPal" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local Gone = require(script.Parent.PalGone)
+	local candidate = table.freeze({ pet = petId, equipped = if type(equipped) == "string" then equipped else nil, on = palOn() })
+	-- answered from memory (nothing to write): refused, or already so
+	local probe = { gone = handle.state.gone, inventoryMask = handle.state.inventoryMask, teachMask = handle.state.teachMask }
+	local okProbe, why = Gone[verb](probe, candidate)
+	if not okProbe then return false, why end
+	if why ~= "Saved" then return true, why end
+	if handle.pending then return false, "Pending" end
+	local answer
+	local ok, reason = transact(handle, "pal" .. verb .. ":" .. petId .. ":" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		local done, result = Gone[verb](state, c)
+		answer = result
+		return done, result
+	end, candidate, nil, nil, "pal:" .. verb .. ":" .. petId)
+	if ok and reason == "Saved" and answer ~= "Saved" then return true, answer end
+	return ok, reason
+end
+function Hatching.palGone(handle, petId, equipped) return palWrite(handle, "goodbye", petId, equipped) end
+function Hatching.palBack(handle, petId) return palWrite(handle, "back", petId, nil) end
+-- Is this pal gone? (the switch off: nobody is; GardenCareHost:switch refuses a gone pal's equip)
+function Hatching.palIsGone(handle, petId)
+	return palOn() and require(script.Parent.PalGone).is(handle.state, petId)
+end
+-- /pals back (owner, beta place or Studio): everyone back, one write.
+function Hatching.betaPals(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	if require(script.Parent.PalGone).public(handle.state) == nil then return true, "NoChange" end
+	return transact(handle, "betapals:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		require(script.Parent.PalGone).allBack(state)
+		return true
+	end, table.freeze({}))
+end
+-- Code review 2: publishNursery's companion fallback skips a gone pal (switch off: today's first owned active).
+function Hatching.palFirstHere(handle, mask)
+	return require(script.Parent.PalGone).firstHere(handle.state, mask, palOn())
+end
+function Hatching.palsDescribe(handle, equipped)
+	return require(script.Parent.PalGone).describe(handle.state, palOn(), equipped)
+end
+
+-- Batch 2 lane B, the golden guest (FABLE-BRIEFS-2 6.1; GuestDirector, init's GoldenHello): the first hello ever grants
+-- the name piece "golden" (NameState.grantPiece: a guest-lane piece in names.owned; no new save field). Owned already:
+-- true, "Owned" and no write, so later hellos are just hellos. `on` (Alive `guests` and `guests_golden`, and the golden
+-- guest in the garden: the caller's checks) is frozen in the candidate. -> ok, reason ("Granted" | "Owned" | a failure)
+function Hatching.goldenHello(handle, on)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local NameState = require(script.Parent.NameState)
+	local Names = require(game:GetService("ReplicatedStorage").Shared.NameCatalog)
+	if Names.ownedSet(NameState.owned(handle.state)).golden then return true, "Owned" end
+	local ok, reason = transact(handle, "goldenHello:" .. tostring(handle.state.revision), handle.state.revision, function(state, c)
+		if c.on ~= true then return false, "Off" end
+		if not NameState.grantPiece(state, "golden") then return false, "Owned" end
+		return true
+	end, table.freeze({ on = on == true }))
+	if ok then return true, "Granted" end
+	return false, reason
 end
 
 local function maintain(handle, releasing)

@@ -194,6 +194,17 @@ SPECS += ["PingServer", "PingCrossVersion"]
 # receiver's 5 paid, a retry paying once, a send cut off mid-way (the receiver leaving), the rollover, ids for today only,
 # fail closed, TreatHost's checks and two writes, the sticker thanks, /treat, the client's lines; and live v1211 keeping it.
 SPECS += ["TreatServer", "TreatCrossVersion"]
+# Batch 2 lane C (artifacts/handoff-2026-12/PLAN-2.md): the rare look's rules and pick, the switches' defaults, the level
+# top-up's name pieces and Golden, the level-99 line (once, from the crossing), the Hatch x3 pass's listing.
+SPECS += ["Batch2LaneCServer"]
+# Batch 2 lane A, the sprout pot (PLAN-2 "Sprout pot"): the switch, the numbers, the fail-closed read, plant / pick and
+# their timers and caps, the seeds riding the award, find and away writes, the hold, PotHost, /pot, /unlockall, the client;
+# and the live build v1211 keeping `pot`. Pet slots part A (PLAN-2): the goodbye, its refusals, the equip refusal, the
+# chips; and live keeping `gone`.
+SPECS += ["PotServer", "PotCrossVersion", "PalServer", "PalCrossVersion"]
+# Batch 2 lane B: the wishing star's server half (StarClock parity, FindsHost's star find) and the golden guest (the week
+# hash, days 1-2, its 120 s, the single Golden grant, /golden).
+SPECS += ["WishServer", "GoldenServer"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -409,6 +420,10 @@ CLIENT += ["AwayFinds"]
 CLIENT += ["Pings"]
 # ROADMAP polish bugs: the stats panel's ticket focus (StatFocus), the Stars chevron (NoticeCards.leads), the confirm arm.
 CLIENT += ["PolishBugs"]
+# Batch 2 lane C: the rare look on the garden pets (PetMaterialCues), the name's marks, Hatch x3's button and its run.
+CLIENT += ["Batch2LaneCClient"]
+# Batch 2 lane B: the wishing star on my screen (WishClient) and cute moments 2a (the peeker, hat gust, fountain splash).
+CLIENT += ["WishClient", "Moments2Client"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -516,6 +531,8 @@ def client_modules():
                     "RareHatchParty.lua", "RarePhoto.lua",
                     # Slice M1: the cute moments' client (MomentsClient spec; its engine parts are never required offline).
                     "MomentsClient.lua",
+                    # Batch 2 lane B: the wishing star's pets (WishClient spec) and the deck peeker's peek (Moments2Client spec).
+                    "WishClient.lua", "PetPeek.lua",
                     # Garden slice G1: the heart over my pet, the whistle, the pet-weighted camera and the clamp it runs in.
                     "PetMineMarker.lua", "PetCome.lua", "PetCamera.lua", "CameraClamp.lua",
                     # Beta (50) note 3: the machine's glow and the prints to it while a gift's step is up.
@@ -590,6 +607,8 @@ def client_modules():
                     # ROADMAP polish bugs (PolishBugs spec): the stats panel's ticket focus and the confirm dialog's arm.
                     "StatFocus.lua", "ConfirmArm.lua",
                     # Server-wide rare hatch (2026-11-30): the chat line and burst (pure parts; the burst needs the engine).
+                    # Batch 2 lane C: Hatch x3's rules and the name's marks (Batch2LaneCClient spec).
+                    "HatchThree.lua", "PetNameText.lua",
                     "HatchAnnounceClient.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
@@ -628,6 +647,10 @@ def client_modules():
     out["client/PingClient"] = (ROOT / "src/client/PingClient.lua").read_text(encoding="utf-8")
     # Retention slice 11 v1: treats on the client (TreatServer spec; PetInspect requires it).
     out["client/TreatClient"] = (ROOT / "src/client/TreatClient.lua").read_text(encoding="utf-8")
+    # Batch 2 lane A: the sprout pot on the client (PotServer spec; RoomView requires it).
+    out["client/PotClient"] = (ROOT / "src/client/PotClient.lua").read_text(encoding="utf-8")
+    # Batch 2 lane A: pet slots part A's pure rules (PalServer spec; CompanionsHub requires it).
+    out["client/PalChips"] = (ROOT / "src/client/PalChips.lua").read_text(encoding="utf-8")
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()

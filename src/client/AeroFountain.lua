@@ -25,6 +25,20 @@ local function anchor(root,name,size,cframe)
 end
 local function vector(list)return Vector3.new(list[1],list[2],list[3])end
 
+-- Batch 2, the fountain splash (pure): {centre (the basin's, on the lawn), rim (GardenKeepOut's stone radius), jet (the
+-- finial's top), water (Y)} for a WorldAeroKit.fountain spot; nil for a malformed one.
+function Fountain.place(spot)
+	if type(spot)~="table"or type(spot.centre)~="table"or type(spot.top)~="number"then return nil end
+	local centre=vector(spot.centre)
+	local rim=4.6
+	pcall(function()rim=require(Shared:WaitForChild("GardenKeepOut")).Fountain.r end)
+	return {centre=centre,rim=rim,jet=Vector3.new(centre.X,spot.top,centre.Z),water=tonumber(spot.water)or centre.Y}
+end
+-- The standing fountain's place, or nil (no world kit, the Aero switch off).
+function Fountain.live()
+	local current=Fountain.current
+	return current and current.place or nil
+end
 -- spot: WorldAeroKit.fountain {centre, top, bowl {y, radius}, water}. ambient: AmbientAudio.shared (or nil: no sound).
 function Fountain.build(folder,spot,ambient)
 	local root=Instance.new("Folder")
@@ -98,7 +112,11 @@ function Fountain.build(folder,spot,ambient)
 	end
 	function self.destroy()
 		if remove then remove();remove=nil end
+		if Fountain.current==self then Fountain.current=nil end
 	end
+	-- Batch 2 (the fountain splash, MomentsClient): the standing fountain's place while it is built (nil without the kit).
+	self.place=Fountain.place(spot)
+	Fountain.current=self
 	self.apply()
 	-- The voice last, once nothing else can throw (code review r2): a remover is never lost.
 	if ambient and ambient.addWaterVoice then

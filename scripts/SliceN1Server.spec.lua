@@ -58,6 +58,14 @@ return function(server)
 			{"/together reset",require(server.TogetherState).parse}, -- retention slice 14
 			{"/ping due",require(server.PingState).parse}, -- retention slice 8
 			{"/treat reset",require(server.TreatState).parse}, -- retention slice 11 v1
+			{"/wish",require(server.FindsHost).parseWish}, -- batch 2 lane B: the wishing star
+			{"/golden",require(server.GuestDirector).parseGolden}, -- batch 2 lane B: the golden guest
+			{"/pot seeds 3",require(server.PotState).parse}, -- batch 2 lane A: the sprout pot
+			{"/pals back",require(server.PalGone).parse}, -- batch 2 lane A: pet slots part A
+			{"/rarelook",require(server.TopupTests).parse}, -- batch 2 lane C: the rare look's readout
+			{"/level speed 99",require(server.TopupTests).parse}, -- batch 2 lane C: a stat at a level
+			{"/levels topup on",require(server.LevelsConfig).Topup.parse}, -- batch 2 lane C: the level top-up's switch
+			{"/store hatch3 on",require(server.StoreConfig).parse}, -- batch 2 lane C: the Hatch x3 listing switch
 			{"/stars 500",function(m)return string.match(m,"^%s*/stars%s+(%d+)%s*$")end},
 			{"/nest ready",function(m)return string.match(m,"^/nest%s+ready%s*$")end},
 		}

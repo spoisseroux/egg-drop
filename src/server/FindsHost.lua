@@ -23,6 +23,7 @@ local Finds=require(Shared.Finds)
 local Catalog=require(Shared.EggCatalog)
 local FindsState=require(script.Parent.FindsState)
 local Guard=require(script.Parent.HatchGuard)
+local StarClock=require(Shared.StarClock) -- batch 2: the wishing star's night (the client's own clock)
 
 local Host={};Host.__index=Host
 Host.Remotes=table.freeze({event="FindsEvent",claim="FindsClaim"})
@@ -53,6 +54,7 @@ function Host.mount(d)
 	self.guid=d.guid or function()return HttpService:GenerateGUID(false)end
 	self.random=d.random or Random.new()
 	self.tickAt=self.clock()
+	self.wished={} -- batch 2: userId -> the hour number of the last star find (memory only: a rejoin here never gets two)
 	local beat;beat=(d.heartbeat or RunService.Heartbeat):Connect(function()
 		local ok,problem=pcall(self.step,self)
 		-- Code review: three errors in a row stop finds on this server, not three in its whole life.
@@ -156,6 +158,10 @@ function Host:step()
 			if on then self:tick(board,dt,now)end
 		end
 	end
+	if on then
+		local okWish,problem=pcall(self.wishStep,self)
+		if not okWish then warn("[Finds] wish: "..tostring(problem))end
+	end
 end
 
 -- The timer ----------------------------------------------------------------------------------------------------
@@ -231,12 +237,90 @@ function Host:now(board)
 	rec.active,rec.due=0,Finds.Every
 	return true
 end
+
+-- Batch 2, the wishing star (PLAN-2 "Wishing star"; FABLE-BRIEFS-2 section 1). Once a garden night, at streak 3 plus
+-- StarClock.Land on the garden hour's clock (d.hourClock(): server time + GardenHour's offset, nil with the hour off; the
+-- same clock the client's star runs on, so `/hour at` moves both), every player in the free garden gets one ordinary find
+-- marked `star`, on an existing finds spot near them (Finds.pickWish). It pays as any find (Smarts XP, the day's 12; past
+-- them, only the pop). Three waiting: the oldest WAITING one goes; a claim queued or being written is never touched (it is
+-- no longer in `live`). Deduped in memory by the hour's number per user id (no save field): a rejoin to this server the
+-- same night gets nothing more. d.wishOn(): Alive `wish` and `scene` (off: nothing, today exactly).
+function Host:wishOn()
+	if not self.d.wishOn or not self.d.hourClock then return false end
+	local ok,on=pcall(self.d.wishOn)
+	return ok and on==true
+end
+function Host:wishStep()
+	if not self:wishOn()then return end
+	local ok,t=pcall(self.d.hourClock)
+	if not ok then return end
+	local hour=StarClock.wishDue(t,self.wishHour)
+	if hour==nil then return end
+	self.wishHour=hour
+	for _,board in pairs(table.clone(self.d.boards))do
+		if not board.closing then pcall(self.wish,self,board,hour,false)end
+	end
+end
+-- The garden is free for this player (the brief: none on the deck, in focus, in a reveal, the dash, a carry or care).
+function Host:wishFree(board)
+	if board.closing or board.mode~="Room"then return false end
+	if self.d.active and not self.d.active(board)then return false end
+	if not root(board)then return false end
+	if board.careEquip or board.careHeld or board.dashHeld then return false end
+	local actor=self.d.garden and self.d.garden.actors and self.d.garden.actors[board.player.UserId]
+	if actor and(actor.mode~="Room"or actor.care or actor.dash or actor.park)then return false end
+	return true
+end
+-- One star find for this board's player. force (`/wish`): past the dedupe, and the dedupe is left as it was.
+function Host:wish(board,hour,force)
+	if not self:on()or not self.isOpen or board.closing or not loaded(board)then return false,"Off"end
+	local rec=self:record(board)
+	if rec.stopped then return false,"Stopped"end
+	local user=board.player.UserId
+	if not force and self.wished[user]==hour then return false,"Done"end
+	if not self:wishFree(board)then return false,"Busy"end
+	local part=root(board)
+	local near=if part and typeof(part.Position)=="Vector3"and finite(part.Position)then part.Position else nil
+	if not near then return false,"NoSpot"end
+	local dropped=nil
+	if #rec.live>=Finds.Waiting then dropped=table.remove(rec.live,1)end
+	local used={}
+	for _,find in ipairs(rec.live)do table.insert(used,find.spot)end
+	local spot=Finds.pickWish(used,near,self.d.up~=nil and self.d.up()==true)
+	if not spot then
+		if dropped then table.insert(rec.live,1,dropped)end
+		return false,"NoSpot"
+	end
+	table.insert(rec.live,{id=self.guid(),spot=spot,star=true})
+	table.insert(rec.recent,spot)
+	while #rec.recent>Finds.Recent do table.remove(rec.recent,1)end
+	if not force then self.wished[user]=hour end
+	self:sendSpots(board,rec)
+	return true
+end
+-- Owner test tool (`/wish`, beta and Studio, init's owner block): the wish now on this owner's screen ({kind="wish"}: the
+-- client plays StarClock.Forced's three streaks) and its find StarClock.forcedLand() s later, past the dedupe.
+function Host.parseWish(message)
+	return type(message)=="string"and string.match(string.lower(message),"^%s*/wish%s*$")~=nil
+end
+function Host:wishNow(board)
+	if not self:on()or not self.isOpen or board.closing or not loaded(board)then return false,"finds are off here (/finds on)"end
+	if not self:wishOn()then return false,"the wish is off here (/alive wish on; it needs scene and /hour on)"end
+	self:fire(board.player,{kind="wish"})
+	self.spawn(function()
+		self.wait(StarClock.forcedLand())
+		local ok,why=self:wish(board,-1,true)
+		if not ok then warn("[Finds] /wish: the find was not placed ("..tostring(why)..")")end
+	end)
+	return true
+end
 function Host:sendSpots(board,rec)
 	local list={}
 	if self:on()then
 		for _,find in ipairs(rec.live)do
 			local at=Finds.position(find.spot)
-			table.insert(list,{id=find.id,x=at.X,y=at.Y,z=at.Z})
+			-- batch 2: `star` marks the wishing star's find (an older client ignores it: an ordinary find)
+			table.insert(list,{id=find.id,x=at.X,y=at.Y,z=at.Z,star=if find.star then true else nil})
 		end
 	end
 	self:fire(board.player,{kind="spots",list=list})

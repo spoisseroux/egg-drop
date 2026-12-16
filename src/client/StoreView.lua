@@ -52,8 +52,11 @@ end
 local function fallbackState()
 	local passes = {}
 	for _, pass in ipairs(Catalog.Passes) do
-		table.insert(passes, { key = pass.key, name = pass.name, blurb = pass.blurb, price = pass.price,
-			owned = false, available = false })
+		-- batch 2 lane C: a gated pass (Hatch x3) waits for the server's snapshot, which lists it only when it may
+		if pass.gate == nil then
+			table.insert(passes, { key = pass.key, name = pass.name, blurb = pass.blurb, price = pass.price,
+				owned = false, available = false })
+		end
 	end
 	return { passes = passes, products = {}, packsAllowed = false, ready = false }
 end

@@ -121,7 +121,8 @@ return function(server,offline)
 	local ok,problem=pcall(function()
 		-- ── The switch ────────────────────────────────────────────────────────────────────────────────────────────────
 		test("switch: treats appended last with AliveTreats, an explicit false default, on for the beta and Studio",function()
-			assert(Alive.Features[#Alive.Features]=="treats"and table.find(Alive.Features,"treats")==table.find(Alive.Features,"together")+1,
+			-- batch 2: later switches are appended after it (sprout, pal_page, wish ...); treats keeps its place
+			assert(table.find(Alive.Features,"treats")==table.find(Alive.Features,"together")+1,
 				"appended, nothing renumbered")
 			assert(Flags.AliveTreats==true)
 			assert(Alive.ceiling("treats",{AliveTreats=true},Places.Live,false)==true,"the ceiling opens on live (its default keeps it off)")

@@ -371,4 +371,21 @@ function State.publicNames(state)
 	return {v=1,pets=pets}
 end
 
+-- Batch 2 lane C: one piece granted by an event, not by progress (the golden guest's "golden", lane B's GuestDirector).
+-- Only a "guest" lane piece; true when it was added (false: owned already, unknown, or the save cannot take it). Never
+-- leaves the save invalid. Deterministic: safe inside a retried UpdateAsync callback.
+function State.grantPiece(state,pieceId)
+	local piece=Catalog.piece(pieceId)
+	if type(state)~="table"or not piece or piece.lane~="guest"then return false end
+	if state.names~=nil and type(state.names)~="table"then return false end
+	local owned=State.owned(state)
+	if Catalog.ownedSet(owned)[piece.id]or #owned>=State.OwnedStored then return false end
+	local before=state.names
+	local nextOwned=table.clone(owned)
+	table.insert(nextOwned,piece.id)
+	writeNames(state,{owned=nextOwned})
+	if not State.valid(state)then state.names=before;return false end
+	return true
+end
+
 return State

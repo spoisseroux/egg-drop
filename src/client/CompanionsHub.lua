@@ -171,6 +171,71 @@ function Hub.petCards(state,activeId)
  end
  return cards
 end
+-- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2 7.1; PLAN-2 "Pet slots part A"): snapshot-driven. `public.pals` is only
+-- there while Alive `pal_page` is on ({gone = {petId...}, goodbye = the save may say goodbye (graduated)}); without it the
+-- page is exactly as before. Hub.guestShown(petId) (RoomView sets it) says whether a garden guest wears that pal now.
+Hub.guestShown=nil
+Hub.palAudio=nil -- RoomView: its BoardAudio (the goodbye's coo and chime)
+-- The pure rules live in PalChips (the PalServer spec loads them without the hub's screens).
+local PalChips=require(script.Parent.PalChips)
+Hub.pals,Hub.chip,Hub.canGoodbye=PalChips.pals,PalChips.chip,PalChips.canGoodbye
+function Hub:inGarden(petId)
+ if type(Hub.guestShown)~="function"then return false end
+ local ok,yes=pcall(Hub.guestShown,petId)
+ return ok and yes==true
+end
+-- Say goodbye / Welcome back: one HatchRequest each ("palGone" / "palBack", {petId}); the snapshot that follows shows it.
+-- No answer within PalWait s: the busy line.
+Hub.PalWait=6
+function Hub:sendPal(action,petId)
+ local okSend=pcall(function()
+  local remotes=game:GetService("ReplicatedStorage"):WaitForChild("Remotes",2)
+  local remote=remotes and remotes:FindFirstChild("HatchRequest")
+  local state=self.ctx.state
+  remote:FireServer(action,{petId=petId},type(state)=="table"and state.revision or 0)
+ end)
+ if not okSend then return false end
+ local want=action=="palGone"
+ self.pendingPal={id=petId,want=want,at=os.clock()}
+ if want then
+  pcall(function()
+   local audio=type(Hub.palAudio)=="function"and Hub.palAudio()
+   if audio and audio.play then audio:play("pet_coo_2",1,.3);task.delay(.6,function()audio:play("tip_chime_1",.5,.2)end)end
+  end)
+ end
+ self:refresh()
+ task.delay(Hub.PalWait,function()
+  local p=self.pendingPal
+  if p and p.id==petId and p.want==want then
+   self.pendingPal=nil
+   if self.visible then
+    pcall(function()
+     self.palToaster=self.palToaster or Kit.toaster(self.shade)
+     self.palToaster.show(UICopy.get("pal.busy"))
+    end)
+    self:refresh()
+   end
+  end
+ end)
+ return true
+end
+function Hub:askGoodbye(petId)
+ if self.confirmHandle then return false end
+ local name=(NameText.own(self.ctx.state,petId))
+ local vars={name=name}
+ self.confirmHandle=require(script.Parent.ConfirmDialog).ask({tone="care",title=UICopy.get("pal.ask.title",vars),
+  line=UICopy.get("pal.ask.line",vars),confirm=UICopy.get("pal.ask.yes"),cancel=UICopy.get("pal.ask.no"),
+  onConfirm=function()
+   self.confirmHandle=nil
+   -- re-check: the hub may have changed under the dialog
+   local cards=self:cards()
+   local card=nil
+   for _,c in ipairs(cards)do if c.id==petId then card=c end end
+   if not self.visible or self.page~="pets"or self.pendingPal or not Hub.canGoodbye(cards,card,self.ctx.activeId,Hub.pals(self.ctx.state))then return end
+   self:sendPal("palGone",petId)
+  end,onCancel=function()self.confirmHandle=nil end})
+ return self.confirmHandle~=nil
+end
 -- Retention slice 6: the night-one pal napping in the Bonus Egg (public.nest.gift.kind == "pet"; the nest never names it,
 -- the Pets page may: the pal is NestState.Pal, the Bunny). -> {ready, paused, readyAt} or nil.
 Hub.Pal="blip"
@@ -573,6 +638,18 @@ function Hub:buildSelector(body,W,H,phone)
  local action,state=Kit.button(pane,"Action",{variant="primary",text="Follow",glyph="A",size=Vector2.new(pw-pad*2,actionH),textSize=if phone then 16 else nil,selectable=false})
  action.Position=UDim2.fromOffset(pad,ph-pad-actionH);self.action,self.actionState=action,state
  action.Activated:Connect(function()self:act()end)
+ -- Batch 2 lane A: "Say goodbye", a small text button over the pane's button (shown by paintSelectorPane only while
+ -- public.pals allows it for the focused pal)
+ self.goodbye=nil
+ if Hub.pals(self.ctx.state)then
+  local bye=Kit.node("TextButton",pane,{Name="SayGoodbye",Text=UICopy.get("pal.goodbye"),AutoButtonColor=false,BackgroundTransparency=1,
+   Position=UDim2.fromOffset(pad,ph-pad-actionH-(if phone then 22 else 28)),Size=UDim2.fromOffset(pw-pad*2,if phone then 20 else 24),
+   TextXAlignment=Enum.TextXAlignment.Right,TextSize=if phone then 12 else 14,FontFace=Kit.Type.Small[3],AutoLocalize=true,
+   ZIndex=pane.ZIndex+3,Visible=false,Selectable=true})
+  Kit.paint(bye,"TextColor3","soft")
+  bye.Activated:Connect(function()if self.focusPet then self:askGoodbye(self.focusPet)end end)
+  self.goodbye=bye
+ end
  local list=Kit.node("ScrollingFrame",body,{Name="Grid",BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(gx,gy),
   Size=UDim2.fromOffset(gw,gh),ScrollBarThickness=4,ZIndex=body.ZIndex+1,Selectable=false,ScrollingDirection=Enum.ScrollingDirection.Y,
   ScrollBarImageColor3=Color3.new(1,1,1),ScrollBarImageTransparency=.6})
@@ -682,6 +759,11 @@ local function paintRowFocus(entry,focused)
  Kit.paint(entry.stroke,"Color",function()return Kit.color("ink")end) -- Toy Shell: the outline is always ink
 end
 function Hub:refresh()
+ -- batch 2 lane A: a goodbye or welcome back in flight ends when the snapshot shows it
+ if self.pendingPal then
+  local pals=Hub.pals(self.ctx.state)
+  if pals and(pals.gone[self.pendingPal.id]==true)==self.pendingPal.want then self.pendingPal=nil end
+ end
  if self.page=="pets"then
   local cards=self:cards()
   self.cardIndex=math.clamp(self.cardIndex,1,math.max(1,#cards))
@@ -693,6 +775,11 @@ function Hub:refresh()
    local text=if following then "FOLLOWING"elseif self.assign then "CHOOSE"else "FOLLOW"
    local tone=if following then "accent"else "soft"
    if card and card.adopt then text,tone=UICopy.get(if card.nest then "companions.adopt.nestStatus"elseif card.free then "v2.adopt.freeStatus"else "v2.adopt.status",{price=card.price}),"accent"end
+   -- batch 2 lane A: where each pal is (off: no public.pals, the words above)
+   local pals=Hub.pals(self.ctx.state)
+   local chip=card and Hub.chip(card,self.ctx.activeId,pals,self:inGarden(card.id))
+   if chip and not self.assign then text,tone=string.upper(UICopy.get("pal.chip."..chip)),if chip=="withYou"then "accent"else "soft"end
+   if pals and card then entry.name.TextTransparency=if pals.gone[card.id]then .35 else 0 end -- the gone pal's quiet card
    if self.pendingFollow==entry.id then text,tone="SAVING…","soft"end
    entry.status.Text=text;Kit.paint(entry.status,"TextColor3",function()return colorOf(tone,entry.status,"TextColor3")end)
    entry.button:SetAttribute("Following",card~=nil and card.following==true)
@@ -745,6 +832,21 @@ function Hub:paintSelectorPane()
   self.paneLine.Text="Following you around the garden";Kit.setText(self.action,"Following");Kit.setEnabled(self.action,false)
  else
   self.paneLine.Text="Tap Follow to bring "..pet.name.." along";Kit.setText(self.action,"Follow");Kit.setEnabled(self.action,true)
+ end
+ -- Batch 2 lane A (off: no public.pals, nothing below changes the pane): "Bring along", the gone pal's outline line and
+ -- "Welcome back", and the small "Say goodbye" under the stats.
+ local pals=Hub.pals(self.ctx.state)
+ if pals and card and card.id==entry.id and not card.adopt and not self.assign and not self.pendingFollow then
+  local waiting=self.pendingPal~=nil and self.pendingPal.id==entry.id
+  if pals.gone[entry.id]then
+   self.paneLine.Text=UICopy.get("pal.gone",{name=(NameText.own(self.ctx.state,entry.id))})
+   Kit.setText(self.action,if waiting then "Saving…"else UICopy.get("pal.back"));Kit.setEnabled(self.action,not waiting)
+  elseif not following then
+   Kit.setText(self.action,UICopy.get("pal.bring"))
+  end
+ end
+ if self.goodbye then
+  self.goodbye.Visible=not self.assign and Hub.canGoodbye(self:cards(),card,self.ctx.activeId,pals)and self.pendingPal==nil
  end
  if self.view then Kit.setGlyphVisible(self.action,not Kit.lastInputTouch())end
  -- Slice G2: the focused pet's stage and day (an adopt card has none)
@@ -846,6 +948,12 @@ function Hub:act()
   local ok=assign.choose and assign.choose(entry.id)==true
   if ok then require(script.Parent.UIClick).play("equip")end -- "Use now" lands on this pet
   self:close("assigned");return ok
+ end
+ -- batch 2 lane A: a gone pal's button is "Welcome back" (never a follow until it is back)
+ local pals=Hub.pals(self.ctx.state)
+ if pals and pals.gone[entry.id]then
+  if self.pendingPal then return false end
+  return self:sendPal("palBack",entry.id)
  end
  if self.pendingFollow or entry.id==self.ctx.activeId then return false end
  if self.callbacks.follow and self.callbacks.follow(entry.id)==true then

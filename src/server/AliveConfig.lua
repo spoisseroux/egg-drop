@@ -30,7 +30,7 @@ end
 -- Pure: {features, value} of a chat command; value is true, false or nil (clear). nil when it is not one.
 function Config.parse(message)
  if type(message)~="string"then return nil end
- local name,verb=string.match(string.lower(message),"^%s*/alive%s+(%w+)%s+(%a+)%s*$")
+ local name,verb=string.match(string.lower(message),"^%s*/alive%s+([%w_]+)%s+(%a+)%s*$") -- batch 2: `pal_page`
  if verb~="on"and verb~="off"and verb~="clear"then return nil end
  local features=if name=="all"then Alive.Features elseif table.find(Alive.Features,name)then{name}else nil
  if not features then return nil end

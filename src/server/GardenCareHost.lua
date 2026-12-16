@@ -47,6 +47,8 @@ function Host:switch(board,target,packet,entry)
  if board.closing or board.mode~="Room"or not self.d.canProgress(board)or board.careEquip or board.profile.saving or board.nursery.busy or board.nursery.pending then return false,"Saving"end
  if HatchGuard.other(board.nursery.state,"companion")then return false,"RevealPending"end
  if not Pets.byId[target]or not Catalog.isOwned(self.d.inventory(board),target)then return false,"NotOwned"end
+ -- batch 2 lane A (pet slots part A): a pal that said goodbye is never equipped (Welcome back first; off: nobody is gone)
+ if board.nursery and require(script.Parent.HatchProgress).palIsGone(board.nursery,target)then return false,"Gone"end
  if target==board.profile.companionId then return false,"AlreadyActive"end
  if packet and packet.revision~=board.nursery.state.revision then return false,"RevisionChanged"end
  local h=board.nursery

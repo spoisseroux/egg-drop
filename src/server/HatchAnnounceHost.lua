@@ -43,7 +43,10 @@ function Host:flush()
 	local out=self.queue:take(self.d.clock())
 	if not out or not self.d.on()then return nil end
 	local packet=out.hit.packet
-	for _,viewer in ipairs(self.d.audience()or {})do
+	-- batch 2 lane C: a level-99 line is not about paid random items: every player in the server reads it
+	local viewers=if packet.kind=="level99"and self.d.everyone then self.d.everyone()else self.d.audience()
+	if packet.kind=="golden"and self.d.everyone then viewers=self.d.everyone()end -- batch 2 lane B: everyone sees the guest
+	for _,viewer in ipairs(viewers or {})do
 		local ok,problem=pcall(self.d.fire,viewer,packet)
 		if not ok then self:warnOnce(problem)end
 	end
@@ -150,6 +153,7 @@ function Host.start(options)
 	end
 	shared=Host.new({clock=os.clock,on=Announce.on,spawn=task.spawn,wait=task.wait,warn=warn,
 		audience=options.audience or function()return Players:GetPlayers()end,
+		everyone=function()return Players:GetPlayers()end, -- batch 2 lane C: the level-99 line
 		fire=function(player,packet)remote:FireClient(player,packet)end})
 	Players.PlayerRemoving:Connect(function(player)shared:forget(player.UserId)end)
 	local ok,problem=pcall(function()require(script.Parent.HatchAnnounceConfig).start()end)
@@ -166,6 +170,78 @@ function Host.names(player,receipt)
 	if not shared then return false end
 	local ok,held=pcall(function()return shared:report(player,Host.nameHit(receipt))end)
 	return ok and held==true
+end
+
+-- ── Batch 2 lane C: the level-99 line (HatchAnnounce.Level99; FABLE-BRIEFS-2 4.3) ─────────────────────────────────────
+-- Fired from the 99 medal's award itself: Host.watch(board) runs after every nursery publish (init.server's
+-- publishNursery) and compares the save's public levels with the ones it saw last on this board (kept on the board, so no
+-- save field). A pet stat that crossed 99 between two looks (Medals.crossed: the starbloom tier) is one line, once: the
+-- first look only records, so a rejoin, a load or a switch flip never replays an old 99. Only while Levels.topup() and
+-- Levels.on("medals") are on (off: it still records, so turning it on later never floods old 99s).
+function Host:reportLevel99(player,petId,stat)
+	if not self.d.on()then return false end
+	local userId=player and player.UserId
+	local packet=Announce.level99Packet(userId,player and player.DisplayName,petId,stat)
+	if not packet then return false end
+	local held=Announce.level99Hit(packet)
+	held.packet=packet
+	if not self.queue:offer(-userId,held,self.d.clock())then return false end
+	self:run()
+	return true
+end
+-- Pure: the level-99 crossings between two {petId = {statId = level}} maps (nil before: none, it only records).
+-- -> {{petId, stat}} in Medals.crossed's order.
+function Host.level99s(before,after)
+	if type(before)~="table"or type(after)~="table"then return {}end
+	local Medals=require(Shared.Medals)
+	local out={}
+	for _,c in ipairs(Medals.crossed(before,after))do
+		if c.tier=="starbloom"then table.insert(out,{petId=c.petId,stat=c.stat})end
+	end
+	return out
+end
+-- The public levels of a save ({petId = {statId = level}}), or nil.
+function Host.levelsOf(state)
+	local ok,levels=pcall(function()
+		local Stats=require(script.Parent.StatState)
+		local LevelGate=require(Shared.LevelGate)
+		return LevelGate.levels(Stats.publicLevels(state).pets)
+	end)
+	return if ok and type(levels)=="table"then levels else nil
+end
+-- deps (specs): on() -> the top-up and medals both on, report(player, petId, stat).
+function Host.watchWith(board,state,deps)
+	if type(board)~="table"then return 0 end
+	local after=Host.levelsOf(state)
+	if not after then return 0 end
+	local before=board.level99Seen
+	board.level99Seen=after
+	if before==nil or not deps.on()then return 0 end
+	local sent=0
+	for _,c in ipairs(Host.level99s(before,after))do
+		if deps.report(board.player,c.petId,c.stat)then sent+=1 end
+	end
+	return sent
+end
+function Host.watch(board)
+	if not shared or type(board)~="table"or type(board.nursery)~="table"then return 0 end
+	local Levels=require(Shared.Levels)
+	local ok,sent=pcall(Host.watchWith,board,board.nursery.state,{
+		on=function()return Levels.topup()and Levels.on("medals")end,
+		report=function(player,petId,stat)return shared:reportLevel99(player,petId,stat)end})
+	return if ok then sent else 0
+end
+-- Spec seam: the one host (nil: none).
+function Host.shared()return shared end
+-- Batch 2 lane B: the golden guest came in (GuestDirector's arrival): its line, once, to everyone. -> held
+function Host.golden()
+	if not shared or not shared.d.on()then return false end
+	local packet=Announce.goldenPacket()
+	local held=Announce.goldenHit(packet)
+	held.packet=packet
+	if not shared.queue:offer(Announce.Golden.key,held,shared.d.clock())then return false end
+	shared:run()
+	return true
 end
 
 return Host

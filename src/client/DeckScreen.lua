@@ -406,6 +406,7 @@ local function placeU(node,r,s)node.Position=UDim2.fromOffset(r[1]*s,r[2]*s);nod
 
 function Screen.new(options)
  local self=setmetatable({options=options,callbacks={},hud={},held={}},Screen)
+ Screen.current=self -- batch 2: the deck peeker's host (MomentsClient; never through init.client)
  local parent=options.parent
  local root=Kit.node("Frame",parent,{Name="PocketDeck",BackgroundTransparency=1,ZIndex=0,Active=false,Size=UDim2.fromOffset(1600,800)})
  self.root=root
@@ -902,6 +903,8 @@ end
 function Screen:setVisible(visible)
  if not visible then self:flushBank()end -- deck feel 2 (code review 3): a hidden deck never ticks its bank
  self.visible=visible
+ -- batch 2 (lane B review 4): the peeker's host only while the deck shows; a closed deck hosts nothing
+ if visible then Screen.current=self elseif Screen.current==self then Screen.current=nil end
  self.root.Visible=visible;self.back.root.Visible=visible and self.backVisible~=false
  self:applyTransparency()
 end
@@ -967,6 +970,22 @@ function Screen:placeAll(rootSize,aspect,keep)
  return g
 end
 
+-- Batch 2, the deck peeker's host slot (PetPeek; FABLE-BRIEFS-2 2.1 #7): above the handheld's top edge, over its right
+-- shoulder, in the parent's offset units: the slot's bottom is the deck's top, so the pet's paws rest on the edge and it is
+-- never in front of the screen, the score or a button. Returns host, rect, compact (the phone: no peek; PetPeek hides
+-- it when the room above is under 64 px), or nil before a layout.
+Screen.PeekWidth,Screen.PeekHeight=150,128
+function Screen.peekRect(deck)
+ if type(deck)~="table"or type(deck.x)~="number"or type(deck.y)~="number"then return nil end
+ local h=math.min(Screen.PeekHeight,math.max(0,deck.y))
+ return {x=math.floor(deck.x+deck.w*.74-Screen.PeekWidth/2),y=math.floor(deck.y-h),w=Screen.PeekWidth,h=math.floor(h)}
+end
+function Screen:peekSlot()
+ local g=self.geometry
+ if self.destroyed or self.visible==false or Screen.current~=self or not g or not self.root or not self.root.Parent then return nil end
+ if g.phone then return self.root.Parent,nil,true end
+ return self.root.Parent,Screen.peekRect(g.deck),false
+end
 -- Shell sprites the compact phone does not draw (UI-SPEC-COMPACT 3), and the
 -- Compact v2 frame pieces only the phone draws.
 -- QA v2 R6.1: the phone (`phone` true) draws the desktop shell too (shadow, shoulders,

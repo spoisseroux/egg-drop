@@ -73,4 +73,35 @@ function Levels.key()
  for index,part in ipairs(Levels.Parts)do out[index]=if Levels.on(part)then "1"else "0"end
  return table.concat(out)
 end
+-- ── Batch 2 lane C: the level top-up (artifacts/handoff-2026-12/PLAN-2.md "Level top-up", FABLE-BRIEFS-2.md 4) ────────
+-- Its own switch beside `levels_matter`: ConfigService `levels_topup` (attribute Levels_topup), owner chat on the beta and
+-- in Studio `/levels topup on|off|clear` (LevelsConfig.Topup). EXPLICIT off: a missing or malformed key is OFF on the
+-- live place and ON in the beta place and Studio (the Alive.BetaDefaults pattern; `levels_matter` resolves missing as
+-- on, this one never does). It also needs Levels.on("track") (the stat names) and, for the medal on the name and the
+-- level-99 line, Levels.on("medals"). Off: the 12 new stat name pieces are not earned or listed (owned ones stay), no
+-- medal on the name, no level-99 line.
+Levels.TopupAttribute="Levels_topup"
+Levels.TopupKey="levels_topup"
+-- Pure: the top-up value. ceiling: Levels.allowed(); beta: the beta place or Studio (nil asks Places / RunService).
+function Levels.resolveTopup(configValue,override,ceiling,beta)
+ if ceiling==nil then ceiling=Levels.allowed()end
+ if not ceiling then return false end
+ if type(override)=="boolean"then return override end
+ if type(configValue)=="boolean"then return configValue end
+ if beta==nil then beta=RunService:IsStudio()or game.PlaceId==Places.Beta end
+ return beta==true
+end
+local topupSwitch=false
+function Levels.setTopup(value)
+ if not RunService:IsServer()then return false end
+ topupSwitch=value==true
+ return true
+end
+-- On: the switch (server: its own value and the attribute; clients: the attribute) and Levels.on("track").
+-- The spec seam: injected.topup (true / false; missing = off).
+function Levels.topup()
+ if injected then return injected.topup==true and Levels.on("track")end
+ if RunService:IsServer()and not topupSwitch then return false end
+ return workspace:GetAttribute(Levels.TopupAttribute)==true and Levels.on("track")
+end
 return table.freeze(Levels)

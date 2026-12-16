@@ -144,6 +144,12 @@ function Scene.new(deps)
 	beam.Enabled=false
 	beam.Parent=self.starAnchor
 	self.star={tail=tail,head=head,beam=beam,on=false,key=nil,camera=nil}
+	-- Batch 2, the wishing star (PLAN-2): the pets' half (WishClient; Alive `wish`, off: one cached read a step). deps.wish
+	-- (specs) replaces it; false: none.
+	if deps.wish~=false then
+		local okWish,wish=pcall(function()return deps.wish or require(script.Parent.WishClient).new()end)
+		if okWish then self.wish=wish else warn("[Wish] "..tostring(wish))end
+	end
 	-- Things on the water (beta 17, 1.3 B): 6 leaves plus 2 for the big breath, and a flow ring round each obstacle.
 	self.path=Sim.streamPath(deps.boxes)
 	self.obstacles=deps.obstacles or {}
@@ -399,6 +405,16 @@ function Scene:stepStar(ctx)
 	local t=self.d.hourClock and self.d.hourClock(ctx.now)
 	local j,u,hour
 	if t and not ctx.reduced then j,u,hour=Sim.starAt(t)end
+	-- Batch 2: the pets watch it (WishClient, its own switch), and the owner's /wish draws its streaks here.
+	local wish=self.wish
+	if wish then
+		local okWish,problem=pcall(wish.step,wish,t)
+		if not okWish and not self.wishWarned then self.wishWarned=true;warn("[Wish] "..tostring(problem))end
+		if not j and not ctx.reduced then
+			local okForced,fj,fu,fh=pcall(wish.forced,wish)
+			if okForced and fj then j,u,hour=fj,fu,fh end
+		end
+	end
 	if j then
 		local key=hour*4+j
 		if star.key~=key then star.key,star.camera=key,ctx.camera end
@@ -419,6 +435,7 @@ function Scene:park()
 	for _,entry in ipairs(self.dapple)do entry.crown=nil;entry.shown=nil end
 	for _,ring in ipairs(self.rings)do ring.start=nil end
 	if self.star.on then self.star.on=false;self.star.beam.Enabled=false end
+	if self.wish then pcall(self.wish.park,self.wish)end -- batch 2: the wish's poses let go
 	-- GardenLife's park has hidden the water's parts too: place the rings again when it comes back.
 	for _,ring in ipairs(self.flows)do ring.placed=false end
 	for _,wake in ipairs(self.wakes)do wake.placed=false end
@@ -427,6 +444,7 @@ end
 
 function Scene:destroy()
 	self:park()
+	if self.wish then pcall(self.wish.destroy,self.wish);self.wish=nil end -- batch 2
 	for _,lamp in ipairs(self.lamps)do lamp.gui.Enabled=false;lamp.light.Enabled=false end
 	local parts={self.lampAnchor,self.starAnchor}
 	for _,entry in ipairs(self.dapple)do table.insert(parts,entry.part)end

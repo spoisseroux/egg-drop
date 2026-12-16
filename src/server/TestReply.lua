@@ -27,6 +27,13 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	away=true, -- retention slice 9: AwayState.parse ("/away <hours>")
 	ping=true, -- retention slice 8: PingState.parse ("/ping due", "/ping ask")
 	together=true, -- retention slice 14: TogetherState.parse ("/together", "/together reset")
+	wish=true, -- batch 2 lane B: FindsHost.parseWish ("/wish")
+	golden=true, -- batch 2 lane B: GuestDirector.parseGolden ("/golden")
+	rarelook=true, -- batch 2 lane C: TopupTests.parse ("/rarelook")
+	level=true, -- batch 2 lane C: TopupTests.parse ("/level <stat> <n>")
+	store=true, -- batch 2 lane C: StoreConfig.parse ("/store hatch3 on|off|clear")
+	pot=true, -- batch 2 lane A: PotState.parse ("/pot", "/pot seeds <n>", "/pot ripe|golden|clear")
+	pals=true, -- batch 2 lane A: PalGone.parse ("/pals", "/pals back")
 	treat=true}) -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})

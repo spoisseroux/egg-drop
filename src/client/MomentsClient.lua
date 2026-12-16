@@ -39,7 +39,15 @@ M.Cues=table.freeze({
 	bump={"egg_tok_2",1,.3},knock={"asmr_pop_b",1,.5},wobble={"egg_wobble",1,.2},leave={"snack_happy_coo",1,.25},
 	hic={"egg_tok_1",1.6,.2},pop={"asmr_pop_c",1,.45},lap={"streak_whoosh",1,.15},skid={"spin_whoosh",1,.3},flop={"bear_boop",1,.3},
 	up={"snack_happy_squeak",1,.3},
+	-- batch 2 (FABLE-BRIEFS-2 2.1)
+	peekCoo={"pet_coo_1",1,.2},clap={"snack_happy_squeak",1,.25},hatLift={"spin_whoosh",1,.2},hatBounce={"egg_tok_1",1,.2},
+	hatOn={"bear_boop",1,.25},splashSniff={"snack_sniff",1,.2},splashNose={"asmr_pop_c",1,.3},splashShake={"egg_wobble",1.6,.3},
 })
+-- Batch 2's look numbers
+M.WaterColor=Color3.fromHex("#CFE9F2")
+M.DropSize,M.SprayCount,M.SpraySize,M.SprayLife=.12,10,.06,.5
+M.LensDrops=table.freeze({{size=28,x=-96,y=86},{size=18,x=-142,y=122}}) -- px from the top right; slide 40 px over .8 s
+M.HatSteps=1.0          -- studs my pet steps after its hat (inside Moments.Wander)
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 local function smooth(t)t=math.clamp(t,0,1);return t*t*(3-2*t)end
@@ -193,6 +201,55 @@ function M.hiccupPose(t,scale,tier)
 	return p
 end
 
+-- Batch 2. hatgust: startled with paws up (.3 s), three quick steps after the hat downwind (`turn`: the relative yaw to
+-- face it), a bend to pick it up, it goes back on at 3.2 s, the steps back home by 4.5 s.
+function M.hatGustPose(t,turn,scale,tier)
+	scale=scale or 1
+	local p={face="curious"}
+	if t<.3 then p.face="startled";p.paws=.6*smooth(t/.12)
+	elseif t<.6 then p.paws=.6*(1-smooth((t-.3)/.3))
+	end
+	local go=smooth((t-.6)/1.2)*(1-smooth((t-3.4)/1.0))
+	p.spin=(turn or 0)*go
+	p.step=go -- the controller turns it into the downwind offset (M.HatSteps studs at most)
+	p.hop=0
+	for i=1,3 do p.hop+=.04*scale*bump(t,.6+(i-1)*.4,.6+i*.4)end
+	if t>=1.8 and t<2.8 then p.headPitch=math.rad(25)*bump(t,1.8,2.8)*1.4;p.paws=.5*bump(t,2.2,3.2)end
+	if t>=2.8 and t<3.4 then p.face="pleased";p.paws=.6*bump(t,2.6,3.3)end
+	if t>=3.4 then p.face="joy"end
+	if tier=="face"then return faceOnly(p)end
+	return p
+end
+-- Batch 2. splash: `turn` (relative yaw to the fountain): a lean over the rim looking down, the droplet on the nose at
+-- 1.2 s (eyes cross), the shake from 1.6 (three damped swings of 14 degrees), pleased and one hop at 2.9, home by 4.2.
+M.SplashNose,M.SplashShake,M.SplashHop=1.2,1.6,2.9
+function M.splashPose(t,turn,scale,tier)
+	scale=scale or 1
+	local face=smooth(t/.4)*(1-smooth((t-3.4)/.7))
+	local p={face="curious",spin=(turn or 0)*face,headPitch=math.rad(20)*smooth(t/.5)*(1-smooth((t-M.SplashNose)/.3)),
+		headYaw=math.rad(8)*smooth(t/.5)*(1-smooth((t-M.SplashNose)/.3))}
+	if t>=M.SplashNose and t<M.SplashShake then p.face="startled";p.cross=.02;p.crossUp=-.004 end
+	if t>=M.SplashShake and t<M.SplashHop then
+		local u=t-M.SplashShake
+		p.face="startled";p.headYaw=math.rad(14)*math.sin(u/.33*math.pi)*math.exp(-u*1.6)*(if u<1 then 1 else 0)
+	end
+	if t>=M.SplashHop then p.face="pleased";p.hop=.1*scale*bump(t,M.SplashHop,M.SplashHop+.35)end
+	if tier=="face"then return faceOnly(p)end
+	return p
+end
+-- Batch 2, the hat's flight (pure): the hat's centre `k` (0..1 over .9 s) from `from` to `land`: one fall and two
+-- small bounces (.25, .1 studs); the bounce times (k) are M.HatBounces.
+M.HatBounces={.5,.75}
+function M.hatArc(k,from,land)
+	k=math.clamp(k,0,1)
+	local flat=from:Lerp(land,k)
+	local y
+	if k<.5 then local u=k/.5;y=from.Y+(land.Y-from.Y)*u*u+.35*math.sin(u*math.pi)
+	elseif k<.75 then y=land.Y+.25*math.sin((k-.5)/.25*math.pi)
+	else y=land.Y+.1*math.sin((k-.75)/.25*math.pi)end
+	return Vector3.new(flat.X,y,flat.Z)
+end
+
 -- ── The controller (RoomView owns it) ────────────────────────────────────────────────────────────────────────────────
 local Ctrl={};Ctrl.__index=Ctrl
 M.Ctrl=Ctrl
@@ -202,6 +259,9 @@ function M.new(room,deps)
 	local self=setmetatable({room=room,d=deps,clock=Moments.clock(),random=deps.random or Random.new(),jumps={},reveals=0,
 		checkAt=-math.huge,onAt=-math.huge,on=false,idle=0,idleSlots=0,bubbles={},tapAt=-math.huge,cancelAt=-math.huge},Ctrl)
 	self.now=deps.now or os.clock
+	-- Batch 2 (the wishing star, PLAN-2): WishClient is mounted from LifeScene, which has no RoomView; it reaches my pet,
+	-- the visitors and the guests through the newest controller (never through init.client, at its register limit).
+	if not deps.spec then M.current=self end
 	return self
 end
 local function try(fn,...)local ok,v=pcall(fn,...);if ok then return v end;return nil end
@@ -212,6 +272,16 @@ function Ctrl:isOn()
 		self.on=if self.d.on then self.d.on()==true else Moments.on()
 	end
 	return self.on
+end
+-- Batch 2's switch (Alive `moments2`, under `moments`), read at most once a second.
+function Ctrl:isOn2()
+	if not self:isOn()then return false end
+	local now=self.now()
+	if now-(self.on2At or -math.huge)>=1 then
+		self.on2At=now
+		self.on2=if self.d.on2 then self.d.on2()==true else Moments.on2()
+	end
+	return self.on2==true
 end
 function Ctrl:audio(key,speed)
 	local c=M.Cues[key]
@@ -281,6 +351,9 @@ function Ctrl:poll()
 	local dt=now-self.checkAt
 	self.checkAt=now
 	local r=self.room
+	-- batch 2: the deck peeker (the deck is open, so never the garden's gate)
+	local okPeek,peekProblem=pcall(self.peekStep,self)
+	if not okPeek and not self.peekWarned then self.peekWarned=true;warn("[Moment] peeker: "..tostring(peekProblem))end
 	local pet=r.pet
 	if not pet then return end
 	-- the sneeze's weight while the switch is on (a pet with its own table keeps it: G2's Newborn already has 8)
@@ -300,6 +373,8 @@ function Ctrl:poll()
 		if self:gate(Moments.Near)==nil then self.forced=nil;self:start(forced.name,true)end
 		return
 	end
+	-- batch 2, hatgust: a gust of GustMin or more reaching my idle pet in a Hat, one chance a gust
+	if idle and self:isOn2()and self:gustCheck(pet,now)then return end
 	-- sneeze: a day sneeze beat just started
 	local beat=pet.idleBeat
 	if beat and beat.kind=="sneeze"and beat.count~=self.sneezeCount and(beat.age or 0)<.3 then
@@ -321,6 +396,10 @@ function Ctrl:poll()
 	if idle and self.idle>=M.IdleSlot then
 		self.idle=0
 		if self:gate()~=nil then return end
+		-- batch 2, splash: by the fountain's rim by day, 1 in 5 of these slots
+		if self:isOn2()and Moments.ready(self.clock,"splash",now)and self:nearFountain()
+			and(try(function()return require(script.Parent.PetFace).daylight()end)or 1)>=M.Day
+			and Moments.roll("splash",self.random:NextNumber())then self:start("splash");return end
 		if self:nearFlowers()and Moments.ready(self.clock,"butterfly",now)and Moments.allowed("butterfly",self:tierNow())
 			and Moments.roll("butterfly",self.random:NextNumber())then self:start("butterfly");return end
 		if Moments.ready(self.clock,"hiccups",now)and Moments.roll("hiccups",self.random:NextNumber())then self:start("hiccups");return end
@@ -366,6 +445,8 @@ function Ctrl:listen()
 			self.remote=remote
 			watch(remote.OnClientEvent,function(packet)
 				if type(packet)=="table"and packet.kind=="play"and Moments.known(packet.name)and packet.name~="zoomies"then
+					if not Moments.enabled(packet.name,self:isOn2())then return end -- batch 2 with `moments2` off: nothing
+					if packet.name=="peeker"then self.peekForced=true;return end -- the next deck open (or this one) peeks
 					self.forced={name=packet.name,at=self.now()}
 				end
 			end)
@@ -373,12 +454,25 @@ function Ctrl:listen()
 	end)
 	watch(UserInputService.InputChanged,function(input,processed)self:cameraInput(input,processed)end)
 	watch(UserInputService.TouchPinch,function()self:cancelLean()end)
+	-- batch 2: my merges reach the deck peeker (AeroJuice.playCombo calls it for every merge of mine)
+	pcall(function()
+		local Juice=require(script.Parent.AeroJuice)
+		self.mergeListener=function(tier,chain,cleared)self:deckMerge(tier,chain,cleared)end
+		Juice.mergeListener=self.mergeListener
+	end)
 end
 function Ctrl:unlisten()
 	if not self.listening then return end
 	for _,c in ipairs(self.listening)do c:Disconnect()end
 	self.listening=nil
 	if self.jumpConn then self.jumpConn:Disconnect();self.jumpConn=nil end
+	if self.mergeListener then
+		pcall(function()
+			local Juice=require(script.Parent.AeroJuice)
+			if Juice.mergeListener==self.mergeListener then Juice.mergeListener=nil end
+		end)
+		self.mergeListener=nil
+	end
 	if self.revealListener then
 		pcall(function()
 			local list=require(script.Parent.EggMachineClient).closedListeners
@@ -425,9 +519,22 @@ function Ctrl:start(name,forced)
 		if forced then warn("[Moment] /moment "..name..": not at this budget ("..tier..")")end
 		return false
 	end
+	if not Moments.enabled(name,self:isOn2())then return false end -- batch 2 needs `moments2`
+	self:straighten() -- a crooked hat (batch 2) goes straight back on before anything else plays
 	local now=self.now()
 	local p={name=name,start=now,tier=tier,pet=pet,forced=forced==true,fired={},jumps={},yaw0=pet.yaw or 0,
 		length=Moments.Length[name]or 4,scale=pet.scale or 1}
+	if name=="hatgust"then
+		p.hats=M.hats(pet)
+		if #p.hats==0 then if forced then warn("[Moment] /moment hatgust: my pet wears no Hat")end;return false end
+		local Look=require(script.Parent.PetLookAt)
+		p.dir=require(ReplicatedStorage.Shared.Wind).Direction
+		p.turn=Look.relative(pet.origin,pet.yaw,pet.origin+p.dir)
+	elseif name=="splash"then
+		p.place=try(function()return require(script.Parent.AeroFountain).live()end)
+		if not p.place then if forced then warn("[Moment] /moment splash: no fountain (the Aero world kit is off)")end;return false end
+		p.turn=require(script.Parent.PetLookAt).relative(pet.origin,pet.yaw,p.place.centre)
+	end
 	self.playing=p
 	-- a running idle beat ends; none starts while a moment plays (its gap is held)
 	local beat=pet.idleBeat
@@ -445,6 +552,8 @@ function Ctrl:start(name,forced)
 		self:hold(name,Moments.HoldMax)
 	elseif name=="butterfly"then
 		p.patch=self:nearFlowers()
+		self:hold(name,p.length+1)
+	elseif name=="hatgust"or name=="splash"then
 		self:hold(name,p.length+1)
 	end
 	if name~="copycat"then self:marked(p)end
@@ -480,7 +589,7 @@ function Ctrl:run()
 			if not self.warned then self.warned=true;warn("[Moment] "..tostring(problem))end
 			self:stop("error")
 		end
-		if not self.playing and next(self.bubbles)==nil and self.beat then self.beat:Disconnect();self.beat=nil end
+		if not self.playing and next(self.bubbles)==nil and not self.crooked and self.beat then self.beat:Disconnect();self.beat=nil end
 	end)
 end
 -- Once each cue key a moment (key: an id; when: s).
@@ -490,6 +599,7 @@ local function cueAt(self,p,t,key,when,cue,speed)
 end
 function Ctrl:step(dt)
 	self:bubbleStep(dt)
+	self:crookedStep() -- batch 2: the crooked hat's 20 s and its pat
 	local p=self.playing
 	if not p then return end
 	local r=self.room
@@ -539,6 +649,10 @@ function Ctrl:step(dt)
 		self:butterflyStep(p,t,pet)
 		if t>=1.5 and not p.fired.coo then p.fired.coo=true;pet.pendingCoo="pet_coo_1"end
 		cueAt(self,p,t,"leave",3.1,"leave")
+	elseif p.name=="hatgust"then
+		pose=self:hatStep(p,t,pet)
+	elseif p.name=="splash"then
+		pose=self:splashStep(p,t,pet)
 	elseif p.name=="hiccups"then
 		pose=M.hiccupPose(t,p.scale,tier)
 		for i,at in ipairs(M.HiccupAt)do
@@ -561,6 +675,11 @@ function Ctrl:stop(why)
 	if p.shell then pcall(p.shell.Destroy,p.shell);p.shell=nil end
 	if p.fly then for _,part in ipairs(p.fly)do pcall(part.Destroy,part)end end
 	if self.fluff then self.fluff.Parent=nil end
+	-- batch 2: a hat still flying goes straight back on; the droplet, the spray and the lens drops go
+	if p.copies and not p.handed then M.restoreHats(p)end
+	if p.drop then pcall(p.drop.Destroy,p.drop);p.drop=nil end
+	if p.spray then for _,d in ipairs(p.spray)do pcall(d.part.Destroy,d.part)end;p.spray=nil end
+	if p.lens then pcall(p.lens.Destroy,p.lens);p.lens=nil end
 	if Moments.Hold[p.name]then self:release()end
 	self.cancelled=false
 end
@@ -845,6 +964,284 @@ function Ctrl:cameraInput(input,processed)
 	if input.KeyCode==Enum.KeyCode.Thumbstick2 and input.Position.Magnitude>.3 then self:cancelLean()end
 end
 
+-- ── Batch 2 (FABLE-BRIEFS-2 2.1; switch Alive `moments2`) ───────────────────────────────────────────────────────────
+-- My pet's Hat pieces that show now (a hat hidden under something, e.g. the shell helmet, does not count).
+function M.hats(pet)
+	local out={}
+	for _,entry in ipairs(pet and pet.pieces or {})do
+		if entry.slot=="Hat"and entry.part and entry.part.Parent and entry.suppressed~=true and entry.part.Transparency<.99 then
+			table.insert(out,entry)
+		end
+	end
+	return out
+end
+-- The worn hat back (its copies gone, its pieces shown as before).
+function M.restoreHats(p)
+	for _,c in ipairs(p.copies or {})do pcall(c.part.Destroy,c.part)end
+	for _,c in ipairs(p.copies or {})do if c.entry.suppressed==true then c.entry.suppressed=c.was end end
+	p.copies=nil
+	if p.pet and not p.pet.destroyed then p.pet.poseDirty=true end
+end
+local function headFrame(self,pet)
+	local _,head=self:nose(pet)
+	return head
+end
+-- One chance a gust: true when the hat gust started.
+function Ctrl:gustCheck(pet,now)
+	if not pet.origin then return false end
+	local Wind=require(ReplicatedStorage.Shared.Wind)
+	local strength,n=Wind.gustNumber(pet.origin,workspace:GetServerTimeNow())
+	if n==nil or strength<Moments.GustMin or n==self.gustN then return false end
+	self.gustN=n
+	if #M.hats(pet)==0 or not Moments.ready(self.clock,"hatgust",now)or self:gate()~=nil then return false end
+	if not Moments.roll("hatgust",self.random:NextNumber())then return false end
+	return self:start("hatgust")
+end
+function Ctrl:nearFountain()
+	local pet=self.room.pet
+	local place=try(function()return require(script.Parent.AeroFountain).live()end)
+	return place~=nil and pet~=nil and Moments.nearRim(pet.origin,place.centre,place.rim)
+end
+-- The hat's flight: lift at 0, tumble Tumble studs downwind over .9 s (two bounces), wait, picked up at 2.6, back on
+-- crooked at 3.2; at the end it is handed to the crooked hat's 20 s (crookedStep).
+function Ctrl:hatStep(p,t,pet)
+	local pose=M.hatGustPose(t,p.turn,p.scale,p.tier)
+	if pose.step then pose.offset=p.dir*M.HatSteps*pose.step;pose.step=nil end
+	cueAt(self,p,t,"lift",0,"hatLift")
+	if p.tier=="face"then -- Reduced Motion or level 2: the face and the sound; the hat stays on
+		if t>=3.2 and not p.fired.coo then p.fired.coo=true;pet.pendingCoo="pet_coo_2"end
+		return pose
+	end
+	local head=headFrame(self,pet)
+	if not head then return pose end
+	if not p.copies then
+		p.copies={}
+		local sum=Vector3.zero
+		for _,entry in ipairs(p.hats)do
+			local ok,copy=pcall(function()return entry.part:Clone()end)
+			if ok and copy then
+				copy.Name="MomentHat";copy.Anchored,copy.CanCollide,copy.CanQuery,copy.CanTouch,copy.CastShadow=true,false,false,false,false
+				copy.Parent=workspace
+				local rel=head:ToObjectSpace(entry.part.CFrame)
+				sum+=rel.Position
+				table.insert(p.copies,{entry=entry,part=copy,rel=rel,was=entry.suppressed})
+				entry.suppressed=true
+			end
+		end
+		if #p.copies==0 then p.copies=nil;return pose end
+		p.off=sum/#p.copies
+		p.head0=head
+		local from=head:PointToWorldSpace(p.off)
+		p.from=from
+		p.land=Vector3.new(from.X,pet.origin.Y+.12*p.scale,from.Z)+p.dir*Moments.Tumble
+		pet.poseDirty=true
+	end
+	local function place(group)for _,c in ipairs(p.copies)do c.part.CFrame=group*c.rel end end
+	local rot0=p.head0-p.head0.Position
+	local axis=p.dir:Cross(Vector3.yAxis)
+	if t<.9 then
+		local k=t/.9
+		local centre=M.hatArc(k,p.from,p.land)
+		place(CFrame.new(centre)*CFrame.fromAxisAngle(axis,-math.pi*2*smooth(k))*rot0*CFrame.new(-p.off))
+		for i,at in ipairs(M.HatBounces)do cueAt(self,p,t,"bounce"..i,at*.9,"hatBounce")end
+	elseif t<2.6 then
+		place(CFrame.new(p.land)*rot0*CFrame.new(-p.off))
+	else
+		local crooked=head*CFrame.Angles(0,0,Moments.Crooked)
+		local u=smooth((t-2.6)/.6)
+		local ground=CFrame.new(p.land)*rot0*CFrame.new(-p.off)
+		local lift=Vector3.new(0,.35*math.sin(u*math.pi),0)
+		place(if u>=1 then crooked else CFrame.new(lift)*ground:Lerp(crooked,u))
+		if t>=3.2 and not p.fired.on then p.fired.on=true;self:audio("hatOn");pet.pendingCoo="pet_coo_2"end
+		if t>=p.length-.05 and not p.handed then
+			-- handed on: crooked for CrookedFor s, then a pat straightens it (the moment itself is over)
+			p.handed=true
+			self.crooked={pet=pet,copies=p.copies,until_=self.now()+Moments.CrookedFor}
+			p.copies=nil
+		end
+	end
+	return pose
+end
+-- The crooked hat after its moment: follows the head, tilted, until CrookedFor is up; then one pat (a .8 paw fold) and
+-- it eases straight over .4 s and the worn hat shows again.
+function Ctrl:crookedStep()
+	local c=self.crooked
+	if not c then return end
+	local pet=c.pet
+	if pet~=self.room.pet or pet==nil or pet.destroyed then self:straighten();return end
+	local head=headFrame(self,pet)
+	if not head then return end
+	local now=self.now()
+	local u=now-c.until_
+	local tilt=Moments.Crooked
+	if u>=0 then
+		if not self.playing then pet.momentPose={paws=.8*bump(u,0,.8)};pet.poseDirty=true;c.posed=true end
+		tilt*=1-smooth((u-.3)/.4)
+		if u>=.8 then self:straighten();return end
+	end
+	for _,copy in ipairs(c.copies)do copy.part.CFrame=head*CFrame.Angles(0,0,tilt)*copy.rel end
+end
+function Ctrl:straighten()
+	local c=self.crooked
+	if not c then return end
+	self.crooked=nil
+	M.restoreHats(c)
+	local pet=c.pet
+	if c.posed and pet and not pet.destroyed and not self.playing then pet.momentPose=nil;pet.poseDirty=true end
+end
+-- The fountain splash's parts: the droplet from the jet to the nose (.6 s), the ten-drop spray on the shake, the lens.
+function Ctrl:splashStep(p,t,pet)
+	local pose=M.splashPose(t,p.turn,p.scale,p.tier)
+	cueAt(self,p,t,"sniff",.1,"splashSniff")
+	local nose=self:nose(pet)
+	-- the droplet (the face tier too: "the droplet and the face")
+	if t>=.6 and t<M.SplashNose and nose then
+		if not p.drop then
+			local d=Instance.new("Part")
+			d.Name="MomentDroplet";d.Shape=Enum.PartType.Ball;d.Size=Vector3.one*M.DropSize
+			d.Anchored,d.CanCollide,d.CanQuery,d.CanTouch,d.CastShadow=true,false,false,false,false
+			d.Material=Enum.Material.Glass;d.Transparency=.3;d.Color=M.WaterColor
+			d.Parent=workspace
+			p.drop=d
+		end
+		local k=(t-.6)/.6
+		p.drop.CFrame=CFrame.new(p.place.jet:Lerp(nose,k)+Vector3.new(0,1.2*math.sin(k*math.pi),0))
+	elseif t>=M.SplashNose and p.drop then
+		pcall(p.drop.Destroy,p.drop);p.drop=nil
+	end
+	cueAt(self,p,t,"nose",M.SplashNose,"splashNose")
+	if t>=M.SplashShake and not p.fired.shake then
+		p.fired.shake=true
+		if p.tier~="face"then
+			-- fountain_shake (new); until it loads, egg_wobble at .3, speed 1.6
+			local audio=self.room.audio
+			local ok,played=false,false
+			if audio and audio.play then ok,played=pcall(audio.play,audio,"fountain_shake",1,.3)end
+			if not(ok and played)then self:audio("splashShake")end
+			self:tick(false)
+			if Moments.particles(p.tier)and nose then self:spray(p,nose)end
+			self:lensDrops(p)
+		end
+	end
+	if p.spray then
+		local age=t-M.SplashShake
+		for _,d in ipairs(p.spray)do
+			d.part.CFrame=CFrame.new(d.from+d.v*age+Vector3.new(0,-9*age*age,0))
+			d.part.Transparency=.3+.7*math.clamp(age/M.SprayLife,0,1)
+		end
+		if age>=M.SprayLife then for _,d in ipairs(p.spray)do pcall(d.part.Destroy,d.part)end;p.spray=nil end
+	end
+	if p.lens then
+		local age=t-M.SplashShake-.1
+		for i,drop in ipairs(p.lens:GetChildren())do
+			local spec=M.LensDrops[tonumber(drop.Name)or i]
+			if spec and drop:IsA("Frame")then
+				local k=math.clamp(age/.8,0,1)
+				drop.Position=UDim2.new(1,spec.x,0,spec.y+40*k)
+				drop.BackgroundTransparency=.55+.45*k
+			end
+		end
+		if age>=.8 then pcall(p.lens.Destroy,p.lens);p.lens=nil end
+	end
+	return pose
+end
+function Ctrl:spray(p,nose)
+	p.spray={}
+	for i=1,M.SprayCount do
+		local a=i/M.SprayCount*math.pi*2+self.random:NextNumber(-.3,.3)
+		local part=Instance.new("Part")
+		part.Name="MomentSpray";part.Shape=Enum.PartType.Ball;part.Size=Vector3.one*M.SpraySize
+		part.Anchored,part.CanCollide,part.CanQuery,part.CanTouch,part.CastShadow=true,false,false,false,false
+		part.Material=Enum.Material.Glass;part.Transparency=.3;part.Color=M.WaterColor
+		part.CFrame=CFrame.new(nose);part.Parent=workspace
+		table.insert(p.spray,{part=part,from=nose,v=Vector3.new(math.cos(a)*2.2,2+self.random:NextNumber(0,1),math.sin(a)*2.2)})
+	end
+end
+-- Two round drops on the lens, top right (28 and 18 px), sliding 40 px down as they fade over .8 s. Never under
+-- Reduced Motion (the face tier never calls this).
+function Ctrl:lensDrops(p)
+	if self.d.gui==false then return end
+	pcall(function()
+		local playerGui=if self.d.gui then self.d.gui()else Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not playerGui then return end
+		local screen=Instance.new("ScreenGui")
+		screen.Name="MomentLens";screen.IgnoreGuiInset=true;screen.ResetOnSpawn=false;screen.DisplayOrder=4
+		for i,spec in ipairs(M.LensDrops)do
+			local f=Instance.new("Frame")
+			f.Name=tostring(i);f.AnchorPoint=Vector2.new(.5,.5);f.Size=UDim2.fromOffset(spec.size,spec.size)
+			f.Position=UDim2.new(1,spec.x,0,spec.y);f.BackgroundColor3=Color3.fromHex("#EAF6FB");f.BackgroundTransparency=.55
+			f.Active=false;f.Selectable=false;f.Interactable=false
+			local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(1,0);corner.Parent=f
+			local stroke=Instance.new("UIStroke");stroke.Color=Color3.new(1,1,1);stroke.Transparency=.35;stroke.Thickness=1.5;stroke.Parent=f
+			f.Parent=screen
+		end
+		screen.Parent=playerGui
+		p.lens=screen
+	end)
+end
+-- The deck peeker: the deck open in the garden. The first open of a session peeks at once; later opens peek on the
+-- first chain 3+ or tier V. It stays until the deck closes; another screen's peek (the results) wins while it is up.
+function Ctrl:deckOpen()
+	local r=self.room
+	return r.mode=="Board"and r.target=="Board"and not r.busy and not r.destroyed
+end
+function Ctrl:peekStep()
+	local pk=self.peek
+	local open=self:deckOpen()and self:isOn2()
+	if not open then
+		if pk and pk.open then
+			pk.open,pk.want=false,false
+			if pk.host then pcall(function()require(script.Parent.PetPeek).hide(pk.host)end);pk.host=nil end
+		end
+		return
+	end
+	if not pk then pk={session=false,open=false,want=false,at=-math.huge};self.peek=pk end
+	if not pk.open then pk.open=true;pk.want=not pk.session;pk.reported=false end
+	if self.peekForced then self.peekForced=nil;pk.want=true;pk.gasp=true end
+	if not pk.want then return end
+	local Deck=try(function()return require(script.Parent.DeckScreen)end)
+	local deck=Deck and Deck.current
+	if not deck then return end
+	local host,rect,compact=deck:peekSlot()
+	if not host then return end
+	local Peek=require(script.Parent.PetPeek)
+	if Peek.isShown()and not Peek.isShown(host)then return end -- the results (or another host) hold the one peek
+	local key=if rect then string.format("%d,%d,%d,%d",rect.x,rect.y,rect.w,rect.h)else "none"
+	if Peek.isShown(host)and pk.key==key then return end
+	pk.key=key
+	if Peek.show(host,{rect=rect,align="center",key="deckPeek",compact=compact})then
+		pk.host=host
+		if not pk.reported then
+			pk.reported=true
+			if not pk.session then pk.session=true;self:audio("peekCoo")end
+			if self.remote then pcall(self.remote.FireServer,self.remote,{kind="shown",name="peeker"})end
+		end
+		if pk.gasp then pk.gasp=nil;Peek.gasp()end
+	end
+end
+-- A merge of mine (AeroJuice): a gasp at chain 3, two claps and a hop at tier V or chain 5; 8 s between reactions.
+function Ctrl:deckMerge(tier,chain,cleared)
+	if self.destroyed or not self:deckOpen()or not self:isOn2()then return end
+	tier,chain=tonumber(tier)or 0,tonumber(chain)or 1
+	local kind=if tier>=5 or chain>=5 or cleared==true then "clap"elseif chain>=3 then "gasp"else nil
+	if not kind then return end
+	local pk=self.peek
+	local now=self.now()
+	if not pk or now-pk.at<Moments.Cooldown.peeker then return end
+	pk.at=now
+	if not pk.want then pk.want=true;self:peekStep()end
+	local Peek=require(script.Parent.PetPeek)
+	if not(pk.host and Peek.isShown(pk.host))then return end
+	if kind=="clap"then if Peek.clap()then self:audio("clap")end else Peek.gasp()end
+end
+-- RoomView.cheerPet: a lost round droops the peek, then it perks back up.
+function Ctrl:deckBeat(kind)
+	if kind~="loss"or self.destroyed or not self:isOn2()then return end
+	local pk=self.peek
+	local Peek=require(script.Parent.PetPeek)
+	if pk and pk.host and Peek.isShown(pk.host)then Peek.droop()end
+end
+
 -- ── Zoomies on my screen: the server's run, my puffs, cues and tick ────────────────────────────────────────────────
 -- The run's legs (actor.path): a puff pair every half lap (4 legs), a whoosh a lap, the skid's whoosh and cloud on its
 -- last moving leg, the flop's boop and tick, the pop-up's squeak.
@@ -854,6 +1251,7 @@ function Ctrl:zoomiesWatch()
 	if actor.actionId==self.zoomId then return end
 	self.zoomId=actor.actionId
 	if self.playing then self:stop("zoomies")end
+	self:straighten() -- batch 2
 	local tier=self:tierNow()
 	local marks,clock={},actor.startTime
 	local moving=0
@@ -911,6 +1309,9 @@ end
 function Ctrl:destroy()
 	if self.destroyed then return end
 	self:stop("destroy")
+	self:straighten() -- batch 2
+	pcall(function()if self.peek and self.peek.host then require(script.Parent.PetPeek).hide(self.peek.host)end end)
+	if M.current==self then M.current=nil end
 	self.destroyed=true
 	self:unweight()
 	self:unlisten()

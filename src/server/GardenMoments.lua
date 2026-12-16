@@ -81,6 +81,7 @@ end
 function GM.holdGate(f)
 	if type(f)~="table"or f.on~=true then return false,"Off"end
 	if not Moments.Hold[f.name]then return false,"Name"end
+	if Moments.Batch2[f.name]and f.on2~=true and not Moments.on2()then return false,"Off"end -- batch 2: `moments2` too
 	if f.closing then return false,"Closing"end
 	if f.mode~="Room"then return false,"Mode"end
 	if f.petted~=true then return false,"FirstPet"end
@@ -168,6 +169,7 @@ function Host:receive(player,packet)
 	if not board or board.closing or type(packet)~="table"or packet.kind~="shown"then return end
 	local name=packet.name
 	if name=="zoomies"or not Moments.known(name)or not GM.on()then return end
+	if Moments.Batch2[name]and not Moments.on2()then return end -- batch 2 (moments2 off: as today)
 	local now=self.clock()
 	board.momentShown=board.momentShown or {}
 	if not GM.shownOk(board.momentShown,name,now)then return end
@@ -250,6 +252,7 @@ end
 function Host:force(player,board,name)
 	if not GM.on()then return false,"the moments switch is off (/alive moments on)"end
 	if not Moments.known(name)then return false,"names: "..table.concat(Moments.Names,", ")end
+	if Moments.Batch2[name]and not Moments.on2()then return false,"the moments2 switch is off (/alive moments2 on)"end
 	if name=="zoomies"then
 		local actor=self.d.garden.actors[player.UserId]
 		if not actor or not self.d.garden:momentFree(actor,self.d.garden.options.now())then return false,"the pet is busy"end

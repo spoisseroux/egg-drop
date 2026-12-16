@@ -28,6 +28,12 @@ local Activity=require(Shared.GardenActivity)
 local PetFollow=require(script.Parent.PetFollow)
 
 local Guests={};Guests.__index=Guests
+-- Batch 2 lane B, the golden guest (FABLE-BRIEFS-2 6.1; GuestCast.Special): drawn on every screen past the budget cap
+-- (everyone in the server sees it), never wearing my pal (13a's pin skips it), Section 3's Sparkle twinkle
+-- (visual.rareLookTier, lane C's PetMaterialCues), its bell once from the gate on arrival (garden_golden_bell; until it
+-- exists tip_chime_1 then tip_chime_2 at .2, heard within BellNear studs), and the hello's spin and bow.
+Guests.BellNear=120
+Guests.BowSpin,Guests.BowHold=.6,.6
 Guests.Budget=table.freeze({[0]=11,[1]=6,[2]=3})
 Guests.TouchStart=6       -- a phone until AliveBudget has measured its first window
 Guests.Full=40
@@ -168,11 +174,42 @@ function Guests:build(id,actor,now,mine)
 	visual.beatWeights=beatWeights(row)or visual.beatWeights
 	visual.origin=start
 	if visual.model then visual.model:SetAttribute("GardenGuest",id)end
+	if row.special then -- batch 2: the golden guest's Sparkle twinkle and its bell from the gate
+		visual.rareLookTier="sparkle"
+		if now-(self.bellAt or -math.huge)>30 then self.bellAt=now;self:bell(start)end
+	end
 	local entry={visual=visual,guest=id,row=row,pet=pet,appearance=appearance,offset=Vector3.zero,fade=0,fadeTo=1,born=now,
 		look=if mine then mine.key else Guests.CastLook,mine=if mine then {petId=mine.petId}else nil}
 	self.entries[id]=entry
 	setFade(entry,1)
 	return entry
+end
+-- Batch 2: the golden guest's bell, once, from where it came in (within BellNear studs of me).
+function Guests:bell(from)
+	local root=localRoot()
+	if not root or typeof(from)~="Vector3"or(root.Position-from).Magnitude>Guests.BellNear then return false end
+	local played=false
+	pcall(function()
+		local current=require(script.Parent.MomentsClient).current
+		local audio=current and current.room and current.room.audio
+		if not(audio and audio.play)then return end
+		local ok,bell=pcall(audio.play,audio,"garden_golden_bell",1,.2)
+		if ok and bell then played=true;return end
+		audio:play("tip_chime_1",1,.2)
+		task.delay(.18,function()pcall(audio.play,audio,"tip_chime_2",1,.2)end)
+		played=true
+	end)
+	return played
+end
+-- Pure: the golden guest's answer to a hello `age` s after it (a spin, then the sit pose with the head down 20 degrees),
+-- or nil when it is over.
+function Guests.bowPose(age)
+	if type(age)~="number"or age<0 or age>=Guests.BowSpin+Guests.BowHold then return nil end
+	if age<Guests.BowSpin then
+		local k=age/Guests.BowSpin
+		return {face="joy",spin=math.pi*2*(k*k*(3-2*k))}
+	end
+	return {face="pleased",sit=1,headPitch=math.rad(20)}
 end
 function Guests:drop(id)
 	local entry=self.entries[id]
@@ -350,9 +387,18 @@ function Guests:step(dt,serverNow,inRoom)
 			local queue,ids={},{}
 			for _,slot in ipairs(self.data.slots)do
 				if #queue>=cap then break end
+				if Cast.isSpecial(slot.id)then continue end -- batch 2: the golden guest never takes a regular's place
 				local actor=self:actor(slot.id,serverNow)
 				local sample=actor and Activity.sample(actor,serverNow)
 				if sample then table.insert(queue,{id=slot.id,d=(sample.position-root.Position).Magnitude,actor=actor});table.insert(ids,slot.id)end
+			end
+			-- batch 2: the golden guest past the cap (every screen draws it; never wearing my pal: it is not in `ids`)
+			for _,slot in ipairs(self.data.slots)do
+				if Cast.isSpecial(slot.id)then
+					local actor=self:actor(slot.id,serverNow)
+					local sample=actor and Activity.sample(actor,serverNow)
+					if sample then table.insert(queue,{id=slot.id,d=(sample.position-root.Position).Magnitude,actor=actor})end
+				end
 			end
 			-- slice 13a: my other pal's slot (nil: the switch off or no spare pal; every slot wears the cast)
 			local mine=self:mine()
@@ -400,6 +446,12 @@ function Guests:step(dt,serverNow,inRoom)
 			v.poseCadence=entry.liteCadence or nil;entry.liteCadence=nil;entry.liteDt=nil;v.poseDirty=true
 		end
 		entry.follow=PetFollow.activity(v,actor,serverNow,step,entry.follow,reduced)
+		if v.goldenBow then -- batch 2: the golden guest's spin and bow (PetInspect's hello)
+			local bow=Guests.bowPose(serverNow-v.goldenBow)
+			if bow and reduced then bow.spin=nil end
+			v.momentPose=bow;v.poseDirty=true
+			if not bow then v.goldenBow=nil end
+		end
 		self:ease(entry,actor,step)
 		-- a wave needs someone standing still near it (PetIdleBeats: Waffle's habit)
 		local still=false

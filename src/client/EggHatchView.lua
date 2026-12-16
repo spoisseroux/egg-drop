@@ -1777,6 +1777,8 @@ function View:paintEggPane()
  Kit.setEnabled(self.hatchButton,self.action.Interactable and not self.actionShort)
  Kit.setTappable(self.hatchButton,self.actionShort==true)
  Kit.setGlyphVisible(self.hatchButton,not phone or not Kit.lastInputTouch())
+ -- Batch 2 lane C: Hatch x3's button beside Hatch (owners only: state.hatch3; HatchThree)
+ do local ok,problem=pcall(function()require(script.Parent.HatchThree).paint(self,id,gift,phone)end);if not ok and not self.threeWarned then self.threeWarned=true;warn("[HatchThree] "..tostring(problem))end end
  self.shopHeader.setTitle(if self.headerTitle and self.headerTitle~="Hatch eggs"then self.headerTitle else "Hatch eggs")
  if self.shopHeader.wallet then self.shopHeader.wallet.set(self.state.nectar or 0)end
  if self.stampChip then self.stampChip:set(self.state)end

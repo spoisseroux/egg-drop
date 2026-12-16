@@ -55,7 +55,9 @@ return function(server)
 		"zoomies","speedy","rocket","hmm","clever","professor","sprout","bloom","starbloom","champion","dogear","bookworm","footnote","librarian",
 		-- beta 61 row 15: the Names Egg's pool 2
 		"pickle","pudding","bramble","maple","clover","pebble","tumble","peapod","marshmallow","snickerdoodle",
-		"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore"}
+		"splash","pretzel","lantern","sunday","mittens","rumpus","gazebo","hiccup","somewhat","encore",
+		-- batch 2 lane C: the level top-up's stat pieces (75 / 99) and the golden guest's Golden
+		"darling","starheart","boulder","titan","dynamo","supernova","skyhop","cloudleap","whoosh","comet","genius","wizard","golden"}
 	-- 3: beta 62 row 8, the random egg rolls over every piece; 4: beta (63) row 8, by rarity, no refund
 	local GoldenPool={version=4,price=8,count=40}
 	-- The unit that rolls `id` on the weighted pool (the middle of its band of the exact integer weights).
@@ -68,10 +70,10 @@ return function(server)
 		error("not in the pool: "..tostring(id))
 	end
 
-	test("catalogue: golden ids are a frozen prefix, 72 pieces in five lanes, egg order is the egg lane",function()
+	test("catalogue: golden ids are a frozen prefix, 85 pieces in six lanes, egg order is the egg lane",function()
 		for i,id in ipairs(Golden)do assert(C.Pieces[i]and C.Pieces[i].id==id,"piece "..i.." changed: "..tostring(C.Pieces[i]and C.Pieces[i].id))end
-		assert(#C.Pieces==72)
-		assert(C.LaneCount.starter==6 and C.LaneCount.egg==40 and C.LaneCount.stat==18 and C.LaneCount.keeper==4 and C.LaneCount.book==4)
+		assert(#C.Pieces==85) -- batch 2 lane C: 72 + 12 top-up + Golden
+		assert(C.LaneCount.starter==6 and C.LaneCount.egg==40 and C.LaneCount.stat==30 and C.LaneCount.keeper==4 and C.LaneCount.book==4 and C.LaneCount.guest==1)
 		for i=1,20 do assert(C.EggOrder[i]==Golden[6+i])end
 		for i=21,40 do assert(C.EggOrder[i]==Golden[52+i-20],"pool 2 after the first 20: "..tostring(C.EggOrder[i]))end
 		local texts={}

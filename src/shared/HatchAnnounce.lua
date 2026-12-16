@@ -130,6 +130,8 @@ end
 -- The line in words: format(key, vars) is the client's translator-aware formatter (DashAnnounce.format), UICopy.get by
 -- default. The item phrase first ("{name} Charm"), then the line. -> text, key, word (or nil).
 function Announce.text(packet,format)
+	if type(packet)=="table"and packet.kind=="level99"then return Announce.level99Text(packet,format)end -- batch 2 lane C
+	if type(packet)=="table"and packet.kind=="golden"then return Announce.goldenText(packet,format)end -- batch 2 lane B
 	local key,vars,word=Announce.words(packet)
 	if not key then return nil end
 	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
@@ -241,6 +243,62 @@ end
 function Announce.extraOn(feature)
 	local extra=Announce.Extras[feature]
 	return extra~=nil and Announce.extraCeiling(feature)and workspace:GetAttribute(extra.attribute)==true
+end
+
+-- ── Batch 2 lane C: the level-99 line (FABLE-BRIEFS-2 4.3, PLAN-2 "Level top-up") ────────────────────────────────────
+-- "🌸 Sky's Bear reached Speed 99!" in the stat's colour, through this queue (its Hold, gaps and server cap), to every
+-- player in the server. The server fires it from the 99 medal's award itself (HatchAnnounceHost.level99: a starbloom
+-- crossing seen between two snapshots of the same save, no save field), only while Levels.topup() and medals are on.
+-- packet: {kind="level99", userId, name (DisplayName), pet (pet id), stat (StatCatalog id)}. The queue holds it under its
+-- own key (-userId: never replacing that player's held rare hatch) as an Epic hit at Level99.percent (8: eligible, and a
+-- real rare hatch, always rarer or equal, goes first across the server). A second 99 while one is held: the first one.
+Announce.Level99=table.freeze({percent=8,perPet=6,
+	sounds=table.freeze({table.freeze({cue="tip_chime_1",gain=.2,semitones=0}),table.freeze({cue="tip_chime_2",gain=.2,semitones=7})})})
+function Announce.level99Packet(userId,name,petId,stat)
+	local Stats=require(script.Parent.StatCatalog)
+	if type(userId)~="number"or not text(name,Announce.MaxName)or type(petId)~="string"or #petId>32 or not Stats.ById[stat]then return nil end
+	return {kind="level99",userId=userId,name=name,pet=petId,stat=stat}
+end
+-- The queue's hit for one: an Epic at Level99.percent (so Queue:offer takes it), carrying the packet.
+function Announce.level99Hit(packet)
+	return {rarity="epic",percent=Announce.Level99.percent,level99=packet}
+end
+-- The line: -> text, key, word ("level99:<stat>"), or nil.
+function Announce.level99Text(packet,format)
+	local Stats=require(script.Parent.StatCatalog)
+	local Pets=require(script.Parent.PetCatalog)
+	if type(packet)~="table"or packet.kind~="level99"or not text(packet.name,Announce.MaxName)or not Stats.ById[packet.stat]then return nil end
+	local pet=Pets.byId[packet.pet or ""]
+	if not pet then return nil end
+	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
+	local key="levelTopup.say99"
+	local statName=format("stats.name."..packet.stat,nil)
+	return format(key,{player=packet.name,species=pet.name,stat=statName}),key,"level99:"..packet.stat
+end
+-- The chat colour of a word: the tier's (ChatColours), or a level-99 line's stat colour ("#RRGGBB").
+function Announce.chatColour(word)
+	if type(word)~="string"then return nil end
+	if word=="golden"then return Announce.Golden.colour end -- batch 2 lane B
+	local stat=string.match(word,"^level99:(%a+)$")
+	if stat then
+		local row=require(script.Parent.StatCatalog).ById[stat]
+		return if row then "#"..row.color:ToHex()else nil
+	end
+	return Announce.ChatColours[word]
+end
+
+-- ── Batch 2 lane B: the golden guest's arrival line (FABLE-BRIEFS-2 6.1, 6.3) ────────────────────────────────────────
+-- "✨ A golden guest is visiting the garden!" in #FFD66B, through this queue (its gaps and server cap) to every player in
+-- the server. Not a hatch: no name, no odds, no burst or party (HatchAnnounceClient.celebrate passes it by). Held under
+-- its own key (Golden.key: no player's) as an Epic hit, so the queue takes it.
+Announce.Golden=table.freeze({percent=8,colour="#FFD66B",key=0})
+function Announce.goldenPacket()return {kind="golden"}end
+function Announce.goldenHit(packet)return {rarity="epic",percent=Announce.Golden.percent,golden=packet}end
+-- The line: -> text, key, word ("golden"), or nil.
+function Announce.goldenText(packet,format)
+	if type(packet)~="table"or packet.kind~="golden"then return nil end
+	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
+	return format("golden.chat",nil),"golden.chat","golden"
 end
 
 return table.freeze(Announce)

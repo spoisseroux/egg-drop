@@ -35,6 +35,16 @@ Client.Core=Color3.fromHex("#FFD66B")
 Client.Texture="rbxasset://textures/particles/sparkles_main.dds" -- the built-in spark the Aero dew glints use
 Client.SniffGain=.45   -- BoardAudio.SnackGain
 Client.SparkleGain=.7
+-- Batch 2, the wishing star (PLAN-2; FABLE-BRIEFS-2 1.1): a find the server marks `star` falls in as a .4 s glint from 12
+-- studs up (Reduced Motion: none), lands with asmr_pop_c at .25 and wears the tip "A bit of star" within Finds.Notice. It
+-- is an ordinary find in every other way. WishClient reads Client.lastStar (where and when one landed, os.clock) and
+-- Client.wishAt (the owner's `/wish`: the server's {kind="wish"}).
+Client.FallTime=.4
+Client.FallFrom=12
+Client.FallSize=Vector3.new(.1,3,.1)
+Client.LandGain=.25
+Client.lastStar=nil
+Client.wishAt=nil
 
 local function finite(n)return type(n)=="number"and n==n and math.abs(n)<1e6 end
 local function key(id)
@@ -43,18 +53,26 @@ local function key(id)
 	return nil
 end
 Client.key=key
--- Pure: a spots packet's list as {[key] = Vector3} (malformed entries dropped, at most MaxSpots).
+-- Pure: a spots packet's list as {[key] = Vector3} (malformed entries dropped, at most MaxSpots), the count, and the
+-- keys the server marked `star` (batch 2: the wishing star's find) as a set.
 function Client.parse(list)
-	local out,n={},0
-	if type(list)~="table"then return out,0 end
+	local out,n,stars={},0,{}
+	if type(list)~="table"then return out,0,stars end
 	for _,entry in ipairs(list)do
 		if n>=Client.MaxSpots then break end
 		local id=type(entry)=="table"and key(entry.id)
 		if id and not out[id]and finite(entry.x)and finite(entry.y)and finite(entry.z)then
 			out[id]=Vector3.new(entry.x,entry.y,entry.z);n+=1
+			if entry.star==true then stars[id]=true end
 		end
 	end
-	return out,n
+	return out,n,stars
+end
+-- Pure (batch 2): the falling glint's height over its spot and its transparency at `t` s (nil once landed).
+function Client.fall(t)
+	if type(t)~="number"or t>=Client.FallTime then return nil end
+	local k=math.clamp(t/Client.FallTime,0,1)
+	return Client.FallFrom*(1-k*k),.2+.6*k
 end
 -- Pure: the star's scale and turn (degrees) at time t. Reduced Motion: still.
 function Client.twinkle(t,near,reduced,seed)
@@ -195,7 +213,10 @@ function Client:draw(id,position)
 	for i=1,#id do seed+=string.byte(id,i)end
 	return{id=id,position=position,part=p,glint=glint,long=long,wide=wide,core=core,seed=seed%7}
 end
-local function remove(spot)if spot.part then spot.part:Destroy();spot.part=nil end end
+local function remove(spot)
+	if spot.part then spot.part:Destroy();spot.part=nil end
+	if spot.fallPart then spot.fallPart:Destroy();spot.fallPart=nil end -- batch 2: a star find's fall
+end
 function Client:pose(spot,scale,turn)
 	if spot.scale~=scale then spot.scale=scale;spot.glint.Size=UDim2.fromScale(Client.Size*scale,Client.Size*scale)end
 	if spot.turn~=turn then spot.turn=turn;spot.long.Rotation=turn;spot.wide.Rotation=turn end
@@ -206,6 +227,7 @@ function Client:receive(packet)
 	if type(packet)~="table"or not self.isOpen then return end
 	local kind=packet.kind
 	if kind=="spots"then return self:replace(packet.list)end
+	if kind=="wish"then Client.wishAt=os.clock();return end -- batch 2: the owner's /wish
 	local id=key(packet.id)
 	if not id then return end
 	if kind=="taken"then self:pop(id)
@@ -226,15 +248,46 @@ function Client:receive(packet)
 end
 -- The full list of my live finds: new ones drawn, missing ones taken away (a popping one finishes its pop).
 function Client:replace(list)
-	local live=Client.parse(list)
+	local live,_,stars=Client.parse(list)
 	for id,spot in pairs(self.spots)do
 		if not live[id]then remove(spot);self.spots[id]=nil;self.pending[id]=nil;self.backoff[id]=nil end
 	end
 	for id,position in pairs(live)do
 		local spot=self.spots[id]
 		if spot and spot.position~=position then remove(spot);spot=nil end
-		if not spot and not self.popping[id]then self.spots[id]=self:draw(id,position)end
+		if not spot and not self.popping[id]then
+			spot=self:draw(id,position)
+			self.spots[id]=spot
+			if stars[id]then self:starred(spot)end
+		end
 	end
+end
+-- Batch 2: a star find's tip, and its fall (once per id; a resync redraws it landed).
+function Client:starred(spot)
+	spot.star=true
+	local tip=Instance.new("BillboardGui")
+	tip.Name="StarTip";tip.Size=UDim2.fromOffset(150,26);tip.StudsOffset=Vector3.new(0,1.3,0)
+	tip.LightInfluence=0;tip.AlwaysOnTop=false;tip.MaxDistance=Finds.Notice;tip.Enabled=false
+	tip.Parent=spot.part
+	local label=Instance.new("TextLabel")
+	label.Name="Text";label.BackgroundTransparency=1;label.Size=UDim2.fromScale(1,1)
+	label.Font=Enum.Font.FredokaOne;label.TextScaled=true;label.TextColor3=Client.Star
+	label.TextStrokeColor3=Color3.fromHex("#5A3A12");label.TextStrokeTransparency=.4
+	label.Text=UICopy.get("wish.findTip")
+	label.Parent=tip
+	spot.tip=tip
+	self.fell=self.fell or {}
+	if self.fell[spot.id]then return end
+	self.fell[spot.id]=true
+	if self.d.reduced and self.d.reduced()==true then self:landed(spot);return end
+	local streak=part(self:holder(),"StarFall",spot.position+Vector3.new(0,Client.Lift+Client.FallFrom,0))
+	streak.Size=Client.FallSize;streak.Material=Enum.Material.Neon;streak.Color=Client.Star;streak.Transparency=.2
+	spot.fallPart,spot.fallT=streak,0
+end
+function Client:landed(spot)
+	Client.lastStar={position=spot.position,at=os.clock()}
+	local audio=self.d.audio
+	if audio then pcall(audio.play,audio,"asmr_pop_c",1,Client.LandGain)end
 end
 -- Accepted: the star bursts and goes. Answers where it was (nil if it was never drawn).
 function Client:pop(id)
@@ -290,6 +343,7 @@ function Client:step(dt)
 			self:pose(spot,Client.popScale(p),spot.turn or 0)
 		elseif spot.glint then spot.glint:Destroy();spot.glint=nil end
 		if spot.t>=Client.Hold then remove(spot);self.popping[id]=nil end
+		if spot.fallPart then spot.fallPart:Destroy();spot.fallPart=nil end
 	end
 	for index=#self.gains,1,-1 do
 		local g=self.gains[index]
@@ -306,6 +360,16 @@ function Client:step(dt)
 	for id,spot in pairs(self.spots)do
 		local distance=if root then(spot.position-root).Magnitude else math.huge
 		self:pose(spot,Client.twinkle(self.clock,distance<=Finds.Notice,reduced,spot.seed))
+		-- batch 2: the star find's fall, then its tip near
+		if spot.fallPart then
+			spot.fallT+=dt
+			local height,transparency=Client.fall(spot.fallT)
+			if height then
+				spot.fallPart.CFrame=CFrame.new(spot.position+Vector3.new(0,Client.Lift+height+Client.FallSize.Y/2,0))
+				spot.fallPart.Transparency=transparency
+			else spot.fallPart:Destroy();spot.fallPart=nil;self:landed(spot)end
+		end
+		if spot.tip then spot.tip.Enabled=distance<=Finds.Notice end
 		local waited=self.pending[id]
 		if waited and now-waited>=Client.Pending then self.pending[id]=nil;waited=nil end
 		if claimable and distance<=Finds.Sniff and distance<far and not waited and now>=(self.backoff[id]or -math.huge)then best,far=id,distance end

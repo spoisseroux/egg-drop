@@ -870,7 +870,7 @@ function Rack.mount(deps)
 		local done=waiting;waiting=nil
 		if done then pcall(done,o)end
 	end
-	local function present(record,o)
+	local function present(record,o,after) -- batch 2 lane C: after() once this reveal closes (Hatch x3's next one)
 		local r,egg=Rack.stageRecord(record,record.egg or(o.request and o.request.egg))
 		local K=Rack.Kinds[egg]
 		local petId=record.pet
@@ -887,7 +887,7 @@ function Rack.mount(deps)
 			shell=egg, -- 2026-12-02: the hatching egg wears this egg's own shell (GiftStage.shell)
 			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity),percent=chance.value})
 				else Rack.rarityName(record.rarity),
-			closed=function()if deps.closed then pcall(deps.closed)end end}
+			closed=function()if deps.closed then pcall(deps.closed)end;if after then pcall(after)end end}
 		-- slice R1 (rare_hatch_share): the Photo pill's offer for an Epic, Sparkle or Glimmer pick (nil: none)
 		do local ok,offer=pcall(function()return require(script.Parent.RarePhoto).forRecord(record)end);if ok then options.photo=offer end end
 		if egg=="toycolour"then
@@ -940,8 +940,39 @@ function Rack.mount(deps)
 		end
 		if not(deps.deliver and deps.deliver(open,K.shell,egg))then open()end
 	end
+	-- Batch 2 lane C, Hatch x3 (HatchThree): `three` while a run is out: its egg, the buys left, what came back and the
+	-- view's done. A reveal answer is kept (no reveal yet) and the next buy goes out Three.Gap s later; any other final
+	-- answer ends the run; the end reveals what was bought, one at a time, the rarest last.
+	local three=nil
+	local function threeEnd(outcome)
+		local t=three
+		if not t then return end
+		three=nil
+		if #t.got>0 and deps.view:isOpen()then deps.view:close("gift")end
+		pcall(t.done,outcome)
+		local Three=require(script.Parent.HatchThree)
+		local list=Three.order(t.got)
+		local function at(i)
+			local g=list[i]
+			if not g then return end
+			present(g.record,g.o,if list[i+1]then function()deps.defer(Three.RevealGap,function()at(i+1)end)end else nil)
+		end
+		at(1)
+	end
+	local function threeGot(o)
+		local t=three
+		table.insert(t.got,{record=o.record,o=o})
+		waiting=nil
+		t.left-=1
+		if t.left<=0 then threeEnd(nil);return end
+		deps.defer(require(script.Parent.HatchThree).Gap,function()
+			if three~=t then return end
+			if not mount.press(t.inner,t.egg)then threeEnd(nil)end
+		end)
+	end
 	local function handle(o)
 		if not o then return end
+		if three and o.kind=="reveal"then threeGot(o);return end
 		if o.kind=="retry"then
 			deps.defer(Rack.RetryAfter,function()if buyer.pending and buyer.pending.request==o.request then buyer:resend()end end)
 			return
@@ -975,6 +1006,18 @@ function Rack.mount(deps)
 	function mount.step()handle(buyer:check(deps.clock()))end
 	function mount.destroy()if mount.connection then mount.connection:Disconnect();mount.connection=nil end end
 	deps.view.onRackEgg=mount.press
+	-- Batch 2 lane C: Hatch x3, n (2 or 3) ordinary buys of `egg`, each sent after the last one answered. done(outcome) once
+	-- the run ends (outcome: the refusal that stopped it, else nil). -> true when the first buy went out.
+	function mount.pressThree(done,egg,n)
+		if three or waiting then return false end
+		n=math.clamp(math.floor(tonumber(n)or 0),2,3)
+		local t={egg=kindOf(egg),left=n,got={},done=done}
+		t.inner=function(outcome)if three==t then threeEnd(outcome)end end
+		three=t
+		if not mount.press(t.inner,t.egg)then three=nil;return false end
+		return true
+	end
+	deps.view.onRackThree=mount.pressThree
 	return mount
 end
 

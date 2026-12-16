@@ -203,6 +203,20 @@ return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyE
  -- AliveTreats (retention slice 11 v1, artifacts/handoff-2026-12/PLAN-RETENTION.md): treats to a friend's pal in this
  -- server (TreatState, TreatHost, TreatClient). With no config key on in the beta place and Studio, off on live.
  AliveTreats=true,
+ -- AliveSprout and AlivePalPage (batch 2 lane A, artifacts/handoff-2026-12/PLAN-2.md): the sprout pot (PotState, PotHost,
+ -- PotClient) and the Pets page's chips and goodbye (CompanionsHub, PalGone). With no config key on in the beta place and
+ -- Studio, off on live.
+ AliveSprout=true,AlivePalPage=true,
+ -- AliveWish, AliveMoments2 and AliveGuestsGolden (batch 2 lane B, artifacts/handoff-2026-12/PLAN-2.md): the wishing star
+ -- (FindsHost, WishClient), cute moments 2a (MomentsClient, PetPeek) and the golden guest (GuestDirector, GuestClient). With
+ -- no config key on in the beta place and Studio, off on live.
+ AliveWish=true,AliveMoments2=true,AliveGuestsGolden=true,
+ -- AliveRareLook (batch 2 lane C, artifacts/handoff-2026-12/PLAN-2.md "Rare look"): the garden's rare look (PetMaterialCues
+ -- with RareLook, the inspect card's gem and Rarest line). With no config key on in the beta place and Studio, off on live.
+ AliveRareLook=true,
+ -- StoreHatch3 (batch 2 lane C, PLAN-2 "Hatch x3"): the build ceiling for the Hatch x3 pass's switch (StoreCatalog,
+ -- StoreConfig `store_hatch3`, off everywhere when missing). The pass itself is id 0 until Spencer creates it.
+ StoreHatch3=true,
  -- PetScale (G1 part 1): the build ceiling for the pet size knob (PetScale, PetScaleConfig). Default 1 = today's size.
  PetScale=true,
  LevelsMatter=true,GardenDash=true,AeroWorld=true,ThingsToDo=true,GardenFinds=true,IslandBounds=true,OnboardingV3=true,GardenHour=true,

@@ -30,6 +30,8 @@ Peek.Headroom=.85 -- the shown part fills at most 85% of the slot height (hop ro
 Peek.MaxSize=124
 Peek.HopTime=.45
 Peek.DroopIn,Peek.DroopHold,Peek.DroopOut=.25,.9,.4
+-- Batch 2, the deck peeker (MomentsClient; FABLE-BRIEFS-2 2.1 #7): a gasp (chain 3) and two claps (tier V, chain 5).
+Peek.GaspFor,Peek.ClapFor=.7,.7
 
 -- ── Shared clock ─────────────────────────────────────────────────────────────
 local subscribers,subscriberKeys={},{}
@@ -168,11 +170,32 @@ local function setOffset(dy)
  state.viewport.Position=UDim2.fromOffset(state.baseX,state.baseY+dy)
 end
 
+-- Pure: the deck peeker's overlay on the peek pet (GardenPetVisual's momentPose) `age` s into `kind`, or nil when over.
+function Peek.overlayPose(kind,age)
+ if type(age)~="number"or age<0 then return nil end
+ if kind=="gasp"then
+  if age>=Peek.GaspFor then return nil end
+  return {face="startled",eye=1.18,headPitch=-math.rad(6)*math.sin(math.min(age/.2,1)*math.pi*.5)}
+ elseif kind=="clap"then
+  if age>=Peek.ClapFor then return nil end
+  -- two claps: the paws fold in twice inside ClapFor
+  return {face="joy",paws=.8*math.abs(math.sin(age/Peek.ClapFor*math.pi*2))}
+ end
+ return nil
+end
+local function overlayStep(v,now)
+ local o=state.overlay
+ if not o then return end
+ local pose=Peek.overlayPose(o.kind,now-o.at)
+ if not pose then state.overlay=nil;v.momentPose=nil;v.poseDirty=true;return end
+ v.momentPose=pose;v.poseDirty=true
+end
 local function step(now,dt)
  if not state.shown then return end
  local v=state.visual
  if not v or v.destroyed then return end
  v.reducedEffects=reduced()
+ overlayStep(v,now) -- batch 2: the deck peeker's gasp and claps
  v.cosmeticTime=now;v:update(dt)
  if v.rigRevision~=state.rigRevision then state.rigRevision=v.rigRevision;fitCamera()end
  -- 2D hop (count landed) and droop-then-perk-up (a miss), on the viewport offset.
@@ -192,6 +215,7 @@ local function step(now,dt)
  setOffset(dy)
 end
 
+Peek._step=step -- specs only (lane B review 1): the frame step the clock runs, overlay included
 local function setActive(on)
  if on and not reduced()then Peek.subscribe("PetPeek",step)else Peek.unsubscribe("PetPeek")end
 end
@@ -248,6 +272,7 @@ end
 function Peek.hide(host)
  if host~=nil and state.host~=host then return end
  state.shown=false;state.hopAt,state.droopAt=nil,nil
+ if state.overlay then state.overlay=nil;if state.visual and not state.visual.destroyed then state.visual.momentPose=nil end end -- batch 2
  setActive(false)
  releaseHostWatch()
  if state.clip then pcall(function()state.clip.Visible=false;state.clip.Parent=nil end)end
@@ -267,6 +292,19 @@ function Peek.droop()
  if not state.shown or reduced()then return false end
  state.hopAt=nil;state.droopAt=os.clock()
  local v=state.visual;if v and not v.destroyed then require(script.Parent.PetReactions).trigger(v,"loss",os.clock())end
+ return true
+end
+-- Batch 2, the deck peeker: a gasp (chain 3) and two claps with a hop (tier V or chain 5) while shown. Reduced
+-- Motion: the face holds still (no step runs), so nothing.
+function Peek.gasp()
+ if not state.shown or reduced()then return false end
+ state.overlay={kind="gasp",at=os.clock()}
+ return true
+end
+function Peek.clap()
+ if not state.shown or reduced()then return false end
+ state.overlay={kind="clap",at=os.clock()}
+ Peek.hop()
  return true
 end
 -- Session end: everything goes, the clock stops and later shows do nothing.

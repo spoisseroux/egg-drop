@@ -115,7 +115,7 @@ end
 -- Pure: card geometry for a screen. Compact = a phone-height screen. `marks` (Levels matter S4):
 -- room for the medals: a row of their own, or (phones, where the card has no row to spare) the right
 -- of the summary strip.
-function Inspect.geometry(width,height,marks)
+function Inspect.geometry(width,height,marks,rare)
  local compact=height<500
  local pad=if compact then 8 else 12
  local W=math.min(if compact then 460 else 540,width-24)
@@ -140,6 +140,8 @@ function Inspect.geometry(width,height,marks)
  if marks and compact then stripH=34 end
  local statsH=tileH*2+gap*2+stripH+2+noteH+(if marksH>0 then marksH+gap else 0)
  local bodyH=math.max(gridH,statsH)
+ -- Batch 2 lane C (rare look): the Rarest line under the look rows (Alive `rarelook` on only; off: as before)
+ if rare then bodyH=math.max(bodyH,gridH+(if compact then 14 else 18))end
  local H=gridY+bodyH+8+button+pad+4
  local x0=pad+preview+pad
  return {compact=compact,pad=pad,W=W,H=H,preview=preview,rowH=rowH,gap=gap,rows=rows,head=head,sub=sub,button=button,gridY=gridY,gridH=gridH,x0=x0,rightW=W-x0-pad,
@@ -339,7 +341,7 @@ end
 function Inspect:build(identity)
  local camera=workspace.CurrentCamera
  local view=camera and camera.ViewportSize or Vector2.new(1280,720)
- local g=Inspect.geometry(view.X,view.Y,Levels.on("medals"))
+ local g=Inspect.geometry(view.X,view.Y,Levels.on("medals"),Inspect.rareOn())
  local card=Kit.frame(self.root,"InspectCard","panel",nil,UDim2.fromOffset(g.W,g.H),14)
  card.AnchorPoint=Vector2.new(.5,0);card.Active=true;Kit.stroke(card)
  -- Phones: under the top bar, centred, clear of the thumbstick and jump corners.
@@ -379,6 +381,8 @@ function Inspect:build(identity)
   local value=Kit.text(cell,"Strong","","text",{Name="Item",Position=UDim2.fromOffset(6,2+half),Size=UDim2.fromOffset(cellW-10,half),TextSize=size,TextTruncate=Enum.TextTruncate.AtEnd})
   cells[row.key]={cell=cell,label=label,value=value}
  end
+ -- Batch 2 lane C (rare look): "Rarest: {item} · {tier}" under the look rows, in the Outfit tab (nil: the switch off)
+ local rarest=if Inspect.rareOn()then Kit.text(grid,"Small","","soft",{Name="Rarest",Position=UDim2.fromOffset(2,g.gridH+2),Size=UDim2.fromOffset(g.rightW-4,if g.compact then 12 else 16),TextSize=if g.compact then 11 else 13,TextTruncate=Enum.TextTruncate.AtEnd,Visible=false})else nil
  local stats=self:buildStats(card,g)
  local tabs=Kit.tabs(card,{UICopy.get("inspect.tab.stats"),UICopy.get("inspect.tab.outfit")},g.rightW,g.tabsH,if g.compact then 14 else 16)
  tabs.root.Name="InspectTabs";tabs.root.Position=UDim2.fromOffset(g.x0,g.tabsY)
@@ -410,6 +414,7 @@ function Inspect:build(identity)
  end)
  local built={frame=card,geometry=g,viewport=viewport,world=world,lens=lens,name=name,sub=sub,cells=cells,grid=grid,stats=stats,tabs=tabs,tab=1,
   hello=hello,compareButton=compare,compare=false,hint=hint,inputs={moved,ended},treat=treat,buttonY=buttonY}
+ built.rarest=rarest -- batch 2 lane C
  Inspect.wireSelection(built)
  return built
 end
@@ -647,6 +652,12 @@ function Inspect:refresh()
    end
   end
   card.cameraKey=nil
+  -- Batch 2 lane C (rare look): the rarest thing worn, once per appearance token (the gem beside the name, the line)
+  card.rarestRow=require(Shared.RareLook).of(identity.petId,appearance)
+  if card.rarest then
+   local text=require(Shared.RareLook).line(card.rarestRow,UICopy.get)
+   card.rarest.Text=text or "";card.rarest.Visible=text~=nil
+  end
  end
  local player=identity.player
  local owner=if player.DisplayName~=player.Name then player.DisplayName.." @"..player.Name else "@"..player.Name
@@ -661,6 +672,29 @@ function Inspect:refresh()
  if type(level)=="number"then line=line.." · "..UICopy.get("inspect.bond",{count=level})end
  if card.sub.Text~=line then card.sub.Text=line end
  self:paintStats()
+ -- Batch 2 lane C: the gem left of the name (rare look) and the best medal right of it (levels top-up); off: neither
+ self:paintMarks()
+end
+-- Batch 2 lane C. Alive `rarelook` (read here and at build; the attribute is a cheap read).
+function Inspect.rareOn()return require(Shared.Alive).on("rarelook")end
+-- The name's marks: the gem (the rarest worn, Epic and up) and the best medal (Levels.topup with medals on). Painted when
+-- the appearance, the public levels or a switch changes (PetNameText.marks keeps its own instances).
+function Inspect:paintMarks()
+ local card=self.card;if not card then return end
+ local NameText=require(script.Parent.PetNameText)
+ local rare=Inspect.rareOn()
+ local raw=card.identity.board:GetAttribute(StatCatalog.PublicAttribute)
+ local medals=Levels.topup()and Levels.on("medals")
+ local key=tostring(card.appearanceKey).."|"..tostring(raw).."|"..tostring(rare).."|"..tostring(medals).."|"..card.name.Text
+ if card.marksKey==key and not(rare and card.rarestRow and card.rarestRow.tier=="glimmer")then return end
+ card.marksKey=key
+ local best=nil
+ if medals then
+  local model=Inspect.statsModel(raw,card.identity.petId)
+  best=model and NameText.bestMedal(StatsPanel.levelsOf(model))or nil
+ end
+ local reduced=self.options.reduce and self.options.reduce()==true
+ NameText.marks(card.name,{tier=if rare and card.rarestRow then card.rarestRow.tier else nil,medal=best,reduced=reduced})
 end
 function Inspect:open(player)
  if type(player)=="string"and string.sub(player,1,6)=="guest:"then return self:openGuest(string.sub(player,7))end
@@ -956,9 +990,43 @@ function Inspect:helloGuest()
  if not entry then return false end
  entry.visual.hello={at=workspace:GetServerTimeNow(),from=Players.LocalPlayer.UserId}
  entry.visual.helloTarget=nil;entry.visual.poseDirty=true
+ if entry.row and entry.row.special then pcall(self.goldenHello,self,entry)end -- batch 2 lane B: its spin, bow and the piece
  local now=os.clock()
  card.sentUntil=now+Rules.Duration;card.coolUntil=now+Rules.Duration+1
  return true
+end
+-- ── Batch 2 lane B: the golden guest's hello (FABLE-BRIEFS-2 6.1; GuestClient.bowPose, init's GoldenHello) ─────────
+-- Say hello on its card: it spins and bows (GuestClient draws it) and the server is asked once a press; the first hello
+-- that grants the "Golden" name piece answers "granted" and its small card shows (title, the piece, one OK). Owned
+-- already (or the switch off): no answer, the hello stays a hello. No remote: the bow only.
+function Inspect:goldenHello(entry)
+ entry.visual.goldenBow=workspace:GetServerTimeNow()
+ local remote=self.options.goldenRemote or(ReplicatedStorage:FindFirstChild("Remotes")and ReplicatedStorage.Remotes:FindFirstChild("GoldenHello"))
+ if not remote then return false end
+ if not self.goldenConn then
+  self.goldenConn=remote.OnClientEvent:Connect(function(packet)
+   if type(packet)=="table"and packet.kind=="granted"then pcall(self.goldenCard,self)end
+  end)
+  table.insert(self.connections,self.goldenConn)
+ end
+ remote:FireServer({kind="hello"})
+ return true
+end
+function Inspect:goldenCard()
+ if self.destroyed then return nil end
+ if self.goldenShown and self.goldenShown.Parent then self.goldenShown:Destroy()end
+ local W,H=300,156
+ local frame=Kit.frame(self.root,"GoldenCard","panel",nil,UDim2.fromOffset(W,H),14)
+ frame.AnchorPoint=Vector2.new(.5,.5);frame.Position=UDim2.fromScale(.5,.42);frame.Active=true;frame.ZIndex=40
+ Kit.stroke(frame,Color3.fromHex("FFD66B"),2,0)
+ Kit.text(frame,"Name",UICopy.get("golden.title"),"text",{Name="Title",Position=UDim2.fromOffset(16,14),Size=UDim2.fromOffset(W-32,28),TextSize=20,TextXAlignment=Enum.TextXAlignment.Center,TextWrapped=true})
+ Kit.text(frame,"Small",UICopy.get("golden.line"),"soft",{Name="Line",Position=UDim2.fromOffset(16,48),Size=UDim2.fromOffset(W-32,40),TextSize=15,TextXAlignment=Enum.TextXAlignment.Center,TextWrapped=true})
+ local ok=Kit.button(frame,"Ok",{variant="primary",text=UICopy.get("golden.ok"),size=Vector2.new(W-32,44),textSize=17})
+ ok.Position=UDim2.fromOffset(16,H-56)
+ ok.Activated:Connect(function()if frame.Parent then frame:Destroy()end end)
+ if UserInputService.GamepadEnabled then GuiService.SelectedObject=ok end
+ self.goldenShown=frame
+ return frame
 end
 -- ── Treats (retention slice 11 v1; TreatClient) ─────────────────────────────────────────────────────────────────────
 -- Pure: may Give a treat be pressed? facts = {pending, done (sent, or this friend's pal or my day is used up)}.

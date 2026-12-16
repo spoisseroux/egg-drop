@@ -9,17 +9,25 @@
 --   zoomies    after a snack or a won round (the server decides and runs it; every screen sees it)
 --   hiccups    an idle slot: three hiccups, a soap bubble each, tap to pop (the deck peeker's swap, plan row 4)
 -- Rates are tuning: never shown, never promised, no reward.
+-- Batch 2 (2a; FABLE-BRIEFS-2 section 2, PLAN-2 row "Moments 2a"; its own switch, Alive `moments2`, on top of `moments`):
+--   peeker     the deck open: my pet peeks over the handheld's top edge (PetPeek), reacting to chains, tier V, a loss
+--   hatgust    a gust of .6 or more passes my idle pet in a Hat: it lifts off, tumbles, goes back on crooked for 20 s
+--   splash     idle within 6 studs of the fountain's rim by day: a droplet on the nose, a head shake, drops on the lens
 local Moments={}
 Moments.Feature="moments"
-Moments.Names=table.freeze({"copycat","sneeze","helmet","butterfly","zoomies","hiccups"})
+Moments.Names=table.freeze({"copycat","sneeze","helmet","butterfly","zoomies","hiccups","peeker","hatgust","splash"})
 local known={}
 for _,name in ipairs(Moments.Names)do known[name]=true end
 Moments.Known=table.freeze(known)
+Moments.Feature2="moments2"
+Moments.Batch2=table.freeze({peeker=true,hatgust=true,splash=true}) -- need the `moments2` switch too
 Moments.Gap=45 -- s between any two moments
-Moments.Cooldown=table.freeze({copycat=20,sneeze=90,helmet=600,butterfly=240,zoomies=180,hiccups=300})
-Moments.Rate=table.freeze({copycat=1,sneeze=1/2,helmet=1/10,butterfly=1/5,zoomies=1/6,hiccups=1/12})
+Moments.Cooldown=table.freeze({copycat=20,sneeze=90,helmet=600,butterfly=240,zoomies=180,hiccups=300,
+	peeker=8,hatgust=360,splash=480}) -- batch 2: the peeker's 8 s is between its reactions
+Moments.Rate=table.freeze({copycat=1,sneeze=1/2,helmet=1/10,butterfly=1/5,zoomies=1/6,hiccups=1/12,
+	peeker=1,hatgust=1/4,splash=1/5}) -- batch 2: hatgust a gust, splash an idle slot by the fountain
 Moments.Server=table.freeze({zoomies=true})              -- decided and run by the server (GardenState "zoomies")
-Moments.Hold=table.freeze({helmet=true,butterfly=true})   -- held still on the server (GardenIntent "moment")
+Moments.Hold=table.freeze({helmet=true,butterfly=true,hatgust=true,splash=true}) -- held still on the server (GardenIntent "moment")
 Moments.HoldMax=20       -- s: the longest hold the server grants
 Moments.Near=20          -- studs: the pet within this of the player
 Moments.CopycatNear=12
@@ -29,7 +37,14 @@ Moments.HelmetAlways=3   -- the session's third egg reveal always plays the helm
 Moments.SneezeWeight=8   -- the day sneeze weight while the switch is on (was 5)
 Moments.LeanSpeed=8      -- studs/s: the player faster than this, no lean
 Moments.Wander=1.5       -- studs: local movement during a held moment, eased back
-Moments.Length=table.freeze({copycat=3.2,sneeze=3.6,helmet=20,butterfly=5,hiccups=4.4})
+Moments.Length=table.freeze({copycat=3.2,sneeze=3.6,helmet=20,butterfly=5,hiccups=4.4,hatgust=4.5,splash=4.2})
+-- Batch 2's numbers (FABLE-BRIEFS-2 2.1)
+Moments.GustMin=.6          -- the gust strength that lifts a hat
+Moments.Tumble=1.5          -- studs downwind the hat tumbles (inside Wander)
+Moments.Crooked=math.rad(14)
+Moments.CrookedFor=20       -- s the hat stays crooked after the moment
+Moments.FountainNear=6      -- studs from the fountain's rim
+Moments.PeekLength=math.huge -- the peeker lasts while the deck is open
 -- The zoomies run (brief 2.2 #5): 3 laps of a 4-stud circle at 11 studs a second, else 2 of a 2.5-stud circle, else none;
 -- a 1.2-stud skid, a 1 s flop, a .4 s pop back up. steps: points a lap.
 Moments.Zoom=table.freeze({speed=11,laps=3,radius=4,smallLaps=2,smallRadius=2.5,steps=8,skid=1.2,flop=1,pop=.4,lean=math.rad(14)})
@@ -39,6 +54,24 @@ function Moments.on()
 	return ok and on==true
 end
 function Moments.known(name)return type(name)=="string"and known[name]==true end
+-- Batch 2: the `moments2` switch (and `moments` under it).
+function Moments.on2()
+	if not Moments.on()then return false end
+	local ok,on=pcall(function()return require(game:GetService("ReplicatedStorage").Shared.Alive).on(Moments.Feature2)end)
+	return ok and on==true
+end
+-- A name that may play: batch 1 always (under `moments`), batch 2 only with on2 true.
+function Moments.enabled(name,on2)
+	if not Moments.known(name)then return false end
+	return not Moments.Batch2[name]or on2==true
+end
+-- The fountain splash's place rule: flat distance from the basin's centre (x, z) with rim radius r; true within
+-- FountainNear of the rim on the lawn side (never inside the stone).
+function Moments.nearRim(position,centre,r)
+	if typeof(position)~="Vector3"or typeof(centre)~="Vector3"or type(r)~="number"then return false end
+	local d=Vector2.new(position.X-centre.X,position.Z-centre.Z).Magnitude
+	return d>=r-.5 and d<=r+Moments.FountainNear
+end
 
 -- ── The clock: one moment at a time, Gap between any two, each its own cooldown ────────────────────────────────────
 function Moments.clock()return {last=-math.huge,at={}}end

@@ -324,30 +324,12 @@ function Scene.lampLevel(rank,s,cross,reduced)
 	return 0
 end
 -- The shooting star: once a night, in its middle third (hour seconds 3120 to 3360), 3 streaks 6 to 9 s apart, each .7 s.
--- t: the garden hour's clock (server time + offset). Returns the streak (1 to 3), its progress 0 to 1, and the hour's
--- number (the seed), or nil.
-Scene.Star=table.freeze({from=3120,to=3360,streaks=3,gap=table.freeze({6,9}),time=.7,length=14,width=.25,
-	colour=hex("#FFF4D6"),distance=200,travel=30,bearing=40,low=35,high=50})
-function Scene.starTimes(hour)
-	local S=Scene.Star
-	local room=(S.to-S.from)-(S.streaks-1)*S.gap[2]-S.time
-	local at=hour*Scene.Period+S.from+Wind.hash(hour,31)*room
-	local times={at}
-	for j=2,S.streaks do
-		at+=S.gap[1]+(S.gap[2]-S.gap[1])*Wind.hash(hour*4+j,32)
-		times[j]=at
-	end
-	return times
-end
-function Scene.starAt(t)
-	local S=Scene.Star
-	if type(t)~="number"or t~=t then return nil end
-	local hour=math.floor(t/Scene.Period)
-	for j,start in ipairs(Scene.starTimes(hour))do
-		if t>=start and t<start+S.time then return j,(t-start)/S.time,hour end
-	end
-	return nil
-end
+-- Batch 2 (the wishing star, PLAN-2): the timing moved to Shared.StarClock so the server reads the same night; these are
+-- its own functions, so the drawn star is exactly as before. t: the garden hour's clock (server time + offset).
+local StarClock=require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StarClock"))
+Scene.Star=StarClock.Star
+Scene.starTimes=StarClock.starTimes
+Scene.starAt=StarClock.starAt
 -- A streak's head and tail for a camera (placement per client: 200 studs out within +-40 degrees of its look, 35 to 50
 -- degrees up; timing shared). u: 0 to 1 through the streak.
 function Scene.starStreak(hour,j,u,camera)

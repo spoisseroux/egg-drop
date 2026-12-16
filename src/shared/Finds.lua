@@ -127,4 +127,33 @@ function Finds.pick(random,live,recent,near,up)
 	return open[random:NextInteger(1,#open)]
 end
 
+-- Batch 2, the wishing star (PLAN-2 "Wishing star": an existing finds spot, so the keep-out holds): the spot for the
+-- star's find near `near` (the player). Never a live spot; the Spacing rule first, then without it (one star find a
+-- night must land). The open spot whose flat distance is nearest WishNear studs (the brief's 6 to 10); ties by index.
+-- The cliff-path spots only with `up`, as pick. nil with no spot or no `near`.
+Finds.WishNear=8
+function Finds.pickWish(live,near,up)
+	if typeof(near)~="Vector3"then return nil end
+	local blocked={}
+	for _,i in ipairs(live or {})do blocked[i]=true end
+	local function best(spaced)
+		local chosen,gap=nil,math.huge
+		for index,spot in ipairs(Spots)do
+			local ok=not blocked[index]and(up==true or spot.lawn~=Finds.Up)
+			if ok and spaced then
+				for _,i in ipairs(live or {})do
+					local other=Spots[i]
+					if other and math.sqrt((spot.x-other.x)^2+(spot.z-other.z)^2)/100<Finds.Spacing then ok=false;break end
+				end
+			end
+			if ok then
+				local d=math.abs(math.sqrt((spot.x/100-near.X)^2+(spot.z/100-near.Z)^2)-Finds.WishNear)
+				if d<gap then chosen,gap=index,d end
+			end
+		end
+		return chosen
+	end
+	return best(true)or best(false)
+end
+
 return table.freeze(Finds)

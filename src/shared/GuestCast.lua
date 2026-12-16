@@ -57,11 +57,30 @@ Cast.Rows=table.freeze({
 	-- Detour (later: butterflies): v1 plays Fable's fallback, never a straight line (it strolls more often) and the look round.
 	row({id="detour",name={"detour"},species="blip",main="grape_soda",secondary="lilac",finish="satin",outfit={"bowtail","acorn_grape"},role="wander",home="lawn",pose="stand",stay=0,pause=0}),
 })
+-- Batch 2 lane B, the golden guest (FABLE-BRIEFS-2 section 6, PLAN-2 "Golden guest"): one special row OUTSIDE Cast.Rows,
+-- so the regulars, their role mix, GuestDirector's picks and the GuestsServer spec's lists never see it. GuestDirector
+-- brings it in on its own schedule (a golden day, its own 120 s leave); ById and Index carry it so the schedule, the
+-- client and the tap card read it like any guest. Every look is hatchable: Honey (the catalogue's nearest to #F0B429),
+-- Lemon Chiffon (the nearest cream), the Metallic finish, the Golden Flower Crown. Its name is Fable's to pick ("Honey" +
+-- "Bun" do not exist as pieces): "Golden Biscuit" holds the place (FLAGGED for Fable). Never Glimmer, never sold.
+Cast.Special=table.freeze({
+	golden=row({id="golden",name={"golden","biscuit"},species="blip",main="honey",secondary="lemon_chiffon",finish="metallic",
+		outfit={"flowercrown_golden"},role="wander",home="lawn",pose="stand",stay=.2,night="awake",special=true}),
+})
+function Cast.isSpecial(id)return type(id)=="string"and Cast.Special[id]~=nil end
 local byId,index={},{}
 for i,r in ipairs(Cast.Rows)do
 	assert(byId[r.id]==nil,"GuestCast: duplicate id "..r.id)
 	assert(table.find(Cast.Roles,r.role),"GuestCast: role "..r.id)
 	byId[r.id]=r;index[r.id]=i
+end
+do -- batch 2 lane B: the special rows after the regulars (their Index past #Rows)
+	local n=#Cast.Rows
+	for _,id in ipairs({"golden"})do
+		local r=Cast.Special[id]
+		assert(byId[id]==nil,"GuestCast: duplicate id "..id)
+		n+=1;byId[id]=r;index[id]=n
+	end
 end
 Cast.ById=table.freeze(byId)
 Cast.Index=table.freeze(index)
@@ -100,7 +119,7 @@ function Cast.lookRows(r)
 	if r.finish~="standard"then add(Colours.name(r.finish),"hatch.egg.paint.name")end
 	for _,id in ipairs(r.name)do
 		local piece=Names.piece(id)
-		if piece and piece.lane~="starter"then add(piece.text,"hatch.egg.name.name")end
+		if piece and piece.lane~="starter"and piece.lane~="guest"then add(piece.text,"hatch.egg.name.name")end -- batch 2: Golden is no egg's
 	end
 	return out
 end
