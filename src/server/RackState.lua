@@ -27,6 +27,8 @@ local Guard=require(script.Parent.HatchGuard)
 local DailyEgg=require(script.Parent.DeckDailyEggState)
 -- Retention slice 6: Days together's banked eggs (DaysState), spent by a free pull with c.bank == "days".
 local Days=require(script.Parent.DaysState)
+-- Retention slice 10: banked Friend Eggs (InviteState), spent by a free Outfit Egg pull with c.bank == "friend".
+local Invites=require(script.Parent.InviteState)
 local State={}
 State.Version=1
 State.StoredV=255 -- frozen: the most `v` a later build may write
@@ -212,8 +214,11 @@ function State.apply(state,c)
 	if not Eggs.isOwned(state.inventoryMask,c.petId)then return false,"Unowned"end
 	local free=c.free==true
 	-- Slice 6: bank "days" spends DaysState's egg of this kind (toy or paint); no bank = the weekly Daily egg (paint only)
-	local bank=if free and c.bank=="days"then "days"else nil
-	if free and(c.price~=0 or(bank==nil and egg~="paint")or(bank=="days"and not Days.Banks[egg]))then return false,"InvalidRack"end
+	-- Slice 10: bank "friend" spends one banked Friend Egg (InviteState), the Outfit Egg only
+	local bank=if free and(c.bank=="days"or c.bank=="friend")then c.bank else nil
+	if free and(c.price~=0 or(bank==nil and egg~="paint")or(bank=="days"and not Days.Banks[egg])or(bank=="friend"and egg~="outfit"))then
+		return false,"InvalidRack"
+	end
 	if not free and c.price~=entry.price then return false,"PriceChanged"end
 	local view,full=entry.view(state,c)
 	if not view then return false,full end
@@ -223,6 +228,8 @@ function State.apply(state,c)
 	if free then
 		if bank=="days"then
 			if not Days.canSpend(state,egg)then return false,"NoFreeEgg"end
+		elseif bank=="friend"then
+			if not Invites.canSpend(state)then return false,"NoFreeEgg"end
 		elseif not DailyEgg.canSpend(state)then return false,"NoFreeEgg"end
 	elseif state.nectar<c.price then return false,"NeedStars"end
 	local item,rarity=Rack.roll(view,c.unit)
@@ -232,7 +239,9 @@ function State.apply(state,c)
 	if not granted then return false,why end
 	if free then
 		local spent,why
-		if bank=="days"then spent,why=Days.spend(state,egg)else spent,why=DailyEgg.spend(state)end
+		if bank=="days"then spent,why=Days.spend(state,egg)
+		elseif bank=="friend"then spent,why=Invites.spend(state)
+		else spent,why=DailyEgg.spend(state)end
 		if not spent then return false,why end
 	else
 		state.nectar-=c.price
@@ -245,7 +254,7 @@ function State.apply(state,c)
 	field.ops=ops
 	field.last={op=c.op,egg=egg,pet=c.petId,item=item,rarity=rarity,day=c.day,kind=if entry.kind then entry.kind(c,item)else nil,
 		free=if free then true else nil, -- the weekly Daily egg: the committed pull was the free one (analytics, the label)
-		src=bank} -- slice 6: "days" (Days together's bank); older builds keep the unknown key
+		src=bank} -- slice 6: "days" (Days together's bank); slice 10: "friend"; older builds keep the unknown key
 	state.rack=field
 	return true
 end
@@ -287,7 +296,7 @@ function State.publicLast(r)
 	if type(r)~="table"then return nil end
 	return {id=r.op,egg=r.egg,pet=r.pet,item=r.item,rarity=r.rarity,day=r.day,seen=r.seen==true,
 		kind=if r.egg=="deck"then DeckRack.kindOf(r.item)elseif r.egg=="paint"and type(r.kind)=="string"then r.kind else nil,
-		free=if r.free==true then true else nil,src=if r.src=="days"then "days"else nil}
+		free=if r.free==true then true else nil,src=if r.src=="days"or r.src=="friend"then r.src else nil}
 end
 -- The snapshot (owner only, the rack switch on). pets: every owned pet with wearables. See DailyRack.view for a view.
 --   {day, price, mode, broken, last?, outfit = view of `outPet` (or nil), pets = {[petId] = view},

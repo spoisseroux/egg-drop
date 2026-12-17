@@ -451,6 +451,11 @@ ui.e2.tease.one,Someone's on the way… 1 more stamp,,Menu text
 ui.e2.tease.short,Someone's on the way…,,Menu text
 ui.finds.gain,+{count} Smarts,,Menu text; e.g. +3 Smarts
 ui.finds.name,Garden find,,Menu text
+ui.friendEgg.from,A Friend Egg from {name}!,,Menu text; e.g. A Friend Egg from Pet Park!
+ui.friendEgg.more,{count} Friend Eggs waiting,,Menu text; e.g. 3 Friend Eggs waiting
+ui.friendEgg.ribbon,FRIEND,,Menu text
+ui.friendEgg.toast.invitee,A Friend Egg from {name}! It's at the egg machine.,,Menu text; e.g. A Friend Egg from Pet Park! It's at the egg machine.
+ui.friendEgg.toast.inviter,{name} came back! Your Friend Egg is at the egg machine.,,Menu text; e.g. Pet Park came back! Your Friend Egg is at the egg machine.
 ui.fruit.guide,Shake the tree!,,Menu text
 ui.fruit.popHeart,+{xp} ♥,,Menu text; e.g. +{xp} ♥
 ui.fruit.popStat,+{xp} {stat},,Menu text; e.g. +{xp} {stat}
@@ -805,6 +810,7 @@ ui.inspect.vibration.on,Vibration: On,,Menu text
 ui.inspect.wait,In a moment,,Menu text
 ui.inspect.you,You {count},,Menu text; e.g. You 3
 ui.invite.button,Invite a friend,,Menu text
+ui.invite.eggLine,They get a Friend Egg. You get one when they come back another day.,,Menu text
 ui.invite.find,Find {name},,Menu text; e.g. Find Pet Park
 ui.invite.go,Invite,,Menu text
 ui.invite.land.away,{name} invited you. Welcome!,,Menu text; e.g. Pet Park invited you. Welcome!

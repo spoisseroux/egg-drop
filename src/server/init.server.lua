@@ -1587,6 +1587,16 @@ local function addPlayer(player)
 				if not ok then token.refuse("refused there") end
 			end)
 		end)
+		-- Retention slice 10 tests (MailHost:command; refuses the live place again): "/mail" prints this player's Mailbox,
+		-- "/mail claim" runs a claim now (its result follows as a second line), "/mail add <userId>" puts a test `inv:` item
+		-- from that id into your own Mailbox (the send itself goes to the inviter's box). "/invite age" is InviteHost's.
+		player.Chatted:Connect(function(message)
+			pcall(reply.run, message, require(script.MailHost).parse(message), function(token)
+				if not garden.mailHost or boards[player] ~= board then token.refuse("the mailbox is not running"); return end
+				local ok = garden.mailHost:command(board, message, token.done, function(text) testRemote:FireClient(player, text) end)
+				if not ok then token.refuse("refused there") end
+			end)
+		end)
 		-- Retention slice 6 tests (/dailyegg's family; Nursery.betaNestReady / betaDays refuse the live place again):
 		-- "/nest ready" makes the egg in the nest ready now; "/days <n>" sets Days together to n with yesterday as its day
 		-- (the next tick, within a few seconds, counts today as n + 1 and pays what that reaches); "/days clear" drops it.
@@ -3250,8 +3260,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if not opId or not petId or not egg then reply("Rejected","InvalidRack");return end
 		-- Weekly Daily egg: `free` (a banked Daily egg, the Paint Egg at price 0; HatchProgress.rackEgg checks the rest)
 		-- Retention slice 6: `bank` "days" (Days together's banked Toy and Paint Eggs; HatchProgress.rackEgg checks it)
+		-- Retention slice 10: `bank` "friend" (a banked Friend Egg, the Outfit Egg only; HatchProgress.rackEgg checks it)
 		local request={requestId=opId,petId=petId,day=v.day,price=v.price,mode=v.mode,poolKey=v.poolKey,equip=v.equip==true,free=v.free==true,
-			bank=if v.bank=="days"then "days"else nil}
+			bank=if v.bank=="days"or v.bank=="friend"then v.bank else nil}
 		if RackState.find(board.nursery.state,opId)then
 			-- Read-only replay, still throttled.
 			if os.clock()-(board.lastRackReplay or -math.huge)<.3 then reply("Rejected","Throttled");return end
@@ -3287,7 +3298,9 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 				local today=if type(record.day)=="number"then record.day else Daily.dayOf(os.time())
 				-- slice 6 (architect review 6): a Days together egg opens here too, its source in field 2 and its day count
 				-- as the value (no DaysMilestone name)
-				if record.src=="days"then
+				if record.src=="friend"then -- slice 10: a Friend Egg opened (FriendEgg, not DailyEggHatched)
+					Economy.event(player,"FriendEgg",1,{"bank","opened",tostring(record.item)})
+				elseif record.src=="days"then
 					local days=require(script.DaysState).read(board.nursery.state)
 					Economy.event(player,"DailyEggHatched",days.n or 0,{tostring(record.item),"days"})
 				else
@@ -4271,9 +4284,22 @@ end)
 do
 	local ok, problem = pcall(function()
 		garden.inviteHost = require(script.InviteHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
-			economy = Economy })
+			economy = Economy,
+			-- retention slice 10 (Onboard `invitereward`): the Friend Egg's credit and send republish; the send's nudge
+			publishNursery = publishNursery, publishState = publishState,
+			nudge = function(userId) if garden.mailHost then garden.mailHost:nudge(userId) end end })
 	end)
 	if not ok then warn("[Invite] not mounted: " .. tostring(problem)) end
+end
+-- The Mailbox's claim and nudge (retention slice 10, SLICE7-PLAN 10.5, architect 10.1/10.6; Onboard `invitereward`, off on
+-- live): the inviter's Friend Eggs claimed from Mailbox_v1 once a session and on a MessagingService nudge (MailHost).
+do
+	local ok, problem = pcall(function()
+		garden.mailHost = require(script.MailHost).mount({ boards = boards, nursery = Nursery, canProgress = canProgress,
+			economy = Economy, publishNursery = publishNursery, publishState = publishState,
+			toast = function(board, side, userId) if garden.inviteHost then garden.inviteHost:toast(board, side, userId) end end })
+	end)
+	if not ok then warn("[Mail] not mounted: " .. tostring(problem)) end
 end
 -- Island edges (FeatureFlags.IslandBounds, WORLD-PASS-2026-11-22 item 5): nil and nothing made with the build ceiling
 -- off. Wall top-ups and the safe-spot return on its own protected connection; Lounge tells it about the server's own

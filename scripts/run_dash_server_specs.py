@@ -205,6 +205,9 @@ SPECS += ["PotServer", "PotCrossVersion", "PalServer", "PalCrossVersion"]
 # Batch 2 lane B: the wishing star's server half (StarClock parity, FindsHost's star find) and the golden guest (the week
 # hash, days 1-2, its 120 s, the single Golden grant, /golden).
 SPECS += ["WishServer", "GoldenServer"]
+# Retention slice 10 (SLICE7-PLAN 10.1-10.5, architect 10.1-10.7): the Mailbox, InviteState's Friend Egg rules, the
+# credit / send / claim writes, the rack's friend bank, InviteHost's reward path, MailHost; live v1211 keeping them.
+SPECS += ["Invite10Server", "Invite10CrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.

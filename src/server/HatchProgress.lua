@@ -143,7 +143,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261222 -- batch 2 lane A: `gone` (pet slots part A: the pals said goodbye to, data kept); `pot` (the sprout pot: seeds, the planted kind and time, night fruits, today's pot Stars, the first-round seed day); retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261223 -- retention slice 10: invite.paid/eggs/got/gotDay (the Friend Egg: the invitee's credit and the inviter's sent mark and claim; an inviter-only `invite` field holds no by/at), rack.last.src "friend" (the rack's friend bank); batch 2 lane A: `gone` (pet slots part A: the pals said goodbye to, data kept); `pot` (the sprout pot: seeds, the planted kind and time, night fruits, today's pot Stars, the first-round seed day); retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -703,6 +703,9 @@ function Hatching.public(handle)
 		-- "I missed you!" (Fable 4): this session's tick came after a gap of 2 or more game days (never how many)
 		if public.days and public.days.ticked then public.days.missed = (handle.daysGap or 0) >= 2 end
 	end
+	-- Retention slice 10 (Onboard `invitereward`; InviteState.public): the banked Friend Eggs, the offers' egg line and
+	-- the latest source's display name (InviteHost resolves it into handle.inviteFromName). Off with nothing banked: no key.
+	public.invite = require(script.Parent.InviteState).public(state, Onboard.on("invitereward"), handle.inviteFromName)
 	-- Retention slice 9 (Onboard `awayfinds`, AwayState.public): today's find paid, and a paid find not opened yet (any day).
 	-- Off: no key (ComeBack's row 6 skips). Nil until the save has graduated.
 	if Onboard.on("awayfinds") then
@@ -1676,8 +1679,10 @@ function Hatching.rackEgg(handle, egg, request, frozen)
 	end
 	local free = request.free == true
 	-- Slice 6: bank "days" (Days together's banked eggs: the Toy Egg and the Paint Egg); none = the weekly Daily egg.
-	local bank = if free and request.bank == "days" then "days" else nil
-	if free and (price ~= 0 or (bank == nil and egg ~= "paint") or (bank == "days" and not DaysState.Banks[egg])) then return false, "InvalidRack" end
+	-- Slice 10: bank "friend" (banked Friend Eggs, InviteState): the Outfit Egg only. Live v1211 refuses it InvalidRack.
+	local bank = if free and (request.bank == "days" or request.bank == "friend") then request.bank else nil
+	if free and (price ~= 0 or (bank == nil and egg ~= "paint") or (bank == "days" and not DaysState.Banks[egg])
+		or (bank == "friend" and egg ~= "outfit")) then return false, "InvalidRack" end
 	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
 	local signature = "rack:" .. op
 	local resuming = handle.pending and handle.pending.signature == signature
@@ -1693,6 +1698,8 @@ function Hatching.rackEgg(handle, egg, request, frozen)
 		if egg == "toycolour" and DailyRack.on("toydaily") then return false, "NotReady" end
 		if free and bank == nil and not DailyEgg.on() then return false, "NotReady" end
 		if bank == "days" and not Onboard.on("days") and not DaysState.canSpend(handle.state, egg) then return false, "NotReady" end
+		-- slice 10: a banked Friend Egg stays spendable with `invitereward` off (never stranded); none banked: NotReady
+		if bank == "friend" and not Onboard.on("invitereward") and not require(script.Parent.InviteState).canSpend(handle.state) then return false, "NotReady" end
 		if day ~= DailyRack.today(handle.adapter.now()) then return false, "DayChanged" end
 		if not free and price ~= RackState.price(egg) then return false, "PriceChanged" end
 		local current = RackState.selectionMode(handle.restricted)
@@ -2662,7 +2669,7 @@ function Hatching.inviteRecord(handle, by, f)
 	local signature = "invite:" .. string.format("%d", by)
 	local pending = handle.pending
 	if pending and pending.signature ~= signature then return false, "Pending" end
-	if not pending and handle.state.invite ~= nil then return false, "AlreadyRecorded" end
+	if not pending and InviteState.recorded(handle.state) then return false, "AlreadyRecorded" end
 	local now = handle.adapter.now()
 	local candidate = if pending then pending.candidate
 		else table.freeze({ by = by, at = math.floor(now), day = dayOf(now), f = if f == 1 or f == true then 1 else 0 })
@@ -2677,6 +2684,101 @@ function Hatching.betaInviteClear(handle, env)
 	local InviteState = require(script.Parent.InviteState)
 	return transact(handle, "betainvite:" .. tostring(handle.state.revision), handle.state.revision, function(state)
 		return InviteState.clear(state)
+	end, table.freeze({}))
+end
+-- Retention slice 10 (SLICE7-PLAN 10.2, architect 10.4; InviteState.credit): the invitee's own Friend Egg, once the save
+-- has graduated and the pair are friends (now, `friends`, or at the join, `f`). The record's inviter and the friends
+-- answer are frozen in the candidate; inside the write the record, the paid bit, graduation (read from the save being
+-- written) and the bank (a full bank leaves paid.me clear: owed) are checked again. The switch is the caller's (and
+-- checked here for a new write). -> ok, reason.
+function Hatching.inviteCredit(handle, friends)
+	local InviteState = require(script.Parent.InviteState)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local view = InviteState.read(handle.state)
+	local pending = handle.pending
+	local signature = "invitecredit:" .. (if view.by then string.format("%d", view.by) else "none")
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	if not pending then
+		if not view.by then return false, "NoInvite" end
+		if not Onboard.on("invitereward") then return false, "Off" end
+	end
+	local candidate = if pending then pending.candidate else table.freeze({ by = view.by, friends = if friends == true then true else nil })
+	return transact(handle, signature, handle.state.revision, function(state, c)
+		return InviteState.credit(state, { by = c.by, friends = c.friends, graduated = TeachMarks.graduated(state.teachMask) })
+	end, candidate, nil, nil, signature)
+end
+-- Slice 10 (architect 10.2): the invitee's one `sent` mark, written AFTER the inviter's Mailbox holds the op (a crash
+-- between the two appends again next session; the Mailbox dedupes on the op and the inviter's `got` decides a replay the
+-- same way). -> ok, reason (AlreadySent: nothing written).
+function Hatching.inviteSent(handle)
+	local InviteState = require(script.Parent.InviteState)
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local view = InviteState.read(handle.state)
+	local pending = handle.pending
+	local signature = "invitesent:" .. (if view.by then string.format("%d", view.by) else "none")
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	if not pending and not view.by then return false, "NoInvite" end
+	local candidate = if pending then pending.candidate else table.freeze({ by = view.by })
+	return transact(handle, signature, handle.state.revision, function(state, c)
+		return InviteState.markSent(state, c)
+	end, candidate, nil, nil, signature)
+end
+-- Slice 10 (SLICE7-PLAN 10.5 with architect 10.1: no ring, `invite.got` is the receipt; InviteState.claim): the inviter's
+-- claim of the Mailbox's `inv:` items, one write. `items` {{op, from, at}, ...} and `friends` {[tostring(from)] = true |
+-- false} (the host's IsFriendsWithAsync answers; missing = unknown, never "not friends"), the game day, the time and the claimer are frozen in the candidate. Nothing to
+-- write (every op a removal by receipt, or waiting): no write at all. -> true, "Saved" | "NoChange", decisions
+-- ({{op, from, outcome}}, InviteState.decide's outcomes) | false, reason.
+function Hatching.mailClaim(handle, items, friends)
+	local InviteState = require(script.Parent.InviteState)
+	if type(items) ~= "table" then return false, "InvalidClaim" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local list = {}
+	for _, item in ipairs(items) do
+		if type(item) == "table" and type(item.op) == "string" and #item.op <= 32 and InviteState.validId(item.from) then
+			table.insert(list, table.freeze({ op = item.op, from = item.from, at = if type(item.at) == "number" then item.at else nil }))
+		end
+	end
+	if #list == 0 then return true, "NoChange", {} end
+	local signature = "mailclaim:" .. list[1].op .. ":" .. #list
+	local pending = handle.pending
+	if pending and pending.signature ~= signature then return false, "Pending" end
+	local candidate
+	if pending then candidate = pending.candidate
+	else
+		local now = handle.adapter.now()
+		local answers = {}
+		if type(friends) == "table" then
+			for key, value in pairs(friends) do if value == true or value == false then answers[tostring(key)] = value end end
+		end
+		local base = { items = table.freeze(list), friends = table.freeze(answers), day = dayOf(now), now = math.floor(now), self = handle.userId }
+		local done, result, decisions = InviteState.claim(clone(handle.state), base)
+		if not done then
+			if result == "NoChange" then return true, "NoChange", decisions or {} end
+			return false, result
+		end
+		-- the dry run's decisions ride the candidate: a resumed write whose commit already landed never calls apply
+		base.expect = result.decisions
+		candidate = table.freeze(base)
+	end
+	local info
+	local ok, reason = transact(handle, signature, handle.state.revision, function(state, c)
+		local done, result, decisions = InviteState.claim(state, c)
+		if done then info = result; return true end
+		info = { decisions = decisions or {}, changed = false }
+		return false, result
+	end, candidate, nil, nil, signature)
+	if ok then return true, reason, if info then info.decisions else (candidate.expect or {}) end
+	if reason == "NoChange" then return true, "NoChange", info and info.decisions or {} end
+	return false, reason
+end
+-- Beta place or Studio, the owner (`/invite age`; `env` as betaUnlockAll): the record 16 h and one game day older, so the
+-- inviter's send is due at the next check (InviteState.betaAge).
+function Hatching.betaInviteAge(handle, env)
+	if not TestUnlock.placeAllowed(env) then return false, "BetaOnly" end
+	if handle.status ~= "Ready" and handle.status ~= "Retrying" then return false, handle.status end
+	local InviteState = require(script.Parent.InviteState)
+	return transact(handle, "betainviteage:" .. tostring(handle.state.revision), handle.state.revision, function(state)
+		return InviteState.betaAge(state)
 	end, table.freeze({}))
 end
 

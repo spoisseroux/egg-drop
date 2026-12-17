@@ -1128,6 +1128,13 @@ Table.invite={pal={title="Show a friend your new pal?"},go="Invite",later="Not n
  land={here="{name} invited you! They're here in the garden.",away="{name} invited you. Welcome!",joined="{name} is here! They came from your invite."},
  find="Find {name}",someone="A friend"}
 Table.daily={beat="Beat {name}: {score}"}
+-- Retention slice 10, the Friend Egg (SLICE7-PLAN "Fable calls" 1 and 3, Fable's words). invite.eggLine is the offers'
+-- sub-line, only while `invitereward` is on and the inviter has fewer than 3 paid (never promise what the build will not
+-- pay). The Friend Egg is the Outfit Egg's own tile: the FRIEND ribbon (translated like FREE), its line and the toasts.
+-- No line for a refused or waiting Friend Egg (capped, waitDaily, notFriends, young, full): never "did not count".
+Table.invite.eggLine="They get a Friend Egg. You get one when they come back another day."
+Table.friendEgg={ribbon="FRIEND",from="A Friend Egg from {name}!",more="{count} Friend Eggs waiting",
+ toast={invitee="A Friend Egg from {name}! It's at the egg machine.",inviter="{name} came back! Your Friend Egg is at the egg machine."}}
 -- Slice G2 Growing up (artifacts/handoff-2026-12/FABLE-BRIEFS.md 1.2-1.4, Fable's words and caps): the five stage names
 -- (12 characters at most), the growth card and the Pets page lines. Never a timer: the day number only.
 Table.grow={stage={["1"]="Newborn",["2"]="Little one",["3"]="Scamp",["4"]="Big little",["5"]="Old pal"},

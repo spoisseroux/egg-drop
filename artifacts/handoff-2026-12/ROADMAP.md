@@ -14,32 +14,32 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 
 - [x] Growing up (G2, 25937a13): visible stages per pet, always babies (Q4 approved).
 - [x] Cute moments batch 1 + the pet-weighted camera (M1, 25937a13).
-- [ ] Sprout pot v1.
-- [ ] Cute moments batch 2, wishing star, golden guest (no stated odds: cute extras).
+- [x] Sprout pot v1 (a8b15313, Alive `sprout`; watering cut).
+- [x] Cute moments batch 2a, wishing star, golden guest (a8b15313; 2b cut: NO-GO in PLAN-2).
 
 ## Clip moments and rare (memory: clip-moments-next)
 
 - [x] Rare-hatch garden celebration (R1, 25937a13).
 - [x] Rare tier with stated odds (R1; rack_glimmer off until Spencer OKs 1 in 500) (a "Glimmer" variant, its own hatch sting).
-- [ ] Rare pets look rare across the garden (glow/trail).
+- [x] Rare pets look rare across the garden (a8b15313, Alive `rarelook`).
 - [x] Share prompt after a rare hatch (R1) (CaptureService, built in, no off-platform reward).
 
 ## Retention slices
 
 - [x] Slice 8 (42033ac6, dark): pings (never for under-13s; Creator Hub templates are Spencer's: default off).
 - [x] Slice 9: away finds (602f27bf).
-- [ ] Slice 10: Friend Egg + Mailbox (default off until Spencer answers the five questions).
-- [ ] Slice 11: treats. [x] 12a PalCard writer (602f27bf). [ ] 12b Pals screen (NO-GO until 12a has run and a second account exists). [x] 13a your other pal as a guest (49c16398). [ ] 13b friends' pals (after 12a). Top today guests dropped (Fable). [x] Slice 14: Together (42033ac6).
+- [x] Slice 10: Friend Egg + Mailbox (built, Onboard `invitereward`, default off until Spencer answers the five questions and posts the banner).
+- [x] Slice 11: treats (bd2b1751). [x] 12a PalCard writer (602f27bf). [ ] 12b Pals screen (NO-GO until 12a has run and a second account exists). [x] 13a your other pal as a guest (49c16398). [ ] 13b friends' pals (after 12a). Top today guests dropped (Fable). [x] Slice 14: Together (42033ac6).
 - [x] (Comeback, 49c16398) A visible streak and a clear "come back tomorrow for ..." at session end (ROADMAP v1204 item 4), if Days together doesn't already cover it.
 
 ## Content
 
-- [ ] Pet slots, safe pet delete (always keep one), the Bunny in slots.
-- [ ] Level rewards, medals at 25/50/75/99.
+- [x] Pet slots part A, safe goodbye (a8b15313, Alive `pal_page`; never deletes). [ ] Part B twins: NO-GO until Spencer's decision 6.
+- [x] Level rewards, medals at 25/50/75/99 (a8b15313, `levels_topup`).
 
 ## Income (default off: products are Spencer's to create)
 
-- [ ] Hatch x3 pass, pal slot pass, private servers.
+- [x] Hatch x3 built dark (a8b15313; Spencer creates the pass). [ ] Pal slot pass: NO-GO without part B. [ ] Private servers: a Creator Hub setting, Spencer's.
 
 ## Polish and open bugs
 
@@ -50,6 +50,8 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 
 ## Decisions for Spencer (collected, asked once at the hand-off)
 
+- Batch 2: golden guest has no odds; wish pays XP; pot payouts; goodbye never deletes; the 99 line; badges; the word "Sprout"; the golden guest's name; create the Hatch x3 pass (99 R$).
+- Slice 10: register the RTBF key pattern `u_{UserId}` for `Mailbox_v1` in Creator Hub; a second account for the two-account test; keep or drop `/mail add`.
 - Slice 10's five questions (inviter trigger, invitee age gate, invite line, banner line, second account).
 - Whistle: dropped from the dock (edge chip kept); he didn't pick, so this is the default.
 - Live ships, the store listing, ads, spend, Creator Hub strings and products.

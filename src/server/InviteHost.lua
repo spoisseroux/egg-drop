@@ -22,12 +22,29 @@
 --               (Invite.clientEvent), each stage at most Invite.StageCap times a session, logged; nothing granted or saved.
 -- Everything runs on its own protected connection: an error here never reaches a round or a save.
 --   Invite  value 1 (the recipients for `sent`); f1 stage, f2/f3 as above.
+-- Retention slice 10, the Friend Egg (SLICE7-PLAN 10.2, 10.3; the architect table 10.1-10.7 wins), Onboard
+-- `invitereward` (default OFF on live, on in the beta and Studio). On a save that holds its own invite record:
+--   Credit      the invitee's own egg once the save has graduated and the pair are friends (at the join, `f`, or now):
+--               Hatching.inviteCredit (a full bank of Cap leaves it owed). No account-age gate (plan 10.2).
+--   Send        the inviter's egg on a later game day AND 16 h after the record (architect 10.3), the invitee's account
+--               7+ days old (younger: owed, checked again every session) and the pair friends now (false or an error:
+--               owed, never refused). Architect 10.2: the Mailbox append first (Mailbox:append(by, inv:<me>), dedupes
+--               on the op), then one write sets paid.sent (Hatching.inviteSent); a failed append or mark retries later.
+--               After the append, the MessagingService nudge (d.nudge, MailHost) tells the inviter's server, if any.
+--   Toast       the board attribute FriendEgg (JSON {s, side = "invitee" | "inviter", n = the friend's display name}),
+--               one-shot; MailHost uses Host:toast for the inviter's side. handle.inviteFromName carries the latest
+--               source's name for the snapshot (`public.invite.from`, the rack tile's line).
+--   FriendEgg   value 1; f1 whose egg ("invitee" | "inviter"), f2 credited | sent | young | notFriends | full, f3 for
+--               credited "join" | "now" (when the pair were friends), for sent the game days since the record.
+-- Studio has no friends graph for test ids: there every friends check answers yes (Host.StudioFriends).
 local RunService=game:GetService("RunService")
 local Players=game:GetService("Players")
 local HttpService=game:GetService("HttpService")
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Onboard=require(Shared.Onboard)
 local Invite=require(Shared.Invite)
+local Daily=require(Shared.DailyContracts)
+local Teach=require(Shared.TeachMarks)
 local InviteState=require(script.Parent.InviteState)
 local TestUnlock=require(script.Parent.TestUnlock)
 
@@ -36,6 +53,10 @@ Host.CheckEvery=1
 Host.QuietSeconds=3
 Host.RetrySeconds=2
 Host.GiveUpSeconds=60
+-- Slice 10
+Host.SendRetrySeconds=300   -- a failed append (Full, Broken, the store) tries again after this, this session too
+Host.FriendRetrySeconds=600 -- a "not friends" (or failed) answer is asked again after this
+Host.StudioFriends=true     -- Studio: every friends check is yes (test ids have no friends graph)
 Host.ReadTries=10
 Host.ReadEvery=1
 Host.Retry=table.freeze({Busy=true,Pending=true,Retrying=true,RevisionChanged=true,Unavailable=true})
@@ -88,6 +109,7 @@ function Host:inServer(userId)
 end
 function Host:friends(player,userId)
 	if self.d.friends then return self.d.friends(player,userId)end
+	if Host.StudioFriends and RunService:IsStudio()then return true end
 	local ok,yes=pcall(player.IsFriendsWithAsync,player,userId)
 	return if ok then yes==true else nil
 end
@@ -121,7 +143,15 @@ function Host:step()
 		if self.d.boards[board.player]~=board then self.records[board]=nil end
 	end
 	for _,board in pairs(self.d.boards)do
-		if not board.closing then self:check(board,now)end
+		if not board.closing then
+			self:check(board,now)
+			-- slice 10: its own pcall per board (a fault here never stops slice 7's join path)
+			local rec=self.records[board]
+			if rec and(rec.rewardErrors or 0)<Host.MaxErrors then
+				local ok,problem=pcall(self.reward,self,board,now)
+				if not ok then rec.rewardErrors=(rec.rewardErrors or 0)+1;warn("[Invite] reward: "..tostring(problem))end
+			end
+		end
 	end
 end
 function Host:read(board,rec,now)
@@ -155,8 +185,8 @@ function Host:check(board,now)
 		self:land(board,rec)
 	end
 	if rec.recordDone or rec.running or now<rec.after then return end
-	if not Host.recordDue({on=self:on("invitedby"),newSave=rec.newSave,stored=board.nursery.state.invite~=nil,ref=rec.ref})then
-		if board.nursery.state.invite~=nil or not rec.newSave then rec.recordDone=true end
+	if not Host.recordDue({on=self:on("invitedby"),newSave=rec.newSave,stored=InviteState.recorded(board.nursery.state),ref=rec.ref})then
+		if InviteState.recorded(board.nursery.state)or not rec.newSave then rec.recordDone=true end
 		return
 	end
 	if rec.f==nil then
@@ -193,6 +223,169 @@ function Host:check(board,now)
 	if reason=="AlreadyRecorded"or reason=="InvalidInvite"then rec.recordDone=true;return end
 	rec.after=now+(if Host.Retry[reason]then Host.RetrySeconds else Host.GiveUpSeconds)
 end
+-- ── Slice 10: the Friend Egg ───────────────────────────────────────────────────────────────────────────────────────
+function Host:now(board)
+	if self.d.now then return self.d.now()end
+	return board.nursery.adapter.now()
+end
+function Host:accountAge(player)
+	if self.d.accountAge then return self.d.accountAge(player)end
+	local age=0
+	pcall(function()age=player.AccountAge end)
+	return if type(age)=="number"then age else 0
+end
+function Host:mailbox()
+	if self.d.mailbox then return self.d.mailbox end
+	return require(script.Parent.Mailbox).shared()
+end
+-- The same rules as the record's write: a quiet window, never mid-round, never busy or pending.
+function Host:writable(board,now)
+	local d=self.d
+	local quiet=now-(board.lastNurseryCommand or-math.huge)>=Host.QuietSeconds
+	local settled=board.mode=="Room"or(board.round~=nil and board.round.over==true)
+	return quiet and settled and d.canProgress(board)and not board.nurseryBusy and not board.nursery.busy and not board.nursery.pending
+		and not board.payoutPending
+end
+-- One save write on the board's handle. -> ok, reason (a failure sets rw.after for the retry).
+function Host:write(board,rw,now,name)
+	rw.running=true
+	board.nurseryBusy=true
+	local fn=self.d.nursery[name]
+	local called,ok,reason=pcall(fn,board.nursery,rw.friends==true)
+	board.nurseryBusy=false
+	rw.running=false
+	if not called then
+		warn("[Invite] "..name..": "..tostring(ok))
+		rw.after=now+Host.GiveUpSeconds
+		return false,"Error"
+	end
+	if not ok then rw.after=now+(if Host.Retry[reason]then Host.RetrySeconds else Host.GiveUpSeconds)end
+	return ok,reason
+end
+function Host:publish(board)
+	if self.d.publishNursery then pcall(self.d.publishNursery,board)end
+	if self.d.publishState then pcall(self.d.publishState,board)end
+end
+-- `FriendEgg` once a session per (side, outcome) for the waits; always for credited / sent.
+function Host:logEgg(player,rw,side,outcome,f3,once)
+	if once then
+		local key=side..":"..outcome
+		if rw.logged[key]then return end
+		rw.logged[key]=true
+	end
+	local Economy=self.d.economy
+	if not Economy then return end
+	local ok,problem=pcall(function()Economy.event(player,"FriendEgg",1,{side,outcome,f3})end)
+	if not ok then warn("[Invite] FriendEgg event: "..tostring(problem))end
+end
+-- Ask IsFriendsWithAsync(by) in its own thread (it yields); rw.friends true | false, asked again after FriendRetrySeconds.
+function Host:askFriends(board,rw,by,now)
+	if rw.asking or rw.friends==true or(rw.friendsAt and now-rw.friendsAt<Host.FriendRetrySeconds)then return end
+	rw.asking=true
+	self.spawn(function()
+		local yes=self:friends(board.player,by)
+		rw.friends=yes==true
+		rw.friendsAt=self.clock()
+		rw.asking=false
+	end)
+end
+-- The one-shot toast (both sides) and the snapshot's name: FriendEgg {s, side, n}; handle.inviteFromName.
+function Host:toast(board,side,userId)
+	self.spawn(function()
+		local name=self:name(userId)
+		if self.d.boards[board.player]~=board or board.closing then return end
+		if name then board.nursery.inviteFromName=name end
+		self.seq+=1
+		pcall(function()
+			board.folder:SetAttribute("FriendEgg",HttpService:JSONEncode({s=self.seq,side=side,n=name}))
+		end)
+		self:publish(board)
+	end)
+end
+-- The snapshot's name for a banked egg's latest source (once per source a session).
+function Host:resolveName(board,rw,view)
+	if view.eggs<1 then return end
+	local source=InviteState.source(view)
+	if not source or rw.nameId==source then return end
+	rw.nameId=source
+	self.spawn(function()
+		local name=self:name(source)
+		if not name or self.d.boards[board.player]~=board or board.closing then return end
+		board.nursery.inviteFromName=name
+		self:publish(board)
+	end)
+end
+function Host:reward(board,now)
+	-- review 3: Studio on the live place never credits or sends (MailHost.fenced: BetaDefaults turn the switch on there)
+	if not self:on("invitereward")or not loaded(board)or require(script.Parent.MailHost).fenced(self.d.env)then return end
+	local rec=self:record(board)
+	local rw=rec.reward
+	if not rw then rw={after=-math.huge,sendAfter=-math.huge,logged={}};rec.reward=rw end
+	local state=board.nursery.state
+	local view=InviteState.read(state)
+	self:resolveName(board,rw,view)
+	if rw.running or now<rw.after or not view.by then return end
+	local player=board.player
+	-- The invitee's own egg (plan 10.2; architect 10.4)
+	local due,why=InviteState.creditDue(view,{graduated=Teach.graduated(state.teachMask),friends=rw.friends})
+	if why=="friends"then self:askFriends(board,rw,view.by,now)
+	elseif why=="full"then self:logEgg(player,rw,"invitee","full","bank",true)end
+	if due=="credit"then
+		if not self:writable(board,now)then return end
+		local ok=self:write(board,rw,now,"inviteCredit")
+		if self.d.boards[player]~=board then return end
+		if ok then
+			self:logEgg(player,rw,"invitee","credited",if view.f==1 then "join"else "now")
+			self:toast(board,"invitee",view.by)
+			self:publish(board)
+		end
+		return
+	end
+	-- The inviter's egg (plan 10.3; architect 10.2, 10.3)
+	local at=self:now(board)
+	local today=Daily.dayOf(at)
+	if not InviteState.sendDue(view,today,at)then return end
+	if rw.appended then
+		if not self:writable(board,now)then return end
+		local ok,reason=self:write(board,rw,now,"inviteSent")
+		if self.d.boards[player]~=board then return end
+		if ok or reason=="AlreadySent"then
+			rw.appended=false
+			if ok then
+				local days=(InviteState.dayNumber(today)or 0)-(InviteState.dayNumber(view.day)or 0)
+				self:logEgg(player,rw,"inviter","sent",tostring(days))
+				self:publish(board)
+			end
+		end
+		return
+	end
+	if rw.appending or now<rw.sendAfter then return end
+	if self:accountAge(player)<InviteState.AgeDays then
+		self:logEgg(player,rw,"inviter","young","owed",true)
+		rw.sendAfter=now+Host.SendRetrySeconds
+		return
+	end
+	if rw.friends~=true then
+		if rw.friends==false then self:logEgg(player,rw,"inviter","notFriends","owed",true)end
+		self:askFriends(board,rw,view.by,now)
+		return
+	end
+	rw.appending=true
+	local by=view.by
+	local item=InviteState.item(player.UserId,at)
+	self.spawn(function()
+		local called,ok,reason=pcall(function()return self:mailbox():append(by,item)end)
+		rw.appending=false
+		if called and ok then
+			rw.appended=true
+			if self.d.nudge then pcall(self.d.nudge,by)end
+		else
+			rw.sendAfter=self.clock()+Host.SendRetrySeconds
+			if not called or reason=="Broken"then warn("[Invite] mailbox append: "..tostring(if called then reason else ok))end
+		end
+	end)
+end
+
 -- The one-shot toasts (Fable's calls 2): the invitee's InviteLanding, and the inviter's InviteJoined while in this server.
 function Host:land(board,rec)
 	self.spawn(function()
@@ -255,6 +448,19 @@ function Host:command(board,message,say)
 		warn("[Invite] /invite clear: "..(if done and ok then "cleared"else tostring(if done then why else ok)))
 		return done and ok==true
 	end
+	-- slice 10: "/invite age": the record 16 h and a game day older (the inviter's send is due at the next check)
+	if command.kind=="age"then
+		if not self.d.canProgress(board)or board.nurseryBusy or board.nursery.busy or board.nursery.pending then warn("[Invite] busy, try again");return false end
+		board.nurseryBusy=true
+		local done,ok,why=pcall(self.d.nursery.betaInviteAge,board.nursery,self.d.env)
+		board.nurseryBusy=false
+		local rec=self.records[board]
+		if rec and rec.reward then rec.reward.after=-math.huge;rec.reward.sendAfter=-math.huge end
+		if done and ok then self:publish(board)end
+		warn("[Invite] /invite age: "..(if done and ok then "the record is 16 h and a day older; the send is checked now"
+			..(if self:on("invitereward")then ""else " (invitereward is off: /onboard invitereward on)")else tostring(if done then why else ok)))
+		return done and ok==true
+	end
 	local id=command.who
 	if type(id)=="string"then
 		local found=Players:FindFirstChild(id)
@@ -282,7 +488,7 @@ function Host:leave(board)
 	local handle=board.nursery
 	if not(board.profileReady==true and handle and handle.state and(handle.status=="Ready"or handle.status=="Retrying"))then return nil end
 	local newSave=if rec.newSave~=nil then rec.newSave else InviteState.newSave(board.profile)and not rec.returning
-	if not Host.recordDue({on=self:on("invitedby"),newSave=newSave,stored=handle.state.invite~=nil,ref=rec.ref})then return nil end
+	if not Host.recordDue({on=self:on("invitedby"),newSave=newSave,stored=InviteState.recorded(handle.state),ref=rec.ref})then return nil end
 	rec.recordDone=true
 	return {ref=rec.ref,f=if rec.f==1 then 1 else 0,label=rec.label}
 end

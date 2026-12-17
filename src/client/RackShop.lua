@@ -182,12 +182,32 @@ function Rack.daysBanked(state,egg)
 	local n=if eggs and Rack.DaysEggs[egg]then tonumber(eggs[egg])else 0
 	return if n and n>=1 and n%1==0 then n else 0
 end
--- Which bank a press of `egg` spends now: "daily" (the weekly Daily egg, the Paint Egg), "days", or nil (a paid press).
--- Never while a gift chain egg waits, never while the egg cannot be hatched (RackDone, ShelfFull: a tease).
+-- Retention slice 10 (the Friend Egg): banked Friend Eggs (public.invite.eggs), a free pull of the Outfit Egg with
+-- bank = "friend" (HatchProgress.rackEgg). 0 with no snapshot key or for any other egg.
+Rack.FriendTile="outfit"
+function Rack.friendBanked(state,egg)
+	if egg~=Rack.FriendTile then return 0 end
+	local invite=type(state)=="table"and state.invite or nil
+	local n=type(invite)=="table"and tonumber(invite.eggs)or 0
+	return if n and n>=1 and n%1==0 then n else 0
+end
+-- Which bank a press of `egg` spends now: "daily" (the weekly Daily egg, the Paint Egg), "days", "friend" (slice 10, the
+-- Outfit Egg) or nil (a paid press). Never while a gift chain egg waits, never while the egg cannot be hatched (RackDone,
+-- ClosetFull, ShelfFull: a tease).
 function Rack.freeBank(state,egg,gift)
 	if gift then return nil end
 	if egg==Rack.DailyTile and Rack.dailyOffer(state,false)then return "daily"end
 	if Rack.daysBanked(state,egg)>=1 and Rack.dailyBlock(state,egg)==nil then return "days"end
+	if Rack.friendBanked(state,egg)>=1 and Rack.dailyBlock(state,egg)==nil then return "friend"end
+	return nil
+end
+-- Slice 10: the Friend Egg's line on the Outfit Egg's pane while its free pull is next: "{count} Friend Eggs waiting"
+-- with 2 or more, else "A Friend Egg from {name}!" when the snapshot has the name (nil: no line).
+function Rack.friendLine(state)
+	local n=Rack.friendBanked(state,Rack.FriendTile)
+	if n>=2 then return Copy.get("friendEgg.more",{count=n})end
+	local from=type(state)=="table"and type(state.invite)=="table"and state.invite.from or nil
+	if n==1 and type(from)=="string"and from~=""then return Copy.get("friendEgg.from",{name=from})end
 	return nil
 end
 -- Does tile `id` wear the FREE sticker (the Daily egg or a Days together egg)?
@@ -390,11 +410,14 @@ function Rack.request(rack,view,id,equip,egg,petId,free,bank)
 		or type(view.poolKey)~="string"then return nil end
 	if free==true then
 		-- slice 6: bank "days" frees the Toy Egg or the Paint Egg (Comeback: the Outfit Egg); no bank: the weekly Daily egg
+		-- slice 10: bank "friend" frees the Outfit Egg only
 		if bank=="days"then
 			if not Rack.DaysEggs[egg]then return nil end
+		elseif bank=="friend"then
+			if egg~=Rack.FriendTile then return nil end
 		elseif egg~=Rack.DailyTile then return nil end
 		return {id=id,egg=egg,petId=pet,day=day,price=0,mode=mode,poolKey=view.poolKey,equip=equip==true,free=true,
-			bank=if bank=="days"then "days"else nil}
+			bank=if bank=="days"or bank=="friend"then bank else nil}
 	end
 	return {id=id,egg=egg,petId=pet,day=day,price=price,mode=mode,poolKey=view.poolKey,equip=equip==true}
 end
@@ -411,13 +434,18 @@ function Rack.action(state,egg,gift)
 	local price=Rack.price(state,egg)or 0
 	if rack.broken==true or view.broken==true then return {text=Copy.get("rack.notReady"),enabled=false}end
 	local dailyBanked=if egg==Rack.DailyTile and not gift then Rack.dailyBanked(state)else 0
-	local banked=dailyBanked+(if not gift then Rack.daysBanked(state,egg)else 0)
+	local banked=dailyBanked+(if not gift then Rack.daysBanked(state,egg)+Rack.friendBanked(state,egg)else 0)
 	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=Copy.get(K.rest),
 		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.wait")else nil}end
 	if view.full==true then return {text=Copy.get(K.fullButton),enabled=false,note=Copy.get(K.full),
 		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.saved")else nil}end
 	if banked>0 then
-		local daysOnly=Rack.freeBank(state,egg,gift)=="days"
+		local bank=Rack.freeBank(state,egg,gift)
+		-- slice 10: a Friend Egg says where it came from (friendEgg.from / friendEgg.more), never the Daily egg's promise
+		if bank=="friend"then
+			return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,friend=true,note=Rack.friendLine(state)}
+		end
+		local daysOnly=bank=="days"
 		return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,promise=if daysOnly then nil else Copy.get("deck.daily.egg.from"),
 			note=if banked>=2 then Copy.get("deck.daily.egg.more",{count=banked})else nil}
 	end
@@ -485,7 +513,7 @@ function Buyer:press(state,petId,equip,egg,gift)
 	local bank=Rack.freeBank(state,egg,gift)
 	local free=bank~=nil
 	local request=view and Rack.request(state.rack,view,self.d.id(),equip,egg,if outfit then nil else(petId or Rack.outPet(state)),free,
-		if bank=="days"then "days"else nil)
+		if bank=="days"or bank=="friend"then bank else nil)
 	if not request then return false,"NotReady"end
 	self.pending={request=request,tries=0,at=self.d.clock(),view=view}
 	self.d.send(request)

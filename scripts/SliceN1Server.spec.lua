@@ -58,6 +58,7 @@ return function(server)
 			{"/together reset",require(server.TogetherState).parse}, -- retention slice 14
 			{"/ping due",require(server.PingState).parse}, -- retention slice 8
 			{"/treat reset",require(server.TreatState).parse}, -- retention slice 11 v1
+			{"/mail claim",require(server.MailHost).parse}, -- retention slice 10: the Mailbox's tests
 			{"/wish",require(server.FindsHost).parseWish}, -- batch 2 lane B: the wishing star
 			{"/golden",require(server.GuestDirector).parseGolden}, -- batch 2 lane B: the golden guest
 			{"/pot seeds 3",require(server.PotState).parse}, -- batch 2 lane A: the sprout pot

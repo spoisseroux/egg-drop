@@ -34,7 +34,8 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	store=true, -- batch 2 lane C: StoreConfig.parse ("/store hatch3 on|off|clear")
 	pot=true, -- batch 2 lane A: PotState.parse ("/pot", "/pot seeds <n>", "/pot ripe|golden|clear")
 	pals=true, -- batch 2 lane A: PalGone.parse ("/pals", "/pals back")
-	treat=true}) -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")
+	treat=true, -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")
+	mail=true}) -- retention slice 10: MailHost.parse ("/mail", "/mail claim", "/mail add <id>")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})
 

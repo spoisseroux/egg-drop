@@ -92,6 +92,7 @@ View.__index = View
 local GiftShop=require(script.Parent.GiftShop)
 View.GiftTile=GiftShop.Tile
 View.GiftPink=Color3.fromHex("#FF6FA8")
+View.FriendCoral=Color3.fromHex("#FF7A59") -- retention slice 10: the Friend Egg's FRIEND ribbon (Fable: warm coral)
 View.GiftDim=.4   -- the other tiles at 60%: a veil of the panel over them (never blocking a tap)
 -- The eggs on the list for this snapshot: liveOrder, with the rack tiles while `rack` is there (RackShop.order: the
 -- Outfit Egg before the Paint Egg; slice 2's Toy Colour Egg after the Toy Egg once a toy is owned, the Deck Egg after
@@ -1551,6 +1552,19 @@ function View:paintGiftTile(n,id,w,h)
   if ring then ring:Destroy()end
   if sticker then sticker:Destroy()end
  end
+ -- Retention slice 10 (Fable's calls 3): a Friend Egg (the Outfit Egg's free pull from the `friend` bank) also wears the
+ -- FRIEND ribbon in warm coral under the FREE sticker; the tile keeps its name and odds. For Fable's render review.
+ local friend=dailyTile~=nil and dailyTile==id and RackShop.freeBank(self.state,id,false)=="friend"
+ local ribbon=n:FindFirstChild("FriendRibbon")
+ if friend then
+  if not ribbon then
+   local chip=Kit.chip(n,UICopy.get("friendEgg.ribbon"),"sticker",22)
+   chip.root.Name="FriendRibbon";chip.set(UICopy.get("friendEgg.ribbon"),"sticker",View.FriendCoral)
+   chip.root.AnchorPoint=Vector2.new(1,0)
+   ribbon=chip.root
+  end
+  ribbon.Position=UDim2.new(0,w-14,0,h/2+16);ribbon.Size=UDim2.fromOffset(72,22)
+ elseif ribbon then ribbon:Destroy()end
  local dim=giftTile~=nil and not mine
  if dim and not veil then
   veil=Kit.frame(n,"GiftVeil",nil,UDim2.new(),UDim2.fromScale(1,1),Kit.Radius.tile);veil.Active=false;veil.ZIndex=n.ZIndex+8

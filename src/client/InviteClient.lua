@@ -22,6 +22,13 @@
 --               graduation for a new save or FindAfter s after the toast for a returning one; gone after FindShow s. A
 --               tap starts the Show me trail to the inviter (ending within TrailArrive studs, after the trail's own time
 --               or TrailMax s, or when the inviter goes into a round or the Park). No arrow, no repeat.
+-- Retention slice 10 (the Friend Egg, Onboard `invitereward`; the server is the truth):
+--   Egg line    offer 1's card gains invite.eggLine under its question while the snapshot's `invite.line` is true (the
+--               switch on and the inviter under 3 paid: never promise what the build will not pay). Offer 3 (the hub's
+--               header button) has no room for a line: not drawn there (Fable to place).
+--   Toasts      the server's one-shot FriendEgg board attribute ({s, side, n}): friendEgg.toast.invitee / .inviter, each
+--               `s` once, on the rail when the garden is free, gated on `invitereward` (not `invite`). No toast for a
+--               waiting or refused egg (there is no such attribute).
 -- Pure rules first (spec-checked), then the controller on injected deps; init.client mounts it.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
@@ -45,7 +52,7 @@ Client.ToastWait=900  -- s a landing toast may wait for a free garden (a new sav
 Client.Every=.5
 Client.MaxErrors=5
 Client.Card=table.freeze({phone=table.freeze({w=360,h=104,text=16,bw=150,bh=40}),desktop=table.freeze({w=440,h=112,text=18,bw=170,bh=44}),
-	bottom=24,rise=8,fadeIn=.24,fadeOut=.16})
+	bottom=24,rise=8,fadeIn=.24,fadeOut=.16,subH=34}) -- subH: slice 10's egg line (two short lines at phone size)
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 -- Has this save been asked (offer 1's latch)? Graduated (the course over)?
@@ -84,11 +91,19 @@ function Client.parse(raw)
 	if type(raw)~="string"or raw==""or #raw>400 then return nil end
 	local ok,v=pcall(HttpService.JSONDecode,HttpService,raw)
 	if not ok or type(v)~="table"or type(v.s)~="number"then return nil end
-	return {s=v.s,n=if type(v.n)=="string"and v.n~=""then v.n else nil,here=v.here==true,id=tonumber(v.id),new=v.new==true}
+	return {s=v.s,n=if type(v.n)=="string"and v.n~=""then v.n else nil,here=v.here==true,id=tonumber(v.id),new=v.new==true,
+		side=if v.side=="inviter"then "inviter"elseif v.side=="invitee"then "invitee"else nil}
+end
+-- Slice 10: the offers' egg line (UICopy invite.eggLine) while the snapshot says so (`invite.line`), else nil.
+function Client.eggLine(state)
+	local invite=type(state)=="table"and state.invite or nil
+	if type(invite)~="table"or invite.line~=true then return nil end
+	return require(Shared.UICopy).get("invite.eggLine")
 end
 -- The toast's UICopy key and vars. kind "landing" (the invitee) or "joined" (the inviter).
 function Client.toastKey(kind,data)
 	local name=data and data.n
+	if kind=="friendEgg"then return(if data and data.side=="inviter"then "friendEgg.toast.inviter"else "friendEgg.toast.invitee"),name end
 	if kind=="joined"then return "invite.land.joined",name end
 	return(if data and data.here then "invite.land.here"else "invite.land.away"),name
 end
@@ -121,7 +136,7 @@ function Client.mount(deps)
 		self.closedLink=self.social.GameInvitePromptClosed:Connect(function(who,ids)self:closed(who,ids)end)
 	end)
 	if deps.board then
-		for _,attr in ipairs({"InviteLanding","InviteJoined"})do
+		for _,attr in ipairs({"InviteLanding","InviteJoined","FriendEgg"})do
 			pcall(function()deps.board:GetAttributeChangedSignal(attr):Connect(function()self:note(attr)end)end)
 			self:note(attr)
 		end
@@ -136,9 +151,10 @@ function Client.mount(deps)
 	self.link=link
 	return self
 end
-function Client:on()
-	if self.d.on then return self.d.on("invite")==true end
-	local ok,on=pcall(function()return require(Shared.Onboard).on("invite")end)
+function Client:on(feature)
+	feature=feature or "invite"
+	if self.d.on then return self.d.on(feature)==true end
+	local ok,on=pcall(function()return require(Shared.Onboard).on(feature)end)
 	return ok and on==true
 end
 function Client:state()
@@ -196,7 +212,7 @@ function Client:note(attr)
 	local raw=self.d.board and self.d.board:GetAttribute(attr)
 	local data=Client.parse(raw)
 	if not data then return end
-	local kind=if attr=="InviteJoined"then "joined"else "landing"
+	local kind=if attr=="InviteJoined"then "joined"elseif attr=="FriendEgg"then "friendEgg"else "landing"
 	local key=kind..":"..data.s
 	if self.seen[key]then return end
 	self.seen[key]=true
@@ -256,7 +272,8 @@ function Client:stepPal(now)
 		if invite then self:prompt("pal")end
 	end
 	self.cardDone=done
-	pcall(card.show,UICopy.get("invite.pal.title"),UICopy.get("invite.go"),UICopy.get("invite.later"),function()done(true)end,function()done(false)end)
+	pcall(card.show,UICopy.get("invite.pal.title"),UICopy.get("invite.go"),UICopy.get("invite.later"),function()done(true)end,function()done(false)end,
+		Client.eggLine(self:state())) -- slice 10: the egg line under the question, while the snapshot says so
 end
 function Client:positions()
 	if self.d.positions then return self.d.positions()end
@@ -292,7 +309,7 @@ function Client:stepToasts(now)
 	local head=self.queue[1]
 	if not head then return end
 	if now-head.at>Client.ToastWait then table.remove(self.queue,1);return end
-	if not self:on()or not self:free()then return end
+	if not self:on(if head.kind=="friendEgg"then "invitereward"else "invite")or not self:free()then return end
 	table.remove(self.queue,1)
 	local key,name=Client.toastKey(head.kind,head.data)
 	self:rail(copy(key,name),nil,nil,"invite:"..head.kind..":"..head.data.s)
@@ -354,7 +371,7 @@ end
 function Client.drawer(playerGui,reduced)
 	local api={}
 	local gui
-	function api.show(text,go,later,onGo,onLater)
+	function api.show(text,go,later,onGo,onLater,sub)
 		if gui then gui:Destroy()end
 		if not playerGui then return end
 		local Kit=require(script.Parent.DeckKit)
@@ -365,6 +382,9 @@ function Client.drawer(playerGui,reduced)
 		local root=Instance.new("Frame");root.Name="Card";root.AnchorPoint=Vector2.new(.5,1)
 		local goal=UDim2.new(.5,0,1,-Client.Card.bottom)
 		local still=reduced and reduced()==true
+		-- slice 10: the egg line adds one small row under the question
+		local subH=if type(sub)=="string"and sub~=""then Client.Card.subH else 0
+		size={w=size.w,h=size.h+subH,text=size.text,bw=size.bw,bh=size.bh}
 		root.Position=if still then goal else goal+UDim2.fromOffset(0,Client.Card.rise);root.Size=UDim2.fromOffset(size.w,size.h)
 		local okFill,fill=pcall(Kit.color,"panel")
 		root.BackgroundColor3=if okFill and typeof(fill)=="Color3"then fill else Color3.fromHex("#2B2A5E");root.BorderSizePixel=0
@@ -372,8 +392,15 @@ function Client.drawer(playerGui,reduced)
 		local stroke=Instance.new("UIStroke");stroke.Color=Color3.fromHex("#15143A");stroke.Thickness=2;stroke.Parent=root
 		local label=Instance.new("TextLabel");label.Name="Text";label.BackgroundTransparency=1;label.Text=text
 		label.TextColor3=Color3.new(1,1,1);label.TextSize=size.text;label.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Bold)
-		label.TextTruncate=Enum.TextTruncate.AtEnd;label.Position=UDim2.fromOffset(14,8);label.Size=UDim2.new(1,-28,0,size.h-size.bh-24)
+		label.TextTruncate=Enum.TextTruncate.AtEnd;label.Position=UDim2.fromOffset(14,8);label.Size=UDim2.new(1,-28,0,size.h-subH-size.bh-24)
 		label.Parent=root
+		if subH>0 then
+			local line=Instance.new("TextLabel");line.Name="EggLine";line.BackgroundTransparency=1;line.Text=sub
+			line.TextColor3=Color3.fromHex("#FFE3D6");line.TextSize=size.text-3;line.TextWrapped=true
+			line.FontFace=Font.new("rbxasset://fonts/families/BuilderSans.json",Enum.FontWeight.Medium)
+			line.TextTruncate=Enum.TextTruncate.AtEnd;line.Position=UDim2.fromOffset(14,8+size.h-subH-size.bh-24)
+			line.Size=UDim2.new(1,-28,0,subH);line.Parent=root
+		end
 		root.Parent=gui
 		local gap=12
 		local left=(size.w-size.bw*2-gap)/2
