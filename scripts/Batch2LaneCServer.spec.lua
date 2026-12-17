@@ -280,7 +280,7 @@ return function(server)
 	test("hatch x3: the pass row; listed only with the switch on and restricted == false; an owner always",function()
 		local pass=StoreCatalog.PassByKey.hatch3
 		assert(pass and pass.id==0 and pass.price==99 and pass.name=="Hatch x3"and pass.gate=="hatch3")
-		assert(pass.blurb=="Hatch three eggs in one go. Same eggs, same odds. Forever.")
+		assert(pass.blurb=="Hatch three eggs in one go. Same eggs, same odds. Yours forever.")
 		assert(not StoreCatalog.configured(pass),"id 0: listed but never prompted")
 		assert(not StoreCatalog.listed(pass,false,false,true),"switch off: not listed")
 		assert(not StoreCatalog.listed(pass,false,true,false),"restricted (or unknown): not listed")

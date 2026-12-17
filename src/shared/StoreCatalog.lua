@@ -14,7 +14,7 @@ Store.Passes = table.freeze({
 	-- listed only while Store.hatch3On() (`store_hatch3`, off everywhere until set) and the player's paid random items are
 	-- not restricted (it buys eggs); an owner keeps it listed and working whatever the switch says.
 	table.freeze({ key = "hatch3", id = 0, price = 99, name = "Hatch x3", gate = "hatch3",
-		blurb = "Hatch three eggs in one go. Same eggs, same odds. Forever." }),
+		blurb = "Hatch three eggs in one go. Same eggs, same odds. Yours forever." }),
 })
 
 -- `once` products can be prompted a single time per player (server enforced).

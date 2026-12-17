@@ -177,7 +177,7 @@ ui.colours.panel.standard,Standard,,Menu text; also catalog.MaterialCatalog.ById
 ui.colours.panel.standardLine,The material your pet was born with.,,Menu text
 ui.colours.panel.wear,Paint it,,Menu text
 ui.colours.panel.wearing,Wearing,,Menu text
-ui.colours.reason.Busy,Try again in a moment.,,"Menu text; also ui.colours.reason.Pending, ui.colours.reason.Throttled, ui.onbGift.busy, ui.rack.answer.busy"
+ui.colours.reason.Busy,Try again in a moment.,,"Menu text; also ui.colours.reason.Pending, ui.colours.reason.Throttled, ui.onbGift.busy, ui.pal.busy"
 ui.colours.reason.InvalidPaint,That didn't work. Try again.,,"Menu text; also ui.colours.reason.Oops, ui.rack.answer.oops"
 ui.colours.reason.NotOwned,Find that one in the Customization Egg first.,,Menu text
 ui.colours.reason.NotReady,Not ready yet. Try again later.,,Menu text
@@ -672,7 +672,7 @@ ui.hatch.stat.size.snack,Snack · 2x 120 XP,,Hatch eggs screen
 ui.hatch.stat.today,{count} of {total} left in today's nest,,Hatch eggs screen; e.g. 3 of 12 left in today's nest
 ui.hatch3.button,x3 · {price} ★,,Menu text; e.g. x3 · {price} ★
 ui.hatch3.button2,x2 · {price} ★,,Menu text; e.g. x2 · {price} ★
-ui.hatch3.cancel,Not now,,"Menu text; also ui.invite.later, ui.pal.ask.no, ui.pot.close"
+ui.hatch3.cancel,Not now,,"Menu text; also ui.invite.later, ui.pal.ask.no"
 ui.hatch3.confirm,Hatch 3,,Menu text
 ui.hatch3.confirm2,Hatch 2,,Menu text
 ui.hatch3.line,{price} ★ for three. Same odds as one at a time.,,Menu text; e.g. {price} ★ for three. Same odds as one at a time.
@@ -1253,10 +1253,9 @@ ui.paint.whiteLine,"Free, any time. {pet} goes back to white here. Pots used sta
 ui.pal.ask.line,{name} will go and live in the garden. You can bring them back any time.,,Menu text; e.g. Pet Park will go and live in the garden. You can bring them back any time.
 ui.pal.ask.title,Say goodbye to {name}?,,Menu text; e.g. Say goodbye to Pet Park?
 ui.pal.ask.yes,Say goodbye,,Menu text; also ui.pal.goodbye
-ui.pal.back,Welcome back,,Menu text
+ui.pal.back,Bring back,,Menu text
 ui.pal.backDone,{name} is back!,,Menu text; e.g. Pet Park is back!
 ui.pal.bring,Bring along,,Menu text
-ui.pal.busy,Not just now. Try again in a moment.,,Menu text; also ui.pot.busy
 ui.pal.chip.garden,In the garden,,Menu text
 ui.pal.chip.resting,Resting,,Menu text
 ui.pal.chip.withYou,With you,,Menu text
@@ -1301,7 +1300,7 @@ ui.pool3.charm.heart.rule,Finish the Wardrobe page in the book,,Menu text
 ui.pool3.charm.leaf.rule,Collect 14 daily stamps,,Menu text
 ui.pool3.charm.star.rule,Claim 4 weekly bonuses,,Menu text
 ui.pot.far,Come a little closer.,,Menu text; also ui.treat.far
-ui.pot.foot,It grows while you are away. It waits for you.,,Menu text
+ui.pot.foot,It grows while you're away. It waits for you.,,Menu text
 ui.pot.fruit.berry,Berry,,Menu text; also catalog.BallThemes.ById.bubblegum.names.1
 ui.pot.fruit.golden,Golden fruit,,Menu text
 ui.pot.fruit.pear,Pear,,Menu text
@@ -1312,7 +1311,7 @@ ui.pot.fruitLow.pear,pear,,Menu text
 ui.pot.fruitLow.sunset,night fruit,,Menu text
 ui.pot.growing,{fruit} · ripe in {time},,Menu text; e.g. {fruit} · ripe in {time}
 ui.pot.info,"Seeds come from your first round each day, from finds, and from long naps away.",,Menu text
-ui.pot.none,No seeds yet. Play a round on your Pocket Deck to find one.,,Menu text
+ui.pot.none,No seeds yet. Your first Pocket Deck round each day has one.,,Menu text
 ui.pot.pick,Pick it!,,Menu text; also ui.pot.prompt.pick
 ui.pot.picked,{fruit}! +{stars} ★,,Menu text; e.g. {fruit}! +{stars} ★
 ui.pot.prompt.look,Look,,Menu text
@@ -1324,7 +1323,7 @@ ui.pot.row.night,Night fruit · 8 hours,,Menu text
 ui.pot.row.quick,Quick berry · 20 min,,Menu text
 ui.pot.row.slow,Slow pear · 4 hours,,Menu text
 ui.pot.seed,+1 seed,,Menu text
-ui.pot.seeds,Seeds: {n}. How long shall it grow?,,Menu text; e.g. Seeds: {n}. How long shall it grow?
+ui.pot.seeds,Seeds: {n}. How long should it grow?,,Menu text; e.g. Seeds: {n}. How long should it grow?
 ui.pot.stat.energy,Energy,,Menu text; also ui.stats.name.energy
 ui.pot.stat.heart,Heart,,"Menu text; also ui.stats.name.heart, ui.treat.sticker.heart, catalog.PetCharmCatalog.ById.heart.name, catalog.BookCatalog.Pages.charms.items.4.name"
 ui.pot.stat.power,Power,,Menu text; also ui.stats.name.power
@@ -1333,7 +1332,7 @@ ui.pot.stat.speed,Speed,,Menu text; also ui.stats.name.speed
 ui.pot.teach,{name} wants to plant something. Tap the pot!,,Menu text; e.g. Pet Park wants to plant something. Tap the pot!
 ui.pot.time.hours,{n} h,,Menu text; e.g. {n} h
 ui.pot.time.minutes,{n} min,,Menu text; e.g. {n} min
-ui.pot.time.now,now,,Menu text
+ui.pot.time.now,a moment,,Menu text
 ui.pot.title,Sprout pot,,Menu text
 ui.pot.value,+{xp} {stat} · {stars} ★,,Menu text; e.g. +{xp} {stat} · {stars} ★
 ui.qa.coach.sayHi,Say hi to {pet},,Menu text; e.g. Say hi to Bear
@@ -2157,7 +2156,7 @@ catalog.QuestCatalog.ById.w_tier4_hard3.title,Tier IV in 3 Hard rounds,,Catalogu
 catalog.QuestCatalog.ById.w_wins12.title,Win 12 rounds,,Catalogue QuestCatalog (title)
 catalog.StoreCatalog.PassById.2078804439.blurb,+1 Star for every finished round. Thank you!,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.PassById.2078960411.blurb,Double Stars from every round and quest. Forever.,,Catalogue StoreCatalog (blurb)
-catalog.StoreCatalog.PassByKey.hatch3.blurb,"Hatch three eggs in one go. Same eggs, same odds. Forever.",,Catalogue StoreCatalog (blurb)
+catalog.StoreCatalog.PassByKey.hatch3.blurb,"Hatch three eggs in one go. Same eggs, same odds. Yours forever.",,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.PassByKey.hatch3.name,Hatch x3,,Catalogue StoreCatalog (name)
 catalog.StoreCatalog.ProductById.3730431023.blurb,40 Stars to get your garden going. One per player.,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.ProductById.3730431023.name,Starter pack,,Catalogue StoreCatalog (name)

@@ -50,7 +50,7 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 
 ## Decisions for Spencer (collected, asked once at the hand-off)
 
-- Batch 2: golden guest has no odds; wish pays XP; pot payouts; goodbye never deletes; the 99 line; badges; the word "Sprout"; the golden guest's name; create the Hatch x3 pass (99 R$).
+- Batch 2: golden guest has no odds; wish pays XP; pot payouts; goodbye never deletes; the 99 line; badges; the word "Sprout"; the golden guest's name (Fable picked "Golden Waffle"; alternates Golden Crumpet, Marmalade Sunday); the guest is a Blip (build) vs the Bunny (brief); whether the pot hides its Stars once the day's 8 are paid (today it can read "+0 ★"); create the Hatch x3 pass (99 R$). Fable's copy notes: FABLE-COPY-REVIEW-2.md.
 - Slice 10: register the RTBF key pattern `u_{UserId}` for `Mailbox_v1` in Creator Hub; a second account for the two-account test; keep or drop `/mail add`.
 - Slice 10's five questions (inviter trigger, invitee age gate, invite line, banner line, second account).
 - Whistle: dropped from the dock (edge chip kept); he didn't pick, so this is the default.

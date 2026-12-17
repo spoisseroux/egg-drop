@@ -234,7 +234,7 @@ function Ctrl:rail(key,text,icon)
 	if self.d.rail then pcall(self.d.rail,text);return end
 	pcall(function()
 		local gui=Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		require(script.Parent.NotificationRail).enqueue(gui,key,{text=text,icon=icon or "•",priority=-1,duration=Client.LineSeconds})
+		require(script.Parent.NotificationRail).enqueue(gui,key,{text=text,icon=icon or "•",priority=-1,duration=Client.LineSeconds,fit=true})
 	end)
 end
 function Ctrl:petName()

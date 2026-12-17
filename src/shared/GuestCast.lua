@@ -62,9 +62,9 @@ Cast.Rows=table.freeze({
 -- brings it in on its own schedule (a golden day, its own 120 s leave); ById and Index carry it so the schedule, the
 -- client and the tap card read it like any guest. Every look is hatchable: Honey (the catalogue's nearest to #F0B429),
 -- Lemon Chiffon (the nearest cream), the Metallic finish, the Golden Flower Crown. Its name is Fable's to pick ("Honey" +
--- "Bun" do not exist as pieces): "Golden Biscuit" holds the place (FLAGGED for Fable). Never Glimmer, never sold.
+-- "Bun" do not exist as pieces): Fable picked "Golden Waffle" (FABLE-COPY-REVIEW-2; Spencer may still rename). Never Glimmer, never sold.
 Cast.Special=table.freeze({
-	golden=row({id="golden",name={"golden","biscuit"},species="blip",main="honey",secondary="lemon_chiffon",finish="metallic",
+	golden=row({id="golden",name={"golden","waffle"},species="blip",main="honey",secondary="lemon_chiffon",finish="metallic",
 		outfit={"flowercrown_golden"},role="wander",home="lawn",pose="stand",stay=.2,night="awake",special=true}),
 })
 function Cast.isSpecial(id)return type(id)=="string"and Cast.Special[id]~=nil end

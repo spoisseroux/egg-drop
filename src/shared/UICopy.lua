@@ -1194,23 +1194,23 @@ Table.golden={chat="✨ A golden guest is visiting the garden!",title="You met t
 -- 8, teach 48, info 80). `fruit`, `fruitLow`, `time`, `stat`, `far`, `busy`, `pick` and `close` are Opus's, for Fable's
 -- review (the names the lines fill in, and a refused tap). {name} is the pet's catalogue name, never typed text.
 Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Sprout pot",
- seeds="Seeds: {n}. How long shall it grow?",row={quick="Quick berry · 20 min",slow="Slow pear · 4 hours",night="Night fruit · 8 hours",
- golden="Golden fruit · 8 hours"},value="+{xp} {stat} · {stars} ★",none="No seeds yet. Play a round on your Pocket Deck to find one.",
- growing="{fruit} · ripe in {time}",foot="It grows while you are away. It waits for you.",rim="Every 5th night fruit is golden.",
+ seeds="Seeds: {n}. How long should it grow?",row={quick="Quick berry · 20 min",slow="Slow pear · 4 hours",night="Night fruit · 8 hours",
+ golden="Golden fruit · 8 hours"},value="+{xp} {stat} · {stars} ★",none="No seeds yet. Your first Pocket Deck round each day has one.",
+ growing="{fruit} · ripe in {time}",foot="It grows while you're away. It waits for you.",rim="Every 5th night fruit is golden.",
  ripe="{name}'s {fruit} is ripe!",seed="+1 seed",teach="{name} wants to plant something. Tap the pot!",
  info="Seeds come from your first round each day, from finds, and from long naps away.",
  fruit={berry="Berry",pear="Pear",sunset="Night fruit",golden="Golden fruit"},
  fruitLow={berry="berry",pear="pear",sunset="night fruit",golden="golden fruit"},
- time={hours="{n} h",minutes="{n} min",now="now"},stat={heart="Heart",power="Power",energy="Energy",jump="Jump",speed="Speed",smarts="Smarts"},
- far="Come a little closer.",busy="Not just now. Try again in a moment.",pick="Pick it!",close="Not now",
+ time={hours="{n} h",minutes="{n} min",now="a moment"},stat={heart="Heart",power="Power",energy="Energy",jump="Jump",speed="Speed",smarts="Smarts"},
+ far="Come a little closer.",busy="Try again in a moment.",pick="Pick it!",close="Close",
  picked="{fruit}! +{stars} ★"}
 -- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2.md 7.1, Fable's words and caps: chips 10/14/10, bring 12, header 10,
 -- goodbye 12, ask.title 34, ask.line 76, ask.no 8, ask.yes 12, gone 30, back 12). `hold`, `busy` and `backDone` are Opus's,
 -- for Fable's review. {name} is the pal's shown name (its NameCatalog pieces, else the species).
 Table.pal={chip={withYou="With you",garden="In the garden",resting="Resting"},bring="Bring along",header="Your pals",
  goodbye="Say goodbye",ask={title="Say goodbye to {name}?",line="{name} will go and live in the garden. You can bring them back any time.",
- no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Welcome back",hold="Hold to say goodbye",
- busy="Not just now. Try again in a moment.",backDone="{name} is back!"}
+ no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Bring back",hold="Hold to say goodbye",
+ busy="Try again in a moment.",backDone="{name} is back!"}
 -- Batch 2 lane C (FABLE-BRIEFS-2.md 3.1, 4.3 and 8.1; Fable's words and caps: rareLook.line 36, levelTopup.say99 via the
 -- chat queue, hatch3 button 12 / title 24 / line 52 / summary 14 / need 14). The inspect card's Rarest line ("Rarest:
 -- Pearl finish · Sparkle"; a finish says "finish", a colour or an outfit piece its own name), the level-99 chat line in

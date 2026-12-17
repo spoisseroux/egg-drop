@@ -129,7 +129,7 @@ function Wish:rail(text)
 	if self.d.rail then self.d.rail(text);return end
 	pcall(function()
 		local Rail=require(script.Parent.NotificationRail)
-		Rail.enqueue(script,"wish:rail",{text=text,icon="✨",duration=5})
+		Rail.enqueue(script,"wish:rail",{text=text,icon="✨",duration=5,fit=true})
 	end)
 end
 function Wish:tick()
