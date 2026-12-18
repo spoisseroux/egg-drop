@@ -19,9 +19,10 @@ local Bounds=require(Shared.IslandBounds)
 
 local Settings={
 	Grid=6,          -- candidate spacing (studs)
-	Spots=40,        -- spots to keep, anchors included
-	MinGap=8,        -- no two spots closer than this
-	EdgeReach=24,    -- the longest straight walk between two spots
+	Spots=160,       -- spots to try, anchors included (2026-12-18: 40 left the arrival with no edge: 1 spot kept)
+	MinGap=7,        -- no two spots closer than this
+	EdgeReach=18,    -- the longest straight walk between two spots (short walks pass the bumpy ground far more often)
+	ArrivalRing=8,   -- six anchors this far round the arrival spot, so the arrival always has near neighbours
 	Step=2,          -- an edge is walked every this many studs
 	Slope=.7,        -- the most a step may climb (validWander's own anchor slack)
 	Rays=8,          -- directions for a spot's clear radius
@@ -93,6 +94,10 @@ assert(spotOk(arrival,true),"the arrival point fails validWander: move Routes.Ar
 take(arrival,"arrival")
 -- anchors first: beside each rest anchor, each ball home, the lamps and the arrival path's outer half
 local anchors={}
+for k=0,5 do
+	local angle=k*math.pi/3
+	table.insert(anchors,Vector2.new(route[1].X+math.cos(angle)*Settings.ArrivalRing,route[1].Y+math.sin(angle)*Settings.ArrivalRing))
+end
 for _,rest in ipairs(Layout.RestAnchors)do
 	for k=0,5 do
 		local angle=k*math.pi/3
