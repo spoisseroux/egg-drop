@@ -24,6 +24,8 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 - [x] Rare pets look rare across the garden (a8b15313, Alive `rarelook`).
 - [x] Share prompt after a rare hatch (R1) (CaptureService, built in, no off-platform reward).
 
+- [x] Clip director v1 (Spencer 2026-12-18): `/clip` owner tool for recording TikToks and trailers (CLIP-DIRECTOR-PLAN.md). [ ] v2: glimmer armed, triple, dusk, deck round replay.
+
 ## Retention slices
 
 - [x] Slice 8 (42033ac6, dark): pings (never for under-13s; Creator Hub templates are Spencer's: default off).
@@ -54,4 +56,5 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 - Slice 10: register the RTBF key pattern `u_{UserId}` for `Mailbox_v1` in Creator Hub; a second account for the two-account test; keep or drop `/mail add`.
 - Slice 10's five questions (inviter trigger, invitee age gate, invite line, banner line, second account).
 - Whistle: dropped from the dock (edge chip kept); he didn't pick, so this is the default.
+- Clip director (Fable's three): may a Hatch x3 clip be posted; the Glimmer 1 in 500 and Glimmer live before any Glimmer clip; your avatar in `dusk` or the pal alone.
 - Live ships, the store listing, ads, spend, Creator Hub strings and products.

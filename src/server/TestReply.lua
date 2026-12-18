@@ -35,7 +35,8 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	pot=true, -- batch 2 lane A: PotState.parse ("/pot", "/pot seeds <n>", "/pot ripe|golden|clear")
 	pals=true, -- batch 2 lane A: PalGone.parse ("/pals", "/pals back")
 	treat=true, -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")
-	mail=true}) -- retention slice 10: MailHost.parse ("/mail", "/mail claim", "/mail add <id>")
+	mail=true, -- retention slice 10: MailHost.parse ("/mail", "/mail claim", "/mail add <id>")
+	clip=true}) -- clip director v1: ClipShots.parse ("/clip list | <id> | reel | clean | frame | stop")
 -- Roblox's own chat commands: never answered.
 Reply.Roblox=table.freeze({e=true,emote=true,w=true,whisper=true,mute=true,unmute=true,help=true,console=true,t=true,team=true})
 

@@ -7880,6 +7880,8 @@ do
   roomView.den=clientUI.den -- its prompts count as a station in reach (the pet's E steps aside)
  end)
  if not ok then warn("[Den] not mounted: "..tostring(problem))end
+ -- Clip director v1 (CLIP-DIRECTOR-PLAN Revision 1): the owner's /clip takes; attach does nothing off the beta place and Studio.
+ if script:FindFirstChild("ClipDirector")then local okClip,Clip=pcall(require,script.ClipDirector);if okClip then clientUI.clipDirector=select(2,pcall(Clip.attach,{clientUI=clientUI,roomView=roomView}))end end
 end
 layout()
 updateHud()

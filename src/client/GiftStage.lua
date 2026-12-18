@@ -42,6 +42,16 @@ Stage.PopCue=table.freeze({name="egg_select",speed=1.3,volume=.55})
 local current=nil -- the open stage's entry
 
 function Stage.isOpen()return current~=nil end
+-- Clip director v1 (/clip stop, a take's end): the open stage, as a token (nil: none), and its close. dismiss(token)
+-- closes only that stage (a newer real reveal is left alone; nil closes whatever is open): torn down as a lost gui, so
+-- its closed() runs (never seen()). -> true when it closed one.
+function Stage.openToken()return current end
+function Stage.dismiss(token)
+	local entry=current
+	if not entry or(token~=nil and token~=entry)then return false end
+	entry.lose("lost")
+	return true
+end
 -- The daily rack (ROTATION-BRIEF 3 and 4, switch daily_rack): two wearable records play here too, on the Customization
 -- Egg's shell (the machine drops it as "Hue") with the pet wearing the item (HatchDisplayItem's wearable pet, tier from
 -- its rarity): `outfit` (the Outfit gift: worn by the server already, one key "So cute!") and `rack` (a paid Outfit Egg

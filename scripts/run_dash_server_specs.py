@@ -427,6 +427,10 @@ CLIENT += ["PolishBugs"]
 CLIENT += ["Batch2LaneCClient"]
 # Batch 2 lane B: the wishing star on my screen (WishClient) and cute moments 2a (the peeker, hat gust, fountain splash).
 CLIENT += ["WishClient", "Moments2Client"]
+# Clip director v1 (artifacts/handoff-2026-12/CLIP-DIRECTOR-PLAN.md, Revision 1): the takes as data, the camera solver,
+# the server's /clip host, and the clean feed's ledger.
+SPECS += ["ClipShots", "ClipCamera", "ClipHost"]
+CLIENT += ["ClipFeed"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -654,6 +658,10 @@ def client_modules():
     out["client/PotClient"] = (ROOT / "src/client/PotClient.lua").read_text(encoding="utf-8")
     # Batch 2 lane A: pet slots part A's pure rules (PalServer spec; CompanionsHub requires it).
     out["client/PalChips"] = (ROOT / "src/client/PalChips.lua").read_text(encoding="utf-8")
+    # Clip director v1: the clean feed's pure ledger (ClipFeed spec), and ClipHost's source with init's /clip handler (the
+    # ClipHost spec's "no Nursery.beta call" check).
+    out["client/ClipFeed"] = (ROOT / "src/client/ClipFeed.lua").read_text(encoding="utf-8")
+    out["client/ClipSources"] = clip_sources()
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()
@@ -680,6 +688,21 @@ def grove_fixture():
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_world_grove_assets
     return build_world_grove_assets.fixture_lua(ROOT / "scripts" / "fixtures")
+
+
+def clip_sources():
+    """Clip director v1 (ClipHost spec): ClipHost.lua and init.server's /clip handler as text."""
+    host = (ROOT / "src/server/ClipHost.lua").read_text(encoding="utf-8")
+    init = (ROOT / "src/server/init.server.lua").read_text(encoding="utf-8")
+    start = init.index("-- Clip director v1")
+    stop = init.index("\n\t\tend)\n", init.index("board.clipHost:command(parsed)", start)) + len("\n\t\tend)\n")
+    def quote(text):
+        level = 1
+        while ("]" + "=" * level + "]") in text:
+            level += 1
+        eq = "=" * level
+        return f"[{eq}[\n{text}]{eq}]"
+    return f"return{{host={quote(host)},handler={quote(init[start:stop])}}}"
 
 
 def event_name_scan():

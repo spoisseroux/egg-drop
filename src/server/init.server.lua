@@ -1830,6 +1830,56 @@ local function addPlayer(player)
 				if done and ok then token.done("[Golden] /golden: the golden guest is on its way in") else token.refuse(if done then why else ok) end
 			end)
 		end)
+		-- Clip director v1 (artifacts/handoff-2026-12/CLIP-DIRECTOR-PLAN.md, Revision 1; ClipHost): "/clip list | <id> [part]
+		-- [9x16|16x9] | reel [from <id>] | clean on|off | frame 9x16|16x9|hold|off | stop". Mounted on the first /clip (its
+		-- ClipCue remote, this owner's client only). ClipHost checks the place again; no Nursery beta function, no save write.
+		player.Chatted:Connect(function(message)
+			local shots = ReplicatedStorage.Shared:FindFirstChild("ClipShots") -- stripped from a launch build
+			pcall(reply.run, message, shots and require(shots).parse(message), function(token, parsed)
+				if boards[player] ~= board or board.closing then token.refuse("Closing"); return end
+				if not script:FindFirstChild("ClipHost") then token.refuse("not in this build"); return end
+				board.clipHost = board.clipHost or require(script.ClipHost).mount({
+					player = player,
+					say = function(text) testRemote:FireClient(player, text) end,
+					on = function(feature) return require(ReplicatedStorage.Shared.Alive).on(feature) end,
+					ready = function(id)
+						if (id == "helmet" or id == "cute") and not garden.moments then return false, "moments are off here" end
+						if id == "golden" then
+							local director = garden.guestDirector
+							if not director then return false, "guests are not running" end
+							if not director:goldenOn() then return false, "the golden guest is off (/alive guests_golden on)" end
+						end
+						if id == "wish" then
+							local finds = garden.findsHost
+							if not finds then return false, "finds are not running" end
+							if not finds:wishOn() then return false, "the wish is off here (/alive wish on; it needs scene and /hour on)" end
+						end
+						return true
+					end,
+					hour = {
+						get = function() return workspace:GetAttribute(require(ReplicatedStorage.Shared.GardenHour).OffsetAttribute) end,
+						set = function(at) return require(script.GardenHourConfig).command("/hour at " .. tostring(at)) == true end,
+						put = function(value) workspace:SetAttribute(require(ReplicatedStorage.Shared.GardenHour).OffsetAttribute, value) end,
+					},
+					moment = function(name)
+						if not garden.moments or boards[player] ~= board then return false, "moments are off here" end
+						return garden.moments:force(player, board, name)
+					end,
+					golden = function()
+						if not garden.guestDirector then return false, "guests are not running" end
+						return garden.guestDirector:goldenNow()
+					end,
+					wish = function()
+						if not garden.findsHost or boards[player] ~= board then return false, "finds are not running" end
+						return garden.findsHost:wishNow(board)
+					end,
+					delay = task.delay,
+				})
+				if not board.clipHost then token.refuse("never on this place"); return end
+				local ok, text = board.clipHost:command(parsed)
+				if ok then token.done(text) else token.refuse(text) end
+			end)
+		end)
 		-- Batch 2 lane C tests (TopupTests): "/store hatch3 on|off|clear" (the Hatch x3 listing switch), "/rarelook" (the
 		-- switches and the shown pet's rarest worn thing and tier), "/level <stat> <n>" (the shown pet's stat at level n:
 		-- the 75 / 99 name pieces, the medal on the name and the level-99 line; Nursery.betaLevel refuses the live place).

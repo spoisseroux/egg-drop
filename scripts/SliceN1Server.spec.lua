@@ -67,6 +67,7 @@ return function(server)
 			{"/level speed 99",require(server.TopupTests).parse}, -- batch 2 lane C: a stat at a level
 			{"/levels topup on",require(server.LevelsConfig).Topup.parse}, -- batch 2 lane C: the level top-up's switch
 			{"/store hatch3 on",require(server.StoreConfig).parse}, -- batch 2 lane C: the Hatch x3 listing switch
+			{"/clip list",require(Shared.ClipShots).parse}, -- clip director v1: the owner's /clip
 			{"/stars 500",function(m)return string.match(m,"^%s*/stars%s+(%d+)%s*$")end},
 			{"/nest ready",function(m)return string.match(m,"^/nest%s+ready%s*$")end},
 		}

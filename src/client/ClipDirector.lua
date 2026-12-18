@@ -1,0 +1,607 @@
+-- Clip director v1, the owner's client (artifacts/handoff-2026-12/CLIP-DIRECTOR-PLAN.md, Revision 1 wins; Fable's
+-- CLIP-DIRECTOR-BRIEF.md gives the shots). The server's ClipHost sends a take on the ClipCue remote (made only in the
+-- owner block: the beta place or Studio); this stages it, directs the camera, keeps the feed clean, asks the server for
+-- the take's own server cues, logs its beats and puts everything back. A test tool: attach() does nothing outside the
+-- beta place and Studio, the remote is watched for (FindFirstChild + ChildAdded, never WaitForChild), and nothing here
+-- sends a save request (grow's growSeen is swapped for a no-op until every staged moment has finished).
+--   camera   never CameraType. CFrame, Focus and FieldOfView written every frame from RenderPriority.Last + 10, so the
+--            machine's capsule shot, PetCamera and the clamp cannot fight it; DECK and GAME beats write nothing. At the
+--            end: unbound, the FOV put back, the CFrame put back once only if the camera is still Custom.
+--   content  hatch: the machine's deliver (the crank, the roll) then GiftStage.show with a staged Common Paint Egg
+--            record (RackShop.stageRecord), no act / landed / seen / closed (nothing reaches the server); dismissed at
+--            the end. glimmer: HatchAnnounceClient.celebrate on this client only. helmet, cute, golden, wish: server
+--            cues. grow: GrowClient's own moment with a no-op send, each stage in turn, then its state put back. pot:
+--            PotClient.drawPlant stepped through the five looks, then the real look drawn again. merge: the deck opened
+--            (the Deck key's own path) and framed by its own camera; Spencer plays the round.
+--   restore  on the take's end, /clip stop, the End key, the character dying, the owner leaving the garden, a refusal:
+--            every restore the take registered runs (last first), then the feed and the camera.
+--   log      one `[ClipMarkers] {json}` print per take: id, shape, staged flags, beat and cue times from the first frame.
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local RunService=game:GetService("RunService")
+local HttpService=game:GetService("HttpService")
+local Director={}
+Director.Remote="ClipCue"
+Director.Step="ClipDirector"
+Director.StopAction="ClipDirectorStop"
+Director.StopKey=Enum.KeyCode.End
+Director.ReelBlack=12   -- s: the reel's black lifts by itself when no next take comes
+Director.DeckWait=5     -- s: merge waits this long for the deck to come up
+Director.PotStep=1.2    -- s between the pot's looks (brief: one look every 1.2 s)
+Director.SkyRise=18     -- studs: the wish's tilt ends this far over the pal
+local D={};D.__index=D
+Director.D=D
+
+local function shared(name)return require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(name))end
+local function try(fn,...)local ok,v=pcall(fn,...);return if ok then v else nil end
+
+-- env: {clientUI, roomView} (init.client's one statement). -> the director, or nil off the beta place and Studio.
+function Director.attach(env)
+	local okPlaces,Places=pcall(shared,"Places")
+	if not okPlaces then return nil end
+	if game.PlaceId==Places.Live then return nil end
+	if game.PlaceId~=Places.Beta and not RunService:IsStudio()then return nil end
+	local self=setmetatable({env=env or {},serial=0,rolling=nil,inReel=false,cleanOn=false},D)
+	local remotes=ReplicatedStorage:FindFirstChild("Remotes")
+	if not remotes then return self end
+	local function start(remote)
+		if self.remote or not remote:IsA("RemoteEvent")or remote.Name~=Director.Remote then return end
+		self.remote=remote
+		remote.OnClientEvent:Connect(function(packet)
+			local ok,problem=pcall(self.receive,self,packet)
+			if not ok then warn("[Clip] "..tostring(problem))end
+		end)
+	end
+	local found=remotes:FindFirstChild(Director.Remote)
+	if found then start(found)else remotes.ChildAdded:Connect(start)end
+	return self
+end
+
+function D:modules()
+	if self.Shots then return true end
+	local ok,problem=pcall(function()
+		self.Shots=shared("ClipShots")
+		self.Cam=shared("ClipCamera")
+		self.Feed=require(script.Parent:WaitForChild("ClipFeed"))
+		self.feed=self.Feed.new()
+	end)
+	if not ok then warn("[Clip] not loaded: "..tostring(problem));self.Shots=nil end
+	return ok
+end
+function D:send(packet)if self.remote then pcall(self.remote.FireServer,self.remote,packet)end end
+function D:say(text)print("[Clip] "..text)end
+
+function D:receive(packet)
+	if type(packet)~="table"or not self:modules()then return end
+	local kind=packet.kind
+	if kind=="take"then self:take(packet)
+	elseif kind=="stop"then
+		if self.rolling then self:finish("stop",true)end
+		self:reelOver()
+	elseif kind=="reelEnd"then self:reelOver()
+	elseif kind=="clean"then
+		self.cleanOn=packet.on==true
+		if not self.rolling and not self.inReel then
+			if self.cleanOn then self.feed:apply(nil)else self.feed:release()end
+		end
+	elseif kind=="frame"then self.feed:frame(packet.mode)end
+end
+-- The reel is over (or stopped): the black lifts, the feed comes back unless clean was asked for outside takes.
+function D:reelOver()
+	self.inReel=false
+	if self.rolling then return end
+	self.feed:curtain(false,self.Shots.Fade)
+	if self.cleanOn then self.feed:apply(nil)else self.feed:release()end
+end
+
+-- ── The world's subjects ───────────────────────────────────────────────────────────────────────────────────────────
+local UP=Vector3.new(0,1,0)
+local function flat(v)
+	local f=Vector3.new(v.X,0,v.Z)
+	return if f.Magnitude>1e-4 then f.Unit else Vector3.new(0,0,-1)
+end
+local function modelSubject(model,kind)
+	if typeof(model)~="Instance"or not model.Parent then return nil end
+	local ok,cf,size=pcall(function()return model:GetBoundingBox()end)
+	if not ok or not cf then return nil end
+	local body=model.PrimaryPart
+	local look=if body then body.CFrame.LookVector else cf.LookVector
+	return {base=Vector3.new(cf.X,cf.Y-size.Y/2,cf.Z),height=size.Y,width=math.max(size.X,.1),look=flat(look),kind=kind}
+end
+function D:room()return self.env.roomView end
+function D:machine()
+	local ui=self.env.clientUI
+	return ui and ui.eggMachine
+end
+function D:machineParts()
+	local m=self:machine()
+	return m and m.parts -- never bind() here: it rebuilds the machine's parts
+end
+function D:machineLook(parts)
+	if parts.cup and parts.body then return flat(parts.cup.Position-parts.body.Position)end
+	return flat(parts.body and parts.body.CFrame.LookVector or Vector3.new(0,0,-1))
+end
+-- A subject by name, or nil.
+function D:subject(name)
+	local room=self:room()
+	if name=="pal"then
+		local pet=room and room.pet
+		return pet and modelSubject(pet.model,"pal")
+	end
+	if name=="guest"then
+		-- the golden guest's model (GuestClient tags it GardenGuest = its id): found once, looked for again at most
+		-- twice a second while it is missing
+		local found=self.guestModel
+		if not(found and found.Parent)then
+			found=nil
+			if os.clock()-(self.guestLook or -math.huge)>=.5 then
+				self.guestLook=os.clock()
+				local Cast=try(shared,"GuestCast")
+				for _,d in ipairs(workspace:GetDescendants())do
+					local id=d:IsA("Model")and d:GetAttribute("GardenGuest")
+					if id and Cast and Cast.isSpecial(id)then found=d;break end
+				end
+				self.guestModel=found
+			end
+		end
+		return found and modelSubject(found,"pal")
+	end
+	if name=="handle"or name=="cup"or name=="egg"then
+		local parts=self:machineParts()
+		if not parts then return nil end
+		local look=self:machineLook(parts)
+		if name=="handle"then
+			local dial=parts.dial and parts.dial.part
+			if not dial then return nil end
+			return {base=dial.Position-UP*(dial.Size.Y/2),height=dial.Size.Y,width=dial.Size.X,look=look,kind="prop",eye=.5}
+		end
+		if name=="egg"then
+			local egg=parts.drop and parts.drop.part
+			if egg and egg.Transparency<1 then
+				return {base=egg.Position-UP*(egg.Size.Y/2),height=egg.Size.Y,width=egg.Size.X,look=look,kind="prop",eye=.5}
+			end
+		end
+		if parts.cup then return {base=parts.cup.Position,height=.8,width=.8,look=look,kind="prop",eye=.5}end
+		return nil
+	end
+	if name=="pot"then
+		local ctrl=try(function()return require(script.Parent.PotClient).current end)
+		local pot=ctrl and ctrl.pot
+		if not pot or not pot.frame then return nil end
+		local top=if pot.soilTop then pot.soilTop.Position.Y else pot.frame.Position.Y+.8
+		return {base=pot.frame.Position,height=math.max(top-pot.frame.Position.Y+.2,.4),width=1,look=flat(pot.frame.LookVector),kind="prop",eye=.9}
+	end
+	if name=="sky"then
+		local pal=self:subject("pal")
+		if not pal then return nil end
+		return {base=self.Cam.eye(pal)+UP*Director.SkyRise+pal.look*6,height=0,width=0,look=pal.look,kind="point"}
+	end
+	return nil
+end
+-- The subject a shot asks for; the pal when it is missing (logged once), nil when neither is there.
+function D:resolve(take,name)
+	local s=self:subject(name)
+	if s then return s end
+	if name~="pal"then
+		take.missing=take.missing or {}
+		if not take.missing[name]then take.missing[name]=true;self:say(take.id..": no "..name.." in the world, framing the pal")end
+		return self:subject("pal")
+	end
+	return nil
+end
+
+-- ── Refusals and staging ────────────────────────────────────────────────────────────────────────────────────────────
+function D:deckUp()
+	local room=self:room()
+	return room~=nil and(room.mode=="Board"or room.target=="Board")
+end
+function D:root()
+	local character=Players.LocalPlayer and Players.LocalPlayer.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+-- Why this client cannot roll the take now (nil: it can). Nothing has changed yet.
+function D:refusal(seq)
+	local room=self:room()
+	if not room then return "no garden here"end
+	if room.focusing then return "pet focus is open"end
+	if seq.id~="merge"and self:deckUp()then return "the deck is up"end
+	local Stage=try(function()return require(script.Parent.GiftStage)end)
+	if Stage and Stage.isOpen()then return "a reveal is open"end
+	if not self:root()then return "no character"end
+	local palSeq=seq.id~="hatch"and seq.id~="merge"and seq.id~="pot"
+	if palSeq and not(room.pet and room.pet.model)then return "no pal out"end
+	if seq.id=="hatch"then
+		local m=self:machine()
+		if not m or not m:on()then return "the egg machine is off here"end
+		if not self:machineParts()then return "the egg machine is not bound yet"end
+		if m:busy()or m.pending or m.armed or(m.shotActive and m:shotActive())then return "the machine has a crank, shot or reveal waiting"end
+		if not self.Shots.stagedOk(seq.staged and seq.staged.rarity)then return "a staged Rare or above"end
+	end
+	if seq.id=="helmet"or seq.id=="cute"then
+		local near=try(function()return shared("PetMoments").Near end)or 20
+		local pet=room.pet
+		if pet and pet.origin and(self:root().Position-pet.origin).Magnitude>near then return "the pal is over "..near.." studs away"end
+	end
+	if seq.id=="grow"then
+		local g=room.grow
+		if not g or g.destroyed then return "growing up is not running here"end
+		if g.playing then return "a growth moment is playing"end
+		if not(room.shownPet and room.shownPet.id)then return "no pal out"end
+	end
+	if seq.id=="pot"then
+		local ctrl=try(function()return require(script.Parent.PotClient).current end)
+		if not(ctrl and ctrl.pot and ctrl.view)then return "no pot here (the sprout pot needs a graduated save)"end
+	end
+	return nil
+end
+-- A restore for the take (run last first, each once, protected).
+local function onEnd(take,fn)table.insert(take.restores,fn)end
+
+-- hatch: the staged reveal's record and options (a Common Paint Egg colour; display only, no callbacks).
+function D:stagedHatch(take)
+	local Rack=require(script.Parent.RackShop)
+	local Colours=shared("ColourCatalog")
+	local UICopy=shared("UICopy")
+	local colour=nil
+	for _,row in ipairs(Colours.Rows)do
+		if row.tier=="common"and Colours.dealable(row.id)then colour=row.id;break end
+	end
+	if not colour then error("no Common colour to stage",0)end
+	local room=self:room()
+	local petId=room and room.shownPet and room.shownPet.id or "pip"
+	local rarity=take.seq.staged.rarity
+	local record=Rack.stageRecord({id="clip:"..take.serial,item=colour,rarity=rarity,pet=petId,kind="colour"},"paint")
+	local options={text=function(key,vars)return UICopy.get(key,vars)end,audio=room and room.audio,
+		reduced=function()return false end,reduceEffects=function()return false end,
+		itemName=Rack.pickName("paint",petId,colour,Colours.name(colour)),rarity=rarity,eggName=UICopy.get("hatch.egg.paint.name"),shell="paint",petId=petId,
+		detail=Rack.rarityName(rarity),paintAppearance=Rack.painted(petId,colour)}
+	take.flags.staged={egg="paint",item=colour,rarity=rarity,displayOnly=true}
+	return record,options
+end
+function D:deliver(take)
+	local m=self:machine()
+	if not m then return false,"no machine"end
+	local Stage=require(script.Parent.GiftStage)
+	local record,options=self:stagedHatch(take)
+	local open=function()
+		if self.rolling~=take then return end
+		-- code review 3: a real reveal that opened during the crank (mailbox, Friend Egg, a gift replay) is never replaced
+		if Stage.isOpen()then return end
+		local pg=Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg and Stage.show(pg,record,options)then
+			take.stageToken=Stage.openToken()
+			self:mark(take,"reveal")
+		end
+	end
+	-- the machine's crank-speed streak is the only state a delivery moves outside its own crank: put back as it was
+	local streak,lastLand=m.streakCount,m.lastLand
+	onEnd(take,function()
+		if take.stageToken then Stage.dismiss(take.stageToken)end
+		-- code review blocker 1: the staged reveal has no closed callback, so the machine never gets revealClosed and its
+		-- shot keeps the camera Scriptable at Shot B. Hand it back here, only while the shot is still the staged crank's.
+		if take.machineShot and m.shot==take.machineShot then pcall(m.giveBack,m,take.machineShot)end
+		m.streakCount,m.lastLand=streak,lastLand
+	end)
+	local shell=try(function()return require(script.Parent.HatchWarmup).shellOf("paint")end)
+	local ok,took=pcall(m.deliver,m,"Hue",open,{isOpen=Stage.isOpen},shell)
+	if not(ok and took==true)then return false,"the machine did not take it"end
+	take.machineShot=m.shot
+	return true
+end
+function D:celebrate(take)
+	local Announce=shared("HatchAnnounce")
+	local me=Players.LocalPlayer
+	local Colours=shared("ColourCatalog")
+	local packet=Announce.packet(me.UserId,me.DisplayName,{rarity="glimmer",percent=.2,item=Colours.name("glimmer")or "Glimmer",kind="mat"})
+	if not packet then return false,"no glimmer packet"end
+	take.flags.celebrate="local only"
+	return require(script.Parent.HatchAnnounceClient).celebrate(packet)~=nil,"the party did not play"
+end
+-- grow: GrowClient's own moment on this client, display only. Its send is a no-op, its card skipped, and its state
+-- (done, sent, played) put back once every staged moment has finished, so a late send can never reach the server.
+function D:stageGrow(take)
+	local room=self:room()
+	local g=room.grow
+	local Grow=require(script.Parent.GrowClient)
+	local id=room.shownPet.id
+	local stages=take.seq.growStages
+	local saved={done=g.done[id],sent=g.sent[id],played=g.played,send=g.d.send,hold=rawget(g,"hold"),want=rawget(g,"want"),card=rawget(g,"card")}
+	g.d.send=function()end
+	g.played=true
+	g.done[id]=nil
+	local first=stages[1]
+	g.hold=function(_,pid)if pid==id then return g.done[id]or first end;return Grow.Ctrl.hold(g,pid)end
+	g.want=function(_,pid)if pid==id then return g.done[id]or first end;return Grow.Ctrl.want(g,pid)end
+	g.card=function()end
+	take.growAt=1
+	take.flags.grow={stages=stages,displayOnly=true}
+	pcall(room.showPet,room,room.shownPet)
+	onEnd(take,function()
+		task.spawn(function()
+			-- code review 4: no time cap: the real send comes back only once no staged moment can still send
+			while g.playing and not g.destroyed do task.wait(.25)end
+			g.d.send=saved.send
+			g.hold,g.want,g.card=saved.hold,saved.want,saved.card
+			g.done[id],g.sent[id],g.played=saved.done,saved.sent,saved.played
+			if not g.destroyed and room.shownPet and room.shownPet.id==id then pcall(room.showPet,room,room.shownPet)end
+		end)
+	end)
+end
+function D:grow(take)
+	local room=self:room()
+	local g=room.grow
+	if not g or g.playing then return false,"a moment is still playing"end
+	local stages=take.seq.growStages
+	local at=take.growAt+1
+	if not stages[at]then return false,"no stage left"end
+	take.growAt=at
+	local Stages=shared("GrowStages")
+	local to,from=stages[at],stages[at-1]
+	g:play(room.shownPet.id,{day=Stages.Rows[to].from,stage=to,seen=from})
+	return true
+end
+-- pot: the five looks stepped on the pot (its own step held), then the real look drawn again.
+function D:stagePot(take)
+	local ctrl=require(script.Parent.PotClient).current
+	local saved=ctrl.busyUntil
+	ctrl.busyUntil=math.huge
+	take.flags.pot={looks=shared("SproutPot").Looks,golden=true,displayOnly=true}
+	onEnd(take,function()
+		ctrl.busyUntil=saved
+		pcall(function()
+			local Pot=require(script.Parent.PotClient)
+			local view=ctrl.view
+			if ctrl.pot and view and not ctrl.destroyed then
+				local look=Pot.look(view,ctrl.now())
+				Pot.drawPlant(ctrl.pot,look,view.fruit,view.golden)
+				ctrl.shownLook=look
+			end
+		end)
+	end)
+end
+function D:pot(take)
+	local Pot=require(script.Parent.PotClient)
+	local ctrl=Pot.current
+	if not(ctrl and ctrl.pot)then return false,"no pot"end
+	task.spawn(function()
+		for _,look in ipairs(shared("SproutPot").Looks)do
+			if self.rolling~=take or not ctrl.pot then return end
+			Pot.drawPlant(ctrl.pot,look,"golden",true)
+			pcall(ctrl.growIn,ctrl)
+			pcall(ctrl.cue,ctrl,"look")
+			task.wait(Director.PotStep)
+		end
+	end)
+	return true
+end
+function D:deck(take)
+	if self:deckUp()then return true end
+	local ui=self.env.clientUI
+	local room=self:room()
+	if not(ui and ui.playDeck)then return false,"no deck key"end
+	if room.busy or(ui.roomOverlayOpen and ui.roomOverlayOpen())then return false,"a screen is open over the garden"end
+	pcall(room.requestSwitch,room,ui.playDeck)
+	take.flags.deck="opened by the take"
+	return true
+end
+-- A cue at its time: client cues here, server cues asked of ClipHost (it runs only the take's own, each once).
+function D:cue(take,cue)
+	local name=self.Shots.cueName(cue)
+	local row=self.Shots.Cues[name]
+	if not row then return end
+	local ok,done,why=true,true,nil
+	if row.side=="server"then self:send({kind="cue",serial=take.serial,cue=cue})
+	elseif name=="deliver"then ok,done,why=pcall(self.deliver,self,take)
+	elseif name=="celebrate"then ok,done,why=pcall(self.celebrate,self,take)
+	elseif name=="grow"then ok,done,why=pcall(self.grow,self,take)
+	elseif name=="pot"then ok,done,why=pcall(self.pot,self,take)
+	elseif name=="deck"then ok,done,why=pcall(self.deck,self,take)end
+	if not ok then why=tostring(done);done=false end
+	table.insert(take.log.cues,{cue=cue,at=self:age(take),ok=done==true,why=if done==true then nil else tostring(why)})
+	if done~=true then self:say(take.id..": "..cue.." not played ("..tostring(why)..")")end
+end
+function D:mark(take,name)table.insert(take.log.cues,{cue=name,at=self:age(take),ok=true})end
+
+-- ── The take ────────────────────────────────────────────────────────────────────────────────────────────────────────
+local function round(x)return math.floor(x*1000+.5)/1000 end
+function D:age(take)return round(os.clock()-take.clock0)end
+function D:shapeFor(seq,asked)
+	if asked and table.find(seq.shapes,asked)then return asked end
+	local camera=workspace.CurrentCamera
+	local size=camera and camera.ViewportSize or Vector2.new(16,9)
+	local window=if size.X<size.Y then "9x16"else "16x9"
+	return if table.find(seq.shapes,window)then window else seq.shapes[1]
+end
+function D:take(packet)
+	local Shots=self.Shots
+	local serial=tonumber(packet.serial)or 0
+	local seq=Shots.sequence(packet.id,packet.part)
+	if not seq then self:send({kind="ended",serial=serial,why="unknown take"});return end
+	if self.rolling then self:send({kind="ended",serial=serial,why="refused: a take is rolling here"});return end
+	local why=self:refusal(seq)
+	if why then
+		self:say(seq.id..": refused ("..why..")")
+		self:send({kind="ended",serial=serial,why="refused: "..why})
+		if not self.inReel then self:reelOver()end
+		return
+	end
+	if packet.reel then self.inReel=true end
+	local camera=workspace.CurrentCamera
+	local shape=self:shapeFor(seq,packet.shape)
+	local take={serial=serial,id=seq.id,part=seq.part,seq=seq,shape=shape,aspect=Shots.Shapes[shape],restores={},
+		flags={server=packet.staged},preroll=Shots.preroll(seq),clock0=os.clock(),beat=0,fired={},
+		saved={camera=camera,cframe=camera.CFrame,fov=camera.FieldOfView},log={beats={},cues={}},connections={}}
+	self.rolling=take
+	-- code review 2: any error while setting the take up ends it (every restore runs), never a wedged half-take
+	local okSetup,setupProblem=pcall(self.setUp,self,take,seq,shape)
+	if not okSetup and self.rolling==take then self:finish("error: "..tostring(setupProblem))end
+end
+function D:setUp(take,seq,shape)
+	local Shots=self.Shots
+	-- the clean feed (the payoff guis kept), the input bar hidden for the take, the guide hidden unless held
+	self.feed:apply(seq.payoff)
+	self.feed:hideInput()
+	self.feed:setRolling(true)
+	self.feed:curtain(false,Shots.Fade)
+	-- the sequence's own staging (each registers its restore)
+	local ok,problem=pcall(function()
+		if seq.id=="grow"then self:stageGrow(take)end
+		if seq.id=="pot"then self:stagePot(take)end
+	end)
+	if not ok then self:finish("refused: "..tostring(problem));return end
+	-- the cues in time order
+	take.cues={}
+	for _,b in ipairs(seq.beats)do
+		if b.cue then table.insert(take.cues,{cue=b.cue,at=b.t0+(b.cueAt or 0)})end
+	end
+	table.sort(take.cues,function(a,b)return a.at<b.at end)
+	-- the end: /clip stop (server), the End key, the character dying or going
+	pcall(function()
+		local CAS=game:GetService("ContextActionService")
+		CAS:BindActionAtPriority(Director.StopAction,function(_,state)
+			if state==Enum.UserInputState.Begin and self.rolling==take then self:finish("stop")end
+			return Enum.ContextActionResult.Sink
+		end,false,Enum.ContextActionPriority.High.Value+900,Director.StopKey)
+	end)
+	local me=Players.LocalPlayer
+	local character=me.Character
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then table.insert(take.connections,humanoid.Died:Connect(function()if self.rolling==take then self:finish("died")end end))end
+	table.insert(take.connections,me.CharacterRemoving:Connect(function()if self.rolling==take then self:finish("died")end end))
+	RunService:BindToRenderStep(Director.Step,Enum.RenderPriority.Last.Value+10,function()
+		local okFrame,err=pcall(self.frame,self,take)
+		if not okFrame then
+			if not take.warned then take.warned=true;warn("[Clip] frame: "..tostring(err))end
+		end
+	end)
+	self:say(string.format("%s%s rolling (%s, %.1f s)",seq.id,if seq.part then " "..seq.part else "",shape,Shots.total(seq)))
+end
+-- One frame of the take: the cues due, the beat, the pose.
+function D:frame(take)
+	if self.rolling~=take then return end
+	local Shots=self.Shots
+	local seq=take.seq
+	local t=os.clock()-take.clock0+take.preroll
+	for _,c in ipairs(take.cues)do
+		if not take.fired[c]and t>=c.at then take.fired[c]=true;self:cue(take,c.cue)end
+	end
+	if t>=seq.length+Shots.Tail then self:finish("done");return end
+	local index=1
+	for i,b in ipairs(seq.beats)do if t>=b.t0 then index=i end end
+	local b=seq.beats[index]
+	if index~=take.beat then self:enter(take,index)end
+	local u=math.clamp((t-b.t0)/(b.t1-b.t0),0,1)
+	local pose=self:pose(take,b,u,t)
+	if pose then
+		local camera=workspace.CurrentCamera
+		camera.CFrame=self.Cam.cframe(pose)
+		camera.Focus=CFrame.new(pose.focus or pose.aim)
+		camera.FieldOfView=pose.fov
+		take.pose=pose
+		take.wrote=true
+	end
+end
+-- The pose the camera holds now (a DECK or GAME beat: its own camera, read back for the next beat).
+function D:current(take)
+	if take.pose then return take.pose end
+	local cf=workspace.CurrentCamera.CFrame
+	return {position=cf.Position,aim=cf.Position+cf.LookVector*10,fov=workspace.CurrentCamera.FieldOfView}
+end
+function D:enter(take,index)
+	local b=take.seq.beats[index]
+	local s=b.shot
+	take.beat=index
+	table.insert(take.log.beats,{beat=index,move=s.move,t0=b.t0,t1=b.t1,at=self:age(take)})
+	local prev=self:current(take)
+	if self.Shots.Hands[s.move]then
+		-- the game's own camera from here (the reveal's framing, the deck's lock): its lens back as it was
+		take.pose=nil
+		if take.wrote then pcall(function()workspace.CurrentCamera.FieldOfView=take.saved.fov end)end
+	end
+	local state={move=s.move}
+	local Cam=self.Cam
+	if s.move=="LOCK"or s.move=="STILL"then
+		local subject=self:resolve(take,s.subject)
+		state.pose=if subject then Cam.solve(subject,s,take.aspect)else prev
+	elseif s.move=="HOLD"then state.pose=prev
+	elseif s.move=="PUSH"and s.push then state.from=prev
+	elseif s.move=="RACK"then
+		local subject=self:resolve(take,s.subject)
+		state.from=if subject then Cam.solve(subject,s,take.aspect)else prev
+		state.eye=if subject then Cam.eye(subject)else prev.aim
+	elseif s.move=="TILT"then
+		local subject=self:resolve(take,s.subject)
+		state.from=if index==1 and subject then Cam.solve(subject,s,take.aspect)else prev
+	elseif s.move=="WHIP"then state.from=prev end
+	take.state=state
+end
+function D:pose(take,b,u,t)
+	local s=b.shot
+	local state=take.state
+	local Cam=self.Cam
+	if self.Shots.Hands[s.move]then return nil end
+	local e=Cam.ease(s.ease or "inout",u)
+	if state.pose then return state.pose end
+	if s.move=="PUSH"and s.push then return Cam.push(state.from,s.push,e,s.fovTo)end
+	if s.move=="RACK"then return Cam.rack(state.from,state.eye,s.fov+(s.fovTo-s.fov)*e)end
+	if s.move=="TILT"then
+		local to=self:resolve(take,s.subjectTo)
+		local point=if to then(if to.kind=="point"then to.base else Cam.eye(to))else state.from.aim
+		return {position=state.from.position,aim=state.from.aim:Lerp(point,e),fov=state.from.fov}
+	end
+	local subject=self:resolve(take,s.subject)
+	if not subject then return take.pose end
+	if s.move=="WHIP"then
+		local w=Cam.ease("whip",math.clamp((t-b.t0)/s.whip,0,1))
+		return Cam.blend(state.from,Cam.solve(subject,s,take.aspect),w)
+	end
+	-- FOLLOW, ORBIT, CRANE, PUSH (size or dist): re-solved on the live subject
+	return(Cam.solve(subject,Cam.shotAt(s,if s.move=="FOLLOW"then 0 else e),take.aspect))
+end
+-- The take is over: every restore, then the feed and the camera, the beat log, the server told.
+function D:finish(why,quiet)
+	local take=self.rolling
+	if not take then return end
+	self.rolling=nil
+	pcall(function()RunService:UnbindFromRenderStep(Director.Step)end)
+	pcall(function()game:GetService("ContextActionService"):UnbindAction(Director.StopAction)end)
+	for _,c in ipairs(take.connections)do c:Disconnect()end
+	for i=#take.restores,1,-1 do
+		local ok,problem=pcall(take.restores[i])
+		if not ok then warn("[Clip] restore: "..tostring(problem))end
+	end
+	-- the camera: never its type; the FOV back, the CFrame back once only while it is still Custom (a take that only
+	-- watched the game's own camera, merge, wrote nothing and puts nothing back)
+	local saved=take.saved
+	if take.wrote then
+		pcall(function()
+			local camera=saved.camera
+			camera.FieldOfView=saved.fov
+			if camera.CameraType==Enum.CameraType.Custom then camera.CFrame=saved.cframe end
+		end)
+	end
+	self.feed:setRolling(false)
+	local reelGoesOn=self.inReel and(why=="done"or string.find(tostring(why),"^refused")~=nil)
+	if reelGoesOn then
+		-- the reel's black: the feed stays clean under it until the next take or reelEnd (or ReelBlack s)
+		self.feed:curtain(true,self.Shots.Fade)
+		local serial=take.serial
+		task.delay(Director.ReelBlack,function()
+			if self.inReel and not self.rolling and self.lastSerial==serial then self:say("reel: no next take, the black lifts");self:reelOver()end
+		end)
+	else
+		self.inReel=false
+		self.feed:curtain(false,0)
+		self.feed:release()
+		if self.cleanOn then self.feed:apply(nil)end
+	end
+	self.lastSerial=take.serial
+	local log={id=take.id,part=take.part,shape=take.shape,serial=take.serial,staged=take.flags,preroll=round(take.preroll),
+		handle=self.Shots.Handle,length=take.seq.length,tail=self.Shots.Tail,ended=why,ran=self:age(take),
+		beats=take.log.beats,cues=take.log.cues}
+	local okJson,json=pcall(HttpService.JSONEncode,HttpService,log)
+	print("[ClipMarkers] "..(if okJson then json else "{}"))
+	if not quiet then self:send({kind="ended",serial=take.serial,why=why})end
+end
+
+return Director

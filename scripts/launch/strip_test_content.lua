@@ -13,6 +13,14 @@
 local APPLY = false
 
 local removed, review = {}, {}
+-- Clip director v1 (artifacts/handoff-2026-12/CLIP-DIRECTOR-PLAN.md): the owner's /clip takes, beta and Studio only.
+local testModulePaths = {
+	"ReplicatedStorage.Shared.ClipShots",
+	"ReplicatedStorage.Shared.ClipCamera",
+	"ServerScriptService.Server.ClipHost",
+	"StarterPlayer.StarterPlayerScripts.Client.ClipFeed",
+	"StarterPlayer.StarterPlayerScripts.Client.ClipDirector",
+}
 -- Exact test containers: every ZZSpecs folder (Rojo spec copies) and the retired baseplate.
 local function isTestContainer(node)
 	if node.Name == "ZZSpecs" then return true end
@@ -20,6 +28,10 @@ local function isTestContainer(node)
 	-- The walkable greybox from scripts/GardenGreybox.lua (Workspace.GardenGreybox). The shipped
 	-- garden lives under Workspace.EggDropLounge (LoungeGreyboxArt's Greybox* parts are part of it).
 	if node.Parent == workspace and node.Name == "GardenGreybox" then return true end
+	-- Owner test tools that are modules (the place gate keeps them off live; they still do not ship). Their callers
+	-- find them lazily (init.client's FindFirstChild, init.server's owner block), so a launch build runs without them.
+	local full = node:GetFullName()
+	for _, path in ipairs(testModulePaths) do if full == path then return true end end
 	return false
 end
 -- Capture and spec fixtures: Studio-only GUIs and models the capture runs create. (EggDropScreenProbe

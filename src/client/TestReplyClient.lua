@@ -25,13 +25,24 @@ function Client.legacy(text)
 	game:GetService("StarterGui"):SetCore("ChatMakeSystemMessage",{Text=text,Color=Color3.fromHex(Client.Colour)})
 	return true
 end
--- deps (specs): chat(text, colour) -> bool (DashAnnounce.chat), legacy(text) -> bool, rail, owner, print(text).
--- -> "chat", "legacy", "rail" or nil (the output only).
+-- Clip director v1: while the clean feed is on (ClipFeed sets the LocalPlayer's `ClipClean` attribute) a reply goes to
+-- the output only, never the chat window, the rail or a take.
+Client.CleanAttribute="ClipClean"
+function Client.clean()
+	local ok,on=pcall(function()
+		local me=Players.LocalPlayer
+		return me~=nil and me:GetAttribute(Client.CleanAttribute)==true
+	end)
+	return ok and on==true
+end
+-- deps (specs): chat(text, colour) -> bool (DashAnnounce.chat), legacy(text) -> bool, rail, owner, print(text), clean() -> bool.
+-- -> "chat", "legacy", "rail", "output" (clean) or nil (the output only).
 function Client.post(text,deps)
 	deps=deps or {}
 	local line=Client.line(text)
 	if not line then return nil end
 	pcall(deps.print or print,line)
+	if(deps.clean or Client.clean)()==true then return "output"end
 	local chat=deps.chat or function(t,c)return require(script.Parent.DashAnnounce).chat(t,c)end
 	local ok,posted=pcall(chat,line,Client.Colour)
 	if ok and posted==true then return "chat"end
