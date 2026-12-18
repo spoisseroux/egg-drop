@@ -156,6 +156,20 @@ return function(client)
 		assert(Cards.insideText({item="Bow Tie",stars=10})==UICopy.get("info.nest.inside",{item="Bow Tie",stars=10}))
 	end)
 
+	test("the wishing star row (FABLE-BRIEFS-2 1.3): only with ctx.wish; after finds, the race still last; dimmed, no ?",function()
+		local base={park=true,finds={waiting=1},dash={phase="idle"}}
+		assert(not string.find(ids(Page.rows(base)),"wish"),"off: no row")
+		local on=table.clone(base);on.wish=true
+		assert(ids(Page.rows(on))=="deck,park,finds,wish,dash","the order: "..ids(Page.rows(on)))
+		local row=Page.rows(on)[4]
+		assert(row.name==UICopy.get("things.wish.name")and row.line=="Watch for the wishing star at night"and row.off==true)
+		assert(utf8.len(row.line)<=38,"Fable's cap")
+		on.info=true
+		local rows=Page.rows(on)
+		assert(rows[#rows].id=="wish"and rows[#rows].help==nil,"info order: at the end, no ? (no card)")
+		for _,r in ipairs(rows)do if r.id~="wish"then assert(r.help==r.id,r.id)end end
+	end)
+
 	test("Things to do order (brief 5): the new order, ticks in place, the Dash lesson leads, every row asks",function()
 		local learn=Page.learn({})
 		local all={info=true,learn=learn,park=true,finds={waiting=1},dash={phase="idle"}}

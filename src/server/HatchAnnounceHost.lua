@@ -46,6 +46,7 @@ function Host:flush()
 	-- batch 2 lane C: a level-99 line is not about paid random items: every player in the server reads it
 	local viewers=if packet.kind=="level99"and self.d.everyone then self.d.everyone()else self.d.audience()
 	if packet.kind=="golden"and self.d.everyone then viewers=self.d.everyone()end -- batch 2 lane B: everyone sees the guest
+	if packet.kind=="potGolden"and self.d.everyone then viewers=self.d.everyone()end -- the pot's golden fruit: everyone, as level 99
 	for _,viewer in ipairs(viewers or {})do
 		local ok,problem=pcall(self.d.fire,viewer,packet)
 		if not ok then self:warnOnce(problem)end
@@ -242,6 +243,26 @@ function Host.golden()
 	if not shared.queue:offer(Announce.Golden.key,held,shared.d.clock())then return false end
 	shared:run()
 	return true
+end
+
+-- The sprout pot's golden fruit (HatchAnnounce.PotGolden; FABLE-BRIEFS-2 5.5): an accepted golden pick (PotHost:run, after
+-- the write paid) holds its line, once. Gated as the level-99 line is: the rare hatch switch (Announce.on: the build flag
+-- and `rare_hatch_say`), and the pot's own switch (no pick without Alive `sprout`). -> held
+function Host:reportPotGolden(player)
+	if not self.d.on()then return false end
+	local userId=player and player.UserId
+	local packet=Announce.potGoldenPacket(userId,player and player.DisplayName)
+	if not packet then return false end
+	local held=Announce.potGoldenHit(packet)
+	held.packet=packet
+	if not self.queue:offer(Announce.potGoldenKey(userId),held,self.d.clock())then return false end
+	self:run()
+	return true
+end
+function Host.potGolden(player)
+	if not shared then return false end
+	local ok,held=pcall(shared.reportPotGolden,shared,player)
+	return ok and held==true
 end
 
 return Host

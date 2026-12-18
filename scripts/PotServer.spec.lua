@@ -14,6 +14,9 @@
 --                 `sprout` event and the economy source
 --   Owner         /pot parse, betaPot refuses the live place; /unlockall gives 5 seeds while on
 --   Client        PotClient's pure reads (model, look, action, card, reply lines); copy within Fable's caps
+--   Copy review 2 past the day's pot Stars the rows and the picked line say the XP only (never "+0 ★"); public.pot.fresh
+--                 and the first-time teach line; the golden fruit's chat line (HatchAnnounce potGolden: once, from the
+--                 accepted golden pick, to everyone, under its own queue key); pot.pick gone
 -- Offline: DASH_SPECS="PotServer" python scripts/run_dash_server_specs.py
 return function(server,offline)
 	local Shared=game:GetService("ReplicatedStorage").Shared
@@ -329,7 +332,7 @@ return function(server,offline)
 			if opts.young then h.state.teachMask=0 end
 			local player={UserId=1,Parent=true}
 			local board={player=player,nursery=h,profile={companionId=PET},mode="Room",closing=false}
-			local s={events={},sources={},held=0,released=0,on=true,clock=0,point=Vector3.new(0,4,0)}
+			local s={events={},sources={},announced={},held=0,released=0,on=true,clock=0,point=Vector3.new(0,4,0)}
 			local garden={actors={[1]={}},inputs={[1]={anchor=Vector3.new(0,4,0)}},options={now=function()return 0 end}}
 			function garden:momentHold()if opts.noHold then return false end;s.held+=1;return true end
 			function garden:momentEnd()s.released+=1;return true end
@@ -338,6 +341,7 @@ return function(server,offline)
 				publish=function()end,garden=garden,point=function()return s.point end,
 				frame=function()return CFrame.new(0,4,0)end,on=function()return s.on end,
 				clock=function()s.clock+=1;return s.clock end,guid=function()s.clock+=1;return "g"..s.clock end,
+				announce=function(p)table.insert(s.announced,p)end,
 				economy={event=function(_,name,value,fields)table.insert(s.events,{name,fields[1],fields[2],fields[3]})end,
 					source=function(_,amount,balance,kind,sku)table.insert(s.sources,{amount,kind,sku})end}})
 			s.board,s.h,s.player=board,h,player
@@ -363,6 +367,22 @@ return function(server,offline)
 			assert(young.send({kind="plant",pot="quick",seq=1}).reason=="NotGraduated")
 			local busy=hostFixture({noHold=true})
 			assert(busy.send({kind="plant",pot="quick",seq=1}).reason=="Busy"and busy.h.state.pot==nil,"no hold: nothing written")
+		end)
+		test("host: a golden pick sends the golden fruit's line once; a plain pick and a refused pick never",function()
+			local s=hostFixture()
+			assert(s.send({kind="plant",pot="quick",seq=1}).status=="Accepted")
+			assert(H.betaPot(s.h,"ripe"))
+			assert(s.send({kind="pick",seq=2}).status=="Accepted"and #s.announced==0,"a berry: no line")
+			assert(s.send({kind="pick",seq=3}).reason=="Empty"and #s.announced==0)
+			assert(H.betaPot(s.h,"seeds",3)and s.send({kind="plant",pot="night",seq=4}).status=="Accepted")
+			assert(H.betaPot(s.h,"golden")and H.betaPot(s.h,"ripe"))
+			local r=s.send({kind="pick",seq=5})
+			assert(r.status=="Accepted"and r.golden==true and #s.announced==1 and s.announced[1]==s.player,"the golden fruit: once")
+			s.host.d.announce=function()error("queue down")end
+			assert(s.send({kind="plant",pot="night",seq=6}).status=="Accepted")
+			assert(H.betaPot(s.h,"golden")and H.betaPot(s.h,"ripe"))
+			r=s.send({kind="pick",seq=7})
+			assert(r.status=="Accepted"and r.golden==true and #s.announced==1,"a failing line never fails the pick")
 		end)
 		test("host: a refused write lets the pet go at once; requests closer than MinGap are dropped",function()
 			local s=hostFixture()
@@ -419,12 +439,66 @@ return function(server,offline)
 			assert(Client.replyKey({status="Rejected",reason="Far"})=="pot.far"and Client.replyKey({status="Rejected",reason="Pending"})=="pot.busy")
 			assert(Client.replyKey({status="Accepted"})==nil and Client.replyKey({status="Rejected",reason="Off"})==nil)
 		end)
+		test("copy review 2: XP only past the day's pot Stars (never +0); fresh and the teach line; pot.pick gone",function()
+			local open=Client.model({pot={seeds=2,marks=0,paid=7}})
+			assert(not Pot.capped(open)and Pot.capped(Client.model({pot={seeds=2,marks=0,paid=8}})))
+			local rows=Client.card(open,0).rows
+			assert(rows[1].value==UICopy.get("pot.value",{xp=4,stat="Speed",stars=1}),"under the cap: the Stars")
+			local capped=Client.card(Client.model({pot={seeds=2,marks=4,paid=8}}),0).rows
+			for _,row in ipairs(capped)do assert(not string.find(row.value,"★"),"capped: "..row.value)end
+			assert(capped[1].value=="+4 Speed"and capped[3].value=="+30 Energy","the golden row too")
+			assert(Client.pickedText({fruit="berry",stars=1})=="Berry! +1 ★")
+			assert(Client.pickedText({fruit="berry",stars=0})=="Berry!"and Client.pickedText({fruit="golden"})=="Golden fruit!","never +0 ★")
+			-- the server's side of it: a capped day's snapshot reads capped
+			local st=pure({pot={v=1,seeds=2,day=T,paid=8}})
+			assert(Pot.capped(P.public(st,NOW,T)))
+			assert(not Pot.capped(P.public(pure({pot={v=1,seeds=2,day=tostring(TN-1),paid=8}}),NOW,T)),"yesterday's cap: open")
+			-- fresh: never planted
+			assert(P.public(pure(),NOW,T).fresh==true,"the gift")
+			assert(P.public(pure({pot={v=1,seeds=3}}),NOW,T).fresh==true,"seeds from rounds: still never planted")
+			local planted=pure({pot={v=1,seeds=2}})
+			assert(P.plant(planted,{id="t1",kind="quick",on=true},NOW,T))
+			assert(P.public(planted,NOW,T).fresh==false)
+			planted.pot.kind,planted.pot.at=nil,nil
+			assert(P.public(planted,NOW,T).fresh==false,"after a pick: op written")
+			assert(P.public(pure({pot="junk"}),NOW,T).fresh==false,"closed: no teach")
+			assert(Client.teachDue(Client.model({pot={seeds=2,fresh=true}}))and not Client.teachDue(Client.model({pot={seeds=0,fresh=true}})))
+			assert(not Client.teachDue(Client.model({pot={seeds=2,fresh=true,kind="quick"}}))and not Client.teachDue(Client.model({pot={seeds=2}})))
+			assert(utf8.len(UICopy.get("pot.teach",{name="Pip"}))<=48,"the teach line")
+			assert(not UICopy.has("pot.pick")and UICopy.has("pot.prompt.pick"),"the duplicate is gone")
+		end)
+		test("golden fruit line: the packet, the words, its own queue key, everyone hears it; a bad packet says nothing",function()
+			local Announce=require(Shared.HatchAnnounce)
+			local AHost=require(server.HatchAnnounceHost)
+			local p=Announce.potGoldenPacket(7,"Sky")
+			assert(p.kind=="potGolden"and Announce.potGoldenPacket(7,"")==nil and Announce.potGoldenPacket(nil,"Sky")==nil)
+			local text,key,word=Announce.text(p)
+			assert(text=="🍊 Sky's pal grew a golden fruit!"and key=="pot.goldenChat"and word=="potGolden",text)
+			assert(Announce.chatColour(word)==Announce.PotGolden.colour and Announce.words(p)==nil,"never read as a hatch")
+			assert(Announce.text({kind="potGolden",name=""})==nil)
+			assert(Announce.potGoldenKey(5)~=-5 and Announce.potGoldenKey(5)~=Announce.Golden.key,"its own key")
+			local fired={}
+			local now=0
+			local on=true
+			local h=AHost.new({clock=function()return now end,on=function()return on end,audience=function()return {"a"}end,
+				everyone=function()return {"a","r"}end,fire=function(v,packet)table.insert(fired,{v,packet.kind})end,
+				spawn=function()end,wait=function()end,warn=function()end})
+			local player={UserId=5,DisplayName="Sky"}
+			assert(h:reportLevel99(player,"pip","speed")and h:reportPotGolden(player),"a held 99 never drops the fruit")
+			now=10;assert(h:flush()~=nil)
+			now=20;assert(h:flush()~=nil)
+			assert(#fired==4 and(fired[1][2]=="potGolden"or fired[3][2]=="potGolden"),"both lines, to everyone")
+			on=false
+			assert(not h:reportPotGolden(player),"rare_hatch_say off: nothing")
+			assert(AHost.shared()~=nil or AHost.potGolden(player)==false,"no host: nothing")
+		end)
 		test("copy: Fable's caps",function()
 			local caps={["pot.prompt.plant"]=14,["pot.prompt.look"]=6,["pot.prompt.pick"]=10,["pot.title"]=12,["pot.none"]=60,
 				["pot.foot"]=48,["pot.rim"]=34,["pot.seed"]=8,["pot.info"]=80,["pot.row.quick"]=24,["pot.row.slow"]=24,["pot.row.night"]=24}
 			for key,cap in pairs(caps)do assert(utf8.len(UICopy.get(key))<=cap,key)end
 			assert(utf8.len(UICopy.get("pot.seeds",{n=5}))<=38)
 			assert(utf8.len(UICopy.get("pot.value",{xp=30,stat="Energy",stars=5}))<=20)
+			assert(utf8.len(UICopy.get("pot.valueXp",{xp=30,stat="Energy"}))<=20)
 		end)
 	end)
 	workspace:SetAttribute(attr,was)

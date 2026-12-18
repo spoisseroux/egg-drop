@@ -231,7 +231,10 @@ end
 function State.public(state,now,today)
 	if not State.graduated(state)then return nil end
 	local view=State.read(state,now,today)
-	local out={seeds=view.seeds,golden=false,ripe=false,marks=Pot.marks(view.nights),paid=math.min(view.paid,Pot.DayCap),cap=Pot.DayCap}
+	local out={seeds=view.seeds,golden=false,ripe=false,marks=Pot.marks(view.nights),paid=math.min(view.paid,Pot.DayCap),cap=Pot.DayCap,
+		-- never planted (FABLE-COPY-REVIEW-2 item 3, the teach line): no plant or pick written (`op`), nothing growing, no
+		-- night fruit picked, a readable field. Seeds riding other writes never set `op`.
+		fresh=view.op==nil and view.kind==nil and view.nights==0 and not view.closed}
 	if view.kind then
 		local reward=Pot.reward(view.kind,if view.bad then 0 else view.nights)
 		out.kind=view.kind

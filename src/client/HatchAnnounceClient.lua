@@ -106,6 +106,8 @@ end
 -- Motion: the chat line only) and adds the fountain, hops, petals and sound. -> "burst" | "party" | nil.
 function Client.celebrate(packet)
 	if type(packet)=="table"and packet.kind=="level99"then return Client.level99(packet)end -- batch 2 lane C
+	-- the pot's golden fruit (FABLE-BRIEFS-2 5.5): the same Epic garden reaction (pets within 60 studs turn and hop once)
+	if type(packet)=="table"and packet.kind=="potGolden"then return Client.level99(packet)end
 	if type(packet)=="table"and packet.kind=="golden"then return nil end -- batch 2 lane B: the line only (GuestClient rings the bell)
 	local ok,Party=pcall(require,script.Parent.RareHatchParty)
 	local plan=nil

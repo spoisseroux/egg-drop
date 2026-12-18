@@ -132,6 +132,7 @@ end
 function Announce.text(packet,format)
 	if type(packet)=="table"and packet.kind=="level99"then return Announce.level99Text(packet,format)end -- batch 2 lane C
 	if type(packet)=="table"and packet.kind=="golden"then return Announce.goldenText(packet,format)end -- batch 2 lane B
+	if type(packet)=="table"and packet.kind=="potGolden"then return Announce.potGoldenText(packet,format)end -- the pot's golden fruit
 	local key,vars,word=Announce.words(packet)
 	if not key then return nil end
 	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
@@ -279,6 +280,7 @@ end
 function Announce.chatColour(word)
 	if type(word)~="string"then return nil end
 	if word=="golden"then return Announce.Golden.colour end -- batch 2 lane B
+	if word=="potGolden"then return Announce.PotGolden.colour end
 	local stat=string.match(word,"^level99:(%a+)$")
 	if stat then
 		local row=require(script.Parent.StatCatalog).ById[stat]
@@ -299,6 +301,27 @@ function Announce.goldenText(packet,format)
 	if type(packet)~="table"or packet.kind~="golden"then return nil end
 	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
 	return format("golden.chat",nil),"golden.chat","golden"
+end
+
+-- ── The sprout pot's golden fruit (FABLE-BRIEFS-2 5.5; FABLE-COPY-REVIEW-2 item 4) ───────────────────────────────────
+-- "🍊 Sky's pal grew a golden fruit!" in the fruit's gold, through this queue (its Hold, so it lands after the eating,
+-- its gaps and server cap), to every player in the server, as the level-99 line goes (not about paid random items; no
+-- odds: the golden fruit is a count). The server fires it from an accepted golden pick (PotHost -> HatchAnnounceHost.potGolden),
+-- so it is said once per golden fruit and never replayed. Held under its own key (PotGolden.key: never replacing that
+-- player's held rare hatch or level-99 line) as an Epic hit at PotGolden.percent. The garden reacts as for a level 99
+-- (HatchAnnounceClient.level99: free pets within 60 studs turn and hop once). packet: {kind="potGolden", userId, name}.
+Announce.PotGolden=table.freeze({percent=8,colour="#F4C542",offset=2^40})
+function Announce.potGoldenKey(userId)return -(userId+Announce.PotGolden.offset)end
+function Announce.potGoldenPacket(userId,name)
+	if type(userId)~="number"or not text(name,Announce.MaxName)then return nil end
+	return {kind="potGolden",userId=userId,name=name}
+end
+function Announce.potGoldenHit(packet)return {rarity="epic",percent=Announce.PotGolden.percent,potGolden=packet}end
+-- The line: -> text, key, word ("potGolden"), or nil.
+function Announce.potGoldenText(packet,format)
+	if type(packet)~="table"or packet.kind~="potGolden"or not text(packet.name,Announce.MaxName)then return nil end
+	format=format or function(k,v)return require(script.Parent.UICopy).get(k,v)end
+	return format("pot.goldenChat",{player=packet.name}),"pot.goldenChat","potGolden"
 end
 
 return table.freeze(Announce)

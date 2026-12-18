@@ -161,6 +161,9 @@ return function(server,offline)
 				["pal.goodbye"]=12,["pal.ask.no"]=8,["pal.ask.yes"]=12,["pal.back"]=12}
 			for key,cap in pairs(caps)do assert(utf8.len(UICopy.get(key))<=cap,key)end
 			assert(utf8.len(UICopy.get("pal.ask.title",{name="Biscuit"}))<=34 and utf8.len(UICopy.get("pal.gone",{name="Biscuit"}))<=30)
+			-- FABLE-COPY-REVIEW-2 item 3: the header and "{name} is back!" are wired; the hold ring is not built, its key is gone
+			assert(UICopy.get("pal.backDone",{name="Biscuit"})=="Biscuit is back!"and not UICopy.has("pal.hold"))
+			assert(not UICopy.has("hatch3.summary")and not UICopy.has("hatch3.wear")and not UICopy.has("hatch3.done"),"no x3 summary card")
 		end)
 	end)
 	workspace:SetAttribute(attr,was)

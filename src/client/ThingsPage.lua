@@ -131,6 +131,12 @@ function Page.rows(ctx)
 		-- Studio check: with nothing waiting Show me has nowhere to go, so it is dimmed (and A does nothing).
 		table.insert(rows,{id="finds",icon="sparkle",tint="garden",name=UICopy.get("things.finds.name"),line=line,button=UICopy.get("things.show"),off=waiting==0})
 	end
+	-- FABLE-BRIEFS-2 1.3: while the wishing star is on (ctx.wish: Alive `wish` and `scene`), one quiet row. Never a timer,
+	-- never "missed": nothing to show, so its Show me stays dimmed (as Garden finds with none waiting) and it has no "?".
+	if ctx.wish==true then
+		table.insert(rows,{id="wish",icon="sparkle",tint="garden",name=UICopy.get("things.wish.name"),line=UICopy.get("things.wish.line"),
+			button=UICopy.get("things.show"),off=true,noHelp=true})
+	end
 	local dash=ctx.dash
 	if type(dash)=="table"then
 		local saved=ctx.saved
@@ -162,10 +168,10 @@ function Page.infoOrder(rows,ctx)
 	local out={}
 	for _,id in ipairs(Page.InfoOrder)do
 		local row=byId[id]
-		if row then row.help=id;byId[id]=nil;table.insert(out,row)end
+		if row then row.help=if row.noHelp then nil else id;byId[id]=nil;table.insert(out,row)end
 	end
 	-- anything this order does not name keeps its place at the end (never dropped)
-	for _,row in ipairs(rows)do if byId[row.id]then row.help=row.id;byId[row.id]=nil;table.insert(out,row)end end
+	for _,row in ipairs(rows)do if byId[row.id]then row.help=if row.noHelp then nil else row.id;byId[row.id]=nil;table.insert(out,row)end end
 	if ctx.dashLesson==true then
 		for index,row in ipairs(out)do
 			if row.id=="dash"then
@@ -312,9 +318,18 @@ function Page.new(body,options)
 	end)
 	return self
 end
+-- Is the wishing star on here (its row)? Alive `wish` needs `scene` (the star itself), as the server's wishOn.
+function Page.wishOn()
+	local ok,on=pcall(function()
+		local Alive=require(game:GetService("ReplicatedStorage").Shared.Alive)
+		return Alive.on("wish")and Alive.on("scene")
+	end)
+	return ok and on==true
+end
 function Page:context(ctx)
 	ctx=ctx or self.o.things.context()
 	ctx.new=self.fresh
+	if ctx.wish==nil then ctx.wish=Page.wishOn()end
 	return ctx
 end
 function Page:build(ctx)

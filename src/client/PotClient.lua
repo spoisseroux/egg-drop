@@ -14,6 +14,9 @@
 --            pot_dig, bear_boop for pot_pat)
 --   pick     {kind = "pick", seq}; the server holds the pet 8 s and pays; here the tugs, the pop, the rail line
 --   ripe     a rail line once a fruit (by its readyAt) when it turns ripe while the player is in
+--   teach    a never-planted pot (public.pot.fresh) with a seed: "{name} wants to plant something. Tap the pot!" once a
+--            session, the first time the player comes within TeachNear studs of it
+--   capped   today's pot Stars all paid (SproutPot.capped): the rows and the picked line say the XP only, never "+0 ★"
 -- Cut (PLAN-2 allows it): the watering. Simplified (reported): the pick does not run GardenLife's five-bite snack.
 -- Built and owned by RoomView (Room.new, garden1Step), never in init.client (its register limit).
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
@@ -29,6 +32,7 @@ local Client={}
 Client.Remote="SproutPot"
 Client.Folder="SproutPot"
 Client.Near=20          -- studs: the grow-in creak plays within this
+Client.TeachNear=30     -- studs: the first-time teach line waits until the player is this near the pot
 Client.CheckEvery=.25
 Client.LineSeconds=5
 Client.ResendSeconds=12 -- an unanswered request may be sent again after this
@@ -45,12 +49,13 @@ Client.Cues=table.freeze({look={"pet_coo_1",1,.25},dig={"asmr_flake_a",1,.35},dr
 local function int(v,low,high)return type(v)=="number"and v==v and v%1==0 and v>=low and v<=high end
 local function num(v)return type(v)=="number"and v==v and v~=math.huge and v~=-math.huge end
 -- The checked view of public.pot, or nil (no key: the switch is off or the save has not graduated).
--- {seeds, kind?, fruit?, golden, at?, readyAt?, ripe, marks, paid, cap}
+-- {seeds, kind?, fruit?, golden, at?, readyAt?, ripe, marks, paid, cap, fresh}
 function Client.model(snapshot)
 	local p=type(snapshot)=="table"and snapshot.pot or nil
 	if type(p)~="table"then return nil end
 	local out={seeds=if int(p.seeds,0,Pot.MaxSeeds)then p.seeds else 0,golden=p.golden==true,ripe=p.ripe==true,
-		marks=if int(p.marks,0,Pot.GoldenEvery-1)then p.marks else 0,paid=if int(p.paid,0,Pot.DayCap)then p.paid else 0,cap=Pot.DayCap}
+		marks=if int(p.marks,0,Pot.GoldenEvery-1)then p.marks else 0,paid=if int(p.paid,0,Pot.DayCap)then p.paid else 0,cap=Pot.DayCap,
+		fresh=p.fresh==true}
 	local kind=Pot.kind(p.kind)
 	if kind then
 		out.kind=kind.id
@@ -83,12 +88,25 @@ function Client.promptText(action)
 	return UICopy.get("pot.prompt."..(if action=="plant"then "plant"elseif action=="pick"then "pick"else "look"))
 end
 -- A planting row: {name, value} (value "+{xp} {stat} · {stars} ★": the kind's biggest stat, Heart said in the name's row).
-function Client.row(kindId,golden)
+-- capped (today's pot Stars all paid): "+{xp} {stat}", the XP only (FABLE-COPY-REVIEW-2 item 2).
+function Client.row(kindId,golden,capped)
 	local kind=Pot.kind(kindId)or Pot.Kinds.quick
 	local reward=if golden then Pot.Golden else kind
 	local pair=reward.xp[#reward.xp]
+	local vars={xp=pair[2],stat=UICopy.get("pot.stat."..pair[1]),stars=reward.stars}
 	return UICopy.get("pot.row."..(if golden then "golden"else kind.id)),
-		UICopy.get("pot.value",{xp=pair[2],stat=UICopy.get("pot.stat."..pair[1]),stars=reward.stars})
+		UICopy.get(if capped==true or(reward.stars or 0)<=0 then "pot.valueXp"else "pot.value",vars)
+end
+-- The picked line: "{fruit}! +{stars} ★", or "{fruit}!" when the pick paid no Stars (never "+0 ★").
+function Client.pickedText(packet)
+	local p=type(packet)=="table"and packet or {}
+	local stars=if type(p.stars)=="number"and p.stars==p.stars then math.floor(p.stars)else 0
+	local fruit=Client.fruitName(p.fruit)
+	return if stars>0 then UICopy.get("pot.picked",{fruit=fruit,stars=stars})else UICopy.get("pot.pickedXp",{fruit=fruit})
+end
+-- Pure: the first-time teach line is due (a never-planted pot holding a seed, nothing growing).
+function Client.teachDue(view)
+	return type(view)=="table"and view.fresh==true and view.kind==nil and(view.seeds or 0)>0
 end
 -- "ripe in {time}" words for seconds left (information only).
 function Client.timeText(seconds)
@@ -106,8 +124,9 @@ function Client.card(view,now)
 	if not view.kind then
 		if view.seeds<1 then return {line=UICopy.get("pot.none"),foot=UICopy.get("pot.info")}end
 		local rows={}
+		local capped=Pot.capped(view)
 		for _,id in ipairs(Pot.Order)do
-			local name,value=Client.row(id,id=="night"and Pot.goldenNext(view.marks))
+			local name,value=Client.row(id,id=="night"and Pot.goldenNext(view.marks),capped)
 			table.insert(rows,{id=id,name=name,value=value})
 		end
 		return {line=UICopy.get("pot.seeds",{n=view.seeds}),rows=rows,rim=UICopy.get("pot.rim"),foot=UICopy.get("pot.foot")}
@@ -339,6 +358,11 @@ function Ctrl:step()
 		end
 	end
 	if look~="ripe"and look~="empty"then self.seenGrowing=true end
+	-- the first-time teach line (once a session, near the pot)
+	if not self.taught and Client.teachDue(view)and self:near(Client.TeachNear)then
+		self.taught=true
+		self:rail("pot:teach",UICopy.get("pot.teach",{name=self:petName()}),"•")
+	end
 	-- a new seed (a round, a find, an away find): "+1 seed" and the small pop (never on the first read; a plant lowers it)
 	if self.shownSeeds~=nil and view.seeds>self.shownSeeds then
 		self:cue("seed")
@@ -416,8 +440,7 @@ function Ctrl:pickBeats(packet)
 	if pot and pot.fruit then pcall(function()pot.fruit:Destroy()end);pot.fruit=nil end
 	if packet.golden then self:sparkles()end
 	task.wait(1.2);self:cue("happy")
-	local fruit=Client.fruitName(packet.fruit)
-	self:rail("pot:picked:"..tostring(packet.seq),UICopy.get("pot.picked",{fruit=fruit,stars=packet.stars or 0}),"★")
+	self:rail("pot:picked:"..tostring(packet.seq),Client.pickedText(packet),"★")
 	task.wait(2);self:cue("empty")
 	self.busyUntil=nil
 	self.shownLook=nil -- redraw from the snapshot (empty)

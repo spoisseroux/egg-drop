@@ -96,8 +96,14 @@ function Pot.standAt(potFrame)return(potFrame*CFrame.new(0,0,-Pot.Stand)).Positi
 --   readyAt  number?
 --   ripe     boolean
 --   marks    integer   the rim's filled leaf marks (0..4)
---   paid     integer   pot Stars paid this game day (0..DayCap); cap = DayCap
+--   paid     integer   pot Stars paid this game day (0..DayCap); cap = DayCap. paid >= cap: today's pot Stars are all
+--                      paid (a closed or unreadable day reads capped), so the client shows the XP only
+--   fresh    boolean   never planted (no plant or pick written yet): the first-time teach line
 Pot.PublicShape=table.freeze({seeds="integer",kind="string?",fruit="string?",golden="boolean",at="number?",readyAt="number?",
-	ripe="boolean",marks="integer",paid="integer",cap="integer"})
+	ripe="boolean",marks="integer",paid="integer",cap="integer",fresh="boolean"})
+-- Pure: are today's pot Stars all paid (a `public.pot`-shaped view)? A pick then pays XP only.
+function Pot.capped(view)
+	return type(view)=="table"and type(view.paid)=="number"and view.paid>=Pot.DayCap
+end
 
 return Pot

@@ -57,7 +57,7 @@ Alive.Features=table.freeze({"springs","menus","close","wind","life","scene","sn
  "pal_page", -- batch 2 lane A (PLAN-2 "Pet slots part A"): where-is-my-pal chips and the goodbye (CompanionsHub, PalGone)
  "wish", -- batch 2 lane B (PLAN-2 "Wishing star"): the pets watch the night's star and one find lands (FindsHost, WishClient)
  "moments2", -- batch 2 lane B (PLAN-2 "Moments 2a"): the deck peeker, the hat gust, the fountain splash (MomentsClient)
- "guests_golden", -- batch 2 lane B (PLAN-2 "Golden guest"): a golden Bunny visits on the save's golden day (GuestDirector)
+ "guests_golden", -- batch 2 lane B (PLAN-2 "Golden guest"): a golden Blip, Golden Waffle (GuestCast.Special), visits on the save's golden day (GuestDirector)
  "rarelook"}) -- batch 2 lane C (PLAN-2 "Rare look"): Epic and Sparkle looks twinkle in the garden (PetMaterialCues, RareLook)
 local FlagNames=table.freeze({springs="AliveSprings",menus="AliveMenus",close="AliveClose",wind="AliveWind",life="AliveLife",
  scene="AliveScene",snack="AliveSnack",windbed="AliveWindbed",asmr="AliveAsmr",wobble="AliveWobble",balls="AliveBalls",

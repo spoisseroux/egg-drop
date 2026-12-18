@@ -24,7 +24,8 @@ Host.Shown=table.freeze({Accepted=true,NoSeeds=true,NotRipe=true,Far=true,Busy=t
 
 -- d: boards (player -> board), nursery (HatchProgress), canProgress(board), publish(board), economy (optional), garden
 -- (GardenState), ground(point, anchor) -> Vector3 | nil, keepOut() -> the lead keep-outs, point(player) -> the character
--- root's position or nil, guid(), on() (optional), clock() (optional, os.clock), frame() (optional: the pot's CFrame).
+-- root's position or nil, guid(), on() (optional), clock() (optional, os.clock), frame() (optional: the pot's CFrame),
+-- announce(player) (optional: the golden fruit's chat line; default HatchAnnounceHost.potGolden).
 function Host.new(d)
 	return setmetatable({d=d or {},last={},busy={},serial=0},Host)
 end
@@ -186,8 +187,19 @@ function Host:run(player,packet,board,what,petId)
 			local okS,problem=pcall(function()Economy.source(player,info.stars,balance,"Gameplay",Host.Sku)end)
 			if not okS then warn("[Pot] source: "..tostring(problem))end
 		end
+		-- the golden fruit's chat line (FABLE-BRIEFS-2 5.5), once: this accepted pick is its only sender
+		if info.golden==true then self:announce(player)end
 	end
 	return reply(packet,"Accepted",nil,out)
+end
+-- The golden fruit's line through the rare hatch queue (its Hold lands it after the eating). Never fails the pick.
+function Host:announce(player)
+	local d=self.d
+	local ok,problem=pcall(function()
+		if d.announce then return d.announce(player)end
+		return require(script.Parent.HatchAnnounceHost).potGolden(player)
+	end)
+	if not ok then warn("[Pot] golden line: "..tostring(problem))end
 end
 -- The remote's one entry point: {kind = "plant", pot, seq} | {kind = "pick", seq}. -> the reply, or nil.
 function Host:message(player,packet)

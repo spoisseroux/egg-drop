@@ -454,7 +454,8 @@ function Hub:build(view)
   body=Kit.frame(content,"Body",nil,UDim2.new(),UDim2.fromScale(1,1));body.ZIndex=sheet.ZIndex+3
  end
  self.body=body
- local title=if self.page=="pets"then "Pets"else "Companions"
+ -- batch 2 lane A (FABLE-BRIEFS-2 7.1): "Your pals" over the Pets page while `pal_page` is on (public.pals)
+ local title=if self.page~="pets"then "Companions"elseif Hub.pals(self.ctx.state)then UICopy.get("pal.header")else "Pets"
  self.header=Kit.header(body,{title=title,eyebrow=if self.page=="pets"then "Companions"else "Garden",tint="companions",compact=phone,width=W,left=if phone then view.hx else 24,onBack=function()self:back()end})
  self.header.root.Name="HubHeader"
  if self.header.wallet then self.header.wallet.set(self.ctx.wallet or 0)end
@@ -762,7 +763,17 @@ function Hub:refresh()
  -- batch 2 lane A: a goodbye or welcome back in flight ends when the snapshot shows it
  if self.pendingPal then
   local pals=Hub.pals(self.ctx.state)
-  if pals and(pals.gone[self.pendingPal.id]==true)==self.pendingPal.want then self.pendingPal=nil end
+  local done=self.pendingPal
+  if pals and(pals.gone[done.id]==true)==done.want then
+   self.pendingPal=nil
+   -- "Bring back" landed: "{name} is back!" (pal.backDone)
+   if not done.want and self.visible then
+    pcall(function()
+     self.palToaster=self.palToaster or Kit.toaster(self.shade)
+     self.palToaster.show(UICopy.get("pal.backDone",{name=(NameText.own(self.ctx.state,done.id))}))
+    end)
+   end
+  end
  end
  if self.page=="pets"then
   local cards=self:cards()

@@ -322,7 +322,9 @@ local Table={
   deck={name="Pocket Deck",line="Play a round"},
   den={name="The Play Den",line="Games inside the cave"},
   dash={gather="Race: {count} of 8",live="A race is on",idle="Start a race",prizes="Stars races today: {done} of {total}"},
-  finds={name="Garden finds",waiting="{count} finds waiting",one="1 find waiting",later="Come back later",done="All found today"}},
+  finds={name="Garden finds",waiting="{count} finds waiting",one="1 find waiting",later="Come back later",done="All found today"},
+  -- FABLE-BRIEFS-2 1.3 (Fable's line, cap 38) while the wishing star is on; the row's `name` is Opus's, for Fable's review.
+  wish={name="Wishing star",line="Watch for the wishing star at night"}},
  -- Garden finds (V3-FINDS-BUILD-PLAN-2026-11-22): the trail's marker and the Smarts a find paid.
  finds={name="Garden find",gain="+{count} Smarts"},
  -- Onboarding v3 (ONBOARDING-V3-PLAN-2026-11-23 section 6): the need bubbles (Things to do top row), the station label
@@ -1191,7 +1193,7 @@ Table.wish={rail="A wishing star! Make a wish.",findTip="A bit of star"}
 Table.golden={chat="✨ A golden guest is visiting the garden!",title="You met the golden guest!",line="New name piece: Golden",ok="Aww!"}
 -- Batch 2 lane A, the sprout pot (artifacts/handoff-2026-12/FABLE-BRIEFS-2.md 5.6, Fable's words and caps: prompt.plant 14,
 -- prompt.look 6, prompt.pick 10, title 12, seeds 38, rows 24, value 20, none 60, growing 30, foot 48, rim 34, ripe 36, seed
--- 8, teach 48, info 80). `fruit`, `fruitLow`, `time`, `stat`, `far`, `busy`, `pick` and `close` are Opus's, for Fable's
+-- 8, teach 48, info 80). `fruit`, `fruitLow`, `time`, `stat`, `far`, `busy` and `close` are Opus's, for Fable's
 -- review (the names the lines fill in, and a refused tap). {name} is the pet's catalogue name, never typed text.
 Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Sprout pot",
  seeds="Seeds: {n}. How long should it grow?",row={quick="Quick berry · 20 min",slow="Slow pear · 4 hours",night="Night fruit · 8 hours",
@@ -1202,24 +1204,28 @@ Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Spro
  fruit={berry="Berry",pear="Pear",sunset="Night fruit",golden="Golden fruit"},
  fruitLow={berry="berry",pear="pear",sunset="night fruit",golden="golden fruit"},
  time={hours="{n} h",minutes="{n} min",now="a moment"},stat={heart="Heart",power="Power",energy="Energy",jump="Jump",speed="Speed",smarts="Smarts"},
- far="Come a little closer.",busy="Try again in a moment.",pick="Pick it!",close="Close",
- picked="{fruit}! +{stars} ★"}
+ far="Come a little closer.",busy="Try again in a moment.",close="Close",
+ picked="{fruit}! +{stars} ★",
+ -- FABLE-COPY-REVIEW-2 item 2 (Fable's words): past the day's pot Stars the rows and the picked line say the XP only.
+ valueXp="+{xp} {stat}",pickedXp="{fruit}!",
+ -- FABLE-BRIEFS-2 5.5 (Fable's words): the golden fruit's chat line, through the rare hatch queue.
+ goldenChat="🍊 {player}'s pal grew a golden fruit!"}
 -- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2.md 7.1, Fable's words and caps: chips 10/14/10, bring 12, header 10,
--- goodbye 12, ask.title 34, ask.line 76, ask.no 8, ask.yes 12, gone 30, back 12). `hold`, `busy` and `backDone` are Opus's,
+-- goodbye 12, ask.title 34, ask.line 76, ask.no 8, ask.yes 12, gone 30, back 12). `busy` and `backDone` are Opus's,
 -- for Fable's review. {name} is the pal's shown name (its NameCatalog pieces, else the species).
 Table.pal={chip={withYou="With you",garden="In the garden",resting="Resting"},bring="Bring along",header="Your pals",
  goodbye="Say goodbye",ask={title="Say goodbye to {name}?",line="{name} will go and live in the garden. You can bring them back any time.",
- no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Bring back",hold="Hold to say goodbye",
+ no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Bring back",
  busy="Try again in a moment.",backDone="{name} is back!"}
 -- Batch 2 lane C (FABLE-BRIEFS-2.md 3.1, 4.3 and 8.1; Fable's words and caps: rareLook.line 36, levelTopup.say99 via the
--- chat queue, hatch3 button 12 / title 24 / line 52 / summary 14 / need 14). The inspect card's Rarest line ("Rarest:
+-- chat queue, hatch3 button 12 / title 24 / line 52 / need 14; the summary card is not built, its keys are gone). The inspect card's Rarest line ("Rarest:
 -- Pearl finish · Sparkle"; a finish says "finish", a colour or an outfit piece its own name), the level-99 chat line in
 -- the stat's colour, and the Hatch x3 button, ask and summary.
 Table.rareLook={line="Rarest: {item} · {tier}",finish="{name} finish",tier={epic="Epic",sparkle="Sparkle",glimmer="Glimmer"}}
 Table.levelTopup={say99="🌸 {player}'s {species} reached {stat} 99!"}
 Table.hatch3={button="x3 · {price} ★",button2="x2 · {price} ★",title="Hatch 3 {egg}s?",title2="Hatch 2 {egg}s?",
  line="{price} ★ for three. Same odds as one at a time.",line2="{price} ★ for two. Same odds as one at a time.",
- confirm="Hatch 3",confirm2="Hatch 2",cancel="Not now",need="Need {price} ★",summary="You hatched",wear="Wear it!",done="Done"}
+ confirm="Hatch 3",confirm2="Hatch 2",cancel="Not now",need="Need {price} ★"}
 UICopy.Table=freeze(Table)
 
 local warned={}
