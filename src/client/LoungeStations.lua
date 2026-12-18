@@ -8,8 +8,11 @@ local known={Eggs=true,Journal=true,Customize=true}
 -- Nodes must still belong to the live player UI, not merely retained Lua references.
 function Stations.uiLive(owner,playerGui,mainGui,overlayGui,...)
 	if owner.destroyed or not playerGui or not mainGui or not overlayGui
-		or not mainGui:IsDescendantOf(playerGui) or not overlayGui:IsDescendantOf(playerGui)
-		or not mainGui.Enabled or not overlayGui.Enabled then return false end
+		or not mainGui:IsDescendantOf(playerGui) or not overlayGui:IsDescendantOf(playerGui) then return false end
+	-- Clip director (Studio pass 2026-12-18): the clean feed (ClipFeed, owner test tool) turns these guis off to film;
+	-- the garden must still count as live then, or the moments, grow and the whistle refuse every take.
+	local filming=playerGui.Parent~=nil and playerGui.Parent:GetAttribute("ClipClean")==true
+	if not filming and(not mainGui.Enabled or not overlayGui.Enabled)then return false end
 	for index=1,select("#",...) do
 		local node=select(index,...)
 		if not node or not node:IsDescendantOf(playerGui) then return false end

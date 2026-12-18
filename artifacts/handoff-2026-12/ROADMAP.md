@@ -7,8 +7,8 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 ## In flight
 
 - [x] N1 (54c89113): test command replies, the Bear's "Come with me!" lead, whistle key hidden (`artifacts/qa-2026-12-15-beta89/SLICE-N1-PLAN.md`). Built, reviewed.
-- [x] V1 (54c89113): garden guests, 11 when alone, unlabelled. Studio spot bake still owed.
-- [ ] Onboarding re-time on the new build (R2 stopwatch method), then cut what drags.
+- [x] V1 (54c89113): garden guests, 11 when alone, unlabelled. Spot bake done 2026-12-18 (28 spots, 51 edges, ring of 8 round the arrival dais); a dozen guests seen roaming in Studio Play.
+- [x] Onboarding re-time 2026-12-18: about 2:50 for an efficient player (full steps in FEEDBACK row 8). The nest tuck trap it found is fixed. Cuts (fold the stamp step into "What's next?", end the deck tour on a real round) go to Decisions for Spencer.
 
 ## Living garden (Fable's LIVING-GARDEN-DESIGN order)
 
@@ -57,4 +57,5 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 - Slice 10's five questions (inviter trigger, invitee age gate, invite line, banner line, second account).
 - Whistle: dropped from the dock (edge chip kept); he didn't pick, so this is the default.
 - Clip director (Fable's three): may a Hatch x3 clip be posted; the Glimmer 1 in 500 and Glimmer live before any Glimmer clip; your avatar in `dusk` or the pal alone.
+- Onboarding cuts (re-time 2026-12-18, about 2:50): fold Menu > Quests > Stamp today into the "What's next?" card; end the deck tour on a real round (today step 6's Enter closes the deck before any round).
 - Live ships, the store listing, ads, spend, Creator Hub strings and products.

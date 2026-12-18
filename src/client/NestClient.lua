@@ -507,6 +507,22 @@ function Client:close()
 	self:clear()
 	self.eventRemote,self.claimRemote,self.synced=nil,nil,false
 end
+-- Studio pass 2026-12-18: the tuck prompt enabled with the local root within its reach. RoomView counts it as a station
+-- in reach (as the den and the Dash gate), so the pal's own E steps aside: E by the nest tucked nothing and opened pet
+-- focus instead, the last onboarding step.
+function Client:inReach()
+	if self.destroyed or not self.isOpen then return false end
+	-- code review: only a real action (tuck, hatch) takes E from the pet; a tucked corner nest's prompt only says
+	-- "Tucked in" and must not hide the pet for the whole 8 h nap
+	if self.action~="tuck"and self.action~="hatch"then return false end
+	local prompt=self.egg and self.egg.prompt
+	local anchor=prompt and prompt.Parent
+	if not(prompt and prompt.Enabled and anchor)then return false end
+	local at=anchor.CFrame -- the nest's own anchor part (made at line ~716 with the prompt)
+	if typeof(at)~="CFrame"then return false end
+	local root=self.d.root and self.d.root() -- the mount's own root (a live character's position, else nil)
+	return typeof(root)=="Vector3"and(at.Position-root).Magnitude<=prompt.MaxActivationDistance
+end
 function Client:destroy()
 	if self.destroyed then return end
 	self.destroyed=true;self.dead=true

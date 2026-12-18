@@ -632,7 +632,8 @@ function Room:stationInReach()
 	if self.stations~=nil and self.stations:inReach()then return true end
 	-- Code review (cliff den): the Garden Dash gate and the Play Den's prompts count too (DashClient / DenClient
 	-- :inReach), so the pet's E never wins over them.
-	for _,other in ipairs({self.dash,self.den})do
+	-- Studio pass 2026-12-18: and the Sleepy Nest's tuck (NestClient:inReach), the last onboarding step
+	for _,other in ipairs({self.dash,self.den,self.nest})do
 		if other~=nil and type(other.inReach)=="function"then
 			local ok,near=pcall(other.inReach,other)
 			if ok and near==true then return true end

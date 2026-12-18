@@ -5868,6 +5868,7 @@ do
     return copies
    end})
   if not clientUI.nest then return end
+  roomView.nest=clientUI.nest -- its tuck counts as a station in reach (the pet's E steps aside)
   clientUI.nestPlace=function()return clientUI.nest:place3D()end
   -- Beta 14 D1: the Hatch eggs screen's quiet napping-egg row. In the garden a tap lays the trail; from the Deck it
   -- leaves first (F1's stripRoute("nest")).

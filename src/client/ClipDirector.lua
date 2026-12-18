@@ -205,6 +205,9 @@ function D:refusal(seq)
 	if not room then return "no garden here"end
 	if room.focusing then return "pet focus is open"end
 	if seq.id~="merge"and self:deckUp()then return "the deck is up"end
+	-- Studio pass: an open menu (the Pocket menu, a picker, the journal) hides the garden's controls, so every moment
+	-- refuses; the clean feed would hide the menu itself and the take would look empty for no visible reason
+	if seq.id~="merge"and(room.menuOpen or(room.overlayOpen and room.overlayOpen()))then return "a menu is open (close it first)"end
 	local Stage=try(function()return require(script.Parent.GiftStage)end)
 	if Stage and Stage.isOpen()then return "a reveal is open"end
 	if not self:root()then return "no character"end
@@ -221,6 +224,11 @@ function D:refusal(seq)
 		local near=try(function()return shared("PetMoments").Near end)or 20
 		local pet=room.pet
 		if pet and pet.origin and(self:root().Position-pet.origin).Magnitude>near then return "the pal is over "..near.." studs away"end
+		-- Studio pass: the moment's own gate refuses a pal that is leading, parked, cared for or dashing ("Busy"); say so
+		-- before the take instead of a camera move round a moment that never plays
+		local actor=room.ownActor
+		if actor and actor.lead~=nil then return "the pal is leading you to its nest (tuck the egg first)"end
+		if actor and(actor.parkId~=nil or actor.care~=nil or actor.dash~=nil)then return "the pal is busy (park, care or dash)"end
 	end
 	if seq.id=="grow"then
 		local g=room.grow
@@ -397,10 +405,38 @@ function D:cue(take,cue)
 	elseif name=="pot"then ok,done,why=pcall(self.pot,self,take)
 	elseif name=="deck"then ok,done,why=pcall(self.deck,self,take)end
 	if not ok then why=tostring(done);done=false end
-	table.insert(take.log.cues,{cue=cue,at=self:age(take),ok=done==true,why=if done==true then nil else tostring(why)})
+	local entry={cue=cue,at=self:age(take),ok=done==true,why=if done==true then nil else tostring(why)}
+	table.insert(take.log.cues,entry)
+	if row.side=="server"and name=="moment"and done==true then self:watchMoment(take,entry,select(2,self.Shots.cueName(cue)))end
 	if done~=true then self:say(take.id..": "..cue.." not played ("..tostring(why)..")")end
 end
 function D:mark(take,name)table.insert(take.log.cues,{cue=name,at=self:age(take),ok=true})end
+-- Studio pass 2026-12-18: a moment cue only asks the server, so `ok` said "sent", and a moment the garden refused
+-- (the gate, after MomentsClient's ForceWait) still logged ok. The cue's row says whether this pal really played it:
+-- played=true once the moment starts, false (and said) if it never does while the take rolls.
+D.MomentWatch=11 -- s: MomentsClient.ForceWait (10) and a beat
+function D:watchMoment(take,entry,name)
+	-- code review: ok stays false until it plays, so a row printed before the watch ends never reads as played; a
+	-- run of the same moment already going when the cue was sent does not count
+	entry.ok=false
+	entry.sent=true
+	local room0=self:room()
+	local before=room0 and room0.moments and room0.moments.playing
+	task.spawn(function()
+		local t0=os.clock()
+		while self.rolling==take and os.clock()-t0<D.MomentWatch do
+			local room=self:room()
+			local playing=room and room.moments and room.moments.playing
+			if playing and playing~=before and playing.name==name then entry.played=true;entry.ok=true;return end
+			if playing~=before then before=nil end
+			task.wait(.1)
+		end
+		if entry.played then return end
+		entry.played=false
+		entry.ok=false
+		if self.rolling==take then self:say(take.id..": moment:"..tostring(name).." never played (the garden was not free)")end
+	end)
+end
 
 -- ── The take ────────────────────────────────────────────────────────────────────────────────────────────────────────
 local function round(x)return math.floor(x*1000+.5)/1000 end
@@ -493,6 +529,7 @@ function D:frame(take)
 	local u=math.clamp((t-b.t0)/(b.t1-b.t0),0,1)
 	local pose=self:pose(take,b,u,t)
 	if pose then
+		pose=self:unblock(pose)
 		local camera=workspace.CurrentCamera
 		camera.CFrame=self.Cam.cframe(pose)
 		camera.Focus=CFrame.new(pose.focus or pose.aim)
@@ -500,6 +537,41 @@ function D:frame(take)
 		take.pose=pose
 		take.wrote=true
 	end
+end
+-- Studio pass 2026-12-18: a solved pose behind the nest, a tree or a wall hid the pal for a whole beat. The camera comes
+-- in front of the first solid thing on the line from the aim (as Roblox's own camera does); see-through parts, small
+-- props (flowers, grass) and every character and the pal itself don't count. -> the pose, moved or as it was.
+D.Unblock=table.freeze({see=.6,small=2.5,margin=.6,near=1.5,tries=8})
+function D:unblock(pose)
+	local U=D.Unblock
+	local from=pose.aim
+	local offset=pose.position-from
+	if offset.Magnitude<U.near then return pose end
+	local params=RaycastParams.new()
+	params.FilterType=Enum.RaycastFilterType.Exclude
+	params.IgnoreWater=true
+	local skip={}
+	for _,p in ipairs(Players:GetPlayers())do if p.Character then table.insert(skip,p.Character)end end
+	local room=self:room()
+	if room and room.pet and room.pet.model then table.insert(skip,room.pet.model)end
+	params.FilterDescendantsInstances=skip
+	for _=1,U.tries do
+		local hit=workspace:Raycast(from,offset,params)
+		if not hit then return pose end
+		local part=hit.Instance
+		local solid=part:IsA("BasePart")and part.Transparency<U.see and part.LocalTransparencyModifier<U.see
+			and part.Size.Magnitude>=U.small
+		if solid or part:IsA("Terrain")then
+			local gap=(hit.Position-from).Magnitude-U.margin
+			-- code review: too close to pull in (the camera would sit in the obstacle or the pal): keep the solved pose
+			if gap<U.near then return pose end
+			local moved=table.clone(pose)
+			moved.position=from+offset.Unit*gap
+			return moved
+		end
+		params:AddToFilter(part)
+	end
+	return pose
 end
 -- The pose the camera holds now (a DECK or GAME beat: its own camera, read back for the next beat).
 function D:current(take)

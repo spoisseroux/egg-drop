@@ -45,6 +45,16 @@ return function(client)
 		owner.destroyed=true;assert(not Stations.uiLive(owner,playerGui,main,overlays,node));owner.destroyed=false
 		node.Parent=nil;assert(not Stations.uiLive(owner,playerGui,main,overlays,node));node.Parent=overlays
 		main.Enabled=false;assert(not Stations.uiLive(owner,playerGui,main,overlays,node));main.Enabled=true
+		-- the clip director's clean feed turns the guis off to film; the garden stays live meanwhile
+		local me=game:GetService("Players").LocalPlayer
+		main.Enabled=false;overlays.Enabled=false;me:SetAttribute("ClipClean",true)
+		local okFilm=Stations.uiLive(owner,playerGui,main,overlays,node)
+		me:SetAttribute("ClipClean",nil);main.Enabled=true;overlays.Enabled=true
+		assert(okFilm,"a filmed (ClipClean) feed still counts as live")
+		owner.destroyed=true;me:SetAttribute("ClipClean",true)
+		local okGone=Stations.uiLive(owner,playerGui,main,overlays,node)
+		me:SetAttribute("ClipClean",nil);owner.destroyed=false
+		assert(not okGone,"filming never revives a destroyed owner")
 		assert(not Stations.uiLive(owner,playerGui,main,overlays,node,nil))
 		node:Destroy();assert(not Stations.uiLive(owner,playerGui,main,overlays,node))
 		main:Destroy();overlays:Destroy()

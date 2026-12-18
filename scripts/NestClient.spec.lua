@@ -221,6 +221,27 @@ return function(client)
 		assert(r.client.egg.clock.Text~=UICopy.get("onb3.nest.tucked"),"the clock again after 4 s")
 		Onboard.inject(nil)
 	end)
+	-- Studio pass 2026-12-18: E at the nest opened the pet instead of tucking (the pet's E only steps aside for a
+	-- station in reach). inReach is that test: a real action (tuck, hatch) with its prompt on and you in its reach.
+	test("inReach: Tuck in or Hatch within the prompt's reach; not far away, not once tucked, not with the prompt off",function()
+		local r=rig()
+		r.fire(state(60));r.client:step(0)
+		local anchor=r.client.egg.prompt.Parent
+		local reach=r.client.egg.prompt.MaxActivationDistance
+		r.at=anchor.CFrame.Position+Vector3.new(reach-.5,0,0)
+		assert(r.client.action=="tuck"and r.client:inReach()==true,"Tuck in, in reach")
+		r.at=anchor.CFrame.Position+Vector3.new(reach+1,0,0)
+		assert(r.client:inReach()==false,"out of reach")
+		r.at=anchor.CFrame.Position
+		r.menu=true;r.client:step(0);assert(r.client:inReach()==false,"prompt off (a menu)");r.menu=false;r.client:step(0)
+		assert(r.client:act()==true);r.client:step(0)
+		assert(r.client:inReach()==false,"tucked: nothing to do here")
+		r.now=NOW;r.fire(state(8*3600,{tucked=true}));r.client:step(0)
+		assert(r.client.action=="hatch"and r.client:inReach()==true,"Hatch, in reach")
+		r.at=nil;assert(r.client:inReach()==false,"no character")
+		r.client:destroy();assert(r.client:inReach()==false,"destroyed")
+		Onboard.inject(nil)
+	end)
 	test("a tuck refused as Lost, Off or Busy gives Tuck in back",function()
 		local r=rig()
 		r.fire(state(60));r.client:step(0)
