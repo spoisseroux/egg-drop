@@ -90,7 +90,7 @@ Why: kids clip a moment they'd want to show a friend, and the game doesn't have 
 
 ## Now working on
 
-- [ ] **Hand-off (2026-12-19):** clip director v2 built, reviewed and filmed in Studio (`glimmer armed`, `triple`, `dusk`, `replay`); beta (91) publish, then Spencer's one test pass: `artifacts/qa-2026-12-19-beta91/TEST-PASS-B91.md` (decisions table at its end).
+- [ ] **Hand-off (2026-12-19):** clip director v2 built, reviewed and filmed in Studio (`glimmer armed`, `triple`, `dusk`, `replay`); beta (91) published 2026-12-19 (v330, 89c12640). Waiting on Spencer's one test pass: `artifacts/qa-2026-12-19-beta91/TEST-PASS-B91.md` (decisions table at its end).
 - [ ] Small, not fixed (2026-12-19): the Friend Egg toast waits behind menus and can show after the egg is hatched; on a small phone the egg title and "New…" in the odds heading truncate; the "×0" chain count sits tight against "GOALS 0/2" at 600x360 (Fable to place).
 - [x] **Two onboarding cuts (Spencer OK'd both 2026-12-19; built, reviewed, seen in Studio, bdf03f0d):** the day's stamp moves onto the "Tutorial complete!" card (Onboard `stampcard`), and the deck tour ends on a real round (Onboard `tourplay`). Off on live with no key, on in the beta. Plan `artifacts/handoff-2026-12/PLAN-ONBOARD-CUTS.md`; architect and Fable reviewed.
 - [x] Fixed 2026-12-19, found in the onboarding-cuts play check (wide 2107x864 view; goal rows now lay out from the drawn text size): the Goals card cuts the second goal to "or bigger, on the" (the word "right" is lost; older than the cuts); the Leave ring's label covers the Medium button above it (Fable to place it).

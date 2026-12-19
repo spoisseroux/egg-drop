@@ -1,4 +1,4 @@
-# Test pass: Pocket Pals Beta (91)
+# Test pass: Pocket Pals Beta (91), v330
 
 Everything on the roadmap that can be built without a decision from you is now on the beta. About 45 minutes for sections 1 to 6. Sections 7 to 9 are extra. Tick each box, or write what went wrong next to it.
 
@@ -7,6 +7,7 @@ Live (v1211) is untouched. The beta has its own saves and no Robux products. The
 ## Before you start
 
 - [ ] Join **Pocket Pals Beta** (PC first).
+- [ ] Type `/clip list`. If the list has `triple` and `dusk`, you are on the new build. If not, leave and join again (an old server may still be open).
 - [ ] Type `/freshsave`, then leave and rejoin. You are now a brand-new player.
 
 ## 1. A brand-new player (about 2 minutes to "Tutorial complete!")
