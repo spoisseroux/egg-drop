@@ -141,7 +141,7 @@ function Card:build()
 	local strip=if not options.low then options.strip else nil
 	local probe=layout(W,H,{},#options.buttons,strip~=nil)
 	local heights={}
-	for index,text in ipairs(options.lines)do heights[index]=math.max(20,math.ceil(Kit.measure(text,"Body",probe.text,probe.lineW).Y)+4)end
+	for index,text in ipairs(options.lines)do heights[index]=math.max(20,math.ceil(Kit.measure(text,"Body",probe.text,probe.lineW).Y*(Kit.LineHeight or 1))+4)end
 	local g=layout(W,H,heights,#options.buttons,strip~=nil)
 	local panel=Kit.frame(self.root,"DashCard","panel",UDim2.fromScale(.5,.5),UDim2.fromOffset(g.w,g.h),if g.compact then 16 else 22)
 	panel.AnchorPoint=Vector2.new(.5,.5);panel.Active=true;panel.ZIndex=20

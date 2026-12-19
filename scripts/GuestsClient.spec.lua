@@ -32,7 +32,11 @@ return function(client,offline)
 	local savedActivity=Follow.activity
 	Follow.activity=function(v,actor,now)
 		local sample=Activity.sample(actor,now)
-		if sample then v.origin=sample.position;v.gardenAction=actor.action;v.gardenActionAge=now-actor.startTime end
+		if sample then
+			-- what the real one turns into steps: the way from the origin it finds to the sample
+			v.travelled=Vector3.new(v.origin.X-sample.position.X,0,v.origin.Z-sample.position.Z).Magnitude
+			v.stood=v.lastActor==actor and actor.spot~=nil and actor.action~="wander"and actor.action~="nookApproach";v.lastActor=actor
+			v.origin=sample.position;v.gardenAction=actor.action;v.gardenActionAge=now-actor.startTime end
 		return {}
 	end
 	local savedLocal=Players.LocalPlayer
@@ -122,13 +126,72 @@ return function(client,offline)
 					local spot=r.g.world.spots[actor.spot]
 					r.companions.active.x={visual={origin=Vector3.new(spot[1]+.5,spot[2],spot[3])}}
 					for _=1,40 do r.g:ease(entry,actor,.1)end
-					assert(entry.offset.Magnitude<=spot[5]+1e-6,"clear radius")
+					assert(entry.offset.Magnitude<=math.max(spot[5],1)+1e-6,"clear radius")
 					if entry.offset.Magnitude>.5 then moved=true end
 				end
 			end
 			if moved then break end
 		end
 		assert(moved,"it leans")
+	end)
+	test("place: no two guests share one; inside the clear circle; a tight spot is split between the ones there",function()
+		local G=require(client.GuestClient)
+		for a=0,11 do
+			assert(G.place(a,3).Magnitude<=3+1e-6)
+			for b=a+1,11 do assert((G.place(a,3)-G.place(b,3)).Magnitude>1.9,a.." and "..b)end
+		end
+		local spots={{0,0,0,"arrival",0},{0,0,0,"lawn",4},{0,0,0,"park",0},{0,0,0,"lawn",2}}
+		local g=setmetatable({world={spots=spots,arrival=1},entries={},slotById={},data={slots={}}},G)
+		local actors={}
+		g.actor=function(_,id)return actors[id]end
+		for n=0,3 do local id="g"..n;local slot={id=id,n=n};g.slotById[id]=slot;table.insert(g.data.slots,slot);g.entries[id]={guest=id,fadeTo=1};actors[id]={action="rest",spot=3}end
+		local function at(id,spot)return g:placeAt(g.entries[id],spot,0)end
+		assert(at("g1",1)==Vector3.zero,"never at the gate")
+		for a=0,3 do for b=a+1,3 do for _,spot in ipairs({2,3,4})do
+			local gap=(at("g"..a,spot)-at("g"..b,spot)).Magnitude
+			assert(gap>1.3,"spot "..spot..": "..gap)
+		end end end
+		-- a screen that draws fewer guests (a phone) puts the ones it draws at the same places
+		local before=at("g2",3);g.entries.g0,g.entries.g1=nil,nil
+		assert(at("g2",3)==before,"the same place on every screen")
+		actors.g0,actors.g1,actors.g3=nil,{action="rest",spot=2},{action="wander",route={2,3},startTime=-5,endTime=50}
+		assert(at("g2",3)==Vector3.zero,"alone at a tight spot: its middle")
+	end)
+	test("place: a guest standing at its place is not walking (its offset is never read as steps)",function()
+		local r=rig({count=6})
+		r.run(12)
+		local seen=0
+		for _=1,600 do
+			r.now+=1/30
+			r.g:step(1/30,r.now,true)
+			for _,entry in pairs(r.g.entries)do
+				local v=entry.visual
+				if v.stood then
+					assert(v.travelled<1e-3,entry.guest.." steps "..tostring(v.travelled).." studs while it stands")
+					if entry.offset.Magnitude>1 then seen+=1 end
+				end
+			end
+		end
+		assert(seen>50,"some stood at a place: "..seen)
+	end)
+	test("place: a guest walks to its place over the last steps and leaves it over the first; it never jumps",function()
+		local r=rig({count=6})
+		r.run(12)
+		local placed,widest=false,0
+		for _=1,1500 do
+			r.now+=.1
+			for _,entry in pairs(r.g.entries)do
+				local actor=r.g:actor(entry.guest,r.now)
+				if actor then
+					local was=entry.offset
+					r.g:ease(entry,actor,.1,r.now)
+					widest=math.max(widest,(entry.offset-was).Magnitude)
+					if actor.spot and entry.offset.Magnitude>1 then placed=true end
+				end
+			end
+		end
+		assert(placed,"it stands at its place")
+		assert(widest<.45,"a step of "..widest.." studs in .1 s")
 	end)
 	test("idle beats: a guest's own weights; none keeps the shared tables",function()
 		local Beats=require(client.PetIdleBeats)

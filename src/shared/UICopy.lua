@@ -52,7 +52,7 @@ local Table={
   },
   promise="No surprises. The odds never change.",
   -- Paid random items (LISTING.md section 7): shown under odds rounded to four significant digits.
-  odds={rounded="Rounded, so the odds may not add up to exactly 100%."},
+  odds={rounded="Odds are rounded."},
   -- Customization Egg (plan 2026-11-16 §5.2, §6). Its odds move as charms are collected.
   look={charmRow="Charm · {each} each: {shapes}",charmShort="Charm · {each} each",charmName="Charms",charmOwned="Yours to keep. It floats in your pet's Secondary colour.",missing="Charms are {each} each. Still to find: {shapes}.",
    pityShort="Charm within {count} eggs",allCharmsShort="All charms found",pity="A charm within {count} eggs",pityOne="Next egg: a charm",
@@ -131,7 +131,7 @@ local Table={
    whereTiny={left="left",right="right",center="middle",any="anywhere"},
    next="Next, {goal}",done="Done!",
    -- beta 44 note 7: beside the drawn target ball (GoalWords.ball), no colour word
-   ball={make="{where}",makeUp="or bigger, {where}",match="Match two, {where}",makeMany="Make {count}, {where}"}},
+   ball={make="Make one, {where}",makeUp="Make one or bigger, {where}",match="Match two, {where}",makeMany="Make {count}, {where}"}},
   -- 2026-12-02 "Aim pays": the dropped ball merged with its match on first contact (AeroJuice:directHit)
   direct={hit="Direct hit!",streak="Direct hit x{count}!"},
   -- Deck v2 Daily (DeckDaily; Fable DECK-V2-DESIGN C): today's shared round and its boards
@@ -1008,7 +1008,8 @@ Table.paint={door="Customize",title="Customize",eyebrow="Companions",
  legacy="Your carried egg: choose its free pot once.",
  describe={tide="A pot of sea, caught on a calm day.",iris="Dusk in a pot. Smells faintly of plums."},
  charmOwned="Yours to keep. It floats in your pet's tummy-and-ears colour.",
- promise={hue="One pot, one step of colour. Back to white is free.",finish="One step of material. Normal is free."},
+ promise={hue="One pot, one step of colour. Back to white is free.",finish="One step of material. Normal is free.",
+  own="Yours to keep. Pick any colour, any time."},
  more={hues="Win more pots from the Customization Egg."},
  help={line="Colours, materials and charms in Customize. Outfits in the Wardrobe.",title="Customize"},
  notice={title="Customize your pet",next="Tap Customize on your pet. New pieces hatch from eggs.",what="Paint, charms, toys and outfits change how {pet} looks. Looks only."}}
@@ -1204,7 +1205,7 @@ Table.golden={chat="✨ A golden guest is visiting the garden!",title="You met t
 -- review (the names the lines fill in, and a refused tap). {name} is the pet's catalogue name, never typed text.
 Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Sprout pot",
  seeds="Seeds: {n}. How long should it grow?",row={quick="Quick berry · 20 min",slow="Slow pear · 4 hours",night="Night fruit · 8 hours",
- golden="Golden fruit · 8 hours"},value="+{xp} {stat} · {stars} ★",none="No seeds yet. Your first Pocket Deck round each day has one.",
+ golden="Golden fruit · 8 hours"},value="+{xp} {stat} · +{stars} ★",none="No seeds yet. Your first Pocket Deck round each day has one.",
  growing="{fruit} · ripe in {time}",foot="It grows while you're away. It waits for you.",rim="Every 5th night fruit is golden.",
  ripe="{name}'s {fruit} is ripe!",seed="+1 seed",teach="{name} wants to plant something. Tap the pot!",
  info="Seeds come from your first round each day, from finds, and from long naps away.",
@@ -1220,7 +1221,7 @@ Table.pot={prompt={plant="Plant a seed",look="Look",pick="Pick it!"},title="Spro
 -- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2.md 7.1, Fable's words and caps: chips 10/14/10, bring 12, header 10,
 -- goodbye 12, ask.title 34, ask.line 76, ask.no 8, ask.yes 12, gone 30, back 12). `busy` and `backDone` are Opus's,
 -- for Fable's review. {name} is the pal's shown name (its NameCatalog pieces, else the species).
-Table.pal={chip={withYou="With you",garden="In the garden",resting="Resting"},bring="Bring along",header="Your pals",
+Table.pal={chip={withYou="With you",garden="In the garden",resting="Resting"},bring="Bring along",bringLine="{name} will walk with you.",hint="Choose",header="Your pals",
  goodbye="Say goodbye",ask={title="Say goodbye to {name}?",line="{name} will go and live in the garden. You can bring them back any time.",
  no="Not now",yes="Say goodbye"},gone="{name} is in the garden",back="Bring back",
  busy="Try again in a moment.",backDone="{name} is back!"}

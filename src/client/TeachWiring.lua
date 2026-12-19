@@ -373,7 +373,7 @@ function Wiring:stepLeave(now,dt)
 	if not Wiring.leaveDue(f,r,now-self.leaveSince)or not d.live(r.leave)then away();return end
 	self.leaveOn=true
 	if d.pointer then
-		d.pointer:show(r.leave,d.text(Wiring.leaveWords(f)),{gui=self.tour:overlayFor(r.leave),rect=true})
+		d.pointer:show(r.leave,d.text(Wiring.leaveWords(f)),{gui=self.tour:overlayFor(r.leave),rect=true,labelOver=r.block})
 		d.pointer:step(dt or 0)
 	end
 end

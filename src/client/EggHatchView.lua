@@ -92,7 +92,6 @@ View.__index = View
 local GiftShop=require(script.Parent.GiftShop)
 View.GiftTile=GiftShop.Tile
 View.GiftPink=Color3.fromHex("#FF6FA8")
-View.FriendCoral=Color3.fromHex("#FF7A59") -- retention slice 10: the Friend Egg's FRIEND ribbon (Fable: warm coral)
 View.GiftDim=.4   -- the other tiles at 60%: a veil of the panel over them (never blocking a tap)
 -- The eggs on the list for this snapshot: liveOrder, with the rack tiles while `rack` is there (RackShop.order: the
 -- Outfit Egg before the Paint Egg; slice 2's Toy Colour Egg after the Toy Egg once a toy is owned, the Deck Egg after
@@ -1140,6 +1139,25 @@ function View.listWindow(body)
  if size.Y.Scale==0 and size.Y.Offset>0 then return size.Y.Offset end
  return body.AbsoluteSize.Y
 end
+-- Pure: the odds rows' grid. Two columns past three rows; on a phone only when each has room for a name, its rarity and
+-- its odds (a 600 or 667 px wide one cut every name to nothing): else one column that scrolls, never squeezed.
+-- -> columns, rows a column, the pitch, whether it scrolls
+View.NarrowPane=420
+View.OddsColumn=150
+function View.oddsGrid(count,width,room,phone)
+ local pitch=if phone then 18 else 28
+ local cols=if count>3 and not(phone and(width-8)/2<View.OddsColumn)then 2 else 1
+ local perCol=math.max(1,math.ceil(count/cols))
+ if phone then return cols,perCol,pitch,perCol*pitch>room end
+ return cols,perCol,math.min(pitch,math.floor(room/perCol)),false
+end
+-- The small phone's one line of news under the egg's name: its height, 16 a line, as many as it wraps to (the odds under
+-- it scroll), so it never loses its end.
+function View.tightLine(text,width)
+ if text==""then return 0 end
+ local one=Kit.measure(text,"Body",12).Y
+ return 16*math.clamp(math.floor(Kit.measure(text,"Body",12,width-4).Y/math.max(1,one)+.5),1,4)
+end
 -- Pure: shop chrome geometry (panel units on desktop, pixels on a phone sheet).
 function View.shopGeometry(W,H,phone)
  if phone then
@@ -1188,7 +1206,7 @@ function View:buildShopChrome(view)
  local pane=Kit.card(body,"EggPane",nil,{pad=g.pad,seam=not phone});pane.Position=UDim2.fromOffset(g.pane.x,g.pane.y);pane.Size=UDim2.fromOffset(g.pane.w,g.pane.h)
  self.shopPane=pane
  local p=g.pad
- local wellR=if phone then {x=p,y=p,w=150,h=g.pane.h-p*2}else {x=p,y=p,w=g.pane.w-p*2,h=152}
+ local wellR=if phone then {x=p,y=p,w=if g.pane.w<View.NarrowPane then 104 else 150,h=g.pane.h-p*2}else {x=p,y=p,w=g.pane.w-p*2,h=152}
  local _,well=Kit.previewWell(pane,"EggWell",UDim2.fromOffset(wellR.x,wellR.y),UDim2.fromOffset(wellR.w,wellR.h),12)
  Kit.dotGrid(well) -- T7 LCD dot grid under the egg (nothing until the asset id lands)
  self.eggWell=well
@@ -1218,13 +1236,20 @@ function View:buildShopChrome(view)
  self.eggPrice=Kit.chip(pane,"★ 0","sticker",if phone then 22 else 26);self.eggPrice.root.AnchorPoint=Vector2.new(1,.5)
  self.eggPrice.root.Position=UDim2.fromOffset(tx+tw,y+(if phone then 12 else 15))
  y+=if phone then 26 else 32
+ self.descY,self.tightPane=y,phone and g.pane.w<View.NarrowPane
  self.eggDescription=Kit.text(pane,"Body","","soft",{Name="EggDescription",Position=UDim2.fromOffset(tx,y),Size=UDim2.fromOffset(tw,if phone then 32 else 40),TextSize=if phone then 12 else 15,TextWrapped=true,TextYAlignment=Enum.TextYAlignment.Top})
  y+=if phone then 34 else 46
  self.oddsLabel=Kit.text(pane,"Label","Odds","dim",{Name="OddsLabel",Position=UDim2.fromOffset(tx,y),Size=UDim2.fromOffset(tw/2,16),TextSize=12})
  self.oddsPer=Kit.text(pane,"Label","","dim",{Name="OddsPer",Position=UDim2.fromOffset(tx+tw/2,y),Size=UDim2.fromOffset(tw/2,16),TextSize=12,TextXAlignment=Enum.TextXAlignment.Right})
  y+=if phone then 16 else 20
  self.oddsTop,self.oddsX,self.oddsW=y,tx,tw
- self.oddsHolder=Kit.frame(pane,"Odds",nil,UDim2.fromOffset(tx,y),UDim2.fromOffset(tw,10))
+ -- On a phone the rows may be taller than the room (a small one lists them in one column): they scroll.
+ if phone then
+  self.oddsHolder=Kit.node("ScrollingFrame",pane,{Name="Odds",Position=UDim2.fromOffset(tx,y),Size=UDim2.fromOffset(tw,10),BackgroundTransparency=1,
+   BorderSizePixel=0,ScrollBarThickness=4,ScrollingDirection=Enum.ScrollingDirection.Y,CanvasSize=UDim2.new(),Selectable=false,ZIndex=pane.ZIndex+1})
+  Art.bind(self.oddsHolder,{ScrollBarImageColor3="accent"})
+ else self.oddsHolder=Kit.frame(pane,"Odds",nil,UDim2.fromOffset(tx,y),UDim2.fromOffset(tw,10))end
+ self.oddsFor=nil
  self.needLine=Kit.text(pane,"Small","","dangerText",{Name="NeedLine",Size=UDim2.fromOffset(tw,18),TextSize=if phone then 12 else 14})
  local button,state=Kit.button(pane,"HatchButton",{variant="primary",text="Hatch",glyph="A",size=Vector2.new(tw,g.actionH),textSize=if phone then 16 else nil,selectable=true})
  button.Position=UDim2.fromOffset(tx,g.pane.h-p-g.actionH);self.hatchButton=button
@@ -1552,19 +1577,12 @@ function View:paintGiftTile(n,id,w,h)
   if ring then ring:Destroy()end
   if sticker then sticker:Destroy()end
  end
- -- Retention slice 10 (Fable's calls 3): a Friend Egg (the Outfit Egg's free pull from the `friend` bank) also wears the
- -- FRIEND ribbon in warm coral under the FREE sticker; the tile keeps its name and odds. For Fable's render review.
+ -- A Friend Egg (the Outfit Egg's free pull from the `friend` bank): the tile's line says who it is from. The FRIEND
+ -- ribbon under FREE hung over the tile's edge (Fable, 2026-12-19: FREE only).
  local friend=dailyTile~=nil and dailyTile==id and RackShop.freeBank(self.state,id,false)=="friend"
- local ribbon=n:FindFirstChild("FriendRibbon")
- if friend then
-  if not ribbon then
-   local chip=Kit.chip(n,UICopy.get("friendEgg.ribbon"),"sticker",22)
-   chip.root.Name="FriendRibbon";chip.set(UICopy.get("friendEgg.ribbon"),"sticker",View.FriendCoral)
-   chip.root.AnchorPoint=Vector2.new(1,0)
-   ribbon=chip.root
-  end
-  ribbon.Position=UDim2.new(0,w-14,0,h/2+16);ribbon.Size=UDim2.fromOffset(72,22)
- elseif ribbon then ribbon:Destroy()end
+ local from=friend and RackShop.friendLine(self.state)or nil
+ local line=n:FindFirstChild("RecipeLine")
+ if from and line then line.Text=from end
  local dim=giftTile~=nil and not mine
  if dim and not veil then
   veil=Kit.frame(n,"GiftVeil",nil,UDim2.new(),UDim2.fromScale(1,1),Kit.Radius.tile);veil.Active=false;veil.ZIndex=n.ZIndex+8
@@ -1694,8 +1712,18 @@ function View:paintEggPane()
  self.eggDescription.Text=copy.description or ""
  -- beta 54 note 5: the daily Toy Egg (toy_daily) says what it hatches now
  if id=="toy"and not gift and RackShop.isTile(id,self.state)then self.eggDescription.Text=(View.EggCopy.toyDaily or {}).description or self.eggDescription.Text end
- if id=="look"then local shapes=View.lookOdds(self.state).shapes;if shapes then self.eggDescription.Text..=" "..shapes end end
- if id=="stat"then self.eggDescription.Text..=" "..StatOdds.stockLine(self.state)end
+ local extra=if id=="look"then View.lookOdds(self.state).shapes or ""elseif id=="stat"then StatOdds.stockLine(self.state)else ""
+ if extra~=""then self.eggDescription.Text..=" "..extra end
+ -- Fable 2026-12-19: a small phone has no room for the description (it ended mid-sentence): only a line with news of its
+ -- own stays (today's shapes, the Level Egg's stock), and the odds take the room.
+ if self.tightPane then
+  local descH=View.tightLine(extra,self.oddsW)
+  self.eggDescription.Text=extra;self.eggDescription.Visible=descH>0
+  self.eggDescription.Size=UDim2.fromOffset(self.oddsW,descH)
+  local top=self.descY+(if descH>0 then descH+2 else 0)
+  for _,label in ipairs({self.oddsLabel,self.oddsPer})do label.Position=UDim2.fromOffset(label.Position.X.Offset,top)end
+  self.oddsTop=top+16;self.oddsHolder.Position=UDim2.fromOffset(self.oddsX,self.oddsTop)
+ end
  local odds=if gift then View.giftOdds(self.gift,self.state)else View.oddsRows(id,self.state,statPet)
  -- the Outfit Egg's calm line ("New picks every day") keeps its own case; TODAY'S PICKS is its label
  self.oddsPer.Text=if odds.calm then odds.per else string.upper(odds.per)
@@ -1724,11 +1752,11 @@ function View:paintEggPane()
  local limit=self.buttonY-(if need then 22 else 6)
  local rows=odds.rows
  if odds.empty then rows={{id="empty",name=odds.empty,value=""}}end
- local cols=if #rows>3 then 2 else 1
- local perCol=math.ceil(#rows/cols)
- local pitch=math.min(if phone then 18 else 28,math.floor((limit-self.oddsTop)/math.max(1,perCol)))
+ local room=limit-self.oddsTop
+ local cols,perCol,pitch,scrolls=View.oddsGrid(#rows,self.oddsW,room,phone)
+ local oddsW=self.oddsW-(if scrolls then 8 else 0)
  local rowH=math.max(14,pitch-(if phone then 2 else 4))
- local cw=(self.oddsW-(cols-1)*8)/cols
+ local cw=(oddsW-(cols-1)*8)/cols
  local tapOrder=0
  for i,r in ipairs(rows)do
   local c,ri=math.floor((i-1)/perCol),(i-1)%perCol
@@ -1780,7 +1808,13 @@ function View:paintEggPane()
    tap.Parent=row
   end
  end
- self.oddsHolder.Size=UDim2.fromOffset(self.oddsW,perCol*pitch)
+ -- (by its class: the pane repaints once with the old size's numbers while the window changes)
+ local rolls=self.oddsHolder:IsA("ScrollingFrame")
+ self.oddsHolder.Size=UDim2.fromOffset(self.oddsW,if rolls then math.min(room,perCol*pitch)else perCol*pitch)
+ if rolls then
+  self.oddsHolder.CanvasSize=UDim2.fromOffset(0,perCol*pitch);self.oddsHolder.ScrollingEnabled=scrolls
+  if self.oddsFor~=id then self.oddsFor=id;self.oddsHolder.CanvasPosition=Vector2.zero end
+ end
  self.needLine.Position=UDim2.fromOffset(self.oddsX,self.buttonY-20)
  local text=if self.pending or self.giftLatch or(RackShop.isTile(id,self.state)and self.rackLatch)or(id==RackShop.NamesTile and self.nameLatch)then "Saving…"else a.text
  Kit.setText(self.hatchButton,text)
@@ -1792,7 +1826,7 @@ function View:paintEggPane()
  Kit.setTappable(self.hatchButton,self.actionShort==true)
  Kit.setGlyphVisible(self.hatchButton,not phone or not Kit.lastInputTouch())
  -- Batch 2 lane C: Hatch x3's button beside Hatch (owners only: state.hatch3; HatchThree)
- do local ok,problem=pcall(function()require(script.Parent.HatchThree).paint(self,id,gift,phone)end);if not ok and not self.threeWarned then self.threeWarned=true;warn("[HatchThree] "..tostring(problem))end end
+ do local ok,problem=pcall(function()require(script.Parent.HatchThree).paint(self,id,phone)end);if not ok and not self.threeWarned then self.threeWarned=true;warn("[HatchThree] "..tostring(problem))end end
  self.shopHeader.setTitle(if self.headerTitle and self.headerTitle~="Hatch eggs"then self.headerTitle else "Hatch eggs")
  if self.shopHeader.wallet then self.shopHeader.wallet.set(self.state.nectar or 0)end
  if self.stampChip then self.stampChip:set(self.state)end

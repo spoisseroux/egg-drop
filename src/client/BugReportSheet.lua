@@ -144,7 +144,7 @@ function Sheet:layout()
 	local noteH=if l.phone then 52 else 72
 	self.well.Position=UDim2.fromOffset(0,y);self.well.Size=UDim2.fromOffset(bodyW,noteH);y+=noteH+4
 	self.counter.Position=UDim2.fromOffset(bodyW-70,y);self.counter.Size=UDim2.fromOffset(70,18)
-	local privacyH=math.ceil(Kit.measure(self.privacy.Text,"Small",self.privacy.TextSize,bodyW-80).Y)+2
+	local privacyH=math.ceil(Kit.measure(self.privacy.Text,"Small",self.privacy.TextSize,bodyW-80).Y*(Kit.LineHeight or 1))+2
 	self.privacy.Position=UDim2.fromOffset(0,y);self.privacy.Size=UDim2.fromOffset(bodyW-80,privacyH);y+=math.max(18,privacyH)+12
 	-- Send and the status line.
 	local sendW=math.min(240,bodyW);local sendH=if l.phone then 44 else 48

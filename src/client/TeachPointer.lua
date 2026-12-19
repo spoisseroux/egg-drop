@@ -24,7 +24,8 @@
 --   local p = Pointer.new({reduced = fn, input = fn -> "Touch" | "Keyboard" | "Gamepad"})
 --   p:show(target, words, {key = "M", glyph = "Y", noLabel = bool});  p:hide();  p:step(dt) every frame;  p.target
 -- Beta (61) row 8 (the deck tour's box): opts.labelRoom adds that many px of room at the label's right end (the tour's
--- Skip button sits inside it), and p:labelNode() is the label while it shows (the tour's tap target), else nil.
+-- Skip button sits inside it); opts.labelOver = {buttons}: the label stands over that whole block, never on one of its
+-- buttons (the ring and the hand stay on the target); and p:labelNode() is the label while it shows (the tour's tap target), else nil.
 local Pointer={};Pointer.__index=Pointer
 Pointer.Pink=Color3.fromHex("#FF6FA8")
 Pointer.Ink=Color3.fromHex("#1B2A4A")
@@ -225,10 +226,19 @@ end
 -- no room, kept on the screen; `lift` px higher (the hand from above). -> x, y (the label's top left), side
 -- Beta (50) note 5 ("the text is under the Roblox ui / notification area"): `top` px at the screen's top are the Roblox
 -- top bar's (Pointer.safeTop): a label that would reach into them goes under the target instead, and never above top.
-function Pointer.labelSpot(rect,screen,width,height,lift,top)
+-- Pure: the box round `rect` and every rect in `others` (opts.labelOver).
+function Pointer.union(rect,others)
+	local x1,y1,x2,y2=rect.x,rect.y,rect.x+rect.w,rect.y+rect.h
+	for _,r in ipairs(others)do
+		x1,y1=math.min(x1,r.x),math.min(y1,r.y);x2,y2=math.max(x2,r.x+r.w),math.max(y2,r.y+r.h)
+	end
+	return{x=x1,y=y1,w=x2-x1,h=y2-y1}
+end
+-- noHand: the hand is not at this rect's top, so no room is kept for it.
+function Pointer.labelSpot(rect,screen,width,height,lift,top,noHand)
 	height=height or Pointer.LabelH
 	top=math.max(0,tonumber(top)or 0)
-	local above=rect.y-Pointer.Gap-height-Pointer.Hand*.6-(lift or 0)
+	local above=rect.y-Pointer.Gap-height-(if noHand then 0 else Pointer.Hand*.6)-(lift or 0)
 	local side=if above>=top+4 then "above"else "below"
 	local y=if side=="above"then above else rect.y+rect.h+Pointer.Gap
 	local x=rect.x+rect.w/2-width/2
@@ -548,7 +558,19 @@ function Pointer:step(dt)
 	if v.labelPad then v.labelPad.PaddingRight=UDim.new(0,12+math.max(0,tonumber(o.labelRoom)or 0))end
 	local width=math.max(60,v.label.AbsoluteSize.X)
 	local fromAbove=side=="aboveLeft"or side=="aboveRight"
-	local lx,ly=Pointer.labelSpot(rect,screen,width,nil,if handOn and fromAbove then Pointer.Lift else 0,Pointer.safeTop(v.root))
+	local over
+	if type(o.labelOver)=="table"then
+		local others={}
+		for _,button in pairs(o.labelOver)do
+			if Pointer.live(button)then
+				local p,s=button.AbsolutePosition-origin,button.AbsoluteSize
+				table.insert(others,{x=p.X,y=p.Y,w=s.X,h=s.Y})
+			end
+		end
+		over=Pointer.union(rect,others)
+	end
+	local lift=if over==nil and handOn and fromAbove then Pointer.Lift else 0
+	local lx,ly=Pointer.labelSpot(over or rect,screen,width,nil,lift,Pointer.safeTop(v.root),over~=nil)
 	v.label.Position=UDim2.fromOffset(lx,ly)
 	setAlpha(v,"label",enter)
 	-- Gamepad: focus lands on each new lit target once (A acts, B backs out as the screen already does)

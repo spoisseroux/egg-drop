@@ -1898,6 +1898,13 @@ local function addPlayer(player)
 						hatch3 = require(ReplicatedStorage.Shared.StoreCatalog).hatch3On() }, petId, token2 and token2[petId]))
 					return
 				end
+				if action.kind == "own" then
+					if not board.passes then token.refuse("passes not loaded"); return end
+					board.passes.hatch3 = action.value -- this session only: a pass is never saved
+					StoreService.publish(board)
+					token.done("[Store] Hatch x3 " .. (if action.value then "owned" else "not owned") .. " (this session); usable: " .. (if StoreService.hatch3(board) then "yes" else "no"))
+					return
+				end
 				if action.bad then token.refuse("use /level <heart|power|energy|jump|speed|smarts> <1-99>"); return end
 				if board.nurseryBusy or board.nursery.busy or board.nursery.pending then token.refuse("busy, try again"); return end
 				board.nurseryBusy = true

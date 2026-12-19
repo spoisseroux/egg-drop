@@ -7717,10 +7717,10 @@ do
      hold=function()return OnboardSwitch.stampCardOn()and(clientUI.bonusPending==true or require(script.FavPrompt).holding())end,
      recap=function()
       local data=recap.data
-      local leave=recap.leave
-      if recap.inPlace then leave=recap.inPlace.buttons[2]end
+      local leave,block=recap.leave,nil
+      if recap.inPlace then local b=recap.inPlace.buttons;leave=b[2];block={replay=b[1],difficulty=b[3],hatch=b[5],leave=b[2]}end
       return{visible=recap.visible==true and board:GetAttribute("Mode")=="Board",pending=data~=nil and data.pending==true,
-       canLeave=data==nil or data.canLeave~=false,leave=leave}
+       canLeave=data==nil or data.canLeave~=false,leave=leave,block=block}
      end,
      focused=function()return require(script.WindowFocus).focused()end,
      showPointer=require(script.TeachPointer).new({reduced=reducedNow,input=function()return Glyphs.kindOf(UserInputService:GetLastInputType())end})})
@@ -7904,7 +7904,7 @@ do
  end)
  if not ok then warn("[Den] not mounted: "..tostring(problem))end
  -- Clip director v1 (CLIP-DIRECTOR-PLAN Revision 1): the owner's /clip takes; attach does nothing off the beta place and Studio.
- if script:FindFirstChild("ClipDirector")then local okClip,Clip=pcall(require,script.ClipDirector);if okClip then clientUI.clipDirector=select(2,pcall(Clip.attach,{clientUI=clientUI,roomView=roomView}))end end
+ if script:FindFirstChild("ClipDirector")then local okClip,Clip=pcall(require,script.ClipDirector);if okClip then clientUI.clipDirector=select(2,pcall(Clip.attach,{clientUI=clientUI,roomView=roomView,jolt=rendererPresentation.jolt}))end end
 end
 layout()
 updateHud()

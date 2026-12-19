@@ -111,3 +111,91 @@ v1 sequences:
 - `wish` (Studio only)
 
 The reel plays them in Fable's order and skips the v2 ids.
+
+---
+
+# Version 2 (2026-12-19): deck replay, triple, glimmer armed, dusk
+
+Goal: the four takes v1 left out, on the same rules (owner only, beta place or Studio, nothing saved, nothing sent that a
+take does not own, everything put back). No change to the live paths except two fields on GiftStage's open entry.
+
+| Command | Does |
+|---|---|
+| `/clip replay [9x16\|16x9]` | The best chain of the rounds played in this session, replayed on the deck (12 s) |
+| `/clip triple` | Three display-only hatches back to back, the rarest (Uncommon) last |
+| `/clip glimmer armed` | Arms: the next real Epic, Legendary or Glimmer reveal gets a clean feed; when it closes, the garden cameras roll |
+| `/clip dusk [alone]` | The walk home along the arrival path; `alone` hides the avatar (Spencer's open question, both answers built) |
+
+## Deck replay: `src/client/ClipReplay.lua` (new, on the strip list)
+
+- **Record.** A Heartbeat poll of `ClientRoundDriver.round()` (read only). On a state first seen (not Welcome, not joined):
+  `RoundSim.snapshot(state.host)` and its `lastN`. Each frame: copies of the new entries of `state.log` (n above the last
+  copied; the driver trims verified ones). Marks every chain peak (tick, size) from `host.chain`. Keeps the last 3 rounds.
+- **Check (honesty: a real round).** Before rolling: restore the snapshot, copy the real host's revealed queue and star
+  slots into it, apply the inputs at their ticks to the real host's present tick, and compare `BoardLockstep.hash`. Not
+  equal (a server correction mid-round): refused, "that round was corrected, play another". Budget: stepped over frames.
+- **Window.** The biggest chain's peak lands at 4.5 s of the 12 s; clamped to the round's start and to 0.5 s before the round's
+  end (so the local round end and its results never play).
+- **Play.** Fast forward the fresh host to the window's start with no view, then swap `clientUI.mirror.driver` for a small
+  stand-in `{round, alpha, attach}` whose round is a replay state carrying the *current* board's `resetId`. The mirror
+  releases the real round and adopts the replay by its own `current ~= self.state` rule, and the HUD reads the replay host
+  through `mirror:value`. A Heartbeat steps it at `Config.Pace` and calls `mirror:beforeStep / afterStep / input`. The real
+  driver keeps calling its hooks; the mirror already ignores a state that is not its own.
+- **The real round** is paused the normal way (`clientSim.pause(true)`, an input the server knows) and resumed with
+  `clientUI.syncPause()`. Nothing else is sent. At the end (or stop / End / death / the deck closing): the real driver put
+  back, the mirror adopts the real round again, its balls come back.
+- **Needs** the deck up on a live lockstep round that is not over (the mirror draws only the board's present `ResetId`).
+  Refusals say so: "open the deck and start a round", "no round recorded yet".
+
+## triple
+
+`seq.staged={rarity}` becomes a list for triple: common, common, uncommon (the `Shots.stagedOk` rule on each). Three `deliver`
+cues in turn through the machine as v1's `hatch`, each reveal dismissed when the next crank is due; the same restore. The
+crank and roll take about 5 s each, so the length is 24 s instead of the brief's 16 (each crank stays whole; the edit trims).
+Not in the reel until Spencer's call (honesty rule 7). Flag `reel=false`.
+
+## glimmer armed
+
+- Server: `ClipHost.command{arm}` stores `armed=true` and sends `{kind="arm"}`; `{kind="armedGo"}` from the owner's client
+  starts `glimmer` part `armed` through `start()` (switch checks, hour, serial, timeout as any take). `/clip stop` disarms.
+- Client: armed, a Heartbeat watch of `GiftStage.openToken()`. A new token whose `entry.rarity` ranks Epic or above, and that
+  is not a staged one: the clean feed with payoff `EggDropGiftStage`, no camera write. When it closes: `armedGo`.
+- The part: CRANE 0-5, STILL 5-9, ORBIT 9-14 on the pal, no `celebrate` cue (the real party is the server's own).
+- GiftStage: `entry.rarity=options.rarity; entry.recordId=record.id` on the open entry. Nothing else.
+
+## dusk
+
+- `avatar=true` on the sequence; ClipFeed already has `options.avatar`.
+- Client cue `walk`: the avatar's CFrame saved, pivoted to the path's start, then `Humanoid:MoveTo` along points of
+  `HollowWorldLayout.Routes.ArrivalToHub` from (60,50) to (14,21); stops 6.0-9.0; goes on 9.0-12.0. Controls: the walk is re-issued
+  every frame it is due. At the end the avatar is put back where it stood.
+- Beats: FOLLOW 0-6 behind the pal, STILL 6-9, CRANE 9-12 rise 8.
+
+## Tests
+
+ClipShots (rules, parse, reel without triple), ClipHost (arm, go, stop, one shot), ClipReplay (a recorded round through the real
+driver harness replays to the same hash; a changed input refuses; nothing is sent while replaying; the real driver back after
+every end), then each take in Studio.
+
+## Version 2, Revision 1 (2026-12-19, after the architect's review; this wins)
+
+| Was | Now |
+|---|---|
+| Replay the best chain of the last rounds | Only the round on the deck now: goals, heat, line and budget on the HUD are that round's |
+| Copy the final queue into the snapshot | The snapshot at first sight plus every `reveal` message as it came, all applied before the first step |
+| Copy new log entries each frame | Keep the driver's state; `state.log` is never trimmed |
+| Check, then roll inside the take | Pause, wait for a clean driver (no want, replay, future) and the server's checkpoint, check, and only then start the take's clock. `seq.prepare` seconds go on the server's timeout |
+| Chain peaks polled from `host.chain` | Read from the merge events of the checked run, at or before the last tick the server confirmed |
+| Swap the driver under the mirror | The same, plus `lastDrops` from the host on both swaps, `tourHold` on (no drop, no item), `syncPause` held, the coach's `send` a no-op with `jackpotLearn` set for the replay (no teach, nothing saved), `ladderState`, `bigOneSerial`, the jolt's and the juice's seen ids put right on both sides |
+| triple: common, common, uncommon | Three different Common colours: the Paint Egg has no Uncommon, and a Common shown as one would be false |
+| triple: three timed cues | One cue that runs the three in turn: reveal settled, 1.2 s, its own iris shut, the machine free, the streak cleared (each crank whole). The machine keeps its camera between cranks |
+| armed: go when the reveal closes | Go when the reveal's gui is gone and the machine has given the camera back. A Names Egg or a fallback card is ignored (still armed) |
+| dusk from (60,50) | The whole ArrivalToHub; the movement lock held before the first MoveTo; the clock starts once the pal is near; refused when seated, anchored, or the pal is busy |
+
+## Version 2, as built (2026-12-19, after the code reviews, Fable's look and the Studio takes)
+
+- Exposure: a sequence may carry `exposure` (dusk -0.4); held each frame for the take, the base restored at its end.
+- The full crank from anywhere: a staged `deliver` sets the machine's `summonedAt`, so it never falls to the 1 s pocket crank. Refused under Reduced Motion (the crank would be cut short).
+- The dusk walk holds `WorldInput` ("clip"), so it can't claim a find; released last, once the avatar is home.
+- Owner `/` messages draw no chat bubble (`Director.quietCommands`).
+- Guide trails are hidden by `MaxDistance`, so prints switched on mid-take stay hidden and come back after it.

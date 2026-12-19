@@ -20,6 +20,7 @@ local testModulePaths = {
 	"ServerScriptService.Server.ClipHost",
 	"StarterPlayer.StarterPlayerScripts.Client.ClipFeed",
 	"StarterPlayer.StarterPlayerScripts.Client.ClipDirector",
+	"StarterPlayer.StarterPlayerScripts.Client.ClipReplay",
 }
 -- Exact test containers: every ZZSpecs folder (Rojo spec copies) and the retired baseplate.
 local function isTestContainer(node)

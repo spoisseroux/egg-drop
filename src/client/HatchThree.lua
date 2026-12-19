@@ -20,7 +20,7 @@ Three.Eggs=table.freeze({paint=true,outfit=true,deck=true})
 Three.Max=3
 Three.Gap=.4        -- s between one answer and the next send (the server spaces rack buys .3 s apart)
 Three.RevealGap=.4  -- s between one reveal closing and the next opening
-Three.Width=table.freeze({phone=96,desktop=132})
+Three.Width=table.freeze({phone=86,desktop=132}) -- phone: about half the pane's 174 (at 96 Hatch kept 70 and lost its word)
 
 -- Pure: the save has graduated (no x3 in the first session: TeachMarks `done`).
 function Three.graduated(state)
@@ -74,11 +74,20 @@ end
 
 -- ── The pane (EggHatchView calls paint after its footer) ─────────────────────────────────────────────────────────────
 -- The x button sits right of Hatch on the same row; Hatch gives it the room. Hidden: Hatch at its own width again.
-function Three.paint(view,id,gift,phone)
+-- The button a view shows on tile `id` now, or nil: never while a buy is out, nor on the tile that hatches a gift. The
+-- view says which tile that is with a boolean (EggHatchView:giftSelected), so `false` is no gift: testing it against nil
+-- hid the button from every owner (2026-12-19).
+function Three.current(view,id)
+	if view.pending or view.rackLatch then return nil end
+	return Three.button(view.state,id,view:giftSelected()==true)
+end
+function Three.paint(view,id,phone)
 	local hatch=view.hatchButton
 	if not hatch then return end
-	view.threeHatchW=view.threeHatchW or hatch.Size.X.Offset
-	local b=if not view.pending and not view.rackLatch then Three.button(view.state,id,gift~=nil)else nil
+	-- the width Hatch has on its own belongs to this Hatch: a rebuilt pane (another screen size) brings a new one, and the
+	-- old pane's x button is gone with it (2026-12-19: a phone kept the desktop width, so both ran off the panel)
+	if view.threeHatch~=hatch then view.threeHatch,view.threeHatchW,view.threeButton=hatch,hatch.Size.X.Offset,nil end
+	local b=Three.current(view,id)
 	view.threeNow=b and{id=id,b=b}or nil
 	local button=view.threeButton
 	if not b then
@@ -95,6 +104,12 @@ function Three.paint(view,id,gift,phone)
 		view.threeButton=button
 	end
 	button.Visible=true
+	if phone then
+		-- side by side on a phone: one word and no key caps (the price is on the chip above)
+		Kit.setText(hatch,Copy.get("info.hatch"))
+		Kit.setGlyphVisible(hatch,false)
+		Kit.setGlyphVisible(button,false)
+	end
 	hatch.Size=UDim2.fromOffset(view.threeHatchW-w-8,hatch.Size.Y.Offset)
 	button.Size=UDim2.fromOffset(w,hatch.Size.Y.Offset)
 	button.Position=UDim2.fromOffset(hatch.Position.X.Offset+view.threeHatchW-w,hatch.Position.Y.Offset)
@@ -121,8 +136,8 @@ function Three.press(view)
 end
 -- After the ask: re-read the button (the snapshot may have moved while the ask was up), then send.
 function Three.start(view,egg)
-	if view.rackLatch or view.pending or view.destroyed then return false end
-	local b=Three.button(view.state,egg,view.gift~=nil)
+	if view.destroyed then return false end
+	local b=Three.current(view,egg)
 	if not b or not b.enabled then return false end
 	view.rackLatch=os.clock();view.rackNote=nil
 	local finished=false

@@ -154,6 +154,17 @@ local function part(parent,name,props,shape)
 	p.Parent=parent
 	return p
 end
+-- Fable 2026-12-19: a ripe pot was easy to miss. Everything is laid out at 1 and drawn Client.Scale times as big, from `root`.
+Client.Scale=1.5
+local function enlarge(parent,root)
+	for _,p in ipairs(parent:GetChildren())do
+		if p:IsA("BasePart")then
+			local at=root:ToObjectSpace(p.CFrame)
+			p.Size*=Client.Scale
+			p.CFrame=root*CFrame.new(at.Position*Client.Scale)*at.Rotation
+		end
+	end
+end
 local UP=CFrame.Angles(0,0,math.pi/2) -- a Cylinder's axis turned to Y
 -- -> {model, base (CFrame), plant (Model), marks = {parts}, fruit = part?}
 function Client.build(parent,frame)
@@ -174,10 +185,11 @@ function Client.build(parent,frame)
 		m.CFrame=frame*CFrame.Angles(0,a,0)*CFrame.new(0,1.0,-.71)*CFrame.Angles(math.rad(-80),0,0)
 		marks[i]=m
 	end
+	enlarge(model,frame)
 	local plant=Instance.new("Model");plant.Name="Plant";plant.Parent=model
 	model.PrimaryPart=body
 	model.Parent=parent
-	return {model=model,body=body,frame=frame,plant=plant,marks=marks,soilTop=frame*CFrame.new(0,1.1,0)}
+	return {model=model,body=body,frame=frame,plant=plant,marks=marks,soilTop=frame*CFrame.new(0,1.1*Client.Scale,0)}
 end
 -- The marks: `filled` of the first four green; the fifth gold.
 function Client.paintMarks(pot,filled)
@@ -186,8 +198,7 @@ function Client.paintMarks(pot,filled)
 		m.Color=if i==Pot.GoldenEvery then C.markGold elseif i<=filled then C.markOn else C.mark
 	end
 end
--- The plant for a look (empty | soil | sprout | leaves | flower | ripe), fruit colour from `fruit`.
-function Client.drawPlant(pot,look,fruit,golden)
+local function draw(pot,look,fruit,golden)
 	local C=Client.Color
 	pot.plant:ClearAllChildren()
 	pot.fruit=nil
@@ -214,10 +225,17 @@ function Client.drawPlant(pot,look,fruit,golden)
 	if look=="flower"then
 		part(pot.plant,"Flower",{Size=Vector3.new(.2,.2,.2),Color=colour,Material=Enum.Material.Fabric},Enum.PartType.Ball).CFrame=top*CFrame.new(0,height+.08,0)
 	elseif look=="ripe"then
-		local f=part(pot.plant,"Fruit",{Size=Vector3.new(.45,.45,.45),Color=colour,Material=Enum.Material.SmoothPlastic,Reflectance=if golden then .25 else .08},Enum.PartType.Ball)
-		f.CFrame=top*CFrame.new(.14,height-.2,-.1)
+		local f=part(pot.plant,"Fruit",{Size=Vector3.new(.6,.6,.6),Color=colour,Material=Enum.Material.SmoothPlastic,Reflectance=if golden then 0 else .08},Enum.PartType.Ball)
+		f.CFrame=top*CFrame.new(.2,height-.2,-.15)
+		local glow=Instance.new("PointLight");glow.Name="RipeGlow";glow.Color=Color3.fromHex("#FFD24A")
+		glow.Brightness=1;glow.Range=6;glow.Shadows=false;glow.Parent=f
 		pot.fruit=f
 	end
+end
+-- The plant for a look (empty | soil | sprout | leaves | flower | ripe), fruit colour from `fruit`.
+function Client.drawPlant(pot,look,fruit,golden)
+	draw(pot,look,fruit,golden)
+	enlarge(pot.plant,pot.soilTop)
 end
 
 -- ── The controller (RoomView owns it) ──────────────────────────────────────────────────────────────────────────────
@@ -464,7 +482,7 @@ function Ctrl:openCard(view,action)
 	local Kit=require(script.Parent.DeckKit)
 	local gui=Instance.new("ScreenGui")
 	gui.Name="SproutPotCard";gui.ResetOnSpawn=false;gui.DisplayOrder=12;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
-	gui.Parent=Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Parent=self.d.parent or Players.LocalPlayer:WaitForChild("PlayerGui")
 	local W=300
 	local rows=card.rows or {}
 	local H=48+44+#rows*58+(if card.rim then 22 else 0)+40

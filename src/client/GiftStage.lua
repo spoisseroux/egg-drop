@@ -237,8 +237,11 @@ function Stage.show(playerGui,record,options)
 	local result,recipe=Stage.result(record,options)
 	if not result or typeof(playerGui)~="Instance"then return false end
 	if current then current.lose("replaced")end -- the old one finishes first (chosen or not), then this one takes over
-	local entry={}
+	local entry={rarity=options.rarity,recordId=record.id} -- Clip director v2 reads them (its armed take)
 	local gui,reveal,unregisterCursor,popWatch
+	-- the card has settled (its keys answer) and its gui is still up: Clip director v2
+	function entry.settled()local s=reveal and reveal.stage;return s~=nil and s:inputOpen()==true end
+	function entry.up()return gui~=nil and gui.Parent~=nil end
 	local photo=nil -- slice R1: the Photo pill (RarePhoto), when options.photo offers it
 	local ContextActionService=game:GetService("ContextActionService")
 	local function reduced()return options.reduced~=nil and options.reduced()==true end

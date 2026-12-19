@@ -174,11 +174,11 @@ local function medalScene(crossed)
  bright.AnchorPoint=Vector2.new(.5,.5);bright.Position=UDim2.fromScale(.5,.5)
  local shown=math.min(Moment.Max,#crossed)
  -- Art review: one medal is about 200 px across on a desktop stage.
- local share=if shown==1 then Moment.Share elseif shown==2 then .5 else .36
+ local share=if shown==1 then Moment.Share elseif shown==2 then .5 elseif shown==3 then .36 else .3
  local darks={}
  for index=1,shown do
   local row=crossed[index]
-  local x=.5+(index-(shown+1)/2)*(if shown==1 then 0 else math.min(share,.92/shown))
+  local x=.5+(index-(shown+1)/2)*(if shown==1 then 0 else math.min(share,(.98-share)/(shown-1)))
   for layer,parent in ipairs({dark,bright})do
    local medal=View.new(parent,160)
    medal.root.AnchorPoint=Vector2.new(.5,.5);medal.root.Position=UDim2.fromScale(x,.52);medal.root.Size=UDim2.fromScale(share,share)

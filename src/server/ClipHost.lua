@@ -11,6 +11,8 @@
 --   reel     every v1 sequence in Fable's order (ClipShots.reel; `from <id>` restarts there), a refusal logged and
 --            skipped, the next take after the gap; the client keeps the black between takes until reelEnd.
 --   stop     the client told to stop (it restores everything), the hour back, the reel over.
+--   arm      /clip glimmer armed: the client watches for the next real Epic or better reveal, says `armedGo` when it has
+--            closed, and the garden cameras (ClipShots.Armed) start as a take; /clip stop lets it go.
 --   Studio   golden and wish only (wishNow places a real claimable find; golden's line reaches every player and holds
 --            real golden days for an hour).
 local Places=require(game:GetService("ReplicatedStorage").Shared.Places)
@@ -36,7 +38,7 @@ end
 local H={};H.__index=H
 Host.H=H
 function Host.new(deps)
-	return setmetatable({d=deps,serial=0,take=nil,reel=nil},H)
+	return setmetatable({d=deps,serial=0,take=nil,reel=nil,armed=false},H)
 end
 function H:allowed()return Host.placeAllowed(self.d.env or liveEnv())end
 function H:say(text)if self.d.say then pcall(self.d.say,Host.Prefix..text)end end
@@ -78,7 +80,7 @@ function H:start(id,part,shape,reel)
 		reel=reel,studio=(self.d.env or liveEnv()).studio==true})
 	if not okSend then self:finish(take,"send failed");return false,"the client was not told"end
 	if self.d.delay then
-		self.d.delay(Shots.total(seq)+Host.Margin,function()
+		self.d.delay(Shots.total(seq)+Host.Margin+(seq.prepare or 0),function()
 			if self.take==take then
 				self:say(id..": no word from the client, ended")
 				-- code review 2: the client is told to stop too, so a wedged take there restores without a rejoin
@@ -110,7 +112,16 @@ end
 -- A packet from the owner's client: {kind="cue", serial, cue} | {kind="ended", serial, why}.
 function H:receive(player,packet)
 	if player~=self.d.player or not self:allowed()then return false end
-	if type(packet)~="table"or type(packet.serial)~="number"then return false end
+	if type(packet)~="table"then return false end
+	if packet.kind=="armedGo"then
+		if not self.armed then return false end
+		self.armed=false
+		local ok,text=self:start("glimmer","armed",nil,nil)
+		if not ok then pcall(self.d.send,{kind="disarm"})end
+		self:say(if ok then text else "glimmer armed: not rolled ("..tostring(text)..")")
+		return ok
+	end
+	if type(packet.serial)~="number"then return false end
 	local take=self.take
 	if not take or packet.serial~=take.serial then return false end
 	if packet.kind=="ended"then
@@ -150,11 +161,13 @@ end
 function H:stop(why)
 	local take=self.take
 	local reel=self.reel
+	local armed=self.armed
 	self.reel=nil
+	self.armed=false
 	pcall(self.d.send,{kind="stop",serial=take and take.serial or 0})
 	if take then self:finish(take,why or "stop")end
 	if reel or take then pcall(self.d.send,{kind="reelEnd"})end
-	return take~=nil or reel~=nil
+	return take~=nil or reel~=nil or armed
 end
 -- The command (ClipShots.parse's result). -> ok, text.
 function H:command(parsed)
@@ -170,6 +183,16 @@ function H:command(parsed)
 		local ok=pcall(self.d.send,{kind=kind,on=parsed.on,mode=parsed.mode})
 		if not ok then return false,"the client was not told"end
 		return true,Host.Prefix..(if kind=="clean"then "clean feed "..(if parsed.on then "on"else "off")else "frame "..parsed.mode)
+	end
+	if kind=="arm"then
+		if self.take or self.reel then return false,"a take is rolling (/clip stop)"end
+		if not pcall(self.d.send,{kind="arm"})then return false,"the client was not told"end
+		self.armed=true
+		return true,Host.Prefix.."armed: the next real Epic, Legendary or Glimmer reveal rolls the garden cameras (/clip stop lets it go)"
+	end
+	if(kind=="take"or kind=="reel")and self.armed then -- one at a time: what is asked for now wins
+		self.armed=false
+		pcall(self.d.send,{kind="disarm"})
 	end
 	if kind=="take"then
 		if self.reel then return false,"the reel is rolling (/clip stop)"end
@@ -191,6 +214,7 @@ end
 -- The owner left: the hour back, nothing waiting.
 function H:destroy()
 	self.reel=nil
+	self.armed=false
 	if self.take then self:finish(self.take,"left")end
 end
 

@@ -24,7 +24,7 @@ Order follows the standing rule: retention before traffic before revenue (ROADMA
 - [x] Rare pets look rare across the garden (a8b15313, Alive `rarelook`).
 - [x] Share prompt after a rare hatch (R1) (CaptureService, built in, no off-platform reward).
 
-- [x] Clip director v1 (Spencer 2026-12-18): `/clip` owner tool for recording TikToks and trailers (CLIP-DIRECTOR-PLAN.md). [ ] v2: glimmer armed, triple, dusk, deck round replay.
+- [x] Clip director v1 (Spencer 2026-12-18): `/clip` owner tool for recording TikToks and trailers (CLIP-DIRECTOR-PLAN.md). [x] v2 (2026-12-19): `glimmer armed`, `triple`, `dusk` (`alone`), `replay` of the round on the deck; reviewed and seen in Studio.
 
 ## Retention slices
 

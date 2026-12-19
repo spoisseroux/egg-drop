@@ -930,7 +930,8 @@ end
 -- QA v2 R4.3: each visible Hue / Materials / Toys card shows the pet with that colour,
 -- finish or toy (CardPreviewCache: lazy, cached, bounded). Runs on the portrait clock.
 function View:pumpCardPreviews()
- if not self:chromeActive()or not self.chromeGrid or(self.tab~="hue"and self.tab~="materials"and self.tab~="toys")or self.boundedEating then
+ -- "finish" is the Materials tab since the colour system: left out, all its tiles were blank white (2026-12-19)
+ if not self:chromeActive()or not self.chromeGrid or(self.tab~="hue"and self.tab~="materials"and self.tab~="finish"and self.tab~="toys")or self.boundedEating then
   self.cardPreviews:detachAll();return
  end
  local grid=self.chromeGrid
@@ -1752,6 +1753,8 @@ function View:layoutChrome()
   pane.line="Eating…"
  elseif self.tab=="hue"and ColourPanel.on(self.state)and not self.assignment then
   -- the colour system: single picks (no pots, no doses: hueUse is not offered)
+  -- "No jars yet" is the pots' line: it peeked out behind the Body tab as a stray "N" (2026-12-19)
+  self.empty.Visible=false
   self.channelTabs.root.Visible=true;self.channelTabs.root.Position=UDim2.fromOffset(3,y)
   self.channelTabs.select(if self.channel=="main"then 1 else 2);y+=self.channelTabs.root.Size.Y.Offset+12
   y,focus,index=self:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,"hue")
@@ -1922,7 +1925,8 @@ function View:layoutChrome()
  self.paneName.Text=pane.name or ""
  self.paneAside.Text=pane.aside or ""
  self.paneChip.root.Visible=pane.chip~=nil
- if pane.chip then self.paneChip.set(pane.chip[1],pane.chip[2]);if pane.chip[2]=="accent"then Kit.paint(self.paneChip.label,"TextColor3","accent")end end
+ -- the chip sets its own text colour: painted "accent" here, NOW and FREE were green on green (2026-12-19)
+ if pane.chip then self.paneChip.set(pane.chip[1],pane.chip[2])end
  local status=pane.status or ""
  if self.exitMessage then status=self.exitMessage elseif self.useMessage then status=self.useMessage elseif self.saveNotice then status=self.saveNotice.detail end
  if compact and status~=""then self.paneLine.Text=status;self.paneStatus.Text=""else self.paneLine.Text=pane.line or "";self.paneStatus.Text=status end
@@ -1932,7 +1936,9 @@ function View:layoutChrome()
  -- Beta 57: on a locked toy card the key hint names the pane's action (the Toy Egg), never "Give".
  local lockedToy=toysScreen and focus[index]~=nil and focus[index].locked==true
  if self.legend then self.legend.setLabel("confirm",if self.tab=="hue"or self.tab=="finish"then "Use"elseif lockedToy then UICopy.get("rack.toy.go")elseif toysScreen then "Give"else "Wear")end
- if self.hintPromise then self.hintPromise.Text=if DressUp.on()and UICopy.has("paint.promise."..self.tab)then UICopy.get("paint.promise."..self.tab)else Promise[self.tab]or ""end
+ -- the colour system has no pots or steps: its two tabs say what is true there (2026-12-19)
+ local own=(self.tab=="hue"or self.tab=="finish")and ColourPanel.on(self.state)and not self.assignment
+ if self.hintPromise then self.hintPromise.Text=if own then UICopy.get("paint.promise.own")elseif DressUp.on()and UICopy.has("paint.promise."..self.tab)then UICopy.get("paint.promise."..self.tab)else Promise[self.tab]or ""end
  self.chromePanel:SetAttribute("Tab",self.tab);self.chromePanel:SetAttribute("FocusedCard",focus[index]and focus[index].id or nil)
  -- Focus ring on the focused card.
  local target=focus[index]
@@ -1956,6 +1962,8 @@ function View:colourReady()
  -- (wear.queue: the rest of a reveal's "Use it!" chain, PaintWearIntent:wearAll)
  return self:canCustomize()and not self.intent.pending and not(wear and(wear.pending or wear.queue))
 end
+-- Fable 2026-12-19: a material shows on plum; on the pet's own colour its edge and highlights vanished.
+View.MaterialBack=Color3.fromHex("#6B2D4F")
 function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
  self.colourCards=self.colourCards or {}
  local ready=self:colourReady()
@@ -1974,7 +1982,7 @@ function View:layoutColours(grid,gw,g,compact,y,index,pane,allowed,a,tab)
   b.Visible=true;Cards.place(b,rects[i])
   local resolved=Palette.resolve(self.petId,View.previewAppearance(a,tab,c.id,self.channel))
   Cards.dress(b,{name=c.name,status=if c.status~=""then c.status else(c.pill or ""),tone=if c.current then "accent"elseif c.locked then "dim"else "soft",
-   swatch=resolved and resolved[role]or nil,focused=i==index,compact=compact,isNew=not c.locked and Badges.colourCard(self.options.fresh,c.id),
+   swatch=if tab=="finish"then View.MaterialBack else resolved and resolved[role]or nil,focused=i==index,compact=compact,isNew=not c.locked and Badges.colourCard(self.options.fresh,c.id),
    locked=c.lock==true}) -- beta 60 row 7: a material not found yet wears the lock
   b:SetAttribute("ColourCard",c.id);b:SetAttribute("Current",c.current==true)
   local card=c

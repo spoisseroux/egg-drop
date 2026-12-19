@@ -49,10 +49,11 @@ local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Card.T=table.freeze({card=.15,stamps={.3,.38,.46},title=.6,sub=1.2,life=5,lifeMax=7,gift=.9,closeAfter=.4,
 	pop=.3,popFrom=.85,popPeak=1.05,stamp=.12,stampFrom=1.4,punch=1.45,punchTime=.12,sweep=.5,cheer=0})
-Card.Size=table.freeze({w=320,h=210,maxW=360,maxH=260,corner=22,headshot=72,glass=.15,stamp=44,stampGap=76,pill=34,pillW=220,pillY=134})
+Card.Size=table.freeze({w=320,h=210,maxW=360,maxH=260,corner=22,headshot=72,glass=.08,stamp=44,stampGap=76,pill=34,pillW=220,pillY=134})
 Card.Ink=Color3.fromHex("#0E0F12")
 Card.Gold=Color3.fromHex("#FFC14D")
 Card.Button=Color3.fromHex("#FFC14D")
+Card.GiftFill=Color3.fromHex("#FFF1B8");Card.GiftInk=Color3.fromHex("#7A4B00") -- Fable 2026-12-19
 Card.Confetti=table.freeze({Color3.fromHex("#22B8F2"),Color3.fromHex("#FFB52A"),Color3.fromHex("#2FCB5A"),Color3.fromHex("#FF6FA8")})
 Card.Bubbles=24;Card.Dots=16;Card.Rise=1.8
 Card.Stamps=table.freeze({{key="onbAllSet.pet",icon="hand"},{key="onbAllSet.nest",icon="moon"},{key="onbAllSet.stars",icon="deck"}})
@@ -396,12 +397,11 @@ build=function(self,gui,deps)
 	-- the welcome gift's gold pill under the stamps (hidden until the server's Saved)
 	-- the fun pass: the gift is the hero, a bigger pill the Stars fly into from the headshot
 	self.giftPill=node("Frame",card,{Name="WelcomeGift",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,S.pillY),Size=UDim2.fromOffset(S.pillW,S.pill),
-		BackgroundColor3=Card.Gold,BorderSizePixel=0,Visible=false,ZIndex=6})
+		BackgroundColor3=Card.GiftFill,BorderSizePixel=0,Visible=false,ZIndex=6}) -- a flat label: only the button looks pressable
 	node("UICorner",self.giftPill,{CornerRadius=UDim.new(.5,0)})
-	node("UIStroke",self.giftPill,{Color=Card.Ink,Thickness=2})
 	self.giftScale=node("UIScale",self.giftPill,{Scale=Card.Gift.popFrom})
 	self.giftText=node("TextLabel",self.giftPill,{Name="Text",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),Font=Enum.Font.BuilderSansExtraBold,
-		TextSize=20,TextColor3=Card.Ink,Text="",ZIndex=7})
+		TextSize=20,TextColor3=Card.GiftInk,Text="",ZIndex=7})
 	self.flyers={}
 	for i=1,Card.Gift.stars do
 		local star=node("TextLabel",card,{Name="GiftStar"..i,AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(Card.Gift.star,Card.Gift.star),BackgroundTransparency=1,

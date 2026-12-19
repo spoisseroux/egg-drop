@@ -157,6 +157,13 @@ function Kit.legacyFont(face)
  local family=legacyFonts[face.Family]
  return family and(family[face.Weight.Name]or family.Regular)or nil
 end
+-- The ZIndex one above `parent`. A ScreenGui, BillboardGui or SurfaceGui has no ZIndex (reading it throws: the sprout
+-- pot's and the treat's cards never opened, 2026-12-19), so a piece standing straight in one starts at 1.
+function Kit.over(parent)
+ local class=parent.ClassName
+ if class=="ScreenGui"or class=="BillboardGui"or class=="SurfaceGui"then return 1 end
+ return parent.ZIndex+1
+end
 local measureCache,measureCount={},0
 function Kit.measure(text,role,size,width)
  text=tostring(text or "");role=role or "Body"
@@ -443,7 +450,7 @@ function Kit.text(parent,role,content,color,props)
  local label=node("TextLabel",parent,{Name=props and props.Name or role,BackgroundTransparency=1,
   Text=if role=="Label"then string.upper(content or "")else content or "",FontFace=spec[3],TextSize=spec[1],
   TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,
-  LineHeight=Kit.LineHeight,TextWrapped=false,ZIndex=parent.ZIndex+1,Active=false,Size=UDim2.fromOffset(10,spec[1]+4)})
+  LineHeight=Kit.LineHeight,TextWrapped=false,ZIndex=Kit.over(parent),Active=false,Size=UDim2.fromOffset(10,spec[1]+4)})
  label:SetAttribute("KitRole",role)
  -- Translation (v1 track C): the counter roles show numbers (scores, Stars, n/m), which
  -- Roblox auto-translation would capture once per value. A counter that shows words
@@ -480,7 +487,7 @@ function Kit.setCompact(label,compact)
 end
 
 function Kit.frame(parent,name,role,position,size,radius)
- local f=node("Frame",parent,{Name=name,BorderSizePixel=0,Position=position or UDim2.new(),Size=size or UDim2.fromScale(1,1),ZIndex=parent.ZIndex+1,Active=false})
+ local f=node("Frame",parent,{Name=name,BorderSizePixel=0,Position=position or UDim2.new(),Size=size or UDim2.fromScale(1,1),ZIndex=Kit.over(parent),Active=false})
  if role then paint(f,"BackgroundColor3",role)else f.BackgroundTransparency=1 end
  if radius then Kit.corner(f,radius)end
  return f
@@ -585,14 +592,14 @@ Kit.VectorIcons=Vector
 -- Names without an atlas cell but with a vector drawing return a Frame instead.
 function Kit.icon(parent,name,size,color)
  if not Assets.Icon[name]and Vector[name]then
-  local holder=node("Frame",parent,{Name="Icon_"..name,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromOffset(size,size),ZIndex=parent.ZIndex+1,Active=false})
+  local holder=node("Frame",parent,{Name="Icon_"..name,BackgroundTransparency=1,BorderSizePixel=0,Size=UDim2.fromOffset(size,size),ZIndex=Kit.over(parent),Active=false})
   holder:SetAttribute("VectorIcon",true)
   Vector[name](holder,size,math.max(1.5,math.floor(size*.09*2+.5)/2))
   Kit.tintIcon(holder,color or "text")
   return holder
  end
  local image=node("ImageLabel",parent,{Name="Icon_"..name,BackgroundTransparency=1,Image=Assets.Image.icons,
-  ImageRectOffset=Assets.Icon[name]or Vector2.zero,ImageRectSize=Vector2.new(64,64),Size=UDim2.fromOffset(size,size),ZIndex=parent.ZIndex+1})
+  ImageRectOffset=Assets.Icon[name]or Vector2.zero,ImageRectSize=Vector2.new(64,64),Size=UDim2.fromOffset(size,size),ZIndex=Kit.over(parent)})
  paint(image,"ImageColor3",if name=="star"then "stars"else color or "text")
  return image
 end
@@ -972,7 +979,7 @@ function Kit.button(parent,name,options)
  local radius=options.radius or Kit.Radius.button
  local size=options.size or(if variant=="primary"then Vector2.new(200,56)elseif variant=="reward"then Vector2.new(120,38)else Vector2.new(180,48))
  local button=node("TextButton",parent,{Name=name,Text="",AutoButtonColor=false,BackgroundTransparency=1,
-  Size=UDim2.fromOffset(size.X,size.Y),ZIndex=parent.ZIndex+1,Selectable=options.selectable~=false})
+  Size=UDim2.fromOffset(size.X,size.Y),ZIndex=Kit.over(parent),Selectable=options.selectable~=false})
  button:SetAttribute("AccessibleLabel",options.text)
  local compact=if options.compact~=nil then options.compact==true else size.Y<=44
  local defaultLedge,defaultLip=Kit.buttonLip(variant,compact)
@@ -1320,7 +1327,7 @@ function Kit.tile(parent,name,options)
  options=options or {}
  local radius=options.radius or Kit.Radius.tile
  local tile=node("TextButton",parent,{Name=name or "Tile",Text="",AutoButtonColor=false,BackgroundTransparency=1,
-  Position=options.position or UDim2.new(),Size=options.size or UDim2.fromOffset(104,88),ZIndex=parent.ZIndex+1,Selectable=options.selectable~=false})
+  Position=options.position or UDim2.new(),Size=options.size or UDim2.fromOffset(104,88),ZIndex=Kit.over(parent),Selectable=options.selectable~=false})
  Kit.corner(tile,radius)
  local lip=options.lip or Kit.tileLip(options.compact)
  local lipFrame=node("Frame",tile,{Name="TileLip",BorderSizePixel=0,BackgroundTransparency=if lip>0 then 0 else 1,Position=UDim2.fromOffset(0,lip),
@@ -1471,7 +1478,7 @@ end
 
 -- Toggle 52x30. Knob travel 110 ms.
 function Kit.toggle(parent,name)
- local button=node("TextButton",parent,{Name=name or "Toggle",Text="",AutoButtonColor=false,Size=UDim2.fromOffset(52,30),ZIndex=parent.ZIndex+1,BackgroundTransparency=0})
+ local button=node("TextButton",parent,{Name=name or "Toggle",Text="",AutoButtonColor=false,Size=UDim2.fromOffset(52,30),ZIndex=Kit.over(parent),BackgroundTransparency=0})
  Kit.corner(button,999);local stroke=Kit.stroke(button)
  local knob=Kit.frame(button,"Knob",nil,UDim2.fromOffset(4,4),UDim2.fromOffset(22,22),999);knob.BackgroundTransparency=0
  local api={root=button,on=false}
@@ -1898,7 +1905,7 @@ end
 
 -- List row 784x42 (history, settings).
 function Kit.listRow(parent,time,title,reward)
- local row=node("TextButton",parent,{Name="ListRow",Text="",AutoButtonColor=false,BackgroundTransparency=1,Size=UDim2.fromOffset(784,42),ZIndex=parent.ZIndex+1})
+ local row=node("TextButton",parent,{Name="ListRow",Text="",AutoButtonColor=false,BackgroundTransparency=1,Size=UDim2.fromOffset(784,42),ZIndex=Kit.over(parent)})
  Kit.corner(row,10)
  local hair=Kit.frame(row,"Hairline",nil,UDim2.new(0,0,1,1),UDim2.new(1,0,0,1));hair.BackgroundColor3,hair.BackgroundTransparency=Kit.Color.white,.95
  Kit.text(row,"Counter",time,"dim",{Name="Time",TextSize=13,Position=UDim2.fromOffset(14,0),Size=UDim2.fromOffset(76,42)})

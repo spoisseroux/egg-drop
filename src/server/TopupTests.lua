@@ -3,15 +3,19 @@
 --                         rarest worn thing and the tier the garden twinkles it at (RareLook, the published token)
 --   /level <stat> <n>     the shown pet's stat at exactly level n (HatchProgress.betaLevel): 75 / 99 name pieces, the
 --                         medal on the name and the level-99 line (a crossing of 99 sends it once)
+--   /store hatch3 own     Hatch x3 as if bought, this session only (2026-12-19: only /unlockall gave the pass, and that
+--                         owns every pick too, so the x3 button could never be seen); "unown" takes it back
 -- Pure parsers and words; the caller does the write and the reply.
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Tests={}
 
--- -> {kind="rarelook"} | {kind="level", stat, n} | nil (not one of these).
+-- -> {kind="rarelook"} | {kind="level", stat, n} | {kind="own", value} | nil (not one of these).
 function Tests.parse(message)
 	if type(message)~="string"then return nil end
 	local lower=string.lower(message)
 	if string.match(lower,"^%s*/rarelook%s*$")then return {kind="rarelook"}end
+	local verb=string.match(lower,"^%s*/store%s+hatch3%s+(%a+)%s*$")
+	if verb=="own"or verb=="unown"then return {kind="own",value=verb=="own"}end
 	local stat,n=string.match(lower,"^%s*/level%s+(%a+)%s+(%d+)%s*$")
 	if stat then
 		local Stats=require(Shared.StatCatalog)

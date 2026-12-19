@@ -31,7 +31,7 @@ Reply.Words=table.freeze({alive=true,onboard=true,dash=true,aero=true,todo=true,
 	golden=true, -- batch 2 lane B: GuestDirector.parseGolden ("/golden")
 	rarelook=true, -- batch 2 lane C: TopupTests.parse ("/rarelook")
 	level=true, -- batch 2 lane C: TopupTests.parse ("/level <stat> <n>")
-	store=true, -- batch 2 lane C: StoreConfig.parse ("/store hatch3 on|off|clear")
+	store=true, -- batch 2 lane C: StoreConfig.parse ("/store hatch3 on|off|clear"); TopupTests.parse ("/store hatch3 own|unown")
 	pot=true, -- batch 2 lane A: PotState.parse ("/pot", "/pot seeds <n>", "/pot ripe|golden|clear")
 	pals=true, -- batch 2 lane A: PalGone.parse ("/pals", "/pals back")
 	treat=true, -- retention slice 11 v1: TreatState.parse ("/treat", "/treat reset")

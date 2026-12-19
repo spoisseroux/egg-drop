@@ -9,17 +9,21 @@ return function()
 	local cases={}
 	local function test(name,run)run();table.insert(cases,name)end
 	local V1={"hatch","glimmer","helmet","cute","grow","pot","merge","golden","wish"}
+	local V2={"replay","triple","dusk"}
+	local ALL=table.clone(V1)
+	for _,id in ipairs(V2)do table.insert(ALL,id)end
 
-	test("v1 is exactly Revision 1's nine ids, every one keeps Fable's rules",function()
+	test("the nine v1 ids and v2's three, every one keeps Fable's rules",function()
 		local n=0
 		for id,seq in pairs(Shots.Sequences)do
 			n+=1
-			assert(table.find(V1,id),id.." is a v1 id")
+			assert(table.find(ALL,id),id.." is a known id")
 			assert(seq.id==id,id.." names itself")
 			local why=Shots.check(seq)
 			assert(why==nil,id..": "..tostring(why))
 		end
-		assert(n==#V1,"nine sequences, got "..n)
+		assert(n==#ALL,"twelve sequences, got "..n)
+		assert(Shots.check(Shots.Armed)==nil,"armed: "..tostring(Shots.check(Shots.Armed)))
 		for _,part in ipairs(Shots.Sequences.cute.parts)do
 			local one=Shots.sequence("cute",part)
 			assert(one and one.length==5 and #one.beats==1,"cute "..part.." is one 5 s shot")
@@ -59,7 +63,7 @@ return function()
 	end)
 	test("handles: 1.2 s before, 1.0 s after; beats contiguous from 0 to the length; the brief's lengths",function()
 		assert(Shots.Handle==1.2 and Shots.Tail==1.0,"handles")
-		local lengths={hatch=14,glimmer=18,helmet=10,cute=15,grow=15,pot=12,merge=12,golden=16,wish=17}
+		local lengths={hatch=14,glimmer=18,helmet=10,cute=15,grow=15,pot=12,merge=12,golden=16,wish=17,replay=12,triple=24,dusk=12}
 		for id,seq in pairs(Shots.Sequences)do
 			assert(seq.length==lengths[id],id.." length "..seq.length)
 			local at=0
@@ -99,14 +103,16 @@ return function()
 		assert(#Shots.needs(Shots.Sequences.hatch)==0 and #Shots.needs(Shots.Sequences.merge)==0)
 		assert(not has(Shots.needs(Shots.sequence("cute","butterfly")),"moments2"),"butterfly alone needs no moments2")
 	end)
-	test("the reel: a permutation of the v1 ids in Fable's order, v2 left out",function()
+	test("the reel: Fable's order, the takes shot alone left out",function()
 		local reel=Shots.reel()
-		assert(#reel==#V1,"nine in the reel")
+		assert(#reel==10,"ten in the reel")
 		local seen={}
 		for _,id in ipairs(reel)do assert(Shots.Sequences[id]and not seen[id],id);seen[id]=true end
-		local want={"hatch","helmet","merge","cute","grow","pot","golden","wish","glimmer"}
+		local want={"hatch","helmet","merge","cute","grow","pot","golden","dusk","wish","glimmer"}
 		for i,id in ipairs(want)do assert(reel[i]==id,"reel "..i.." is "..tostring(reel[i]))end
-		for id in pairs(Shots.V2)do assert(not seen[id],id.." is v2")end
+		assert(not seen.triple and not seen.replay,"triple and replay are shot alone")
+		local list=Shots.listText(true)
+		for _,id in ipairs(ALL)do assert(list:find(id.." "..Shots.Sequences[id].length.." s",1,true),id.." in the list")end
 	end)
 	test("Studio only: golden and wish, nothing else; golden has no hello beat",function()
 		for id,seq in pairs(Shots.Sequences)do
@@ -121,6 +127,21 @@ return function()
 		for _,r in ipairs({"rare","epic","sparkle","legendary","glimmer"})do assert(not Shots.stagedOk(r),r)end
 		assert(not Shots.stagedOk(nil)and not Shots.stagedOk(3))
 		assert(Shots.stagedOk(Shots.Sequences.hatch.staged.rarity))
+	end)
+	test("v2: triple stages Commons only; the armed rule; dusk with and without the avatar",function()
+		local staged=Shots.Sequences.triple.staged
+		assert(staged.count==3 and Shots.stagedOk(staged.rarity)and staged.rarity=="common","three Commons")
+		for _,r in ipairs({"epic","Legendary","glimmer"})do assert(Shots.armedOn(r,"r1"),r.." arms")end
+		for _,r in ipairs({"common","uncommon","rare",""})do assert(not Shots.armedOn(r,"r1"),r.." does not")end
+		assert(not Shots.armedOn(nil,"r1")and not Shots.armedOn("epic","clip:4:1"),"nothing, and never a staged record")
+		assert(Shots.armedOn("epic",nil)and Shots.armedOn("epic",12),"a record id of another kind is a real one")
+		local armed=Shots.sequence("glimmer","armed")
+		assert(armed==Shots.Armed and next(Shots.serverCues(armed))==nil,"the armed part")
+		for _,b in ipairs(armed.beats)do assert(b.cue==nil,"no staged party on a real one")end
+		assert(Shots.sequence("dusk").avatar==true and Shots.sequence("dusk","alone").avatar==false,"the avatar, or not")
+		assert(Shots.Sequences.dusk.avatar==true and Shots.sequence("dusk","nope")==nil)
+		assert(Shots.sequence("dusk").exposure==-.4 and Shots.sequence("dusk","alone").exposure==-.4,"dusk darkens itself, with or without the avatar")
+		for _,id in ipairs(V1)do assert(Shots.Sequences[id].avatar==nil,id.." hides the avatar")end
 	end)
 	test("payoff guis: merge keeps the deck's four, hatch the gift stage, the rest none",function()
 		local merge=Shots.Sequences.merge.payoff
@@ -144,14 +165,19 @@ return function()
 		eq("/clip clean off",{kind="clean",on=false})
 		for _,mode in ipairs({"9x16","16x9","hold","off"})do eq("/clip frame "..mode,{kind="frame",mode=mode})end
 		for _,id in ipairs(V1)do eq("/clip "..id,{kind="take",id=id})end
+		for _,id in ipairs(V2)do eq("/clip "..id,{kind="take",id=id})end
+		eq("/clip replay 9x16",{kind="take",id="replay",shape="9x16"})
+		eq("/clip glimmer armed",{kind="arm"})
+		eq("/clip dusk alone 16x9",{kind="take",id="dusk",part="alone",shape="16x9"})
+		eq("/clip reel from dusk",{kind="reel",from="dusk"})
 		eq("/clip hatch 16x9",{kind="take",id="hatch",shape="16x9"})
 		eq("/clip helmet 9x16",{kind="take",id="helmet",shape="9x16"})
 		eq("/clip cute splash",{kind="take",id="cute",part="splash"})
 		eq("/clip cute hiccups 9x16",{kind="take",id="cute",part="hiccups",shape="9x16"})
 	end)
-	test("parse: junk, unknown and v2 ids refused",function()
-		for _,message in ipairs({"/clip","/clip ","/clips list","/clip dance","/clip triple","/clip dusk","/clip glimmer armed",
-			"/clip reel from","/clip reel from dusk","/clip reel from reel","/clip reel cute","/clip clean","/clip clean maybe",
+	test("parse: junk and unknown ids refused",function()
+		for _,message in ipairs({"/clip","/clip ","/clips list","/clip dance","/clip glimmer armed now","/clip hatch armed","/clip triple alone",
+			"/clip reel from","/clip reel from triple","/clip reel from reel","/clip reel cute","/clip clean","/clip clean maybe",
 			"/clip frame 4x3","/clip frame","/clip list now","/clip stop now","/clip helmet 16x9","/clip cute nap",
 			"/clip cute 9x16 splash","/clip hatch 9x16 9x16","/clip hatch splash","/clip cute splash hiccups","clip list",
 			"/clip hatch 16x9 extra","hello /clip list",""})do

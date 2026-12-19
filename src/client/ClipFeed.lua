@@ -23,6 +23,7 @@ Feed.Attribute="ClipClean" -- on the LocalPlayer while the feed is clean: TestRe
 Feed.SafeFrame=table.freeze({eyeLow=.55,eyeHigh=.62,top=.12,bottom=.20,right=.15,left=.06})
 Feed.Music=table.freeze({"EggDropMusic","EggDropDeckMusic"}) -- SoundService groups (BoardAudio, AmbientAudio)
 Feed.Chat=table.freeze({"ChatWindowConfiguration","BubbleChatConfiguration"})
+Feed.Guides=table.freeze({"PetTrailPresentation","EggDropShowMe"}) -- the way-to trails' folders in Workspace (help, not world)
 Feed.Input="ChatInputBarConfiguration" -- hidden during a take only (outside one, /clip must stay typable)
 
 -- Pure: does the clean feed leave this ScreenGui on? (payoff = the take's list of gui names, or nil)
@@ -124,6 +125,16 @@ end
 function View:billboard(b)
 	if b:IsA("BillboardGui")then self:hold(b,"Enabled",false)end
 end
+-- A guide trail's prints and rings (PetTrail, ThingsTrail).
+function View:guide(d)
+	-- (a trail that ends mid-take writes Enabled=false itself: holding Enabled would bring its prints back for good)
+	if d:IsA("SurfaceGui")then self:hold(d,"MaxDistance",.01)
+	elseif d:IsA("BasePart")then self:hold(d,"LocalTransparencyModifier",1)end
+end
+local function inGuide(d)
+	for _,name in ipairs(Feed.Guides)do if d:FindFirstAncestor(name)then return true end end
+	return false
+end
 -- A character's or pet's drawn parts (LocalTransparencyModifier 1).
 function View:ghost(model)
 	if typeof(model)~="Instance"then return end
@@ -161,7 +172,11 @@ function View:apply(payoff,options)
 	for _,d in ipairs(workspace:GetDescendants())do
 		if d:IsA("BillboardGui")then self:billboard(d)end
 	end
-	-- other players' pets and avatars, and mine (ghosted every take: `dusk`, the only one with the avatar, is v2)
+	for _,name in ipairs(Feed.Guides)do
+		local folder=workspace:FindFirstChild(name)
+		for _,d in ipairs(folder and folder:GetDescendants()or{})do self:guide(d)end
+	end
+	-- other players' pets and avatars, and mine (ghosted in every take but `dusk`)
 	for _,model in ipairs(workspace:GetDescendants())do
 		if model:IsA("Model")and otherPet(model)then self:ghost(model)end
 	end
@@ -171,6 +186,7 @@ function View:apply(payoff,options)
 	table.insert(self.connections,workspace.DescendantAdded:Connect(function(d)
 		if not self.on then return end
 		if d:IsA("BillboardGui")then self:billboard(d);return end
+		if(d:IsA("SurfaceGui")or d:IsA("BasePart"))and inGuide(d)then self:guide(d);return end
 		if d:IsA("BasePart")or d:IsA("Decal")then
 			local pet=ownerModel(d)
 			local character=d:FindFirstAncestorOfClass("Model")

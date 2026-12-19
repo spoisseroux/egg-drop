@@ -28,6 +28,12 @@ Director.StopKey=Enum.KeyCode.End
 Director.ReelBlack=12   -- s: the reel's black lifts by itself when no next take comes
 Director.DeckWait=5     -- s: merge waits this long for the deck to come up
 Director.PotStep=1.2    -- s between the pot's looks (brief: one look every 1.2 s)
+Director.TripleHold=1.2 -- s a triple's settled reveal stays before its own iris shuts it
+Director.PalNear=12     -- studs: dusk's clock starts once the pal is this near the avatar
+Director.PalWait=6      -- s: dusk waits this long for the pal
+Director.WalkSpeed=6.5  -- studs/s: dusk's avatar; the pal keeps about 8 studs off at this pace
+Director.WalkFrom=12    -- studs along the path: dusk starts clear of the dais
+Director.WalkReach=3    -- studs from a path point: on to the next
 Director.SkyRise=18     -- studs: the wish's tilt ends this far over the pal
 local D={};D.__index=D
 Director.D=D
@@ -44,9 +50,25 @@ function Director.attach(env)
 	local self=setmetatable({env=env or {},serial=0,rolling=nil,inReel=false,cleanOn=false},D)
 	local remotes=ReplicatedStorage:FindFirstChild("Remotes")
 	if not remotes then return self end
+	-- v2: the round on the deck is recorded for /clip replay (its first state and the server's reveals; read only)
+	local driver=self.env.clientUI and self.env.clientUI.clientSim
+	local module=script.Parent:FindFirstChild("ClipReplay")
+	if driver and driver.round and module then
+		local okReplay,Replay=pcall(require,module)
+		if okReplay then
+			local replay=Replay.new({driver=driver})
+			self.replay=replay
+			RunService.Heartbeat:Connect(function()pcall(replay.poll,replay)end)
+			task.spawn(function()
+				local sim=remotes:WaitForChild(shared("BoardLockstep").RemoteName,60)
+				if sim then sim.OnClientEvent:Connect(function(kind,packet)pcall(replay.message,replay,kind,packet)end)end
+			end)
+		else warn("[Clip] replay not loaded: "..tostring(Replay))end
+	end
 	local function start(remote)
 		if self.remote or not remote:IsA("RemoteEvent")or remote.Name~=Director.Remote then return end
 		self.remote=remote
+		pcall(Director.quietCommands)
 		remote.OnClientEvent:Connect(function(packet)
 			local ok,problem=pcall(self.receive,self,packet)
 			if not ok then warn("[Clip] "..tostring(problem))end
@@ -57,6 +79,16 @@ function Director.attach(env)
 	return self
 end
 
+-- A chat bubble already up stays its full 15 s whatever the feed sets, so a typed command would hang over the avatar in
+-- the take: a `/` message draws an empty, clear bubble here. Ordinary chat keeps its bubble.
+function Director.quietCommands()
+	game:GetService("TextChatService").OnBubbleAdded=function(message)
+		if string.sub(message.Text,1,1)~="/"then return nil end
+		local props=Instance.new("BubbleChatMessageProperties")
+		props.BackgroundTransparency=1;props.TailVisible=false;props.Text=" "
+		return props
+	end
+end
 function D:modules()
 	if self.Shots then return true end
 	local ok,problem=pcall(function()
@@ -75,14 +107,18 @@ function D:receive(packet)
 	if type(packet)~="table"or not self:modules()then return end
 	local kind=packet.kind
 	if kind=="take"then self:take(packet)
+	elseif kind=="arm"then self:arm()
+	elseif kind=="disarm"then self:disarm()
 	elseif kind=="stop"then
+		self:disarm()
+		self:callOff()
 		if self.rolling then self:finish("stop",true)end
 		self:reelOver()
 	elseif kind=="reelEnd"then self:reelOver()
 	elseif kind=="clean"then
 		self.cleanOn=packet.on==true
 		if not self.rolling and not self.inReel then
-			if self.cleanOn then self.feed:apply(nil)else self.feed:release()end
+			if self.cleanOn then self.feed:apply(nil)elseif not self.armedOn then self.feed:release()end
 		end
 	elseif kind=="frame"then self.feed:frame(packet.mode)end
 end
@@ -91,6 +127,7 @@ function D:reelOver()
 	self.inReel=false
 	if self.rolling then return end
 	self.feed:curtain(false,self.Shots.Fade)
+	if self.armedOn then return end -- a real reveal is up: its clean feed stays
 	if self.cleanOn then self.feed:apply(nil)else self.feed:release()end
 end
 
@@ -204,6 +241,7 @@ function D:refusal(seq)
 	local room=self:room()
 	if not room then return "no garden here"end
 	if room.focusing then return "pet focus is open"end
+	if seq.id=="replay"then return self:replayRefusal()end
 	if seq.id~="merge"and self:deckUp()then return "the deck is up"end
 	-- Studio pass: an open menu (the Pocket menu, a picker, the journal) hides the garden's controls, so every moment
 	-- refuses; the clean feed would hide the menu itself and the take would look empty for no visible reason
@@ -211,12 +249,13 @@ function D:refusal(seq)
 	local Stage=try(function()return require(script.Parent.GiftStage)end)
 	if Stage and Stage.isOpen()then return "a reveal is open"end
 	if not self:root()then return "no character"end
-	local palSeq=seq.id~="hatch"and seq.id~="merge"and seq.id~="pot"
+	local palSeq=seq.id~="hatch"and seq.id~="triple"and seq.id~="merge"and seq.id~="pot"
 	if palSeq and not(room.pet and room.pet.model)then return "no pal out"end
-	if seq.id=="hatch"then
+	if seq.id=="hatch"or seq.id=="triple"then
 		local m=self:machine()
 		if not m or not m:on()then return "the egg machine is off here"end
 		if not self:machineParts()then return "the egg machine is not bound yet"end
+		if m:reduced()then return "Reduced Motion is on (the crank would be cut short)"end
 		if m:busy()or m.pending or m.armed or(m.shotActive and m:shotActive())then return "the machine has a crank, shot or reveal waiting"end
 		if not self.Shots.stagedOk(seq.staged and seq.staged.rarity)then return "a staged Rare or above"end
 	end
@@ -229,6 +268,16 @@ function D:refusal(seq)
 		local actor=room.ownActor
 		if actor and actor.lead~=nil then return "the pal is leading you to its nest (tuck the egg first)"end
 		if actor and(actor.parkId~=nil or actor.care~=nil or actor.dash~=nil)then return "the pal is busy (park, care or dash)"end
+	end
+	if seq.id=="dusk"then
+		local humanoid=self:root().Parent:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.Health<=0 then return "no character"end
+		if humanoid.Sit or self:root().Anchored then return "you are sitting or held in place"end
+		if#self:path()<2 then return "no arrival path in this world"end
+		local actor=room.ownActor
+		if not actor then return "no pal out"end
+		if actor.lead~=nil then return "the pal is leading you to its nest (tuck the egg first)"end
+		if actor.parkId~=nil or actor.care~=nil or actor.dash~=nil then return "the pal is busy (park, care or dash)"end
 	end
 	if seq.id=="grow"then
 		local g=room.grow
@@ -245,32 +294,38 @@ end
 -- A restore for the take (run last first, each once, protected).
 local function onEnd(take,fn)table.insert(take.restores,fn)end
 
--- hatch: the staged reveal's record and options (a Common Paint Egg colour; display only, no callbacks).
-function D:stagedHatch(take)
+-- hatch: the staged reveal's record and options (a Common Paint Egg colour; display only, no callbacks). nth (triple):
+-- one colour from a family of its own for each egg.
+function D:stagedHatch(take,nth)
 	local Rack=require(script.Parent.RackShop)
 	local Colours=shared("ColourCatalog")
 	local UICopy=shared("UICopy")
-	local colour=nil
+	local colour,family,seen=nil,nil,0
 	for _,row in ipairs(Colours.Rows)do
-		if row.tier=="common"and Colours.dealable(row.id)then colour=row.id;break end
+		if row.tier=="common"and Colours.dealable(row.id)and(colour==nil or row.family~=family)then
+			colour,family=row.id,row.family
+			seen+=1
+			if seen>=(nth or 1)then break end
+		end
 	end
 	if not colour then error("no Common colour to stage",0)end
 	local room=self:room()
 	local petId=room and room.shownPet and room.shownPet.id or "pip"
 	local rarity=take.seq.staged.rarity
-	local record=Rack.stageRecord({id="clip:"..take.serial,item=colour,rarity=rarity,pet=petId,kind="colour"},"paint")
+	local record=Rack.stageRecord({id="clip:"..take.serial..":"..(nth or 1),item=colour,rarity=rarity,pet=petId,kind="colour"},"paint")
 	local options={text=function(key,vars)return UICopy.get(key,vars)end,audio=room and room.audio,
 		reduced=function()return false end,reduceEffects=function()return false end,
 		itemName=Rack.pickName("paint",petId,colour,Colours.name(colour)),rarity=rarity,eggName=UICopy.get("hatch.egg.paint.name"),shell="paint",petId=petId,
 		detail=Rack.rarityName(rarity),paintAppearance=Rack.painted(petId,colour)}
-	take.flags.staged={egg="paint",item=colour,rarity=rarity,displayOnly=true}
+	take.flags.staged=take.flags.staged or {}
+	table.insert(take.flags.staged,{egg="paint",item=colour,rarity=rarity,displayOnly=true})
 	return record,options
 end
-function D:deliver(take)
+function D:deliver(take,nth)
 	local m=self:machine()
 	if not m then return false,"no machine"end
 	local Stage=require(script.Parent.GiftStage)
-	local record,options=self:stagedHatch(take)
+	local record,options=self:stagedHatch(take,nth)
 	local open=function()
 		if self.rolling~=take then return end
 		-- code review 3: a real reveal that opened during the crank (mailbox, Friend Egg, a gift replay) is never replaced
@@ -282,18 +337,51 @@ function D:deliver(take)
 		end
 	end
 	-- the machine's crank-speed streak is the only state a delivery moves outside its own crank: put back as it was
-	local streak,lastLand=m.streakCount,m.lastLand
-	onEnd(take,function()
+	local streak,lastLand,summoned=m.streakCount,m.lastLand,m.summonedAt
+	if not take.delivered then onEnd(take,function()
+		m.summonedAt=summoned
 		if take.stageToken then Stage.dismiss(take.stageToken)end
 		-- code review blocker 1: the staged reveal has no closed callback, so the machine never gets revealClosed and its
 		-- shot keeps the camera Scriptable at Shot B. Hand it back here, only while the shot is still the staged crank's.
 		if take.machineShot and m.shot==take.machineShot then pcall(m.giveBack,m,take.machineShot)end
 		m.streakCount,m.lastLand=streak,lastLand
-	end)
+	end)end
+	take.delivered=true
+	-- Studio pass: away from the machine the game plays its short "pocket" crank and the card covered the whole take. The
+	-- owner counts as brought to the machine (the game's own rule for a buy from afar), so the full crank is filmed.
+	m.summonedAt=m.clock()
 	local shell=try(function()return require(script.Parent.HatchWarmup).shellOf("paint")end)
 	local ok,took=pcall(m.deliver,m,"Hue",open,{isOpen=Stage.isOpen},shell)
 	if not(ok and took==true)then return false,"the machine did not take it"end
 	take.machineShot=m.shot
+	return true
+end
+-- triple: three deliveries in turn. Each reveal settles, holds, and shuts by its own iris; the machine keeps its camera
+-- between them, and the streak is cleared so every crank is whole.
+function D:triple(take)
+	local m=self:machine()
+	local count=take.seq.staged.count
+	local ok,why=self:deliver(take,1)
+	if not ok then return false,why end
+	local function still()return self.rolling==take end
+	task.spawn(function()
+		for nth=1,count do
+			while still()and not take.stageToken do task.wait()end
+			local token=take.stageToken
+			while still()and not(token and token.settled())do task.wait()end
+			if not still()then return end
+			if nth==count then self:mark(take,"last reveal settled");return end
+			task.wait(Director.TripleHold)
+			if not still()then return end
+			token.flow.choose(false)
+			while still()and(token.up()or m:busy()or m.pending)do task.wait()end
+			if not still()then return end
+			take.stageToken=nil
+			m.streakCount,m.lastLand=nil,nil
+			local took,reason=self:deliver(take,nth+1)
+			if not took then self:say("triple: egg "..(nth+1).." not played ("..tostring(reason)..")");return end
+		end
+	end)
 	return true
 end
 function D:celebrate(take)
@@ -392,6 +480,178 @@ function D:deck(take)
 	take.flags.deck="opened by the take"
 	return true
 end
+-- ── v2: the deck replay ─────────────────────────────────────────────────────────────────────────────────────────────
+function D:replayRefusal()
+	if not self.replay then return "the deck replay is not running here"end
+	if not self:deckUp()then return "open the deck and play a round first"end
+	local ui=self.env.clientUI
+	if not ui or not ui.mirror then return "this deck does not draw its own round"end
+	if ui.deck and ui.deck.tourHold then return "the deck tour is up"end
+	return nil
+end
+function D:replayRun(take)
+	local replay=self.replay
+	if not(replay and replay.play)then return false,"nothing to replay"end
+	replay:run()
+	return true
+end
+-- ── v2: dusk's walk ─────────────────────────────────────────────────────────────────────────────────────────────────
+function D:path()
+	local World=try(shared,"HollowWorldLayout")
+	return World and World.Routes and World.Routes.ArrivalToHub or {}
+end
+-- The avatar on the dais at the path's start, its controls held. job.undo puts it back.
+function D:stageWalk(job)
+	local root=self:root()
+	local path=self:path()
+	local saved=root.CFrame
+	local character=root.Parent
+	local lock=require(script.Parent.MovementLock).shared()
+	local walker=character:FindFirstChildOfClass("Humanoid")
+	local speed=walker.WalkSpeed
+	job.walk={path=path,at=2,going=false}
+	table.insert(job.restores,function()
+		job.walk.going=false
+		local humanoid=character:FindFirstChildOfClass("Humanoid")
+		if walker.WalkSpeed==Director.WalkSpeed then walker.WalkSpeed=speed end
+		if root.Parent then root.AssemblyLinearVelocity=Vector3.zero;character:PivotTo(saved)end
+		if humanoid and root.Parent then humanoid:MoveTo(saved.Position)end -- the last MoveTo must not walk it off again
+		lock:release("clip")
+	end)
+	lock:acquire("clip")
+	-- review: the walk passes the garden's finds, and one within reach is claimed without a tap (XP, a real save). The
+	-- world takes no input until the avatar is home; a frame's grace, so the last step claims nothing either.
+	local Input=require(script.Parent.WorldInput)
+	Input.set("clip",true)
+	table.insert(job.restores,1,function()Input.set("clip",false)end)
+	local World=shared("HollowWorldLayout")
+	walker.WalkSpeed=Director.WalkSpeed
+	local from,to=path[1],path[2]
+	from+=(to-from).Unit*math.min(Director.WalkFrom,(to-from).Magnitude/2)
+	local feet=World.groundY(from.X,from.Y)
+	if type(feet)~="number"then feet=saved.Y-3 end
+	local at=Vector3.new(from.X,feet+4,from.Y)
+	character:PivotTo(CFrame.lookAt(at,Vector3.new(to.X,at.Y,to.Y)))
+end
+-- Each frame: on to the path's next point while it is going.
+function D:walkStep(walk)
+	local root=self:root()
+	local humanoid=root and root.Parent:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+	local point=walk.path[walk.at]
+	if point and(Vector2.new(root.Position.X,root.Position.Z)-point).Magnitude<=Director.WalkReach then
+		walk.at+=1
+		point=walk.path[walk.at]
+	end
+	if walk.going and point then humanoid:MoveTo(Vector3.new(point.X,root.Position.Y,point.Y))
+	else humanoid:MoveTo(root.Position)end
+end
+-- ── v2: the real thing (armed) ──────────────────────────────────────────────────────────────────────────────────────
+-- The next real Epic or better reveal on the full-screen stage gets the clean feed, its own camera untouched; once it
+-- has gone and the machine gave the camera back, the server is asked to roll ClipShots.Armed.
+function D:arm()
+	self:disarm()
+	local Stage=require(script.Parent.GiftStage)
+	local last=Stage.openToken() -- one already up is not the next
+	self.armedWatch=RunService.Heartbeat:Connect(function()
+		if self.rolling or self.preparing then return end
+		local token=Stage.openToken()
+		if self.armedOn then
+			if token==self.armedOn or self.armedOn.up()then return end
+			local m=self:machine()
+			if m and m:cameraHeld()then return end
+			self.armedOn=nil
+			self.armedWatch:Disconnect();self.armedWatch=nil
+			self:say("glimmer armed: the reveal is over, the garden cameras roll")
+			self:send({kind="armedGo"})
+			return
+		end
+		if token==nil or token==last then return end
+		last=token
+		if not self.Shots.armedOn(token.rarity,token.recordId)then return end
+		self.armedOn=token
+		self.feed:apply({"EggDropGiftStage"})
+		self:say("glimmer armed: a real "..tostring(token.rarity).." reveal")
+	end)
+	self:say("armed for the next real Epic, Legendary or Glimmer")
+end
+function D:disarm()
+	if self.armedWatch then self.armedWatch:Disconnect();self.armedWatch=nil end
+	local was=self.armedOn
+	self.armedOn=nil
+	if not self.rolling and not self.inReel and(was or self.feed.on)then
+		if self.cleanOn then self.feed:apply(nil)else self.feed:release()end
+	end
+end
+
+-- ── v2: a take that needs a moment before its clock starts (replay: the check; dusk: the pal) ───────────────────────
+function D:undo(job)
+	for i=#job.restores,1,-1 do
+		local ok,problem=pcall(job.restores[i])
+		if not ok then warn("[Clip] restore: "..tostring(problem))end
+	end
+	job.restores={}
+end
+function D:callOff()
+	local job=self.preparing
+	if not job then return end
+	self.preparing=nil
+	self:undo(job)
+	self:bindStop(false)
+end
+-- The End key: a take, or one getting ready.
+function D:bindStop(on)
+	pcall(function()
+		local CAS=game:GetService("ContextActionService")
+		if not on then CAS:UnbindAction(Director.StopAction);return end
+		CAS:BindActionAtPriority(Director.StopAction,function(_,state)
+			if state==Enum.UserInputState.Begin then
+				local job=self.preparing
+				if self.rolling then self:finish("stop")
+				elseif job then
+					self:callOff()
+					self:send({kind="ended",serial=job.serial,why="stop"})
+					if not self.inReel then self:reelOver()end
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end,false,Enum.ContextActionPriority.High.Value+900,Director.StopKey)
+	end)
+end
+-- Yields. -> true, or false and why.
+function D:prepare(seq,job)
+	local character=Players.LocalPlayer.Character
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local function gone()
+		return self.preparing~=job or Players.LocalPlayer.Character~=character or not humanoid or humanoid.Health<=0
+	end
+	if seq.id=="replay"then
+		local replay,ui=self.replay,self.env.clientUI
+		table.insert(job.restores,function()replay:exit();replay:release(ui)end)
+		self:say("replay: checking the round")
+		local plan,why=replay:prepare({wait=function()RunService.Heartbeat:Wait()end,gone=gone})
+		if not plan then return false,why end
+		if gone()then return false,"stopped"end
+		replay:enter(plan,ui,self.env.jolt)
+		job.flags={chain=plan.best.chain,tier=plan.best.tier,seconds=math.floor((plan.stop-plan.start)/shared("BoardLockstep").TicksPerSecond*10+.5)/10,real=true}
+		return true
+	end
+	if seq.id=="dusk"then
+		-- the feed now, not at the clock: the chat bubble of the command itself needs a moment to go
+		self.feed:apply(seq.payoff,{avatar=seq.avatar==true})
+		self:stageWalk(job)
+		local from=os.clock()
+		while not gone()do
+			local root,pal=self:root(),self:subject("pal")
+			if root and pal and os.clock()-from>.8 and(pal.base-root.Position).Magnitude<=Director.PalNear then return true end
+			if os.clock()-from>Director.PalWait then return false,"the pal did not come along"end
+			task.wait(.1)
+		end
+		return false,"stopped"
+	end
+	return true
+end
+
 -- A cue at its time: client cues here, server cues asked of ClipHost (it runs only the take's own, each once).
 function D:cue(take,cue)
 	local name=self.Shots.cueName(cue)
@@ -403,7 +663,12 @@ function D:cue(take,cue)
 	elseif name=="celebrate"then ok,done,why=pcall(self.celebrate,self,take)
 	elseif name=="grow"then ok,done,why=pcall(self.grow,self,take)
 	elseif name=="pot"then ok,done,why=pcall(self.pot,self,take)
-	elseif name=="deck"then ok,done,why=pcall(self.deck,self,take)end
+	elseif name=="deck"then ok,done,why=pcall(self.deck,self,take)
+	elseif name=="replay"then ok,done,why=pcall(self.replayRun,self,take)
+	elseif name=="triple"then ok,done,why=pcall(self.triple,self,take)
+	elseif name=="walk"or name=="stay"then
+		if take.walk then take.walk.going=name=="walk"else done,why=false,"no path"end
+	end
 	if not ok then why=tostring(done);done=false end
 	local entry={cue=cue,at=self:age(take),ok=done==true,why=if done==true then nil else tostring(why)}
 	table.insert(take.log.cues,entry)
@@ -453,19 +718,39 @@ function D:take(packet)
 	local serial=tonumber(packet.serial)or 0
 	local seq=Shots.sequence(packet.id,packet.part)
 	if not seq then self:send({kind="ended",serial=serial,why="unknown take"});return end
-	if self.rolling then self:send({kind="ended",serial=serial,why="refused: a take is rolling here"});return end
-	local why=self:refusal(seq)
-	if why then
+	if self.rolling or self.preparing then self:send({kind="ended",serial=serial,why="refused: a take is rolling here"});return end
+	local function refuse(why)
 		self:say(seq.id..": refused ("..why..")")
-		self:send({kind="ended",serial=serial,why="refused: "..why})
+		self:send({kind="ended",serial=serial,why="refused: "..string.sub(why,1,70)})
 		if not self.inReel then self:reelOver()end
-		return
 	end
+	local why=self:refusal(seq)
+	if why then refuse(why);return end
 	if packet.reel then self.inReel=true end
+	if not seq.prepare then self:roll(packet,seq,serial,{restores={}});return end
+	local job={serial=serial,restores={}}
+	self.preparing=job
+	self:bindStop(true)
+	task.spawn(function()
+		local ok,ready,reason=pcall(self.prepare,self,seq,job)
+		if self.preparing~=job then self:undo(job);return end -- called off meanwhile (the server was told)
+		self.preparing=nil
+		if ok and ready==true then
+			ok,ready=pcall(self.roll,self,packet,seq,serial,job)
+			if ok or self.rolling then return end -- (a take that began restores by its own end)
+		end
+		self:undo(job)
+		self:bindStop(false)
+		refuse(tostring(if ok then reason else ready))
+	end)
+end
+-- The take's clock starts. job.restores run last, after the take's own.
+function D:roll(packet,seq,serial,job)
+	local Shots=self.Shots
 	local camera=workspace.CurrentCamera
 	local shape=self:shapeFor(seq,packet.shape)
-	local take={serial=serial,id=seq.id,part=seq.part,seq=seq,shape=shape,aspect=Shots.Shapes[shape],restores={},
-		flags={server=packet.staged},preroll=Shots.preroll(seq),clock0=os.clock(),beat=0,fired={},
+	local take={serial=serial,id=seq.id,part=seq.part,seq=seq,shape=shape,aspect=Shots.Shapes[shape],restores=job.restores,walk=job.walk,
+		flags={server=packet.staged,replay=job.flags},preroll=Shots.preroll(seq),clock0=os.clock(),beat=0,fired={},
 		saved={camera=camera,cframe=camera.CFrame,fov=camera.FieldOfView},log={beats={},cues={}},connections={}}
 	self.rolling=take
 	-- code review 2: any error while setting the take up ends it (every restore runs), never a wedged half-take
@@ -475,7 +760,7 @@ end
 function D:setUp(take,seq,shape)
 	local Shots=self.Shots
 	-- the clean feed (the payoff guis kept), the input bar hidden for the take, the guide hidden unless held
-	self.feed:apply(seq.payoff)
+	self.feed:apply(seq.payoff,{avatar=seq.avatar==true})
 	self.feed:hideInput()
 	self.feed:setRolling(true)
 	self.feed:curtain(false,Shots.Fade)
@@ -492,18 +777,17 @@ function D:setUp(take,seq,shape)
 	end
 	table.sort(take.cues,function(a,b)return a.at<b.at end)
 	-- the end: /clip stop (server), the End key, the character dying or going
-	pcall(function()
-		local CAS=game:GetService("ContextActionService")
-		CAS:BindActionAtPriority(Director.StopAction,function(_,state)
-			if state==Enum.UserInputState.Begin and self.rolling==take then self:finish("stop")end
-			return Enum.ContextActionResult.Sink
-		end,false,Enum.ContextActionPriority.High.Value+900,Director.StopKey)
-	end)
+	self:bindStop(true)
 	local me=Players.LocalPlayer
 	local character=me.Character
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then table.insert(take.connections,humanoid.Died:Connect(function()if self.rolling==take then self:finish("died")end end))end
 	table.insert(take.connections,me.CharacterRemoving:Connect(function()if self.rolling==take then self:finish("died")end end))
+	if seq.id=="replay"then
+		table.insert(take.connections,RunService.Heartbeat:Connect(function(dt)
+			if self.rolling==take then self.replay:step(dt)end
+		end))
+	end
 	RunService:BindToRenderStep(Director.Step,Enum.RenderPriority.Last.Value+10,function()
 		local okFrame,err=pcall(self.frame,self,take)
 		if not okFrame then
@@ -512,12 +796,28 @@ function D:setUp(take,seq,shape)
 	end)
 	self:say(string.format("%s%s rolling (%s, %.1f s)",seq.id,if seq.part then " "..seq.part else "",shape,Shots.total(seq)))
 end
+-- The take's own exposure, over the garden's: the garden clock goes on writing its value, so a value that is not ours is
+-- the new base. The base is put back at the end.
+function D:expose(take,offset)
+	local Lighting=game:GetService("Lighting")
+	local now=Lighting.ExposureCompensation
+	local held=take.exposure
+	if not held then
+		held={base=now};take.exposure=held
+		onEnd(take,function()if math.abs(Lighting.ExposureCompensation-held.set)<1e-3 then Lighting.ExposureCompensation=held.base end end)
+	elseif math.abs(now-held.set)>1e-3 then held.base=now end
+	held.set=held.base+offset
+	Lighting.ExposureCompensation=held.set
+end
 -- One frame of the take: the cues due, the beat, the pose.
 function D:frame(take)
 	if self.rolling~=take then return end
 	local Shots=self.Shots
 	local seq=take.seq
 	local t=os.clock()-take.clock0+take.preroll
+	if take.walk then self:walkStep(take.walk)end
+	if seq.exposure then self:expose(take,seq.exposure)end
+	if seq.id=="replay"and not(self:deckUp()and self.replay:alive())then self:finish("the round ended");return end
 	for _,c in ipairs(take.cues)do
 		if not take.fired[c]and t>=c.at then take.fired[c]=true;self:cue(take,c.cue)end
 	end

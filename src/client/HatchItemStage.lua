@@ -1287,7 +1287,7 @@ function Stage:layoutTray()
   note.Visible=text~=nil and y+L.text.small<L.tray.h-4
   if text then
    note.Text=text;note.TextSize=L.text.small
-   local h=math.ceil(Kit.measure(text,"Small",L.text.small,w).Y)+2
+   local h=math.ceil(Kit.measure(text,"Small",L.text.small,w).Y*(Kit.LineHeight or 1))+2
    note.Position=UDim2.fromOffset(pad,y);note.Size=UDim2.fromOffset(w,h);y+=h+math.floor(2*s)
   end
  end

@@ -8,6 +8,10 @@
 --               second, nearest first; in and out by a fade
 --   ease        holding still, a guest leans up to its spot's baked clear radius away from player pets (6 studs) and,
 --               for the shy one, from players (10); never on a walk, never off its spot's clear circle
+--   place       the schedule sends each guest to a spot on its own, so two or more often share one (2026-12-19: 87 % of
+--               the time by day, every sleeper at the one rest spot at night) and stood inside each other. Each guest has
+--               its own place in the spot's clear circle by its slot's `n`; at a tight spot (clear under Tight) the ones
+--               there split the circle. It walks there over the last steps and back over the first
 --   entries     {visual, guest=id, row} for RoomView's visitorBeats, coos and the heart's `others` (no board)
 -- Off (the switch, the deck, no bake, live's default): nothing is drawn.
 -- Retention slice 13a (PLAN-RETENTION 13a, Alive `guestmine`; FABLE-BRIEFS-RETENTION 5): on THIS screen only, one slot
@@ -45,6 +49,10 @@ Guests.BuildsPerSecond=2
 Guests.Fade=.6
 Guests.Shy=10
 Guests.LiteCadence=.001   -- the lite tier freezes the expressive pose (RoomCompanions.LiteCadence)
+Guests.PlaceMax=3         -- studs, the widest circle the places use
+Guests.Tight=2            -- a spot with less clear room than this: the guests there split a circle of TightRoom at least
+Guests.TightRoom=1
+Guests.Settle=2.5         -- s of a walk's end (and start) over which a guest goes to (and from) its place
 Guests.StillNear=6        -- the local player this close and still: a guest may wave (Waffle's beats)
 
 -- options: createPet (RoomView's), reduce(), companions (RoomCompanions: player pets to ease from), ownPet(), folder
@@ -176,6 +184,13 @@ function Guests:build(id,actor,now,mine)
 	if visual.model then visual.model:SetAttribute("GardenGuest",id)end
 	if row.special then -- batch 2: the golden guest's Sparkle twinkle and its bell from the gate
 		visual.rareLookTier="sparkle"
+		-- moonlight turned its gold lemon green: a small warm light of its own (Fable, 2026-12-19)
+		pcall(function()
+			local body=visual.model and(visual.model.PrimaryPart or visual.model:FindFirstChildWhichIsA("BasePart",true))
+			if not body then return end
+			local glow=Instance.new("PointLight");glow.Name="GoldenGlow";glow.Color=Color3.fromHex("#FFB640")
+			glow.Brightness=.8;glow.Range=7;glow.Shadows=false;glow.Parent=body
+		end)
 		if now-(self.bellAt or -math.huge)>30 then self.bellAt=now;self:bell(start)end
 	end
 	local entry={visual=visual,guest=id,row=row,pet=pet,appearance=appearance,offset=Vector3.zero,fade=0,fadeTo=1,born=now,
@@ -336,13 +351,61 @@ function Guests.card(entry,otherId)
 		button=UICopy.get("guest.mine.switch")}
 end
 
+-- Pure: place `n` (0 the golden guest, 1 to 11 the others) in a circle of `radius`: three inside, nine on the rim, any two
+-- at least .65 of the radius apart.
+function Guests.place(n,radius)
+	n=math.floor(tonumber(n)or 0)%12
+	local inner=n%4==0
+	local angle=if inner then math.rad(20+30*n)else math.rad(40*(n-1-math.floor(n/4)))
+	return Vector3.new(math.cos(angle),0,math.sin(angle))*(if inner then .381 else 1)*radius
+end
+-- Pure: the spot an actor stands at now, or arrives at within the last steps of its walk (nil: out walking); and how long
+-- those first and last steps take.
+function Guests.standsAt(actor,now)
+	if not actor then return nil end
+	if actor.action~="wander"and actor.action~="nookApproach"then return actor.spot end
+	if not(now and actor.route and actor.endTime and actor.startTime)then return nil end
+	local settle=math.max(.1,math.min(Guests.Settle,(actor.endTime-actor.startTime)/2))
+	return if now>actor.endTime-settle then actor.route[#actor.route]else nil,settle
+end
+-- Where a guest stands at a spot, from the spot's centre. From the server's list alone, never from who THIS screen draws
+-- (a phone draws fewer), so every screen agrees.
+function Guests:placeAt(entry,index,now)
+	local spot=self.world and self.world.spots[index]
+	if not spot or index==self.world.arrival then return Vector3.zero end
+	local clear=spot[5]or 0
+	local slot=self.slotById and self.slotById[entry.guest]
+	local n=slot and slot.n or 0
+	if clear>=Guests.Tight then return Guests.place(n,math.min(clear,Guests.PlaceMax))end
+	local count,rank=1,0
+	for _,other in ipairs(self.data and self.data.slots or {})do
+		if other.id~=entry.guest and Guests.standsAt(self:actor(other.id,now),now)==index then
+			count+=1
+			local theirs=other.n or 0
+			if theirs<n or(theirs==n and other.id<entry.guest)then rank+=1 end
+		end
+	end
+	if count==1 then return Vector3.zero end
+	local angle=math.pi*2*rank/count
+	return Vector3.new(math.cos(angle),0,math.sin(angle))*math.max(clear,Guests.TightRoom)
+end
+local function smooth(x)x=math.clamp(x,0,1);return x*x*(3-2*x)end
 -- Holding still: lean away from player pets (and players, for the shy one), within the spot's clear radius.
-function Guests:ease(entry,actor,dt)
+function Guests:ease(entry,actor,dt,now)
 	local target=Vector3.zero
 	local walking=actor.action=="wander"or actor.action=="nookApproach"
 	local spot=not walking and actor.spot and self.world and self.world.spots[actor.spot]
-	if spot then
-		local here=Activity.vector(actor.to)or entry.visual.origin
+	local route=walking and now and actor.route
+	if route then
+		-- the first and last steps of a walk: from the place it had, to the place it will have
+		local last,settle=Guests.standsAt(actor,now)
+		if last then
+			target=self:placeAt(entry,last,now)*smooth(1-(actor.endTime-now)/settle)
+		elseif entry.placed then target=entry.placed*(1-smooth((now-actor.startTime)/settle))end
+	elseif spot then
+		local place=self:placeAt(entry,actor.spot,now)
+		entry.placed=place
+		local here=(Activity.vector(actor.to)or entry.visual.origin)+place
 		local push=Vector3.zero
 		local function away(point,keep)
 			if typeof(point)~="Vector3"then return end
@@ -360,12 +423,13 @@ function Guests:ease(entry,actor,dt)
 				if root then away(root.Position,entry.row.shy)end
 			end
 		end
-		local clear=spot[5]or 0
-		if push.Magnitude>clear then push=push.Unit*clear end
-		target=push
+		local clear=math.max(spot[5]or 0,place.Magnitude)
+		target=place+push
+		if target.Magnitude>clear then target=target.Unit*clear end
 	end
 	entry.offset=entry.offset:Lerp(target,1-math.exp(-3*dt))
-	if entry.offset.Magnitude>1e-3 then entry.visual.origin+=entry.offset end
+	entry.applied=if entry.offset.Magnitude>1e-3 then entry.offset else nil
+	if entry.applied then entry.visual.origin+=entry.applied end
 end
 
 function Guests:step(dt,serverNow,inRoom)
@@ -445,6 +509,9 @@ function Guests:step(dt,serverNow,inRoom)
 		elseif entry.liteCadence~=nil then
 			v.poseCadence=entry.liteCadence or nil;entry.liteCadence=nil;entry.liteDt=nil;v.poseDirty=true
 		end
+		-- PetFollow reads the old origin as where it walked from: without our own offset, or a guest standing at its place
+		-- counts those studs as a step every frame and walks on the spot (review, 2026-12-19)
+		if entry.applied then v.origin-=entry.applied;entry.applied=nil end
 		entry.follow=PetFollow.activity(v,actor,serverNow,step,entry.follow,reduced)
 		if v.goldenBow then -- batch 2: the golden guest's spin and bow (PetInspect's hello)
 			local bow=Guests.bowPose(serverNow-v.goldenBow)
@@ -452,7 +519,7 @@ function Guests:step(dt,serverNow,inRoom)
 			v.momentPose=bow;v.poseDirty=true
 			if not bow then v.goldenBow=nil end
 		end
-		self:ease(entry,actor,step)
+		self:ease(entry,actor,step,serverNow)
 		-- a wave needs someone standing still near it (PetIdleBeats: Waffle's habit)
 		local still=false
 		if root and d<=Guests.StillNear then still=root.AssemblyLinearVelocity.Magnitude<1 end

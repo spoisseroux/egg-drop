@@ -376,9 +376,9 @@ ui.deck.direct.streak,Direct hit x{count}!,,"Pocket Deck round screen: goal inst
 ui.deck.feel.best,New best!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
 ui.deck.feel.toGo.many,{count} goals to go,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. 3 goals to go"
 ui.deck.feel.toGo.one,1 goal to go,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button"
-ui.deck.goal.ball.make,{where},,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. on the left"
+ui.deck.goal.ball.make,"Make one, {where}",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make one, on the left"
 ui.deck.goal.ball.makeMany,"Make {count}, {where}",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3, on the left"
-ui.deck.goal.ball.makeUp,"or bigger, {where}",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. or bigger, on the left"
+ui.deck.goal.ball.makeUp,"Make one or bigger, {where}",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make one or bigger, on the left"
 ui.deck.goal.ball.match,"Match two, {where}",,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Match two, on the left"
 ui.deck.goal.chain,Make {count} quick merges in a row,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; e.g. Make 3 quick merges in a row"
 ui.deck.goal.done,Done!,,"Pocket Deck round screen: goal instructions ({ball} is a coloured ball), the chain card, the Quests button; also ui.onb3.strip.short.done"
@@ -566,7 +566,7 @@ ui.hatch.material.random,16 Stars · one unowned material. No duplicates.,,Hatch
 ui.hatch.next.done,All collected,,"Hatch eggs screen; also ui.hatch.result.allFound, ui.info.egg.name.all, ui.info.egg.toy.all"
 ui.hatch.next.label,Next item,,Hatch eggs screen
 ui.hatch.next.line,Next: {item},,Hatch eggs screen; e.g. Next: Squeaky Bone
-ui.hatch.odds.rounded,"Rounded, so the odds may not add up to exactly 100%.",,Hatch eggs screen
+ui.hatch.odds.rounded,Odds are rounded.,,Hatch eggs screen
 ui.hatch.promise,No surprises. The odds never change.,,Hatch eggs screen
 ui.hatch.result.again,Hatch another,,Hatch eggs screen
 ui.hatch.result.againPrice,Hatch another  ★ {count},,Hatch eggs screen; e.g. Hatch another  ★ 3
@@ -1092,6 +1092,10 @@ ui.onbAllSet.next,What's next?,,Menu text
 ui.onbAllSet.pet,Pet,,Menu text; also ui.pet.unnamed
 ui.onbAllSet.play,Play,,Menu text; also ui.things.play
 ui.onbAllSet.stamp,Stamp,,Menu text
+ui.onbAllSet.stampLater,Your stamp is waiting in Quests.,,Menu text
+ui.onbAllSet.stampNext,A new stamp waits tomorrow!,,Menu text
+ui.onbAllSet.stampSub,One stamp a day. Each one pays Stars!,,Menu text
+ui.onbAllSet.stampTitle,One last stamp!,,Menu text
 ui.onbAllSet.stars,Stars,,"Menu text; also ui.r3.help.dash.d.title, ui.report.category.stars, ui.store.starsRow"
 ui.onbAllSet.sub,{pet} loves it here.,,Menu text; e.g. Bear loves it here.
 ui.onbAllSet.things,More to try in Things to do!,,Menu text
@@ -1209,6 +1213,7 @@ ui.paint.pot.tide,Blue,,"Menu text; also catalog.BallThemes.ById.marbles.names.1
 ui.paint.potName,{colour} pot,,Menu text; e.g. {colour} pot
 ui.paint.promise.finish,One step of material. Normal is free.,,Menu text
 ui.paint.promise.hue,"One pot, one step of colour. Back to white is free.",,Menu text
+ui.paint.promise.own,"Yours to keep. Pick any colour, any time.",,Menu text
 ui.paint.reason.InvalidPot,That was not saved. Try again.,,Menu text; also ui.paint.reason.OperationConflict
 ui.paint.reason.MeetPipFirst,Hatch a pet first.,,Menu text
 ui.paint.reason.NotReady,Paint pots are not ready yet.,,Menu text
@@ -1254,11 +1259,13 @@ ui.pal.ask.yes,Say goodbye,,Menu text; also ui.pal.goodbye
 ui.pal.back,Bring back,,Menu text
 ui.pal.backDone,{name} is back!,,Menu text; e.g. Pet Park is back!
 ui.pal.bring,Bring along,,Menu text
+ui.pal.bringLine,{name} will walk with you.,,Menu text; e.g. Pet Park will walk with you.
 ui.pal.chip.garden,In the garden,,Menu text
 ui.pal.chip.resting,Resting,,Menu text
 ui.pal.chip.withYou,With you,,Menu text
 ui.pal.gone,{name} is in the garden,,Menu text; e.g. Pet Park is in the garden
 ui.pal.header,Your pals,,Menu text
+ui.pal.hint,Choose,,Menu text
 ui.park.ballOut,Ball is out,,Pet Park chip
 ui.park.count,Pets playing {count}/{capacity},,Pet Park chip; e.g. Pets playing 3/{capacity}
 ui.park.date.done,Play date done · +{reward} ★,,Pet Park chip; e.g. Play date done · +5 ★
@@ -1333,7 +1340,7 @@ ui.pot.time.hours,{n} h,,Menu text; e.g. {n} h
 ui.pot.time.minutes,{n} min,,Menu text; e.g. {n} min
 ui.pot.time.now,a moment,,Menu text
 ui.pot.title,Sprout pot,,Menu text
-ui.pot.value,+{xp} {stat} · {stars} ★,,Menu text; e.g. +{xp} {stat} · {stars} ★
+ui.pot.value,+{xp} {stat} · +{stars} ★,,Menu text; e.g. +{xp} {stat} · +{stars} ★
 ui.qa.coach.sayHi,Say hi to {pet},,Menu text; e.g. Say hi to Bear
 ui.qa.coach.welcome,Merge balls. Hatch a friend.,,Menu text
 ui.qa.loading,Getting the preview ready…,,Menu text
@@ -1759,6 +1766,9 @@ ui.teach.deckLearn,Let's learn to play!,,Menu text
 ui.teach.dress,Customize!,,Menu text
 ui.teach.feed,Feed {pet}!,,Menu text; e.g. Feed Bear!
 ui.teach.go,Go!,,Menu text
+ui.teach.leaveEgg,A second egg is waiting!,,Menu text
+ui.teach.leaveGarden,{pet} is waiting for you!,,Menu text; e.g. Bear is waiting for you!
+ui.teach.leaveStamp,One last stamp is waiting!,,Menu text
 ui.teach.level,Tap to change level!,,Menu text
 ui.teach.levelSub,Harder pays more ★,,Menu text
 ui.teach.menu,Open the Menu!,,Menu text
@@ -1785,6 +1795,7 @@ ui.teach.tour2,Win before they run out!,,Menu text
 ui.teach.tourChain,Merge fast for a chain!,,Menu text
 ui.teach.tourHarder,Harder pays more,,Menu text
 ui.teach.tourPays,A win pays Stars ★,,Menu text
+ui.teach.tourPlay,Your turn! Drop one!,,Menu text
 ui.teach.tourQuests,Tap here for quests ★,,Menu text
 ui.teach.tourScore,Your high score. Goals win Stars!,,Menu text
 ui.things.book.name,Fill your collection book,,Things to do page

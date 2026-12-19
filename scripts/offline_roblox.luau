@@ -177,6 +177,10 @@ instanceMeta.__index=function(self,key)
 	local props=rawget(self,"props")
 	if props[key]~=nil then return props[key]end
 	for _,kid in ipairs(rawget(self,"kids"))do if kid.Name==key then return kid end end
+	-- as the engine: these have no ZIndex, and reading it throws (the sprout pot's card never opened, 2026-12-19)
+	if key=="ZIndex"and(props.ClassName=="ScreenGui"or props.ClassName=="BillboardGui"or props.ClassName=="SurfaceGui")then
+		error("ZIndex is not a valid member of "..props.ClassName,2)
+	end
 	return nil
 end
 instanceMeta.__newindex=function(self,key,value)

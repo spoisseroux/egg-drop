@@ -39,6 +39,10 @@ Shots.Cues=table.freeze({
 	grow=table.freeze({side="client"}),      -- the next growth moment, display only (grow)
 	pot=table.freeze({side="client"}),       -- the pot's five looks stepped (pot)
 	deck=table.freeze({side="client"}),      -- the Pocket Deck up (merge)
+	replay=table.freeze({side="client"}),    -- the recorded window starts to play (replay)
+	triple=table.freeze({side="client"}),    -- three deliveries in turn, each reveal shut before the next crank (triple)
+	walk=table.freeze({side="client"}),      -- the avatar sets off along the path, or goes on (dusk)
+	stay=table.freeze({side="client"}),      -- the avatar stops where it is (dusk)
 	moment=table.freeze({side="server",arg=true}), -- garden.moments:force (helmet, cute)
 	golden=table.freeze({side="server"}),    -- garden.guestDirector:goldenNow (golden, Studio only)
 	wish=table.freeze({side="server"}),      -- garden.findsHost:wishNow (wish, Studio only)
@@ -121,15 +125,48 @@ Shots.Sequences=table.freeze({
 		beat(9,13,{move="FOLLOW",subject="pal",dist=6,fov=45,yaw=180,height=-.1}),
 		beat(13,17,{move="PUSH",subject="pal",size=.4,sizeTo=.55,fov=35,yaw=20,height=-.05,ease="land"}),
 	}}),
+	-- 4b. The best chain of the round on the deck, played again (12 s): the same round, checked to its hash (ClipReplay).
+	replay=table.freeze({id="replay",length=12,hour="day",shapes={"9x16","16x9"},live=true,reel=false,prepare=30,
+		payoff={"EggDrop","EggDropDeck","EggDropBleed","EggDropOverlays"},beats={
+		beat(0,12,{move="DECK"},"replay"),
+	}}),
+	-- 11. Three eggs back to back (24 s, Day): the machine's own camera, three staged Commons (the Paint Egg has no
+	-- Uncommon colour, and a Common is never shown as one). Not in the reel until Spencer's call (honesty rule 7).
+	triple=table.freeze({id="triple",length=24,hour="day",shapes={"9x16","16x9"},payoff={"EggDropGiftStage"},reel=false,
+		staged={egg="paint",rarity="common",count=3},beats={
+		beat(0,24,{move="GAME"},"triple"),
+	}}),
+	-- 9. The walk home (12 s, Dusk): the only take with the avatar in it (`alone`: the pal only). The avatar walks the
+	-- arrival path from the dais, stops on the plaza, goes on.
+	dusk=table.freeze({id="dusk",length=12,hour="dusk",shapes={"16x9","9x16"},payoff={},avatar=true,options={"alone"},prepare=10,exposure=-.4,beats={
+		beat(0,6,{move="FOLLOW",subject="pal",dist=7,fov=45,yaw=145,height=-.2},"walk"),
+		beat(6,9,{move="FOLLOW",subject="pal",dist=5,fov=45,yaw=25,height=-.1},"stay",-.6),
+		beat(9,12,{move="CRANE",subject="pal",dist=13,fov=50,yaw=170,height=-.1,rise=4,ease="inout"},"walk"),
+	}}),
 })
--- Fable's reel order (brief section 4), v2 ids included; the reel plays the v1 ones in this order.
+-- 2b. `glimmer armed`: the garden after a real Epic, Legendary or Glimmer reveal. No celebrate cue: what plays is real.
+Shots.Armed=table.freeze({id="glimmer",part="armed",length=14,hour="dusk",shapes={"9x16","16x9"},payoff={},beats={
+	beat(0,5,{move="CRANE",subject="pal",size=.32,fov=50,yaw=160,height=-.1,rise=6,ease="inout"}),
+	beat(5,9,{move="STILL",subject="pal",size=.27,fov=50,yaw=25,height=-.1}),
+	beat(9,14,{move="ORBIT",subject="pal",size=.45,fov=35,yaw=20,yawTo=60,height=0,ease="inout"}),
+}})
+Shots.ArmedRarities=table.freeze({epic=true,legendary=true,glimmer=true})
+-- Pure: does this reveal set off the armed cameras? A clip's own staged record never does.
+function Shots.armedOn(rarity,recordId)
+	if type(recordId)=="string"and string.sub(recordId,1,5)=="clip:"then return false end
+	return type(rarity)=="string"and Shots.ArmedRarities[string.lower(rarity)]==true
+end
+-- Fable's reel order (brief section 4). A sequence with reel = false is shot alone (triple, replay).
 Shots.FableOrder=table.freeze({"hatch","helmet","merge","cute","grow","triple","pot","golden","dusk","wish","glimmer"})
-Shots.V2=table.freeze({triple=true,dusk=true})
+Shots.Alone=table.freeze({"replay","triple"}) -- listed after the reel's
 
--- Pure: the v1 ids in Fable's order (the reel).
+-- Pure: the reel's ids in Fable's order.
 function Shots.reel()
 	local out={}
-	for _,id in ipairs(Shots.FableOrder)do if Shots.Sequences[id]then table.insert(out,id)end end
+	for _,id in ipairs(Shots.FableOrder)do
+		local seq=Shots.Sequences[id]
+		if seq and seq.reel~=false then table.insert(out,id)end
+	end
 	return out
 end
 -- Pure: one sequence, or `cute`'s one part as a 5 s sequence of its own (cue at the handle). nil for anything else.
@@ -137,6 +174,13 @@ function Shots.sequence(id,part)
 	local seq=Shots.Sequences[id]
 	if not seq then return nil end
 	if part==nil then return seq end
+	if id=="glimmer"and part=="armed"then return Shots.Armed end
+	if seq.options and table.find(seq.options,part)then
+		local out=table.clone(seq)
+		out.part=part
+		if part=="alone"then out.avatar=false end
+		return out
+	end
 	if not seq.parts then return nil end
 	local at=table.find(seq.parts,part)
 	if not at then return nil end
@@ -196,14 +240,16 @@ function Shots.total(seq)return seq.length+Shots.Tail-Shots.preroll(seq)end
 -- Pure: "hatch 14 s, glimmer 18 s, ..." for /clip list (the take's length without its handles).
 function Shots.listText(studio)
 	local parts={}
-	for _,id in ipairs(Shots.reel())do
+	local ids=Shots.reel()
+	for _,id in ipairs(Shots.Alone)do table.insert(ids,id)end
+	for _,id in ipairs(ids)do
 		local seq=Shots.Sequences[id]
 		local text=id.." "..seq.length.." s"
 		if seq.studio and not studio then text..=" (Studio only)"end
 		if seq.live then text..=" (live deck)"end
 		table.insert(parts,text)
 	end
-	return "[Clip] "..table.concat(parts,", ").."; cute parts: "..table.concat(Shots.Sequences.cute.parts,", ")
+	return "[Clip] "..table.concat(parts,", ").."; cute parts: "..table.concat(Shots.Sequences.cute.parts,", ").."; glimmer armed (the next real Epic or better); dusk alone"
 end
 
 -- ── Fable's rules as checks (the spec runs them on every sequence and part) ─────────────────────────────────────────
@@ -254,8 +300,8 @@ end
 -- ── The command ─────────────────────────────────────────────────────────────────────────────────────────────────────
 -- Pure: "/clip ..." ->
 --   {kind="list"} | {kind="stop"} | {kind="take", id, part?, shape?} | {kind="reel", from?}
---   {kind="clean", on} | {kind="frame", mode = "9x16" | "16x9" | "hold" | "off"}
--- nil for anything else (an unknown id, a v2 id, junk): TestReply answers "not done".
+--   {kind="arm"} ("/clip glimmer armed") | {kind="clean", on} | {kind="frame", mode = "9x16" | "16x9" | "hold" | "off"}
+-- nil for anything else (an unknown id, junk): TestReply answers "not done".
 function Shots.parse(message)
 	if type(message)~="string"then return nil end
 	local rest=string.match(string.lower(message),"^%s*/clip%f[%s%z](.*)$")
@@ -273,12 +319,13 @@ function Shots.parse(message)
 		if b=="from"and c~=nil and c~="reel"and table.find(Shots.reel(),c)then return {kind="reel",from=c}end
 		return nil
 	end
+	if a=="glimmer"and b=="armed"then return if c==nil then {kind="arm"}else nil end
 	local seq=Shots.Sequences[a]
 	if not seq then return nil end
 	local part,shape=nil,nil
 	for _,w in ipairs({b,c})do
 		if Shots.Shapes[w]and shape==nil then shape=w
-		elseif seq.parts and table.find(seq.parts,w)and part==nil and shape==nil then part=w
+		elseif((seq.parts and table.find(seq.parts,w))or(seq.options and table.find(seq.options,w)))and part==nil and shape==nil then part=w
 		else return nil end
 	end
 	if shape and not table.find(seq.shapes,shape)then return nil end

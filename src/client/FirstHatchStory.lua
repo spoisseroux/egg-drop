@@ -273,7 +273,12 @@ function Story:buildGui()
 	node("UIPadding",pill,{PaddingLeft=UDim.new(0,22),PaddingRight=UDim.new(0,22)})
 	node("UIStroke",pill,{Color=V2.Guide.ink,Thickness=2,Transparency=.4,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
 	self.pill=pill
-	local skip=node("TextButton",safe,{Name="StorkSkip",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-16,1,-16),Size=UDim2.fromOffset(0,V2.Stork.skipH),
+	-- above the hub's Menu and Deck keys (48 px, 16 from the corner; on touch those sit over the jump key): Skip covered
+	-- the Deck key (2026-12-19). The dock's own rule, so a touchscreen laptop is read the same way.
+	local ok,touch=pcall(function()return(require(script.Parent.RoomView).dockOnTouch(safe))end)
+	if not ok then touch=game:GetService("UserInputService").TouchEnabled end
+	local lift=if touch then 16 else 76
+	local skip=node("TextButton",safe,{Name="StorkSkip",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-16,1,-lift),Size=UDim2.fromOffset(0,V2.Stork.skipH),
 		AutomaticSize=Enum.AutomaticSize.X,BackgroundColor3=Color3.fromHex("#2F404C"),BackgroundTransparency=.1,TextColor3=Color3.fromHex("#FFF0D2"),
 		Font=Enum.Font.BuilderSansBold,TextSize=17,Text=self:copy("onb2.stork.skip"),AutoButtonColor=true,Visible=false,ZIndex=3})
 	node("UICorner",skip,{CornerRadius=UDim.new(.5,0)})

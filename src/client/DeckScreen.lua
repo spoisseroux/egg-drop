@@ -1809,19 +1809,22 @@ function Screen:placeGoalRows()
  end
 end
 -- ── Beta 44 Goals card (note 7, shot-75; ONBOARD-SIMPLIFY-BRIEF 3; Alive deckfeel) ────────────────────────────────────
--- Regular card (244 high): check 20 at x 14, 10, the target ball 22 (the real ball, as on Next), 8, the words (15 px,
+-- Regular card (244 high): check 20 at x 14, 6, the target ball 22 (the real ball, as on Next), 8, the words (15 px,
 -- line 19, one line preferred, two at most). Rows 34 (one line) or 44 (two), taller by the bar (6 px, 4 under the
 -- words) only on a goal that counts above 1; a fixed 12 gap with a 1 px hairline at 12% white in its middle; the block
--- centred between y 40 and 230, never stretched. A goal with no ball (merges, chains) starts its words at the ball's x.
-Screen.GoalRows2=table.freeze({top=40,bottom=230,check=20,checkX=14,ball=22,ballX=44,textX=74,size=15,line=19,one=34,two=44,
- gap=12,bar=6,barGap=4,right=14,divider=.88})
+-- starts 4 under y 40 (Fable 2026-12-19: top-aligned, no longer centred), never stretched. A goal with no ball (merges, chains) starts its words at the ball's x.
+Screen.GoalRows2=table.freeze({top=40,bottom=230,check=20,checkX=14,ball=22,ballX=40,textX=70,size=15,line=19,one=34,two=44,
+ gap=12,bar=6,barGap=4,right=6,divider=.88})
+-- `line` is the drawn line height: the computer text knob (DeckText) makes the words 18 px, not the authored 15, and rows
+-- laid out for 15 cut the second line off. Too tall for the card: the gaps close up first (never under 4).
 -- Pure: rows = {{lines = 1|2, bar = bool}}; -> placed rows {y, h, textY, textH, checkY, ballY, barY}, divider ys.
-function Screen.goalRows2(rows)
+function Screen.goalRows2(rows,line)
  local G=Screen.GoalRows2
+ line=line or G.line
  local out,sum={},0
  for index,r in ipairs(rows)do
-  local textH=math.clamp(r.lines or 1,1,2)*G.line
-  local h=if(r.lines or 1)>=2 then G.two else G.one
+  local textH=math.clamp(r.lines or 1,1,2)*line
+  local h=math.max(textH,if(r.lines or 1)>=2 then G.two else G.one)
   if r.bar then h=math.max(h,textH+G.barGap+G.bar+8)end
   local block=textH+(if r.bar then G.barGap+G.bar else 0)
   local textY=math.floor((h-block)/2+.5)
@@ -1830,12 +1833,13 @@ function Screen.goalRows2(rows)
   sum+=h
  end
  local n=#out
- local total=sum+math.max(0,n-1)*G.gap
- local y=G.top+math.max(0,math.floor((G.bottom-G.top-total)/2))
+ local gap=if n>1 then math.clamp(math.floor((G.bottom-G.top-sum)/(n-1)),4,G.gap)else G.gap
+ local total=sum+math.max(0,n-1)*gap
+ local y=G.top+math.clamp(G.bottom-G.top-total,0,4)
  local dividers={}
  for index,r in ipairs(out)do
   r.y=y;y+=r.h
-  if index<n then table.insert(dividers,y+math.floor(G.gap/2));y+=G.gap end
+  if index<n then table.insert(dividers,y+math.floor(gap/2));y+=gap end
  end
  return out,dividers,total
 end
@@ -1865,7 +1869,7 @@ function Screen:paintGoals2(goals,hidden)
  local h=self.hud
  local G=Screen.GoalRows2
  local col=h.goalCol
- local specs,lines={},{}
+ local specs,lines,lineH={},{},G.line
  for index,slot in ipairs(h.goals)do
   local goal=goals[index]
   slot.row.Visible=goal~=nil and not hidden
@@ -1873,18 +1877,20 @@ function Screen:paintGoals2(goals,hidden)
    local words,tier=Screen.goalWords2(goal)
    local x=if tier then G.textX else G.ballX
    local width=col-x-G.right
+   local size=slot.text.TextSize -- what is drawn (the text knob), not G.size
    local text
    if words then
-    text=GoalWords.pick(words,function(line)return Kit.measure(line,"BodyMedium",G.size,width).Y<=G.size*2.6 end)
+    text=GoalWords.pick(words,function(line)return Kit.measure(line,"BodyMedium",size,width-4).Y<=size*2.6 end)
     slot.text.RichText=false
    else
-    text=Screen.evenCircles(Screen.goalLine(goal,2,width,G.size,measureBody),G.size);slot.text.RichText=true
+    text=Screen.evenCircles(Screen.goalLine(goal,2,width,size,measureBody),size);slot.text.RichText=true
    end
    slot.text.Text=text
    if slot.text.RichText then Kit.localizeRich(slot.text)end
    slot.text:SetAttribute("AccessibleLabel",goal.spoken or goal.text)
    local plain=BallThemes.strip(text)
-   local two=Kit.measure(plain,"BodyMedium",G.size,width-4).Y>G.size*1.6
+   local two=Kit.measure(plain,"BodyMedium",size,width-4).Y>size*1.6
+   lineH=math.max(lineH,math.ceil(size*Kit.LineHeight))
    local counted=(goal.target or 1)>1
    specs[index]={x=x,width=width,tier=tier,counted=counted}
    table.insert(lines,{lines=if two then 2 else 1,bar=counted})
@@ -1901,7 +1907,7 @@ function Screen:paintGoals2(goals,hidden)
   end
   self:popGoal(index,goal,slot.count or slot.text)
  end
- local placed,dividers=Screen.goalRows2(lines)
+ local placed,dividers=Screen.goalRows2(lines,lineH)
  local last=placed[#placed]
  h.goals2Bottom=if last then last.y+last.h else nil -- deck v2 learn: where a line under the rows may start
  local at=0

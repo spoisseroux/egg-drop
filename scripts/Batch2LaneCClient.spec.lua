@@ -141,6 +141,52 @@ return function(client)
 		assert(Three.count(s,"paint")==2,"two left: x2")
 		s.rack.paint.items[2].owned=true
 		assert(Three.count(s,"paint")==0,"one left: no button")
+		-- through the view, which answers with a boolean: false is no gift (the button never showed in the game)
+		local function view(over)
+			local v={state=snapshot({hatch3=true}),isGift=false,giftSelected=function(self)return self.isGift end}
+			for k,x in pairs(over or {})do v[k]=x end
+			return v
+		end
+		assert(Three.current(view(),"paint").n==3,"no gift selected: the button")
+		assert(Three.current(view({gift="outfit"}),"paint").n==3,"a gift on another tile: the button")
+		assert(Three.current(view({isGift=true}),"paint")==nil and Three.current(view({pending={}}),"paint")==nil and Three.current(view({rackLatch=1}),"paint")==nil)
+		-- the pane rebuilt at another size (a phone after a desktop) brings a new Hatch: its own width, its own x button
+		do
+			local Kit=require(client.DeckKit)
+			local saved={Kit.button,Kit.setText,Kit.setEnabled,Kit.setGlyphVisible}
+			local savedUDim2=UDim2 -- the offline one keeps no numbers
+			UDim2={fromOffset=function(x,y)return {X={Scale=0,Offset=x},Y={Scale=0,Offset=y}}end}
+			Kit.button=function(parent,name)local x=Instance.new("TextButton");x.Name=name;x.Parent=parent;return x end
+			Kit.setText=function(x,text)x:SetAttribute("Said",text)end
+			Kit.setGlyphVisible=function(x,on)x:SetAttribute("Cap",on)end
+			Kit.setEnabled=function()end
+			local ok,problem=pcall(function()
+				local v=view()
+				local function pane(w)
+					local f=Instance.new("Frame")
+					local h=Instance.new("TextButton");h.Name="HatchButton";h.Size=UDim2.fromOffset(w,44);h.Position=UDim2.fromOffset(10,0);h.Parent=f
+					v.hatchButton=h
+					return h
+				end
+				local function row(h,w,three)
+					local x=h.Parent:FindFirstChild("HatchThreeButton")
+					assert(x and x.Visible,"the pane has its own x button")
+					assert(h.Size.X.Offset==w-three-8 and x.Size.X.Offset==three,"Hatch "..h.Size.X.Offset..", x3 "..x.Size.X.Offset.." in "..w)
+					assert(x.Position.X.Offset+three==10+w,"both end where Hatch alone did")
+				end
+				local desk=pane(424);Three.paint(v,"paint",false);row(desk,424,Three.Width.desktop)
+				assert(desk:GetAttribute("Said")==nil and desk:GetAttribute("Cap")==nil,"desktop: Hatch keeps its price and its key cap")
+				local phone=pane(174);Three.paint(v,"paint",true);row(phone,174,Three.Width.phone)
+				assert(phone.Size.X.Offset>=80 and phone:GetAttribute("Said")=="Hatch"and phone:GetAttribute("Cap")==false,"a phone: room for one word")
+				Three.paint(v,"paint",true);row(phone,174,Three.Width.phone)
+				Three.paint(v,"toy",true);assert(phone.Size.X.Offset==174,"no x button: Hatch at its own width")
+				local back=pane(424);Three.paint(v,"toy",false);assert(back.Size.X.Offset==424)
+				Three.paint(v,"paint",false);row(back,424,Three.Width.desktop)
+			end)
+			Kit.button,Kit.setText,Kit.setEnabled,Kit.setGlyphVisible=saved[1],saved[2],saved[3],saved[4]
+			UDim2=savedUDim2
+			assert(ok,problem)
+		end
 		local b=Three.button(snapshot({hatch3=true}),"paint")
 		local each=Rack.price(s,"paint")
 		assert(b.n==3 and b.price==each*3 and b.enabled and b.text==require(Shared.UICopy).get("hatch3.button",{price=each*3}))

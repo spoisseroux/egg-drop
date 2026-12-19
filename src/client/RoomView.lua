@@ -114,14 +114,19 @@ local function jumpClearance(host)
 	return host.AbsolutePosition.Y + host.AbsoluteSize.Y - jump.AbsolutePosition.Y
 end
 
+-- Does the dock sit over the jump button (a touch player)? And that button's clearance, when it shows.
+function Room.dockOnTouch(host)
+	local clear = jumpClearance(host)
+	return clear ~= nil or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+		or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled), clear
+end
+
 function Room:placeDock()
 	local host = self.controls.Parent
 	if not host or self.destroyed then return end
 	local size = host.AbsoluteSize
 	if size.X <= 0 or size.Y <= 0 then return end
-	local clear = jumpClearance(host)
-	local touch = clear ~= nil or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
-		or (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
+	local touch, clear = Room.dockOnTouch(host)
 	local position = Room.dockPlacement(size.X, size.Y, touch, clear)
 	if self.controls.Position ~= position then self.controls.Position = position end
 end

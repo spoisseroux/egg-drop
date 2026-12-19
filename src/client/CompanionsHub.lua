@@ -463,7 +463,7 @@ function Hub:build(view)
  self.rows,self.cardButtons={},{}
  if self.page=="pets"then self:buildSelector(body,W,H,phone)else self:buildHub(body,W,H,phone)end
  if not phone then
-  if self.page=="pets"then self:buildHints(content,{{"+","Browse"},{"A",if self.assign then "Choose"else "Follow"},{"B","Back"}},"Your pet follows you around the garden.")
+  if self.page=="pets"then self:buildHints(content,{{"+","Browse"},{"A",if self.assign then "Choose"elseif Hub.pals(self.ctx.state)then UICopy.get("pal.hint")else "Follow"},{"B","Back"}},"Your pet follows you around the garden.")
   else self:buildHints(content,{{"+","Browse"},{"A","Open"},{"B","Back"}},"Changes save as you make them.")end
  end
  self.ring=Kit.focusRing(self.root)
@@ -854,6 +854,7 @@ function Hub:paintSelectorPane()
    Kit.setText(self.action,if waiting then "Saving…"else UICopy.get("pal.back"));Kit.setEnabled(self.action,not waiting)
   elseif not following then
    Kit.setText(self.action,UICopy.get("pal.bring"))
+   self.paneLine.Text=UICopy.get("pal.bringLine",{name=(NameText.own(self.ctx.state,entry.id))})
   end
  end
  if self.goodbye then

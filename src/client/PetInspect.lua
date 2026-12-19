@@ -254,6 +254,12 @@ function Inspect:nearest()
 end
 -- The owner whose pet a tap at `point` (screen px) lands on, or nil. The same forgiving
 -- screen-space radius as the owner's own pet (PetClickTarget); the nearer centre wins.
+-- Pure: does a guest under the tap (its gap, golden or not) win over the best one so far? The golden guest is the rare
+-- one: it wins over a regular standing nearer the finger (2026-12-19). Two of a kind: the nearer.
+function Inspect.beats(gap,golden,bestGap,bestGolden)
+ if golden~=bestGolden then return golden end
+ return gap<bestGap
+end
 function Inspect:hit(point)
  local root=localRoot();local camera=workspace.CurrentCamera
  if not root or not camera then return nil end
@@ -283,13 +289,14 @@ function Inspect:hit(point)
  -- Garden guests (slice V1, SLICE-V1-PLAN row 7): only after every player's pet and my own pet missed. "guest:<id>".
  local guests=self.guests
  if not guests then return nil end
- local guest,guestGap=nil,math.huge
+ local guest,guestGap,special=nil,math.huge,false
  for _,entry in ipairs(guests:entriesList())do
   local v=entry.visual
   local d=v.origin-root.Position
   if math.abs(d.Y)<=Rules.HeightReach and Vector2.new(d.X,d.Z).Magnitude<=Rules.InspectRange then
    local gap=measure(v)
-   if gap and gap<guestGap then guest,guestGap=entry.guest,gap end
+   local golden=require(Shared.GuestCast).isSpecial(entry.guest)
+   if gap and Inspect.beats(gap,golden,guestGap,special)then guest,guestGap,special=entry.guest,gap,golden end
   end
  end
  if guest and own and not own.destroyed then
@@ -1024,6 +1031,13 @@ function Inspect:goldenCard()
  local ok=Kit.button(frame,"Ok",{variant="primary",text=UICopy.get("golden.ok"),size=Vector2.new(W-32,44),textSize=17})
  ok.Position=UDim2.fromOffset(16,H-56)
  ok.Activated:Connect(function()if frame.Parent then frame:Destroy()end end)
+ -- Enter closes it too, as every other card's one button (2026-12-19: it was the mouse only)
+ local action="EggDropGoldenCard"
+ ContextActionService:BindActionAtPriority(action,function(_,state)
+  if state==Enum.UserInputState.Begin and frame.Parent then frame:Destroy()end
+  return Enum.ContextActionResult.Sink
+ end,false,Enum.ContextActionPriority.High.Value,Enum.KeyCode.Return,Enum.KeyCode.KeypadEnter)
+ frame.Destroying:Connect(function()ContextActionService:UnbindAction(action)end)
  if UserInputService.GamepadEnabled then GuiService.SelectedObject=ok end
  self.goldenShown=frame
  return frame

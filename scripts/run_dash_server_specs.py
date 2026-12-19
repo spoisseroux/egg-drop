@@ -430,7 +430,7 @@ CLIENT += ["WishClient", "Moments2Client"]
 # Clip director v1 (artifacts/handoff-2026-12/CLIP-DIRECTOR-PLAN.md, Revision 1): the takes as data, the camera solver,
 # the server's /clip host, and the clean feed's ledger.
 SPECS += ["ClipShots", "ClipCamera", "ClipHost"]
-CLIENT += ["ClipFeed"]
+CLIENT += ["ClipFeed", "ClipReplay"]
 SPECS += CLIENT
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
@@ -501,7 +501,7 @@ def client_modules():
                     # Beta (34): the look round in a walk's pause.
                     "PetWalkBeats.lua",
                     # Beta (35) deck net audit: the client-run deck's driver and mirror.
-                    "ClientRoundDriver.lua", "ClientBoardMirror.lua", "RoundEndPresentation.lua", "FieldQuestText.lua", "StarText.lua",
+                    "ClientRoundDriver.lua", "ClientBoardMirror.lua", "ClipReplay.lua", "RoundEndPresentation.lua", "FieldQuestText.lua", "StarText.lua",
                     # Onboarding v2: the steps' pure rules (BearNeeds reads the guide's) and the reveal card's layout.
                     "OnboardV2.lua", "RevealLayout.lua", "EggCrackPaths.lua", "EggCrack3D.lua",
                     # Beta 49: the stork's bundle (its pure hang layout; OnboardV2 spec).

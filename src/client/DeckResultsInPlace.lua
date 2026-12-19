@@ -796,8 +796,9 @@ function View:paintPayoutV3(data,pad,lw)
     row.gain.Text="+"..tostring(part.gain or 0);row.gain.TextColor3=Color3.new(1,1,1)
     if phone then row.gain.TextSize=13 end
     local up=part.up==true and type(part.level)=="number"
-    local nameW=math.ceil(Kit.measure(row.name.Text,"BodyMedium",12).X)
-    local gainW=math.ceil(Kit.measure(row.gain.Text,"Strong",if phone then 13 else 12).X)+1
+    -- measured at the size they are drawn at: at 12 for a 14 px name, "Heart" was cut to "He..." (2026-12-19)
+    local nameW=math.ceil(Kit.measure(row.name.Text,"BodyMedium",row.name.TextSize).X)+1
+    local gainW=math.ceil(Kit.measure(row.gain.Text,"Strong",row.gain.TextSize).X)+1
     if paired then
      -- Beta 14 B6: two to a line; the name gives way (its colour is the dot's), a level-up's disc takes the dot's place.
      local col=(i-1)%2

@@ -125,6 +125,10 @@ return function(server)
 		assert(LevelsConfig.Topup.parse("/levels topup on").value==true and LevelsConfig.Topup.parse("/LEVELS topup clear").value==nil)
 		assert(LevelsConfig.Topup.parse("/levels on")==nil and LevelsConfig.parse("/levels topup on")==nil,"two commands, no overlap")
 		assert(StoreConfig.parse("/store hatch3 off").value==false and StoreConfig.parse("/store hatch3")==nil)
+		-- own / unown are TopupTests' (a pass for this session), never the listing switch's
+		local Tests=require(server.TopupTests)
+		assert(Tests.parse("/store hatch3 own").value==true and Tests.parse("/STORE hatch3 unown ").value==false and Tests.parse("/store hatch3 own").kind=="own")
+		assert(StoreConfig.parse("/store hatch3 own")==nil and Tests.parse("/store hatch3 on")==nil and Tests.parse("/store hatch3")==nil,"no overlap")
 		-- a publisher on fakes: override on, then the readback
 		local set={}
 		local cfg=StoreConfig.new({service=function()error("no service")end,hold=function()end,set=function(n,v)set[n]=v end,

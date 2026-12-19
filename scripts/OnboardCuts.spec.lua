@@ -294,5 +294,16 @@ return function(client)
 		local done=wiring(course({graduated=true}),{mode="Board",recap={visible=true,leave=leave}});done.run(6);assert(done.at==nil,"course over: never")
 	end)
 
+	test("pointer: the Leave label stands over the whole button block, the ring stays on Leave",function()
+		local Pointer=require(client.TeachPointer)
+		local leave={x=1250,y=760,w=160,h=44}
+		local block=Pointer.union(leave,{{x=1240,y=582,w=180,h=60},{x=1240,y=650,w=180,h=44}})
+		assert(block.x==1240 and block.y==582 and block.w==180 and block.h==222)
+		local x,y,side=Pointer.labelSpot(block,{w=2107,h=864},186,nil,0,0,true)
+		assert(side=="above"and y+Pointer.LabelH<=582 and y==582-Pointer.Gap-Pointer.LabelH and x==1330-93)
+		local _,hand=Pointer.labelSpot(block,{w=2107,h=864},186,nil,0,0);assert(hand<y,"room for the hand only where it is")
+		assert(Pointer.union(leave,{}).y==leave.y)
+	end)
+
 	return {passed=#cases,cases=cases}
 end

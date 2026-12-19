@@ -64,8 +64,8 @@ function Words.lines(goal,rich,size)
 end
 
 -- Beta 44 note 7 (ONBOARD-SIMPLIFY-BRIEF 3): the Goals card draws the target ball itself, so its words drop the colour
--- word and the dot: "Green ● on the left" is [ball] "on the left", "Make a green ● or bigger on the left" is [ball]
--- "or bigger, on the left", center_ii's "Match two yellow ●" is [the smaller ball] "Match two, in the middle".
+-- word and the dot: "Green ● on the left" is [ball] "Make one, on the left", "Make a green ● or bigger on the left" is
+-- [ball] "Make one or bigger, on the left", center_ii's "Match two yellow ●" is [the smaller ball] "Match two, in the middle".
 -- -> {tier, words = {line, short}} for a goal with a ball, or nil (merges and chains keep their lines). The spoken
 -- label stays the full sentence (Words.lines, plain).
 function Words.ball(goal)
