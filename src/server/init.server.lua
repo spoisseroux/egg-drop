@@ -3048,7 +3048,20 @@ local function guardOnboarding(player,board,dt)
 	board.onbGuard=board.onbGuard or Guard.new()
 	-- retention slice 4: the one guard context (HatchProgress.guardContext: order3, order4 from the save, outfitWaiting)
 	local ctx=Nursery.guardContext(board.nursery,{coach=board.coachPending,teach=board.teachPending,parked=board.teachParkPending})
+	-- the onboarding cuts (Onboard `tourplay`): the guard's clocks wait while the player plays the rounds the tour left them
+	local tourPlay=require(ReplicatedStorage.Shared.Onboard).tourPlayOn()
+	ctx.deck=tourPlay and board.mode=="Board"
 	local playing=board.windowAway~=true and canProgress(board)
+	-- (architect review 5) and a player who just keeps playing graduates on rounds (TeachMarks.MovedOn) with the tuck and the
+	-- stamp never asked for: the +5 still owed is paid as an ended course's, once a session, back in the garden
+	if tourPlay and board.mode=="Room"and not board.movedOnGift and playing then
+		local saved=board.nursery.state
+		if TeachMarks.rounds(saved)>=TeachMarks.MovedOn and TeachMarks.has(saved.teachMask,"done")
+			and require(ReplicatedStorage.Shared.WelcomeGift).owed(saved)then
+			board.movedOnGift=true
+			if board.welcomeGiftRunning then board.welcomeGiftEnded=true else askWelcomeGift(player,board,true)end
+		end
+	end
 	-- the welcome gift owed on an ended course: asked once no other ask of it is running (a card's own ask may be)
 	if board.welcomeGiftEnded and not board.welcomeGiftRunning then board.welcomeGiftEnded=nil;askWelcomeGift(player,board,true)end
 	local actions=board.onbGuard:tick(dt,board.nursery.state,ctx,playing)

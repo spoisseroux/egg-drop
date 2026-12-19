@@ -506,7 +506,11 @@ local Table={
   -- stamp book lesson's pointer (after "Open the Menu!": the hub's Quests tile, the Stamp button, the stamp card).
   deckLearn="Let's learn to play!",stampQuests="Stamps! Get one every day you visit.",stampTap="Tap to stamp!",
   -- beta 61 row 3: why (every stamp pays Stars, the 7th on a card pays 12: StampCard.Rewards)
-  stampDaily="Fill the card for a big ★ prize!"},
+  stampDaily="Fill the card for a big ★ prize!",
+  -- the two onboarding cuts (FABLE-ONBOARD-CUTS, Onboard `tourplay`): the tour's last step hands over the round; then the
+  -- ring on the first results' Leave says what waits in the garden (the tuck, the end card's stamp, or just the pet)
+  tourPlay="Your turn! Drop one!",leaveEgg="A second egg is waiting!",leaveStamp="One last stamp is waiting!",
+  leaveGarden="{pet} is waiting for you!"},
  -- Retention slice 4 (artifacts/retention-2026-12-03/SLICE4-BRIEF.md, Onboard `order4`): the Bonus Egg card before the
  -- tuck (its button tucks the nest egg in) and the Favourite line before Roblox's prompt. Never "tomorrow": the egg naps
  -- {hours} h (InfoCards.Pressure).
@@ -520,7 +524,10 @@ local Table={
   -- beta 44: the card at the deck tour's end (its sub-line)
   things="More to try in Things to do!",
   -- beta 60 (`order3`): the course's end card, its four stamps
-  done="Tutorial complete!",hatchStamp="Hatch",play="Play",stamp="Stamp"},
+  done="Tutorial complete!",hatchStamp="Hatch",play="Play",stamp="Stamp",
+  -- FABLE-ONBOARD-CUTS (Onboard `stampcard`): the card while today's stamp is due, after it lands, and when it could not save
+  stampTitle="One last stamp!",stampSub="One stamp a day. Each one pays Stars!",stampNext="A new stamp waits tomorrow!",
+  stampLater="Your stamp is waiting in Quests."},
  -- v1 track A onboarding: coach cards (CoachCards.lua), each shown once ever (coachMask).
  -- A title of three words or fewer and one short line; the game assumes merge-game players.
  coach={effortPay="Good effort",

@@ -335,7 +335,7 @@ CLIENT = ["DeckPhone", "DeckLearn", "DeckDirectHit", "DashPredict", "DashCamera"
           "InfoCard",
           # Onboarding guardrails (qa-2026-11-29-beta52): the gift chain's breaker, the all-set ceiling, Skip the tips, the
           # tuck waiver on the client and the parked chip's Tuck it in.
-          "OnboardGuardClient",
+          "OnboardGuardClient", "OnboardCuts",
           # Beta 60 rows 12 to 14 (qa-2026-11-30-beta60/PLAN-ONBOARD-ORDER, Onboard `order3`): the new order, the stamp book
           # lesson, Tutorial complete and the +5 card's settle gate.
           "OnboardOrder3",

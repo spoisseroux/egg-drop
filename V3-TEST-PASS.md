@@ -186,7 +186,9 @@ Beta (62), 2026-12-01: all 22 beta (61) notes (row 106; test doc `artifacts/qa-2
 
 ## Built, not on the beta yet
 
-Nothing: everything built is in beta (90), v310.
+| # | What | Try | Switch |
+|---|---|---|---|
+| OC | **Two onboarding cuts (Spencer OK'd both 2026-12-19; `artifacts/handoff-2026-12/PLAN-ONBOARD-CUTS.md`, Fable's `FABLE-ONBOARD-CUTS.md`).** (1) Menu > Quests > Stamp today is gone from the course: today's stamp is pressed on the end card. (2) The deck tour no longer closes the deck: its last step hands you the live round. | `/freshsave`. The tour's 6th step points at NEXT, "Your turn! Drop one!"; press on and the round is yours. Finish it: once the Stars count, a ring on Leave says what waits ("A second egg is waiting!"). Tuck the egg, close the Bonus Egg card: "One last stamp!" with an empty fourth slot. Press `Stamp today`: the stamp lands, "+4 Stars", "Tutorial complete!", then the +5. The button then says "What's next?" or "Hatch one!" | `stampcard`, `tourplay` (on in the beta, off on live) |
 
 ## Scoped, not built
 

@@ -6780,6 +6780,13 @@ do
       return Copy.get(key,vars)
      end,
      pet=petName(),petId=shown and shown.id or "pip",
+     -- the onboarding cuts (Onboard `stampcard`): today's stamp on the end card, claimed as the quest log claims it
+     stamp=if tourEnd==true and Onboard.stampCardOn()then{
+      view=function()return require(script.AllSetCard).stampView(nurseryState)end,
+      claim=function()
+       local s=nurseryState
+       if s and s.dailyDay then nurseryRequest:FireServer("daily",s.dailyDay,s.revision or 0)end
+      end}else nil,
      play=function(name,speed,gain)return audio:play(name,speed,gain)end,haptic=function(name)require(script.Haptics).play(name)end,
      reduced=function()return reduceEffects()==true or GuiService.ReducedMotionEnabled end,
      cheer=function()request:FireServer("petLead",{kind="cheer"})end,
@@ -6889,7 +6896,9 @@ do
        local Teach=require(ReplicatedStorage.Shared.TeachMarks)
        if clientUI.bonusExplained or Teach.has(clientUI.teach and clientUI.teach.live and clientUI.teach.live(),"bonusEgg")then return end
        clientUI.bonusExplained=true
+       clientUI.bonusPending=true -- the onboarding cuts: "Tutorial complete!" waits for this card to open
        task.delay(require(ReplicatedStorage.Shared.PetLead).Explain,function()
+        clientUI.bonusPending=nil
         local nest=clientUI.nest
         if not(nest and clientUI.openNestHelp)or board:GetAttribute("Mode")~="Room"then return end
         if clientUI.openNestHelp(nest)~=true then return end
@@ -7671,6 +7680,7 @@ do
      -- beta 60 (PLAN-ONBOARD-ORDER): the new order and its stamp book lesson; the nest off counts as tucked
      order3=function()return OnboardSwitch.order3On()end,nestOn=function()return OnboardSwitch.on("nest")end,
      deckWait=function()return require(script.Order4).deckWaitNow()end, -- retention slice 4: order4's deck lesson waits
+     stampCard=function()return OnboardSwitch.stampCardOn()end, -- the onboarding cuts: the stamp is on the end card
      -- beta 61 row 3: the stamp landed and the book is saved: the quest log and the menu close for "Tutorial complete!"
      stampDone=function()if wiring then wiring:stampDone()end end,
      target=function(id,f)
@@ -7702,6 +7712,16 @@ do
      -- the Things rows' Show me ring (a pointer of its own) and the window's focus
      close=function()return clientUI.leaveDeck()end,gardenFree=gardenFree,menu=function()return gameMenu end, -- beta 60: the stamp book's hub
      allSet=function()return clientUI.allSetCard~=nil and clientUI.allSetCard(true)==true end,
+     -- the onboarding cuts (PLAN-ONBOARD-CUTS): the tour hands over its round, the results' Leave, what the end card waits for
+     tourPlay=function()return OnboardSwitch.tourPlayOn()end,
+     hold=function()return OnboardSwitch.stampCardOn()and(clientUI.bonusPending==true or require(script.FavPrompt).holding())end,
+     recap=function()
+      local data=recap.data
+      local leave=recap.leave
+      if recap.inPlace then leave=recap.inPlace.buttons[2]end
+      return{visible=recap.visible==true and board:GetAttribute("Mode")=="Board",pending=data~=nil and data.pending==true,
+       canLeave=data==nil or data.canLeave~=false,leave=leave}
+     end,
      focused=function()return require(script.WindowFocus).focused()end,
      showPointer=require(script.TeachPointer).new({reduced=reducedNow,input=function()return Glyphs.kindOf(UserInputService:GetLastInputType())end})})
     local api={}
@@ -7817,6 +7837,8 @@ do
      if type(state)~="table"or state.welcomeGift~=0 then clock.doneSince=nil;return end
      local playerGui=player:FindFirstChild("PlayerGui")
      if playerGui and playerGui:FindFirstChild("EggDropAllSet2")then return end -- the card asks itself
+     -- the onboarding cuts (architect review 6): never a toast mid-course (a stamp taken early in Quests): the card's to give
+     if Onboard.stampCardOn()and clientUI.teach and clientUI.teach:inCourse()then clock.doneSince=nil;return end
      -- beta 60 (`order3`): it waits for the stamp book too, so +5 is "Tutorial complete!"'s, never a toast before it
      if Welcome.shouldAsk(state,Onboard.on("nest"),clientUI.coach.mask,clock,os.clock(),Onboard.order3On(),clientUI.teach and clientUI.teach.live and clientUI.teach.live())then
       clock.lastAsk=os.clock();asking=true

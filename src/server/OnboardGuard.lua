@@ -23,6 +23,9 @@
 --                 the Outfit gift is given or none can come (ctx.outfitWaiting false): the walk, crank and reveal never
 --                 waive it before the Bonus Egg card shows (capped: after OutfitWaitMax s on the step it counts anyway).
 --                 Every other rule is order3's.
+-- The onboarding cuts (PLAN-ONBOARD-CUTS, ctx.deck: Onboard `tourplay` on and the board on the deck): the tour now leaves the
+--                 player on a live round, so once the tour is behind the save every clock here waits while they play (else
+--                 a few rounds would waive the tuck and skip the Bonus Egg). The tour step's own clock still runs there.
 -- "Play" is time in the server with the window focused (the client says when it is not: alt-tab never counts).
 local Shared=game:GetService("ReplicatedStorage").Shared
 local Coach=require(Shared.CoachMarks)
@@ -51,7 +54,7 @@ Guard.TourAfter=600   -- s of play on the tour step (10 minutes), order3 only
 
 -- ctx = {nest (the nest is on in this world), coach (coach bits held, not saved yet), teach (teach bits the same),
 --        parked (teachParked bits the same), order3 (Onboard `order3` on: the new order), order4 (slice 4: the save's arm
---        is order4, order3 on), outfitWaiting (slice 4: the Outfit gift can still come)}. HatchProgress.guardContext
+--        is order4, order3 on), outfitWaiting (slice 4: the Outfit gift can still come), deck (the onboarding cuts: on the deck, `tourplay` on)}. HatchProgress.guardContext
 --        builds it for every server site.
 local function masks(state,ctx)
 	ctx=ctx or {}
@@ -152,6 +155,7 @@ function Guard:tick(dt,state,ctx,playing)
 	end
 	dt=if type(dt)=="number"and dt==dt then math.clamp(dt,0,Guard.MaxDt)else 0
 	if playing~=true then dt=0 end
+	if type(ctx)=="table"and ctx.deck==true and Guard.facts(state,ctx).tour then dt=0 end -- the onboarding cuts
 	local score=Guard.score(state,ctx)
 	if score~=self.score then self.score=score;self.idle=0 else self.idle+=dt end
 	if step~=self.step then self.step,self.stepFor=step,dt else self.stepFor+=dt end

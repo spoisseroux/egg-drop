@@ -29,14 +29,23 @@
 -- (deps.course) stays up: no 5 to 7 s life, no tap-anywhere or B/Esc close (B/Esc are swallowed); only its own button
 -- closes it ("What's next?": Things to do; A or Enter press it on a pad or keyboard), still SettleGap s after the last
 -- beat (Card.closable). The +5 is the server's, asked as the card opens, as before (Card.stays, Card.press).
+-- The onboarding cuts (PLAN-ONBOARD-CUTS, FABLE-ONBOARD-CUTS 1 to 3; Onboard `stampcard`, deps.stamp on the course card):
+-- today's stamp is pressed here. Due at open: three stamps land, the fourth slot is a dashed ring round a ghost star, the
+-- title is "One last stamp!" (no fanfare, the confetti held back) and the gold button (or the slot) stamps. The press claims
+-- (again after Stamp.resend s, Stamp.tries in all); once the snapshot has it (clock C) the stamp lands, "+4 Stars" pops,
+-- C+swap the title, confetti and "What's next?", C+gift the +5 (asked at C: the server wants the stamp first). Not saved
+-- Stamp.giveUp s after the press: the title still celebrates, the slot stays empty, "Your stamp is waiting in Quests.".
+-- Not due at open (already stamped): the card above exactly. self.base: where the gift's clock starts on this path.
 -- The top half is pure (spec-checked offline); show() builds the card.
 --   AllSetCard.show(playerGui, {copy(key, vars), pet (name), petId, appearance, play(cue, speed, gain), haptic(name),
 --     reduced(), cheer() (the server's jump-spin), next() (opens Things to do), done(),
 --     gift(arrived) (optional: asks the server once; calls arrived(stars) only on Saved),
+--     stamp (optional: {view() -> Card.stampView's, claim() (the server's daily claim)}),
 --     canHatch() (optional: the Stars cover the cheapest egg now), hatch() (optional: the way to the egg machine)})
 --     -> card ({close(), gift(stars)})
 local Card={};Card.__index=Card
 
+local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Card.T=table.freeze({card=.15,stamps={.3,.38,.46},title=.6,sub=1.2,life=5,lifeMax=7,gift=.9,closeAfter=.4,
 	pop=.3,popFrom=.85,popPeak=1.05,stamp=.12,stampFrom=1.4,punch=1.45,punchTime=.12,sweep=.5,cheer=0})
@@ -59,8 +68,46 @@ Card.Buzz=table.freeze({{at=0,haptic="settle"},{at=.3,haptic="land"},{at=.38,hap
 Card.CourseCues=table.freeze({{at=0,cue="charge",speed=1},{at=.3,cue="charge",speed=1.12},{at=.38,cue="charge",speed=1.26},
 	{at=.46,cue="charge",speed=1.4},{at=.54,cue="charge",speed=1.55},{at=.6,cue="rarity_common",speed=1}})
 Card.CourseBuzz=table.freeze({{at=0,haptic="settle"},{at=.3,haptic="land"},{at=.38,haptic="land"},{at=.46,haptic="land"},{at=.54,haptic="land"},{at=.6,haptic="pop"}})
--- Pure: the stamps, their landing times, cues, buzzes and title for the card (course: the `order3` course's end).
-function Card.layout(course)
+-- The onboarding cuts: the stamp pressed on the card. s from the open (slot), the press (resend, giveUp) or the landing C.
+Card.Stamp=table.freeze({slot=.54,fade=.15,titleFrom=1.15,swap=.3,gift=.7,resend=1.5,tries=3,giveUp=6,
+	pulse=1.2,ink=.6,slotBy=.08,buttonBy=.04,dip=.08,dipTo=.94,dim=.6,buttonPop=1.1,
+	pop=.12,popHold=.7,popFade=.2,popRise=4,dashes=12,radius=19})
+Card.DueCues=table.freeze({{at=0,cue="charge",speed=1},{at=.3,cue="charge",speed=1.12},{at=.38,cue="charge",speed=1.26},{at=.46,cue="charge",speed=1.4}})
+Card.DueBuzz=table.freeze({{at=0,haptic="settle"},{at=.3,haptic="land"},{at=.38,haptic="land"},{at=.46,haptic="land"}})
+-- Pure: today's stamp as the card reads it from the owner snapshot: due (the day not claimed, by the save's own days, never
+-- `dailyAvailable`, which is also false while a save retries), the count, and what the next one pays.
+function Card.stampView(state)
+	if type(state)~="table"then return{due=false,stamps=0,reward=0}end
+	local claimed,today=tonumber(state.stampDay),tonumber(state.dailyDay)
+	return{due=claimed~=nil and today~=nil and claimed<today,stamps=tonumber(state.stamps)or 0,reward=tonumber(state.stampReward)or 0}
+end
+-- Pure: has the stamp landed in the save since the card opened with `before` (a stampView)?
+function Card.stampLanded(before,now)
+	return type(before)=="table"and type(now)=="table"and(now.stamps>before.stamps or(before.due==true and now.due~=true and now.stamps>0))
+end
+-- Pure: what an inking press does now. since: s from the press, sent: s from the last claim. -> "later", "resend" or nil.
+function Card.inking(since,sent,tries)
+	local S=Card.Stamp
+	if since>=S.giveUp then return "later"end
+	if tries<S.tries and sent>=S.resend then return "resend"end
+	return nil
+end
+-- Pure: the pulse at t (1 .. 1+by and back every `every` s).
+function Card.pulse(t,every,by)return 1+by*(.5-.5*math.cos(t/every*2*math.pi))end
+-- Pure: "+4 Stars" in the slot's label place (above it, it lay over the title), `age` s after C: how far it has risen (px) and its transparency; nil before and after.
+function Card.stampPop(age,reduced)
+	local S=Card.Stamp
+	local u=age-S.pop
+	if u<0 or u>S.popHold+S.popFade then return nil end
+	if reduced then return 0,0 end
+	return S.popRise*smooth(u/S.fade),math.clamp((u-S.popHold)/S.popFade,0,1)
+end
+-- Pure: the stamps, their landing times, cues, buzzes and title for the card (course: the `order3` course's end; due: with
+-- today's stamp to press on it).
+function Card.layout(course,due)
+	if course==true and due==true then
+		return{stamps=Card.CourseStamps,at=Card.T.stamps,cues=Card.DueCues,buzz=Card.DueBuzz,title="onbAllSet.stampTitle",gap=Card.CourseGap}
+	end
 	if course==true then
 		return{stamps=Card.CourseStamps,at=Card.CourseStampAt,cues=Card.CourseCues,buzz=Card.CourseBuzz,title="onbAllSet.done",gap=Card.CourseGap}
 	end
@@ -68,7 +115,6 @@ function Card.layout(course)
 end
 -- Pure: the button's words: "Hatch one!" when the Stars cover the cheapest egg, else "What's next?".
 function Card.buttonKey(canHatch)return if canHatch==true then "onbAllSet.hatch"else "onbAllSet.next"end
-local function smooth(u)u=math.clamp(u,0,1);return u*u*(3-2*u)end
 -- Pure: the card's scale at t (nil before it shows).
 function Card.cardScale(t)
 	local T=Card.T
@@ -88,11 +134,12 @@ function Card.stampScale(i,t,times)
 	return T.stampFrom+(1-T.stampFrom)*smooth(u)
 end
 -- Pure: the title's scale at t (nil before it shows).
-function Card.titleScale(t)
+function Card.titleScale(t,from)
 	local T=Card.T
 	if t<T.title then return nil end
 	local u=math.clamp((t-T.title)/T.punchTime,0,1)
-	return T.punch+(1-T.punch)*smooth(u)
+	from=from or T.punch
+	return from+(1-from)*smooth(u)
 end
 -- Pure: the light sweep's place across the card (0..1) at t, nil when there is none (Reduced Motion, or over).
 function Card.sweep(t,reduced)
@@ -126,6 +173,15 @@ function Card.input(kind,t,stay,arrived,total,reduced)
 	if stay==true then return nil end
 	if kind=="tap"or kind=="back"then return "close"end
 	return nil
+end
+
+-- Pure (the onboarding cuts): the last beat's end on the stamp path, card seconds. swapAt: when the title swapped; base: the
+-- gift clock's start; arrived: the gift's, on the card's clock (nil: none).
+function Card.stampSettled(swapAt,base,arrived,total,reduced)
+	local done=swapAt+Card.T.punchTime
+	local at=arrived~=nil and Card.giftAt(arrived-base)or nil
+	if at and at<Card.T.life then done=math.max(done,base+Card.settled(arrived-base,total,reduced))end
+	return done
 end
 
 -- The welcome gift. `arrived`: the card's clock when the server's Saved landed (nil: no gift, the card as before).
@@ -271,7 +327,7 @@ build=function(self,gui,deps)
 				BorderSizePixel=0,ZIndex=3})
 			node("UICorner",d,{CornerRadius=UDim.new(.5,0)})
 			local x,delay,speed=Card.particle(i,Card.Dots,"dot")
-			table.insert(self.bits,{gui=d,x=x,delay=delay,speed=speed*1.2,sway=.04})
+			table.insert(self.bits,{gui=d,x=x,delay=delay,speed=speed*1.2,sway=.04,dot=true})
 		end
 	end
 	local S=Card.Size
@@ -303,7 +359,10 @@ build=function(self,gui,deps)
 	local ok,Bubble=pcall(require,script.Parent.NeedBubble)
 	-- the fun pass: 44 px stamps (were 64), so the gift below them is the card's hero
 	local stampPx=S.stamp
-	local layout=Card.layout(deps.course==true)
+	-- the onboarding cuts: today's stamp still to press on this card?
+	local okView,view=pcall(function()return deps.course==true and deps.stamp~=nil and deps.stamp.view()or nil end)
+	if okView and type(view)=="table"and view.due==true then self.stampDue={phase="due",before=view,reward=view.reward}end
+	local layout=Card.layout(deps.course==true,self.stampDue~=nil)
 	self.layout=layout
 	for i,entry in ipairs(layout.stamps)do
 		local x=(i-(#layout.stamps+1)/2)*layout.gap
@@ -326,6 +385,7 @@ build=function(self,gui,deps)
 			Font=Enum.Font.BuilderSansBold,TextSize=13,TextColor3=Card.Ink,Text=copy(entry.key),ZIndex=6})
 		table.insert(self.stamps,{holder=holder,scale=node("UIScale",holder,{Scale=Card.T.stampFrom})})
 	end
+	if self.stampDue then self:buildSlot(card,layout,copy)end
 	-- the title, the sub-line and the button
 	self.title=node("TextLabel",card,{Name="Title",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,0,52),Size=UDim2.new(1,-24,0,34),BackgroundTransparency=1,
 		Font=Enum.Font.BuilderSansExtraBold,TextSize=28,TextColor3=Card.Ink,Text=copy(layout.title),Visible=false,ZIndex=6,
@@ -353,20 +413,29 @@ build=function(self,gui,deps)
 	self.petName=deps.pet or "Bear"
 	self.sub=node("TextLabel",card,{Name="Sub",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,138),Size=UDim2.new(1,-24,0,20),BackgroundTransparency=1,
 		Font=Enum.Font.BuilderSansBold,TextSize=16,TextColor3=Card.Ink,TextTransparency=.15,Text=copy("onbAllSet.sub",{pet=self.petName}),Visible=false,ZIndex=6})
+	if self.stampDue then
+		self.sub.Text=copy("onbAllSet.stampSub");self.sub.TextScaled=true
+		node("UITextSizeConstraint",self.sub,{MaxTextSize=16,MinTextSize=13})
+	end
 	self.button=node("TextButton",card,{Name="WhatsNext",AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-12),Size=UDim2.fromOffset(168,38),
 		BackgroundColor3=Card.Button,Text=copy("onbAllSet.next"),TextColor3=Card.Ink,Font=Enum.Font.BuilderSansExtraBold,TextSize=18,AutoButtonColor=true,
 		BorderSizePixel=0,Visible=false,Selectable=true,ZIndex=7})
 	node("UICorner",self.button,{CornerRadius=UDim.new(0,19)})
 	-- beta 61 row 3: the course's end card stays until its button
 	self.stay=Card.stays(deps.course==true)
+	self.buttonScale=node("UIScale",self.button,{Scale=1})
 	local function press()
-		if not self.open or self:act("button")~="press"then return end
+		if not self.open then return end
+		local what=self:act("button")
+		if what=="stamp"then self:stampPress();return end
+		if what~="press"then return end
 		local hatch=self.hatchReady==true
 		self:close()
 		-- "Hatch one!": the way to the egg machine (its crank and emerge play before any reveal); else Things to do
 		if hatch and deps.hatch then pcall(deps.hatch)elseif deps.next then pcall(deps.next)end
 	end
 	self.button.Activated:Connect(press)
+	if self.slot then self.slot.hit.Activated:Connect(function()if self.open and self:act("button")=="stamp"then self:stampPress()end end)end
 	local function tryClose()if self:act("tap")=="close"then self:close()end end
 	-- the full-screen tap catcher last (under everything: ZIndex 1), once the rest is built
 	local hit=node("TextButton",gui,{Name="TapToClose",Text="",BackgroundTransparency=1,Size=UDim2.fromScale(1,1),AutoButtonColor=false,ZIndex=1})
@@ -391,7 +460,8 @@ build=function(self,gui,deps)
 	end
 	if deps.cheer then pcall(deps.cheer)end
 	-- the welcome gift: asked once; only a Saved answer while the card is up shows it
-	if deps.gift then pcall(deps.gift,function(stars)self:gift(stars)end)end
+	-- (the onboarding cuts: with the stamp due the server would refuse it, so it is asked once the stamp is in the save)
+	if not self.stampDue then self:askGift()end
 	local last=-1
 	self.link=RunService.RenderStepped:Connect(function(dt)
 		local good,problem=pcall(self.step,self,dt,last,reduced)
@@ -402,16 +472,147 @@ end
 -- Beta 60 row 14: may a tap, B/Esc or the button act now? (re-read each time: a late gift pushes it back)
 function Card:canClose()
 	local reduced=self.deps.reduced~=nil and self.deps.reduced()==true
-	return Card.closable(self.t,self.giftArrived,self.giftStars,reduced)
+	if self.stampDue then return self:act("button")=="press"end
+	local base=self.base or 0
+	return Card.closable(self.t-base,if self.giftArrived then self.giftArrived-base else nil,self.giftStars,reduced)
 end
 -- Beta 61 row 3: what `kind` of input does now (Card.input).
 function Card:act(kind)
 	local reduced=self.deps.reduced~=nil and self.deps.reduced()==true
-	return Card.input(kind,self.t,self.stay,self.giftArrived,self.giftStars,reduced)
+	local due=self.stampDue
+	if due then
+		if kind~="button"then return nil end -- this card stays
+		if due.phase=="due"then return if self.t>=Card.T.sub then "stamp"else nil end
+		if not due.swapAt then return nil end
+		return if self.t>=Card.stampSettled(due.swapAt,self.base or 0,self.giftArrived,self.giftStars,reduced)+Card.SettleGap then "press"else nil
+	end
+	local base=self.base or 0
+	return Card.input(kind,self.t-base,self.stay,if self.giftArrived then self.giftArrived-base else nil,self.giftStars,reduced)
+end
+function Card:askGift()
+	if self.giftAsked or not self.deps.gift then return end
+	self.giftAsked=true
+	pcall(self.deps.gift,function(stars)self:gift(stars)end)
+end
+-- ── Today's stamp, pressed on the card (the onboarding cuts) ──
+-- The empty slot: twelve ink dashes on a circle, a ghost of the gold star, the label dimmed; the whole slot is a button.
+function Card:buildSlot(card,layout,copy)
+	local S=Card.Stamp
+	local px=Card.Size.stamp
+	local i=#layout.stamps
+	local x=(i-(i+1)/2)*layout.gap
+	local holder=node("Frame",card,{Name="StampSlot",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,x,0,86),Size=UDim2.fromOffset(px,px),
+		BackgroundTransparency=1,Visible=false,ZIndex=6})
+	local dashes={}
+	for n=1,S.dashes do
+		local a=(n-1)/S.dashes*2*math.pi
+		local dash=node("Frame",holder,{Name="Dash"..n,AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(6,3),Rotation=math.deg(a)+90,
+			Position=UDim2.new(.5,math.cos(a)*S.radius,.5,math.sin(a)*S.radius),BackgroundColor3=Card.Ink,BorderSizePixel=0,ZIndex=6})
+		node("UICorner",dash,{CornerRadius=UDim.new(.5,0)})
+		dashes[n]=dash
+	end
+	local ghost=node("TextLabel",holder,{Name="Ghost",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),
+		Size=UDim2.fromScale(.6,.6),Text=layout.stamps[i].glyph or "★",TextScaled=true,Font=Enum.Font.BuilderSansExtraBold,TextColor3=Card.Gold,ZIndex=7})
+	local label=node("TextLabel",card,{Name="StampSlotLabel",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,x,0,86+px/2+1),Size=UDim2.fromOffset(72,16),
+		BackgroundTransparency=1,Font=Enum.Font.BuilderSansBold,TextSize=13,TextColor3=Card.Ink,Text=copy(layout.stamps[i].key),Visible=false,ZIndex=6})
+	local hit=node("TextButton",card,{Name="StampSlotHit",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,x,0,86-px/2),Size=UDim2.fromOffset(layout.gap,px+18),
+		BackgroundTransparency=1,Text="",AutoButtonColor=false,Selectable=false,ZIndex=8})
+	local pop=node("TextLabel",card,{Name="StampPop",AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,x,0,86+px/2+1),Size=UDim2.fromOffset(90,16),
+		BackgroundTransparency=1,Font=Enum.Font.BuilderSansExtraBold,TextSize=14,TextColor3=Card.Ink,TextStrokeColor3=Color3.new(1,1,1),
+		Text=copy("stamp.landed",{reward=self.stampDue.reward}),Visible=false,ZIndex=9})
+	self.slot={holder=holder,scale=node("UIScale",holder,{Scale=1}),dashes=dashes,ghost=ghost,label=label,hit=hit,pop=pop,x=x}
+end
+function Card:claimStamp()
+	local due=self.stampDue
+	due.sentAt=self.t;due.tries=(due.tries or 0)+1
+	if self.deps.stamp and self.deps.stamp.claim then pcall(self.deps.stamp.claim)end
+end
+function Card:stampPress()
+	local due=self.stampDue
+	if not due or due.phase~="due"then return false end
+	due.phase="inking";due.pressedAt=self.t
+	if self.deps.haptic then pcall(self.deps.haptic,"settle")end
+	self:claimStamp()
+	return true
+end
+-- The stamp's clock, each step before the drawing: the claim answered, sent again or given up, then the swap's beats once.
+function Card:stepStamp()
+	local due,d,t=self.stampDue,self.deps,self.t
+	if due.phase~="landed"then
+		local ok,view=pcall(d.stamp.view)
+		if ok and Card.stampLanded(due.before,view)then
+			due.phase="landed";due.landedAt=t
+			self.base=t+Card.Stamp.gift-Card.T.gift
+			due.sub="onbAllSet.stampNext"
+			due.swapAt=due.swapAt or t+Card.Stamp.swap
+			if d.play then pcall(d.play,"charge",1.55,.5)end
+			if d.haptic then pcall(d.haptic,"land")end
+			self:askGift()
+		elseif due.phase=="inking"then
+			if ok and view.due and view.reward>0 then due.reward=view.reward end
+			local what=Card.inking(t-due.pressedAt,t-due.sentAt,due.tries)
+			if what=="resend"then self:claimStamp()
+			elseif what=="later"then due.phase="later";due.sub="onbAllSet.stampLater";due.swapAt=t end
+		end
+	end
+	if due.swapAt and t>=due.swapAt and not due.swapped then
+		due.swapped=true
+		if d.play then pcall(d.play,"rarity_common",1,.5)end
+		if d.haptic then pcall(d.haptic,"pop")end
+		self.title.Text=self.copy("onbAllSet.done")
+	end
+	if due.swapped and due.sub~=due.subShown then due.subShown=due.sub;self.sub.Text=self.copy(due.sub)end
+end
+function Card:drawStamp(reduced)
+	local due,slot,S,t=self.stampDue,self.slot,Card.Stamp,self.t
+	local age=if due.landedAt then t-due.landedAt else nil
+	-- the landed stamp takes the slot's place
+	local scale=if age then Card.stampScale(1,age,{0})else nil
+	local stamp=self.stamps[#self.stamps]
+	stamp.holder.Visible=scale~=nil
+	if scale then stamp.scale.Scale=if reduced then 1 else scale end
+	local empty=t>=S.slot and age==nil
+	slot.holder.Visible=empty;slot.label.Visible=empty
+	slot.hit.Visible=due.phase=="due"and t>=Card.T.sub
+	local pulsing=(due.phase=="due"or due.phase=="inking")and not reduced
+	if empty then
+		local u=math.clamp((t-S.slot)/S.fade,0,1)
+		for _,dash in ipairs(slot.dashes)do dash.BackgroundTransparency=1-.55*u end
+		slot.ghost.TextTransparency=1-.35*u;slot.label.TextTransparency=1-.5*u
+		slot.scale.Scale=if pulsing then Card.pulse(t-S.slot,if due.phase=="inking"then S.ink else S.pulse,S.slotBy)else 1
+	end
+	local rise,fade=nil,nil
+	if age then rise,fade=Card.stampPop(age,reduced)end
+	slot.pop.Visible=rise~=nil
+	local word=stamp.holder:FindFirstChild("Label")
+	if word then word.Visible=rise==nil end -- one line of words under the stamp at a time
+	if rise then
+		slot.pop.Text=self.copy("stamp.landed",{reward=due.reward})
+		slot.pop.Position=UDim2.new(.5,slot.x,0,86+Card.Size.stamp/2+1+(if reduced then 0 else Card.Stamp.popRise)-rise)
+		slot.pop.TextTransparency=fade;slot.pop.TextStrokeTransparency=.3+.7*fade
+	end
+	-- the button: breathing with the slot, dipped and dimmed while it saves, popping back as "What's next?"
+	local waiting=due.pressedAt~=nil and not due.swapped
+	self.button.BackgroundTransparency=if waiting then S.dim else 0
+	self.button.TextTransparency=if waiting then S.dim else 0
+	local size=1
+	if not reduced then
+		if waiting then
+			local u=math.clamp((t-due.pressedAt)/S.dip,0,1)
+			size=1-(1-S.dipTo)*math.sin(u*math.pi)
+		elseif due.swapped then size=S.buttonPop+(1-S.buttonPop)*smooth((t-due.swapAt)/Card.T.punchTime)
+		elseif t>=Card.T.sub then size=Card.pulse(t-S.slot,S.pulse,S.buttonBy)end
+	end
+	self.buttonScale.Scale=size
 end
 -- The server's Saved landed: show the gift from now (once; nothing after the card's own end or once it closed).
 function Card:gift(stars)
-	if not self.open or self.giftArrived or self.t>=Card.T.life then return false end
+	if not self.open or self.giftArrived then return false end
+	if self.t-(self.base or 0)>=Card.T.life then
+		-- the onboarding cuts (architect review 2): a card that stays shows a late gift too; its clock starts again here
+		if not(self.stay and self.deps.stamp)then return false end
+		self.base=self.t-Card.T.gift
+	end
 	self.giftArrived=self.t;self.giftStars=math.max(0,math.floor(tonumber(stars)or 0))
 	return true
 end
@@ -419,10 +620,16 @@ function Card:step(dt,last,reduced)
 	self.t+=dt
 	local t,d=self.t,self.deps
 	local layout=self.layout or Card.layout(false)
+	local due=self.stampDue
+	if due then self:stepStamp()end
+	-- the onboarding cuts: the title's own clock (it swaps with a second punch) and the gift's
+	local titleAt=if due and due.swapped then t-due.swapAt+Card.T.title else t
+	local g=t-(self.base or 0)
 	for _,entry in ipairs(Card.due(layout.cues,last,t))do if d.play then pcall(d.play,entry.cue,entry.speed,.5)end end
 	for _,entry in ipairs(Card.due(layout.buzz,last,t))do if d.haptic then pcall(d.haptic,entry.haptic)end end
 	for _,bit in ipairs(self.bits)do
 		local age=t-bit.delay
+		if due and bit.dot then age=if due.swapped then t-due.swapAt-bit.delay else -1 end
 		local y=1.05-age*bit.speed
 		bit.gui.Visible=age>=0 and y>-.1
 		if bit.gui.Visible then bit.gui.Position=UDim2.fromScale(bit.x+math.sin(age*3+bit.x*6)*bit.sway,y)end
@@ -435,10 +642,11 @@ function Card:step(dt,last,reduced)
 		stamp.holder.Visible=s~=nil
 		if s then stamp.scale.Scale=if reduced then 1 else s end
 	end
-	local title=Card.titleScale(t)
+	if due then self:drawStamp(reduced)end
+	local title=Card.titleScale(titleAt,if due and not due.swapped then Card.Stamp.titleFrom else nil)
 	self.title.Visible=title~=nil
 	if title then self.titleScale.Scale=if reduced then 1 else title end
-	local sweep=Card.sweep(t,reduced)
+	local sweep=if due and not due.swapped then nil else Card.sweep(titleAt,reduced)
 	self.sweep.Visible=sweep~=nil
 	if sweep then self.sweep.Position=UDim2.fromScale(-.3+1.6*sweep,.5)end
 	local late=t>=Card.T.sub
@@ -448,18 +656,18 @@ function Card:step(dt,last,reduced)
 		local okHatch,can=pcall(d.canHatch)
 		if okHatch and can==true then self.hatchReady=true end
 	end
-	local key=Card.buttonKey(self.hatchReady)
-	if self.buttonKey~=key then self.buttonKey=key;self.button.Text=self.copy(key)end
+	local key=if due and not due.swapped then "stamp.button"else Card.buttonKey(self.hatchReady)
+	if self.buttonKey~=key then self.buttonKey=key;self.button.Text=self.copy(key,if due then{reward=due.reward}else nil)end
 	-- the welcome gift: the card grows, the pill pops, the Stars fly into it from the headshot and count up one by one
-	local arrived=self.giftArrived
-	local grow=Card.giftGrow(t,arrived)
+	local arrived=if self.giftArrived then self.giftArrived-(self.base or 0)else nil
+	local grow=Card.giftGrow(g,arrived)
 	self.card.Size=UDim2.fromOffset(Card.Size.w,Card.Size.h+grow)
 	self.sub.Position=UDim2.new(.5,0,0,138+grow)
-	local count=Card.giftCount(t,arrived,self.giftStars,reduced)
+	local count=Card.giftCount(g,arrived,self.giftStars,reduced)
 	self.giftPill.Visible=count~=nil
 	if count~=nil then
-		if not self.giftWords then self.giftWords=true;self.sub.Text=self.copy("onbAllSet.giftSub",{pet=self.petName})end
-		self.giftScale.Scale=Card.giftScale(t,arrived,reduced,self.giftStars)or 1
+		if not self.giftWords and not due then self.giftWords=true;self.sub.Text=self.copy("onbAllSet.giftSub",{pet=self.petName})end
+		self.giftScale.Scale=Card.giftScale(g,arrived,reduced,self.giftStars)or 1
 		self.giftText.Text=self.copy("onbAllSet.gift",{count=count})
 		-- Reduced Motion: the count lands at once, so one stars_total and no run of charges
 		local cues=if reduced then(if self.giftShown==nil then {{cue="stars_total",speed=1}}else {})else Card.giftCues(self.giftShown,count,self.giftStars)
@@ -472,7 +680,7 @@ function Card:step(dt,last,reduced)
 	local from=Vector2.new(Card.Size.w/2,0)
 	local to=Vector2.new(Card.Size.w/2,Card.Size.pillY+Card.Size.pill/2)
 	for i,star in ipairs(self.flyers)do
-		local u=if count~=nil then Card.giftStar(i,t,arrived,self.giftStars,reduced)else nil
+		local u=if count~=nil then Card.giftStar(i,g,arrived,self.giftStars,reduced)else nil
 		star.Visible=u~=nil
 		if u then
 			local p=Card.giftPath(i,n,u,from,to)

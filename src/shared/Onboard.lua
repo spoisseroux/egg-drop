@@ -73,7 +73,7 @@ local Flags=require(script.Parent.FeatureFlags)
 local Things=require(script.Parent.Things)
 local Onboard={}
 local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Onboard.PlaceId, the beta alone)
-Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff","nestpal","days","invitedby","invite","dailybeat","comeback","awayfinds","pings","invitereward"})
+Onboard.Features=table.freeze({"follow","needs","nest","corner","landmark","capsule","opener","crack","nestfirst","egg3d","stork","safecard","guide","deck2","trail2","lead","allset2","gifts","teach","order3","petfirst","gifthere","handoff","nestpal","days","invitedby","invite","dailybeat","comeback","awayfinds","pings","invitereward","stampcard","tourplay"})
 Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",nest="Onboard_nest",corner="Onboard_corner",landmark="Onboard_landmark",capsule="Onboard_capsule",opener="Onboard_opener",crack="Onboard_crack",nestfirst="Onboard_nestfirst",
 	egg3d="Onboard_egg3d",stork="Onboard_stork",safecard="Onboard_safecard",guide="Onboard_guide",deck2="Onboard_deck2",trail2="Onboard_trail2",lead="Onboard_lead",allset2="Onboard_allset2",gifts="Onboard_gifts",teach="Onboard_teach",order3="Onboard_order3",
 	petfirst="Onboard_petfirst",gifthere="Onboard_giftHere",handoff="Onboard_handoff",
@@ -91,7 +91,10 @@ Onboard.Attributes=table.freeze({follow="Onboard_follow",needs="Onboard_needs",n
 	pings="Onboard_pings",
 	-- retention slice 10 (SLICE7-PLAN slice 10, architect 10.1-10.7): the Friend Egg (the invitee's credit, the inviter's
 	-- send and claim, the Mailbox, the rack's `friend` bank's new credits, the nudge, the offers' egg line)
-	invitereward="Onboard_inviteReward"})
+	invitereward="Onboard_inviteReward",
+	-- the two onboarding cuts (artifacts/handoff-2026-12/PLAN-ONBOARD-CUTS.md): the day's stamp on the end card, and the
+	-- deck tour ending on the live round it dealt
+	stampcard="Onboard_stampCard",tourplay="Onboard_tourPlay"})
 Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="onboard_nest",corner="onboard_corner",landmark="onboard_landmark",capsule="onboard_capsule",opener="onboard_opener",crack="onboard_crack",nestfirst="onboard_nestfirst",
 	egg3d="onboard_egg3d",stork="onboard_stork",safecard="onboard_safecard",guide="onboard_guide",deck2="onboard_deck2",trail2="onboard_trail2",lead="onboard_lead",allset2="onboard_allset2",gifts="onboard_gifts",teach="onboard_teach",order3="onboard_order3",
 	petfirst="onboard_petfirst",gifthere="onboard_gifthere",handoff="onboard_handoff",nestpal="onboard_nestpal",days="onboard_days",
@@ -99,7 +102,7 @@ Onboard.Keys=table.freeze({follow="onboard_follow",needs="onboard_needs",nest="o
 	comeback="onboard_comeback",
 	awayfinds="onboard_awayfinds",
 	pings="onboard_pings",
-	invitereward="onboard_invitereward",
+	invitereward="onboard_invitereward",stampcard="onboard_stampcard",tourplay="onboard_tourplay",
 	-- retention slice 4: the R5 split's share (a number, Onboard.share), never a switch: not in Features or Attributes
 	order4="onboard_order4"})
 -- Onboarding v2's one-time events the client reports (the server records each name once, FirstSession:record, and only
@@ -167,10 +170,12 @@ Onboard.Defaults=table.freeze({petfirst=true,gifthere=false,handoff=true,nestpal
 	-- retention slice 10 (SLICE7-PLAN, Risks): OFF on live with no key; turned on live the same day Spencer publishes the
 	-- Referral Rewards banner (they go on and off together). BetaDefaults below turns it on in the beta place and Studio.
 	-- Off: no credit, no send, no Mailbox read, no claim; a banked Friend Egg stays spendable (the days bank's rule).
-	invitereward=false})
+	invitereward=false,
+	-- the two onboarding cuts (Spencer OK'd both 2026-12-19, beta first): off on live with no key
+	stampcard=false,tourplay=false})
 -- Alive.BetaDefaults' pattern: with no config key, these resolve to this value in the beta place and in Studio.
 Onboard.BetaDefaults=table.freeze({comeback=true,
-	awayfinds=true,invitereward=true})
+	awayfinds=true,invitereward=true,stampcard=true,tourplay=true})
 -- The beta place or Studio (specs pass place and studio; the game passes nothing).
 function Onboard.beta(place,studio)
 	if studio==nil then studio=RunService:IsStudio()end
@@ -217,7 +222,7 @@ local switches={follow=false,needs=false,nest=false,corner=false,landmark=false,
 	egg3d=false,stork=false,safecard=false,guide=false,deck2=false,trail2=false,lead=false,allset2=false,gifts=false,teach=false,order3=false,petfirst=false,gifthere=false,handoff=false,nestpal=false,days=false,
 	invitedby=false,invite=false,dailybeat=false,comeback=false,
 	awayfinds=false,
-	pings=false,invitereward=false}
+	pings=false,invitereward=false,stampcard=false,tourplay=false}
 function Onboard.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true
@@ -255,6 +260,10 @@ end
 function Onboard.storyOn()return Onboard.on("stork")and Onboard.on("opener")and Onboard.on("crack")end
 -- Beta 60: the new order rides the lessons (the deck lesson, the stamp book, the course's end): `order3` and `teach` on.
 function Onboard.order3On()return Onboard.on("order3")and Onboard.on("teach")end
+-- The two onboarding cuts (PLAN-ONBOARD-CUTS): the stamp on "Tutorial complete!" rides the order whose course ends in the
+-- stamp; the tour that hands over its round rides the lessons.
+function Onboard.stampCardOn()return Onboard.on("stampcard")and Onboard.order3On()end
+function Onboard.tourPlayOn()return Onboard.on("tourplay")and Onboard.on("teach")end
 -- Slice 3: R3 rides the guide's "Pet me!"; R4 rides the gift chain and the egg corner (the machine it hops to).
 function Onboard.petFirstOn()return Onboard.on("petfirst")and Onboard.on("guide")end
 function Onboard.giftHereOn()return Onboard.on("gifthere")and Onboard.on("gifts")and Onboard.on("corner")end

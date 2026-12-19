@@ -24,6 +24,13 @@
 --   picker (the Settings screen, DeckPicker), toast(key), event(name), close() (leave the deck: clientUI.leaveDeck),
 --   gardenFree() (nothing up in the garden), allSet() (show the card), focused() (the window has focus),
 --   menu() (beta 60: the machine hub, MachineHub)
+-- The onboarding cuts (PLAN-ONBOARD-CUTS, its architect review; optional deps, off when missing):
+--   tourPlay() (Onboard.tourPlayOn): the tour hands over its round; time on the deck never runs AllSetWait down; after the
+--             first results have settled, one ring on their Leave says what waits in the garden (Wiring:stepLeave)
+--   recap() -> {visible, pending, canLeave, leave (GuiObject), key} the deck's results screen
+--   hold() -> the end card waits (the Bonus Egg's card about to open, the Favourite step), inside AllSetWait
+--   stampCard: the facts' own (TeachLessons); the end card asks for today's stamp, so the book is latched first when the
+--             day's stamp is already behind the save (the server refuses every latch after `done`)
 local Tour=require(script.Parent.DeckTour)
 local Wiring={};Wiring.__index=Wiring
 Wiring.AllSetAfter=.6 -- s in the free garden after the tour before the card
@@ -33,6 +40,7 @@ Wiring.MarkAfter=1.5  -- s after Things opened the book or Deck style before its
 -- Onboarding guardrails (ONBOARDING-GUARDRAILS P0 4): the card owed waits at most this long (focused time) for a free
 -- garden (an open card, a docked pet, a reveal that never cleared); then the course finishes silently.
 Wiring.AllSetWait=90
+Wiring.LeaveAfter=2.5 -- s the first results are up and saved (the Stars counted) before the ring on Leave
 
 -- Pure: the Show me ring's target now. kind "customize" | "stats"; view: {hueOpen, tab, statsOpen}.
 -- -> "dressUp" | "tab" | "stats" | "done". The Colour tab is the Customize screen's first, so it is ringed a moment,
@@ -62,6 +70,7 @@ function Wiring.new(deps)
 		close=function()return d.close and d.close()end,
 		event=d.event,
 		playerGui=d.playerGui,
+		play=d.tourPlay,
 	})
 	self:settings()
 	return self
@@ -311,8 +320,11 @@ function Wiring:stepAllSet(now,dt)
 	if not owed then self.freeSince=nil;self.allSetWaited=0;return end
 	if owed=="silent"then self.allSetDone=true;d.lessons:finish();return end
 	local free=not self.tour:busy()and d.board:GetAttribute("Mode")=="Room"and(d.gardenFree==nil or d.gardenFree()==true)
+		and not(d.hold~=nil and d.hold()==true)
 	if not free then
 		self.freeSince=nil
+		-- the onboarding cuts: they are playing the round the tour left them; the card waits for the garden however long
+		if d.board:GetAttribute("Mode")~="Room"and self:tourPlays()then return end
 		-- guardrails: owed, but the garden never frees up: finish the course quietly after AllSetWait s of focus
 		self.allSetWaited=(self.allSetWaited or 0)+Lessons.tick(dt,self:focusedNow())
 		if self.allSetWaited>=Wiring.AllSetWait then self.allSetDone=true;d.lessons:finish()end
@@ -321,9 +333,49 @@ function Wiring:stepAllSet(now,dt)
 	self.freeSince=self.freeSince or now
 	if now-self.freeSince<Wiring.AllSetAfter then return end
 	self.allSetDone=true
-	-- the card graduates as it shows; no card (it could not open): graduate anyway, the gift's own retry pays later
+	local f=d.lessons:read()
+	if f.stampCard==true and Lessons.stampBehind(f)then d.lessons:latch("stampBook")end
+	-- the card graduates as it shows; no card (it could not open): graduate anyway, the gift's own retry pays later (with
+	-- `stampcard`, once today's stamp is on the card from Quests)
 	local ok,shown=pcall(function()return d.allSet and d.allSet()end)
 	if not(ok and shown==true)then d.lessons:finish()end
+end
+
+-- ── The way back after the first round (the onboarding cuts, FABLE-ONBOARD-CUTS 5) ──────────────────────────────────
+function Wiring:tourPlays()return self.d.tourPlay~=nil and self.d.tourPlay()==true end
+-- Pure: what waits in the garden, as a words key. f: the lessons' facts.
+function Wiring.leaveWords(f)
+	if type(f)=="table"and f.tucked~=true then return "teach.leaveEgg"end
+	if type(f)=="table"and f.stampCard==true and not require(script.Parent.TeachLessons).stampBehind(f)then return "teach.leaveStamp"end
+	return "teach.leaveGarden"
+end
+-- Pure: is the ring due? f: the facts; r: deps.recap's; since: s the results have been up and saved.
+function Wiring.leaveDue(f,r,since)
+	if type(f)~="table"or f.on~=true or f.graduated==true or not require(script.Parent.TeachLessons).done("deckTour",f)then return false end
+	return type(r)=="table"and r.visible==true and r.pending~=true and r.canLeave~=false and r.leave~=nil and(since or 0)>=Wiring.LeaveAfter
+end
+-- One results screen a session; Replay stays theirs, no key is bound.
+function Wiring:stepLeave(now,dt)
+	local d=self.d
+	local function away()if self.leaveOn then self.leaveOn=false;if d.pointer then d.pointer:hide()end end end
+	if self.leaveDone or d.recap==nil or self.tour:busy()or not self:tourPlays()then away();return end
+	local r=d.recap()
+	if type(r)~="table"or r.visible~=true then
+		self.leaveSince=nil
+		-- they chose (Leave or Replay): never again this session; a menu over the results (Quests) only puts it away
+		if self.leaveOn then away();if not self:round().overlay then self.leaveDone=true end end
+		return
+	end
+	if r.pending==true then self.leaveSince=nil;away();return end
+	self.leaveSince=self.leaveSince or now
+	if self:round().overlay then away();return end
+	local f=d.lessons:read()
+	if not Wiring.leaveDue(f,r,now-self.leaveSince)or not d.live(r.leave)then away();return end
+	self.leaveOn=true
+	if d.pointer then
+		d.pointer:show(r.leave,d.text(Wiring.leaveWords(f)),{gui=self.tour:overlayFor(r.leave),rect=true})
+		d.pointer:step(dt or 0)
+	end
 end
 
 -- Every frame: the pet screen's visits, the tour, the all-set card, Show me.
@@ -346,6 +398,8 @@ function Wiring:step(now,dt)
 	local ok,tourWhy=pcall(self.tour.step,self.tour,now,dt)
 	-- Code review (beta 45): a tour that throws lets go of the drop hold at once (destroy releases hold, keys, veils)
 	if not ok then warn("[DeckTour] "..tostring(tourWhy));pcall(self.tour.destroy,self.tour)end
+	local okLeave,leaveWhy=pcall(self.stepLeave,self,now,dt)
+	if not okLeave then self.leaveDone=true;if d.pointer then pcall(d.pointer.hide,d.pointer)end;warn("[Teach] leave: "..tostring(leaveWhy))end
 	local okSet,setWhy=pcall(self.stepAllSet,self,now,dt)
 	-- guardrails (P0 4): an error still ends the course (it never stays open with the card gone for the session)
 	if not okSet then self.allSetDone=true;pcall(d.lessons.finish,d.lessons);warn("[Teach] all set: "..tostring(setWhy))end

@@ -293,6 +293,17 @@ return function(server)
 			local s=Guard.new();assert(run(s,tucked,ctx,Guard.StallMinimum).stall=="stamp","a minute on the stamp step marks the session")
 		end)
 
+		test("the onboarding cuts: on the deck after the tour every clock waits (ctx.deck, `tourplay`); the tour step's own clock still runs",function()
+			Onboard.inject({flags={OnboardingV3=true},studio=true})
+			local deck,room={nest=true,order3=true,deck=true},{nest=true,order3=true}
+			local toured=save({coachMask=hi,nest=untucked,teachMask=Teach.with(0,"deckTour"),stats={rounds=1}})
+			local g=Guard.new()
+			local a=run(g,toured,deck,3600)
+			assert(not a.waive and not a.graduate and g.idle==0,"an hour of rounds: nothing waived, nothing stuck")
+			assert(run(g,toured,room,Guard.TuckAfter+1).waive,"back in the garden: the clock runs")
+			local h=Guard.new()
+			assert(run(h,save({coachMask=hi,nest=untucked}),deck,Guard.TourAfter+1).waiveTour,"still on the tour step: its 10 minutes count on the deck")
+		end)
 		test("beta 60 review: the deck tour's waiver (TourAfter s of play or TourParks ignored deck invites), order3 only",function()
 			Onboard.inject({flags={OnboardingV3=true},studio=true})
 			assert(Guard.TourAfter==600 and Guard.TourParks==math.huge) -- beta 64 row 3: no skip by ignoring; a 10 minute stuck guard

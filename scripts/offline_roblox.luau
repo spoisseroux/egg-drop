@@ -196,6 +196,12 @@ local function instance(class)
 		local p=rawget(self,"props")
 		p.OnServerEvent=signal();p.sent={}
 	end
+	-- Gui events, so a spec can build a real card and press it (OnboardCuts)
+	if class=="TextButton"or class=="ImageButton"or class=="Frame"or class=="CanvasGroup"then
+		local p=rawget(self,"props")
+		p.InputBegan=signal()
+		if class=="TextButton"or class=="ImageButton"then p.Activated=signal()end
+	end
 	return self
 end
 function methods:SetAttribute(name,value)
@@ -292,7 +298,7 @@ local guid=0
 local heartbeat=signal()
 local services={
 	HttpService={JSONEncode=function(_,v)return encode(v)end,JSONDecode=function(_,text)return decode(text)end,GenerateGUID=function()guid+=1;return string.format("guid-%08d",guid)end},
-	RunService={IsStudio=function()return true end,IsServer=function()return true end,IsClient=function()return false end,IsRunning=function()return true end,Heartbeat=heartbeat},
+	RunService={IsStudio=function()return true end,IsServer=function()return true end,IsClient=function()return false end,IsRunning=function()return true end,Heartbeat=heartbeat,RenderStepped=signal()},
 	Players={GetPlayerByUserId=function()return nil end,GetPlayers=function()return{}end},
 }
 local function build(name)

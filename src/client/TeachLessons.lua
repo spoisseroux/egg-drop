@@ -46,6 +46,8 @@
 -- every stamp pays Stars, the 7th pays 12), for StampSeen s, long enough for the stamp's boing and "+N ★" pop
 -- (StampCardView.PopSeconds) to finish; then the book is saved and deps.stampDone() closes the quest log and the menu
 -- (TeachWiring), so "Tutorial complete!" shows in the garden.
+-- The onboarding cuts (PLAN-ONBOARD-CUTS, Onboard `stampcard`; facts.stampCard): the stamp book lesson never lights; the end
+-- card carries today's stamp instead, so allSet waits for the tour and the tuck only.
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Coach=require(Shared:WaitForChild("CoachMarks"))
 local Teach=require(Shared:WaitForChild("TeachMarks"))
@@ -110,6 +112,7 @@ function Lessons.facts(state,live)
 		-- beta 60 (`order3`): the new order's facts. hello: the snapshot's own (saved) hello, so its gifts.ready already
 		-- reflects it; gift: a gift the hello opens is ready or waiting to be seen (the egg machine first)
 		order3=live.order3==true,
+		stampCard=live.stampCard==true and live.order3==true, -- the onboarding cuts: the stamp is on the end card
 		-- retention slice 4 (`order4`, optional dep deckWait(): Order4.deckWaitNow): the deck lesson waits for the tuck and
 		-- the Favourite's answer (order4), or for the arm (none yet in the course)
 		deckWait=live.deckWait==true,
@@ -164,7 +167,7 @@ function Lessons.ready(id,f,session)
 		return f.firstNone==true and f.hello==true and f.tucked==true
 	end
 	-- beta 60 (`order3`): the stamp book after the tour and the tuck (the Bonus Egg's card between them)
-	if id=="stamp"then return f.order3==true and Lessons.done("deckTour",f)and f.tucked==true end
+	if id=="stamp"then return f.order3==true and f.stampCard~=true and Lessons.done("deckTour",f)and f.tucked==true end
 	if id=="menu"then return Lessons.done("deck",f)or asked.menu==true end
 	if id=="quests"then return(f.rounds or 0)>=1 and Lessons.done("level",f)end
 	if id=="park"then return f.parkOn~=false and f.toyDone==true end
@@ -221,7 +224,9 @@ function Lessons.allSet(f)
 	-- the deck lesson ignored in three sessions (its `deck` latch) graduates too, without the card
 	if not seen then return if l.deck then "silent"else nil end
 	-- beta 60 (`order3`): "Tutorial complete!" waits for the tuck (or its waiver) and the stamp book (or its waiver)
-	if f.order3==true and not(f.tucked==true and Lessons.done("stamp",f))then return nil end
+	if f.order3==true and not(f.tucked==true and(f.stampCard==true or Lessons.done("stamp",f)))then return nil end
+	-- the onboarding cuts (architect review 7): the stamp still owed is the card's to ask for, so never a silent end
+	if f.stampCard==true and not Lessons.done("stamp",f)then return "card"end
 	return if l.needs then "silent"else "card"
 end
 
@@ -235,13 +240,14 @@ function Lessons.new(deps)
 end
 function Lessons:teaching()return self.d.teach~=nil and self.d.teach()==true end
 -- deps (beta 60, optional): order3() (Onboard `order3`), nestOn() (Onboard `nest`); beta 61 row 3 (optional):
+--   stampCard() (the onboarding cuts, optional: Onboard.stampCardOn);
 --   stampDone() once the stamp card's ring saved the book (the quest log is open: close it and the menu)
 function Lessons:read()
 	local d=self.d
 	return Lessons.facts(d.state(),{teach=self:teaching(),mask=d.mask and d.mask(),park=d.park and d.park(),
 		teachMask=self.live,wipe=d.wipe~=nil and d.wipe()==true,visit=d.visit and d.visit(),
 		order3=d.order3~=nil and d.order3()==true,nestOn=if d.nestOn then d.nestOn()~=false else nil,
-		deckWait=d.deckWait~=nil and d.deckWait()==true})
+		deckWait=d.deckWait~=nil and d.deckWait()==true,stampCard=d.stampCard~=nil and d.stampCard()==true})
 end
 function Lessons:current()return Lessons.next(self:read(),self.session)end
 -- One request to the server, once a session (it ORs bits in, so a repeat would cost nothing anyway).

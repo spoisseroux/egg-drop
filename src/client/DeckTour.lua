@@ -35,6 +35,9 @@
 -- don't even want, remove the skip option)"): the box hit test by position never landed on a phone. Now real buttons in the
 -- tour's overlay, over the sink: the box, the lit card and the deck's on-screen A (Tour.Targets); their Activated is
 -- Next. A / Enter keys as before. No Skip anywhere (the Back arrow still leaves the deck; the tour waits for the next opener).
+-- The onboarding cuts (PLAN-ONBOARD-CUTS, FABLE-ONBOARD-CUTS; Onboard `tourplay`, optional dep play()): the last step is
+-- "Your turn! Drop one!" on the NEXT card, and its Next hands over the live round: the same latches, no close, and the
+-- hold lets go SkipGrace s later. Read once, when the tour starts. Off: step 6 and the close, as above.
 local Tour={};Tour.__index=Tour
 Tour.Steps=table.freeze({
 	table.freeze({id="goals",cards=table.freeze({"Goals"}),words="teach.tour1"}),
@@ -44,6 +47,10 @@ Tour.Steps=table.freeze({
 	table.freeze({id="chain",cards=table.freeze({"Chain"}),words="teach.tourChain"}),
 	table.freeze({id="quests",cards=table.freeze({"QuestHandle","DailyQuests"}),words="teach.tourQuests"}),
 })
+-- `tourplay`: the same first five, then the ball they are about to drop (Goals on a layout with no NEXT card).
+Tour.PlaySteps=table.freeze({Tour.Steps[1],Tour.Steps[2],Tour.Steps[3],Tour.Steps[4],Tour.Steps[5],
+	table.freeze({id="play",cards=table.freeze({"Next","Goals"}),words="teach.tourPlay"})})
+function Tour.stepsFor(play)return if play==true then Tour.PlaySteps else Tour.Steps end
 -- Keys by name (KeyCode names), bound at High+900 only while a step shows (they sink: no drop, no item, no Back).
 -- Beta 61 row 8: only A and Enter go on; Space, R1, B and L1 are sunk and do nothing (no key skips).
 Tour.KeyNames=table.freeze({next=table.freeze({"Return","KeypadEnter","ButtonA"}),sink=table.freeze({"Space","ButtonR1","ButtonB","ButtonL1"})})
@@ -101,10 +108,10 @@ function Tour.bootDone(g,now)
 	if(g.finishes or 0)>(g.mark or 0)then return true end
 	return now-g.openedAt>=Tour.NoBoot
 end
--- The steps this layout has, in order (indices into Tour.Steps). has(name) -> the card is there.
-function Tour.plan(has)
+-- The steps this layout has, in order (indices into Tour.Steps, or `steps`). has(name) -> the card is there.
+function Tour.plan(has,steps)
 	local out={}
-	for index,s in ipairs(Tour.Steps)do
+	for index,s in ipairs(steps or Tour.Steps)do
 		for _,name in ipairs(s.cards)do
 			if has(name)then table.insert(out,index);break end
 		end
@@ -349,7 +356,7 @@ function Tour:finish(how)
 	if self.d.event then pcall(self.d.event,if how=="skip"then "TourSkipped"else "TourDone")end
 	self:hide()
 	local now=self.now or 0
-	if how=="skip"then
+	if how=="skip"or a.play==true then
 		-- they chose to play: the deck stays open, the round live; the hold lets go once the tap is over
 		self.releaseAt=now+Tour.SkipGrace
 	else
@@ -438,9 +445,11 @@ function Tour:step(now,dt)
 	if not a and not self.closing then self:stepPending(now,f,ctx)end
 	if not a and not self.closing and Tour.wants(f,ctx)then
 		local deck=d.deck()
-		local plan=Tour.plan(function(name)return cardOf(deck,name)~=nil end)
+		local play=d.play~=nil and d.play()==true
+		local steps=Tour.stepsFor(play)
+		local plan=Tour.plan(function(name)return cardOf(deck,name)~=nil end,steps)
 		if #plan>0 then
-			a={plan=plan,at=1,since=now,guided=ctx.guided==true}
+			a={plan=plan,at=1,since=now,guided=ctx.guided==true,play=play,steps=steps}
 			self.active=a
 			self.releaseAt=nil
 			self.pending=nil;self.noPlan=nil
@@ -454,7 +463,7 @@ function Tour:step(now,dt)
 		end
 	end
 	if not a then return end
-	local s=Tour.Steps[a.plan[a.at]]
+	local s=(a.steps or Tour.Steps)[a.plan[a.at]]
 	local deck=d.deck()
 	local card,name=stepCard(deck,s)
 	if not card then
