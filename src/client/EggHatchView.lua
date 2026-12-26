@@ -55,7 +55,9 @@ local function shellOf(id)return require(script.Parent.HatchWarmup).shellOf(id)e
 -- The daily rack (ROTATION-BRIEF 3, switch daily_rack): the Outfit Egg's tile joins the list (above the Paint Egg)
 -- only while the snapshot carries `rack`; its pane, odds rows and sheet are RackShop's and RackPicks'. Off: no tile.
 local RackShop=require(script.Parent.RackShop)
-local function shopRecipe(id)
+-- state: the snapshot, for the Pal Egg only (its price is by pals owned; every other egg's is its catalogue's).
+local function shopRecipe(id,state)
+ if id=="pal"then return {id="pal",name=UICopy.get("hatch.egg.pal.name"),cost=RackShop.price(state,"pal")or 0}end
  if id=="outfit"then return {id="outfit",name=UICopy.get("hatch.egg.outfit.name"),cost=require(ReplicatedStorage.Shared.DailyRack).Price}end
  -- Rotation slice 2 (ROTATION-2-BRIEF 1, 2): the Toy Colour Egg and the Deck Egg (their prices: ToySkins, DeckRack).
  if id=="toycolour"then return {id="toycolour",name=UICopy.get("hatch.egg.toycolour.name"),cost=require(ReplicatedStorage.Shared.ToySkins).Price}end
@@ -123,7 +125,15 @@ function View:refreshGift()
   local tile=View.GiftTile[mode]
   if self.selected~=tile and not self.pending then self.selected=tile;self.refocusRecipeId=tile end
  end
+ self:aimPal()
  return was~=mode
+end
+-- Once per open: the Pal Egg's tile is the one selected. A route to another egg (selectRecipe after the open) wins.
+function View:aimPal()
+ if not self.shade.Visible or self.palOpenSerial==self.openSerial then return end
+ self.palOpenSerial=self.openSerial
+ if self.pending or not RackShop.palAim(self.state,self.gift)or self.selected=="pal"then return end
+ self.selected="pal";self.refocusRecipeId="pal"
 end
 -- A tap on a tile: on the gift's own tile, not yet picked, it only picks it (selects it, a bounce; the pointer moves to
 -- Hatch free!). True when the tap was that pick.
@@ -163,7 +173,7 @@ function View:hatchOutfit(egg)
  egg=RackShop.kindOf(egg or self.selected)
  if self.rackLatch or self.pending then return false end
  local a=RackShop.action(self.state,egg,self.gift~=nil)
- if a.short then self:askStars(shopRecipe(egg));return false end
+ if a.short then self:askStars(shopRecipe(egg,self.state));return false end
  if not a.enabled then if a.note then self.rackNote=a.note;self:refreshFooter()end;return false end
  if not self.onRackEgg then return false end
  self.rackLatch=os.clock();self.rackNote=nil
@@ -215,7 +225,7 @@ end
 -- Beta 54 note 6: while the gift chain holds the shop (gift mode: still onboarding), the sheet says on top that these
 -- picks come after the tutorial (RackShop.laterNotice); the gift's own pinned hat stays first.
 function View:openPicks(rowId)
- if self.picks or not self.shopPanel then return false end
+ if self.picks or not self.shopPanel or self.selected=="pal"then return false end -- (the Pal Egg has no picks sheet)
  local phone=self.shopGeom~=nil and self.shopGeom.phone
  local onboarding=type(self.gift)=="string"
  local model
@@ -949,7 +959,7 @@ function View.oddsRows(id,state,petId)
  end
  if RackShop.isTile(id,state)then
   local odds=RackShop.rows(RackShop.eggView(state,id),id)
-  odds.tappable=true;odds.calm=true
+  odds.tappable=id~="pal";odds.calm=true
   return odds
  end
  if NextItem.restricted(state)then
@@ -1400,7 +1410,7 @@ function View:renderBody()
  end
  y=self:layoutNestRow(left,y,w,phone,rowGap)
  for _,id in ipairs(order)do
-  local recipe=shopRecipe(id);local copy=View.EggCopy[id]or {}
+  local recipe=shopRecipe(id,self.state);local copy=View.EggCopy[id]or {}
   local n=left:FindFirstChild("Recipe_"..id)
   if not n then
    -- T2: a pressable tile with a lip (4 px, 3 on phones) inside the 12 / 8 px row gap.
@@ -1424,6 +1434,14 @@ function View:renderBody()
   local name,line,cost=n.RecipeName,n.RecipeLine,n.Cost
   -- Read each layout, so the paint switch's names (Paint Egg, Snack Egg) follow it.
   name.Text=recipe.name;line.Text=if UICopy.has("hatch.egg."..id..".line")then UICopy.get("hatch.egg."..id..".line")else copy.line or ""
+  -- the Pal Egg's price moves with the pals owned; every pal found: "6/6" and the line that says so
+  local priceLabel=recipe.cost.." Stars"
+  if id=="pal"then
+   local found=RackShop.palFound(self.state)
+   cost.Text=if found then found elseif recipe.cost==0 then UICopy.get("onbGift.shop.price")else "★ "..recipe.cost
+   if found then line.Text=UICopy.get("palEgg.rest")end
+   if found or recipe.cost==0 then priceLabel=cost.Text end
+  end
   line.TextSize=if phone then 12 else 14;cost.TextSize=if phone then 15 else 18
   cost.Position,cost.Size=UDim2.fromOffset(w-84,0),UDim2.fromOffset(68,h)
   local selected=self.selected==id
@@ -1431,7 +1449,7 @@ function View:renderBody()
   local stroke=Kit.tileState(n).stroke;stroke.Thickness=if selected then 2 else 1;stroke.Transparency=if selected then 0 else .86
   Kit.paint(stroke,"Color",function()return Kit.color("ink")end) -- Toy Shell: the outline is always ink
   n.Interactable,n.Selectable=not self.pending,not self.pending;n:SetAttribute("Selected",selected)
-  n:SetAttribute("AccessibleLabel",recipe.name..", "..line.Text..", "..recipe.cost.." Stars")
+  n:SetAttribute("AccessibleLabel",recipe.name..", "..line.Text..", "..priceLabel)
   self:paintGiftTile(n,id,w,h)
   self:paintNewDot(n,id,w,h)
   -- INFO-CARD-BRIEF 4, beta 54 note 4: the "?" at the tile's right edge, centred; the price and the name step left of it
@@ -1537,8 +1555,9 @@ function View.infoContext(id,state,gift,statPet)
  if ctx.restricted then
   local ok,odds=pcall(View.oddsRows,id,state,statPet)
   local first=ok and type(odds)=="table"and odds.rows and odds.rows[1]
-  if first and first.id=="next"then ctx.next=first.name end
+  if first and(first.id=="next"or id=="pal")then ctx.next=first.name end
  end
+ if id=="pal"then ctx.all=RackShop.palFound(state)~=nil end
  return ctx
 end
 function View:openInfo(id)
@@ -1556,7 +1575,8 @@ function View:paintGiftTile(n,id,w,h)
  -- the same condition as the pane's button and the press (self.gift, not its tile): never FREE over a paid press
  -- retention slice 6: a Days together egg (the Toy or Paint Egg) wears the same sticker (RackShop.freeOn)
  local dailyTile=if self.gift==nil and RackShop.freeOn(self.state,id,false)then id else nil
- local mine=giftTile==id or(dailyTile~=nil and dailyTile==id)
+ -- the Pal Egg's free first pal wears the same sticker (RackShop.palFree)
+ local mine=giftTile==id or(dailyTile~=nil and dailyTile==id)or(self.gift==nil and id=="pal"and RackShop.palFree(self.state))
  local cost=n:FindFirstChild("Cost")
  local ring=n:FindFirstChild("GiftRing")
  local sticker=n:FindFirstChild("GiftFree")
@@ -1679,7 +1699,7 @@ end
 -- The right pane for the selected egg. Preview swaps at once, then a 120 ms settle.
 function View:paintEggPane()
  if not self.shopPane then return end
- local id=self.selected;local recipe=shopRecipe(id);local copy=View.EggCopy[id]or {}
+ local id=self.selected;local recipe=shopRecipe(id,self.state);local copy=View.EggCopy[id]or {}
  local g=self.shopGeom;local phone=g.phone
  local shell=View.shellOf(id)
  if self.egg3D and self.egg3D.type~=shell then self.egg3D:setType(shell)end
@@ -1696,7 +1716,7 @@ function View:paintEggPane()
  self.eggName.Text=recipe.name
  local promise=self.shopRoot and self.shopRoot:FindFirstChild("Promise",true)
  local statPet=self.statPet and self.statPet()
- if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif id==RackShop.NamesTile then(RackShop.namesOdds(self.state).note or UICopy.get("names.egg.line"))elseif RackShop.isTile(id,self.state)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
+ if promise then promise.Text=if id=="stat"then(StatOdds.rows(self.state,statPet).note or UICopy.get("hatch.promise"))elseif id=="look"then View.lookOdds(self.state).note elseif id==RackShop.NamesTile then(RackShop.namesOdds(self.state).note or UICopy.get("names.egg.line"))elseif id=="pal"then UICopy.get("info.egg.pal.price")elseif RackShop.isTile(id,self.state)then UICopy.get("rack.back")elseif id=="material"and(self.state.materialPoolVersion or MaterialCatalog.PoolVersion)==4 then require(script.Parent.MaterialDisclosure).promise(self.state)else UICopy.get("hatch.promise")end
  self.eggPrice.set("★ "..recipe.cost,"sticker",Kit.Color.stars) -- T6: the pane's one sticker
  local gift=self:giftSelected()
  if gift then
@@ -1708,11 +1728,14 @@ function View:paintEggPane()
   local planned=RackShop.action(self.state,id,self.gift~=nil)
   if planned.free then self.eggPrice.set(UICopy.get("onbGift.shop.price"),"sticker",View.GiftPink)end
   if promise and planned.promise then promise.Text=planned.promise end
+  local found=if id=="pal"then RackShop.palFound(self.state)else nil
+  if found then self.eggPrice.set(found,"sticker",Kit.Color.stars);if promise then promise.Text=""end end
  end
  self.eggDescription.Text=copy.description or ""
  -- beta 54 note 5: the daily Toy Egg (toy_daily) says what it hatches now
  if id=="toy"and not gift and RackShop.isTile(id,self.state)then self.eggDescription.Text=(View.EggCopy.toyDaily or {}).description or self.eggDescription.Text end
- local extra=if id=="look"then View.lookOdds(self.state).shapes or ""elseif id=="stat"then StatOdds.stockLine(self.state)else ""
+ local extra=if id=="look"then View.lookOdds(self.state).shapes or ""elseif id=="stat"then StatOdds.stockLine(self.state)
+  elseif id=="pal"and not RackShop.palFound(self.state)then RackShop.palLine(RackShop.eggView(self.state,"pal"))else "" -- the guarantee, on every screen
  if extra~=""then self.eggDescription.Text..=" "..extra end
  -- Fable 2026-12-19: a small phone has no room for the description (it ended mid-sentence): only a line with news of its
  -- own stays (today's shapes, the Level Egg's stock), and the odds take the room.

@@ -1,5 +1,6 @@
 local Trials = require(script.Parent.PocketTrials)
 local BaseColors = require(script.Parent.PetBaseColors)
+local PalEgg = require(script.Parent.PalEgg)
 
 -- All pets share one voice ("pet" cue) until each new pet gets its own set (Spencer, 2026-11-12).
 local Pets = {
@@ -49,6 +50,17 @@ local descriptions = {
 	eclipse_orbit = "Borrows the night sky and always gives it back.",
 	blip = "Shy for a second, then bouncy for the rest of the day.",
 }
+-- The Pal Egg (PalEgg.enabled; artifacts/pals-2026-12-26/PLAN.md): the six dormant ids are the pals, with the pal's name,
+-- line and own colours. Off: the rows above exactly. Never EarnedPets (stamp grants and adoption are the Bunny's).
+if PalEgg.enabled() then
+	for _, pet in ipairs(Pets.collection) do
+		local pal = PalEgg.byId[pet.id]
+		if pal then
+			pet.name, pet.color, pet.accent, pet.ownPalette = pal.name, pal.color, pal.accent, true
+			descriptions[pet.id] = pal.description
+		end
+	end
+end
 Pets.byId = {}
 for index, pet in ipairs(Pets.collection) do
 	pet.description = descriptions[pet.id] or "A brand new friend for your garden."
@@ -67,6 +79,14 @@ do
 	local active, activeById = { Pets.byId.pip }, { pip = true }
 	for _, pet in ipairs(Pets.earned) do
 		if EarnedPets.enabled(pet.id) then table.insert(active, pet); activeById[pet.id] = true end
+	end
+	-- The pals, common to legendary, after the Bear and the Bunny. `fitFrom` marks a pal's rig (all six ids also have an old
+	-- baby's definition, which must never join).
+	if PalEgg.enabled() then
+		local rigs = require(script.Parent.PetRigDefinitions)
+		for _, row in ipairs(PalEgg.Rows) do
+			if rigs[row.id] and rigs[row.id].fitFrom then table.insert(active, Pets.byId[row.id]); activeById[row.id] = true end
+		end
 	end
 	Pets.active = table.freeze(active)
 	Pets.activeById = table.freeze(activeById)

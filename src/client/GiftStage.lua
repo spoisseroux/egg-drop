@@ -233,7 +233,17 @@ local function node(class,parent,props)
 	n.Parent=parent
 	return n
 end
+-- The Pal Egg's new pal ("rackPal", from RackShop) is a pet's hatch, not an item's: PalReveal draws it, as this module's
+-- open stage (isOpen, openToken and dismiss are the same; closed() once, always).
+local function showPal(playerGui,record,options)
+	if typeof(playerGui)~="Instance"then return false end
+	if current then current.lose("replaced")end
+	local entry=require(script.Parent:WaitForChild("PalReveal")).open(playerGui,record,options,function(gone)if current==gone then current=nil end end)
+	current=entry
+	return entry~=nil
+end
 function Stage.show(playerGui,record,options)
+	if type(record)=="table"and record.kind=="rackPal"then return showPal(playerGui,record,options or {})end
 	local result,recipe=Stage.result(record,options)
 	if not result or typeof(playerGui)~="Instance"then return false end
 	if current then current.lose("replaced")end -- the old one finishes first (chosen or not), then this one takes over

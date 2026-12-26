@@ -77,6 +77,8 @@ function Rules.resolve(definition,featureStages,wearables)
   local n=stage(featureStages[id])
   -- One item per slot: a wearable in the feature's slot (a backpack on Back) hides the feature.
   if blocked[feature.slot]or occupied[feature.slot]then n=0 end
+  -- A rig whose own meshes already show the feature (the Dragon's horns and wings) never draws the grown one.
+  if definition.undrawnFeatures and definition.undrawnFeatures[id]then n=0 end
   stages[id]=n
  end
  local show,suppress,neutral={},{},{}

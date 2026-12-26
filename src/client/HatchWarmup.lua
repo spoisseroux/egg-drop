@@ -27,15 +27,15 @@ Warm.Background=.5   -- queue priority of the background pass
 Warm.Chosen=2        -- queue priority of the chosen egg (panel open, tile picked, crank started)
 -- The egg ids the hatch screens are reached with: every Hatch eggs tile, the machine's drops (lower-case EggModels
 -- types), the nest's Bonus Egg and the pet's own egg. Background order: the eggs on sale first.
-Warm.Kinds=table.freeze({"toy","look","stat","name","outfit","paint","deck","toycolour","hue","material","feature","nest","companion"})
+Warm.Kinds=table.freeze({"toy","look","stat","name","outfit","paint","deck","toycolour","hue","material","feature","nest","companion","pal"})
 
 -- ── Pure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 -- The 2D shell each egg borrows until it has its own (EggHatchView's art column; read from here). Slice 2: the Toy
 -- Colour Egg wears the Toy Egg's shell, the Outfit, Paint and Deck Eggs the Customization Egg's (the Hue art); beta 57:
--- the Names Egg the Material Egg's.
+-- the Names Egg the Material Egg's. The Pal Egg wears the pet's own egg (companion), 2D and 3D.
 function Warm.artOf(id)
  return if id=="look"or id=="outfit"or id=="deck"or id=="paint"then "hue"elseif id=="toycolour"then "toy"
-  elseif id=="stat"then "feature"elseif id=="name"then "material"else id
+  elseif id=="stat"then "feature"elseif id=="name"then "material"elseif id=="pal"then "companion"else id
 end
 -- Round 3: the 3D shell type (EggModels.Types): the Stat Egg has its own; the rest wear their 2D art's.
 -- 2026-12-02 (Spencer: "Three of the eggs have the same texture, can we fix that"): the Outfit, Paint, Deck, Toy Colour

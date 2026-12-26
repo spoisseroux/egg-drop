@@ -149,6 +149,13 @@ Catalog.Fit=table.freeze({
  -- v2 Bunny: same crown (HatCrown unmoved, head within 0.01 of the Bear's: bunny-report.json),
  -- so the same lifts. Its moved face and ear anchors are carried by PetAttachments.anchorFit.
  bunny=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ -- The Pal Egg's pals: the Bunny's crown and fit rules (their rigs' own moved anchors in anchorDeltaFromBear), same lifts.
+ puppy=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ kitten=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ fox=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ fawn=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ axolotl=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
+ dragon=table.freeze({sunhat=Vector3.new(0,.03,0),beanie=Vector3.new(0,.015,0)}),
 })
 function Catalog.fitOffset(rigId,itemId)
  local rig=type(rigId)=="string"and Catalog.Fit[rigId]

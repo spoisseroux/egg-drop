@@ -40,7 +40,7 @@ Stage.Gold=Color3.fromHex("#FFC14D");Stage.Ink=Color3.fromHex("#0E0F12")
 Stage.Duration=1.14;Stage.InputAt=1.0;Stage.ReducedFade=.15
 Stage.Spin={degPerPixel=.5,phoneDegPerPixel=.6,cap=1080,tau=.55,stop=4,settleDelay=2.5,home=-25,idle=12,springHz=1.6,damping=.8,
  stick=360,flick=45,window=.08,whooshAt=360,whooshGap=.25}
-Stage.Headlines={new={"A NEW","LITTLE WONDER!"},rare={"RARE","DISCOVERY!"},owned={"ALREADY","OWNED!"},saved={"SAVED FOR","YOUR GARDEN!"}}
+Stage.Headlines={new={"A NEW","LITTLE WONDER!"},rare={"RARE","DISCOVERY!"},legendary={"LEGENDARY","DISCOVERY!"},owned={"ALREADY","OWNED!"},saved={"SAVED FOR","YOUR GARDEN!"}}
 Stage.BurstCount,Stage.TwinkleCount,Stage.DustCount=18,11,12
 -- QA R3 (2026-11-15): the name plate's slanted end is one triangle that shares the plate's
 -- top and bottom edges, so the plate reads as one continuous shape. It was a rotated
@@ -276,15 +276,17 @@ function Stage.contrast(a,b)
 end
 function Stage.ink(accent)return if Stage.contrast(Stage.Ink,accent)>=4.5 then Stage.Ink else Color3.new(1,1,1)end
 
--- Headline (1.4 table) and the tag strip.
+-- Headline (1.4 table) and the tag strip. A Pal Egg hatch (result.palTier: common to legendary) reads its own tier.
 function Stage.tagKind(result,kind)
  if kind and kind~="companion"then return "saved"end
  if type(result)~="table"then return "new"end
+ if result.palTier=="legendary"then return "legendary"end
  if result.duplicate then return "owned"elseif result.rare then return "rare"end
  return "new"
 end
 function Stage.headline(kind)return Stage.Headlines[kind]or Stage.Headlines.new end
-function Stage.tagStrip(pet,kind)
+function Stage.tagStrip(pet,kind,palTier)
+ if palTier then return string.format("No. %02d · %s",(pet and pet.index)or 0,Copy.get("palEgg.tag."..palTier))end
  local rare=kind=="rare"or(pet and pet.trial~=nil)
  return string.format("No. %02d · %s",(pet and pet.index)or 0,if rare then "RARE FRIEND"else "NEW FRIEND")
 end
@@ -407,10 +409,11 @@ function Stage.show(parent,options)
  local self=setmetatable({options=options,parent=parent,pet=pet,age=0,yaw=Stage.Spin.home,omega=0,velocity=0,homed=true,
   lastTouch=-math.huge,connections={},focus=0,buttons={},sampleAge=0,clock=0,lastWhoosh=-math.huge,cued={}},Stage)
  self.kind=options.tag or "new"
+ self.palTier=if type(options.result)=="table"then options.result.palTier else nil
  self.accent=options.accent or Stage.accentFor(pet.id,options.appearance)
  self.ink=Stage.ink(self.accent)
  -- The tier's well (and, Round 3, a Rare pet's jackpot) is chosen before anything is built.
- self.tier=Rarity.tier("companion",{petId=pet.id})
+ self.tier=Rarity.tier("companion",{petId=pet.id,palTier=self.palTier})
  self.jackpot=self.tier=="Rare"
  -- AERO-JUICE-BRIEF 3 (the Alive `aerohatch` switch, read once as the card opens; options.aero: specs force it): the
  -- tier's Sky / Meadow / Aurora well, white glass plate with ink, no gold, no warm lights. `sky` is the palette or nil.
@@ -630,7 +633,7 @@ function Stage:build()
   table.insert(self.dots,{node=dot,row=row,col=col})
  end end
  self.plateTagBox=fill(plate,"TagStrip",C.Ink,.05);self.plateTagBox.ZIndex+=3
- self.plateTag=C.display(self.plateTagBox,Stage.tagStrip(self.pet,self.kind),22,if sky then sky.core else accent,{Name="TagText",TextXAlignment=Enum.TextXAlignment.Center,Size=UDim2.fromScale(1,1)})
+ self.plateTag=C.display(self.plateTagBox,Stage.tagStrip(self.pet,self.kind,self.palTier),22,if sky then sky.core else accent,{Name="TagText",TextXAlignment=Enum.TextXAlignment.Center,Size=UDim2.fromScale(1,1)})
  self.name=C.display(plate,string.upper(self.options.name or self.pet.name or "FRIEND"),128,if sky then Aero.Plate.ink else self.ink,{Name="PetName"});self.name.ZIndex=self.plateBody.ZIndex+4
  -- Beta 61 row 4: the name scales about its left middle (a top-left pivot pushed the letters down and right as it popped).
  self.name.AnchorPoint=Vector2.new(0,.5)
@@ -699,7 +702,7 @@ function Stage:buildJackpot(confettiLayer)
  self.edgeCorner=Kit.node("UICorner",self.edge,{CornerRadius=UDim.new(0,0)})
  self.edgeGradient=Kit.node("UIGradient",self.edgeStroke,{Color=ColorSequence.new(keys)})
  self.stamp=Kit.node("TextLabel",root,{Name="RareStamp",BackgroundTransparency=1,BorderSizePixel=0,ZIndex=root.ZIndex+76,Visible=false,
-  Text=Copy.get("hatch.result.stamp.rare"),FontFace=Kit.DisplayFace,TextSize=64,TextColor3=Color3.new(1,1,1),
+  Text=Copy.get(if self.palTier=="legendary"then "palEgg.stamp"else "hatch.result.stamp.rare"),FontFace=Kit.DisplayFace,TextSize=64,TextColor3=Color3.new(1,1,1),
   TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,AnchorPoint=Vector2.new(.5,.5),Rotation=-6})
  self.stampStroke=Kit.node("UIStroke",self.stamp,{Color=ItemStage.Ink,Thickness=5,ApplyStrokeMode=Enum.ApplyStrokeMode.Contextual})
  self.stampScale=Kit.node("UIScale",self.stamp,{Scale=1})
@@ -853,6 +856,11 @@ function Stage:layout()
    self.edge.Position=UDim2.fromOffset(-ring.offset,-ring.offset);self.edge.Size=UDim2.new(1,ring.offset*2,1,ring.offset*2)
    self.edgeCorner.CornerRadius=UDim.new(0,ring.corner);self.edgeStroke.Thickness=ring.thickness
    local text=math.max(40,math.floor((if L.phone then 64 else 110)*L.s+.5))
+   -- a longer word ("LEGENDARY!") steps down until it fits on both sides of the pet
+   if self.palTier=="legendary"then
+    local room=math.min(L.petX,L.W-L.petX)*2*.92
+    text=math.max(24,math.floor(text*math.min(1,room/(Kit.measure(self.stamp.Text,"Title",text).X*1.2+20))))
+   end
    self.stamp.TextSize=text
    self.stamp.Size=UDim2.fromOffset(math.ceil(Kit.measure(self.stamp.Text,"Title",text).X*1.2)+20,math.floor(text*1.3))
    self.stampY=math.max(y+text*.9,L.feet-L.petH*1.12)
@@ -1415,6 +1423,7 @@ function Stage:paintConfetti()
  end
 end
 
+local function rareKind(kind)return kind=="rare"or kind=="legendary"end
 -- Clock: entrance timeline, then idle (spin physics, self-turn, twinkles).
 function Stage:step(dt)
  if self.destroyed or self.leaving then return end
@@ -1442,9 +1451,9 @@ function Stage:step(dt)
  if not self.reducedStart and not self.instant then
   for _,beat in ipairs(if self.jackpot then Stage.RareCues else Stage.Cues)do
    if before<beat[1]and self.age>=beat[1]then
-    local pitch=beat[3]or(if beat[2]=="reveal_shimmer"and self.kind=="rare"then 2^(3/12)else 1)
+    local pitch=beat[3]or(if beat[2]=="reveal_shimmer"and rareKind(self.kind)then 2^(3/12)else 1)
     self:cue(beat[2],pitch,beat[4]or .55)
-    if beat[2]=="name_slam"and self.kind=="rare"then task.delay(.09,function()if not self.destroyed then self:cue("name_slam",1.06,.45)end end)end
+    if beat[2]=="name_slam"and rareKind(self.kind)then task.delay(.09,function()if not self.destroyed then self:cue("name_slam",1.06,.45)end end)end
    end
   end
   local popAt=if self.jackpot then Stage.Rare.cannon else Stage.PopAt

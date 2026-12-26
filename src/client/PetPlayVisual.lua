@@ -17,7 +17,7 @@ function Play.seats(v)
   found[e.name]=found[e.name]or e
   low=math.min(low,e.frame.Y-e.size.Y*.5);high=math.max(high,e.frame.Y+e.size.Y*.5)
  end end
- local mapping=maps[v.petId]or maps.pip
+ local mapping=if v.definition and v.definition.fitFrom then maps.pip else maps[v.petId]or maps.pip
  return {head=found.Head,body=found.Body,mouth=found.MouthSmile or found.MouthO,
   left=found[mapping.left]or found.HandL,right=found[mapping.right]or found.HandR,
   height=math.max(.1,high-low),found=found}

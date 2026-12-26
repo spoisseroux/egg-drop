@@ -12,6 +12,8 @@
 -- so nothing reaches the character, the movement lock, and the top-bar rail held while it is up.
 --   local hatch=PetArrivalHatch.new(playerGui,audio)
 --   hatch:play(petId,{appearance=,name=,onDone=function(meet)end}) -> true when it opened
+-- The Pal Egg's reveal (PalReveal) is the same hatch: new(playerGui,audio,{displayOrder,lockReason,action}) and
+-- info.palTier (the pal's own tier), info.later (a second button that closes without Meet).
 local ContextActionService=game:GetService("ContextActionService")
 local GuiService=game:GetService("GuiService")
 local RunService=game:GetService("RunService")
@@ -32,9 +34,9 @@ Hatch.Keys=table.freeze({K.Space,K.W,K.A,K.S,K.D,K.E,K.Q,K.Up,K.Down,K.Left,K.Ri
 
 -- ── Pure rules (specs cover these) ───────────────────────────────────────────
 -- The hatch's result (never a server receipt) and its presentation tier (the Bunny is Rare).
-function Hatch.result(petId)
- local tier=Rarity.tier("companion",{petId=petId})
- return {id="arrival:"..tostring(petId),petId=petId,rare=tier=="Rare",arrival=true},tier
+function Hatch.result(petId,palTier)
+ local tier=Rarity.tier("companion",{petId=petId,palTier=palTier})
+ return {id="arrival:"..tostring(petId),petId=petId,rare=tier=="Rare",arrival=true,palTier=palTier},tier
 end
 -- The host clock runs until the tier line has played (under Reduced Motion the sting sits at
 -- 0.30 s, past the pet's 0.15 s cross-fade), then holds on the settled frame.
@@ -55,6 +57,13 @@ function Hatch.keyAction(key,settled)
  return "sink"
 end
 
+-- Meet, and with `later` (its text) a second button that only closes.
+function Hatch.buttons(name,later)
+ local list={{id="meet",text="Meet "..(name or "friend"),glyph="A",primary=true}}
+ if later then table.insert(list,1,{id="later",text=later,glyph="B"})end
+ return list
+end
+
 -- The top-bar rail waits under the hatch (its tickets keep their time): NotificationRail holds
 -- while Rail.held() is true, so the hatch joins that check once.
 local holds,wrapped=0,false
@@ -72,12 +81,14 @@ end
 function Hatch.railHeld()return holds>0 end
 
 -- ── Host ────────────────────────────────────────────────────────────────────
-function Hatch.new(playerGui,audio)
- local gui=Instance.new("ScreenGui");gui.Name="EggDropArrivalHatch";gui.ResetOnSpawn=false;gui.DisplayOrder=Hatch.DisplayOrder
+function Hatch.new(playerGui,audio,options)
+ options=options or {}
+ local gui=Instance.new("ScreenGui");gui.Name="EggDropArrivalHatch";gui.ResetOnSpawn=false;gui.DisplayOrder=options.displayOrder or Hatch.DisplayOrder
  gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.ScreenInsets=Enum.ScreenInsets.None;gui.IgnoreGuiInset=true;gui.Enabled=false;gui.Parent=playerGui
  local host=Instance.new("Frame");host.Name="StageHost";host.BackgroundTransparency=1;host.Size=UDim2.fromScale(1,1);host.Parent=gui
  local home=Instance.new("Frame");home.Name="ArrivalSceneHome";home.BackgroundTransparency=1;home.Size=UDim2.fromScale(1,1);home.Visible=false;home.Parent=gui
- local self=setmetatable({gui=gui,host=host,home=home,audio=audio,open=false,age=0},Hatch)
+ local self=setmetatable({gui=gui,host=host,home=home,audio=audio,open=false,age=0,
+  heldAs=options.lockReason or Hatch.LockReason,boundAs=options.action or Hatch.Action},Hatch)
  -- Beta (17) U2: the Meet button needs a free PC cursor (ModalCursor's registry).
  self.unregisterCursor=require(script.Parent.ModalCursor).register(self,function()return self.open end)
  return self
@@ -87,7 +98,7 @@ function Hatch:play(petId,info)
  if self.open or self.destroyed then return false end
  local pet=Pets.byId[petId];if not pet then return false end
  info=info or {}
- local result,tier=Hatch.result(petId)
+ local result,tier=Hatch.result(petId,info.palTier)
  local reduced=Kit.reduced()
  self.petId,self.tier,self.reducedStart,self.onDone=petId,tier,reduced,info.onDone
  self.age,self.owner,self.skippedAt=0,{},nil
@@ -101,19 +112,24 @@ function Hatch:play(petId,info)
   self.stage=RevealStage.show(self.host,{pet=pet,name=info.name,appearance=info.appearance,scene=self.scene,externalClock=true,result=result,
    tag=RevealStage.tagKind(result,"companion"),description=pet.description,voice=false,audio=self.audio,
    reduced=function()return Kit.reduced()end,owns=function()return self.open end,
-   buttons={{id="meet",text="Meet "..(info.name or pet.name or "friend"),glyph="A",primary=true}},
-   onButton=function(id)if id=="meet"then self:finish(true)end end,
+   buttons=Hatch.buttons(info.name or pet.name,info.later),
+   onButton=function(id)if id=="meet"then self:finish(true)elseif id=="later"then self:finish(false)end end,
    onSkip=function()self:skip()end,
    canSkip=function()return Hatch.canSkip(self.age,tier,reduced)end,
    consumeSkipInput=function()return self.skippedAt~=nil and os.clock()-self.skippedAt<Hatch.DrainSeconds end})
  end)
+ if ok then ok,problem=pcall(self.begin,self)end
  if not ok then
   warn("Arrival hatch could not open: "..tostring(problem))
   self.onDone=nil;self:close();return false
  end
+ return true
+end
+-- The rail, the lock, the keys and the clock, once the stage is up.
+function Hatch:begin()
  holdRail(true);self.railHold=true
- Lock.shared():acquire(Hatch.LockReason)
- ContextActionService:BindActionAtPriority(Hatch.Action,function(_,state,input)
+ Lock.shared():acquire(self.heldAs)
+ ContextActionService:BindActionAtPriority(self.boundAs,function(_,state,input)
   if not self.open or GuiService.MenuIsOpen then return Enum.ContextActionResult.Pass end
   if state==Enum.UserInputState.Begin and self.stage then
    local action=Hatch.keyAction(input.KeyCode,self.stage:isSettled())
@@ -121,9 +137,12 @@ function Hatch:play(petId,info)
   end
   return Enum.ContextActionResult.Sink
  end,false,Hatch.Priority,table.unpack(Hatch.Keys))
- self.clock=RunService.RenderStepped:Connect(function(dt)self:step(dt)end)
+ self.clock=RunService.RenderStepped:Connect(function(dt)
+  -- a frame that fails ends the hatch (the caller hears as for B): never a screen that holds the player for good
+  local ok,problem=pcall(self.step,self,dt)
+  if not ok then warn("Arrival hatch stopped: "..tostring(problem));self:finish(false)end
+ end)
  self:step(0)
- return true
 end
 -- The hatch clock: sampled every frame, held at zero until the scene is ready.
 function Hatch:step(dt)
@@ -157,17 +176,21 @@ function Hatch:finish(meet)
 end
 function Hatch:close()
  self.open=false
- ContextActionService:UnbindAction(Hatch.Action)
+ ContextActionService:UnbindAction(self.boundAs)
  if self.clock then self.clock:Disconnect();self.clock=nil end
- if self.cue then self.cue:cancel()end
- Lock.shared():release(Hatch.LockReason)
+ -- what the player waits on goes first: nothing below can keep the lock or the rail
+ Lock.shared():release(self.heldAs)
  if self.railHold then self.railHold=false;holdRail(false)end
  local stage,scene=self.stage,self.scene
  self.stage,self.scene=nil,nil
- if stage then
-  local function gone()if scene then scene:destroy()end end
-  if not stage:dismiss(gone)then stage:destroy();gone()end
- elseif scene then scene:destroy()end
+ local ok,problem=pcall(function()
+  if self.cue then self.cue:cancel()end
+  if stage then
+   local function gone()if scene then scene:destroy()end end
+   if not stage:dismiss(gone)then stage:destroy();gone()end
+  elseif scene then scene:destroy()end
+ end)
+ if not ok then warn("Arrival hatch closed badly: "..tostring(problem))end
  self.gui.Enabled=false
 end
 -- Torn down with the client gui: the bit stays unsaved, so the hatch plays next session.

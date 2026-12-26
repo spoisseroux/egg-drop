@@ -48,35 +48,39 @@
 --   DailyRack.on("glimmer")     rack_glimmer: the Glimmer finish, a flat 0.2% (1 in 500) row in every Paint Egg until it
 --                                is owned (PaintRack.view's `glimmer`). Missing = ON since 2026-12-26 (Spencer OK'd the
 --                                odds); `/rack glimmer on` opens it on the beta and in Studio; /unlockall grants the finish.
+-- The Pal Egg (artifacts/pals-2026-12-26/PLAN.md Part 1), one more part, needing daily_rack:
+--   DailyRack.on("pals")        rack_pals:   the Pal Egg ("pal": PalEgg, PalEggState). Missing = on, under its build flag
+--                                too (PalEgg.enabled: FeatureFlags.PalEgg). Off: no tile, NotReady; owned pals still work.
 local RunService=game:GetService("RunService")
 local Shared=script.Parent
 local Flags=require(Shared.FeatureFlags)
 local Daily=require(Shared.DailyContracts)
 local Wear=require(Shared.WearableCatalog)
 local Variants=require(Shared.WearableVariants)
+local PalEgg=require(Shared.PalEgg)
 local Rack={Version=1}
 local function wholeDay(day)return type(day)=="number"and day==day and day%1==0 and math.abs(day)<=1e9 end
 local Places=require(script.Parent.Places) -- Live release (2026-11-30): the beta and live places (was Rack.PlaceId, the beta alone)
-Rack.Eggs=table.freeze({"outfit","toycolour","deck","toy","paint"})
+Rack.Eggs=table.freeze({"outfit","toycolour","deck","toy","paint","pal"})
 Rack.Price=25 -- [PLACEHOLDER] Stars an Outfit Egg
 Rack.PerDay=8
 Rack.Weights=table.freeze({common=18,uncommon=12,rare=6,epic=2}) -- [PLACEHOLDER] until played
 Rack.SparkleShare=100 -- the sparkle pick is 1 / SparkleShare (a flat 1%)
 Rack.RarityOrder=table.freeze({"common","uncommon","rare","epic","legendary"})
 Rack.TierRarity=table.freeze({common="common",rare="rare",showcase="epic"})
-Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings","toydaily","colours","glimmer"})
+Rack.Features=table.freeze({"rack","lookdaily","looknopity","toys","deck","wings","toydaily","colours","glimmer","pals"})
 Rack.Attributes=table.freeze({rack="DailyRack_on",lookdaily="LookDaily_on",looknopity="LookNoPity_on",
-	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on",colours="RackColours_on",glimmer="RackGlimmer_on"})
+	toys="RackToys_on",deck="RackDeck_on",wings="RackWings_on",toydaily="ToyDaily_on",colours="RackColours_on",glimmer="RackGlimmer_on",pals="RackPals_on"})
 Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings",
-	toydaily="toy_daily",colours="rack_colours",glimmer="rack_glimmer"})
+	toydaily="toy_daily",colours="rack_colours",glimmer="rack_glimmer",pals="rack_pals"})
 -- Beta (62) row 9 ("We shouldn't also be guaranteed to get charms after so many hatches etc"): looknopity is on by default.
-Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true,glimmer=true})
+Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true,glimmer=true,pals=true})
 -- A part that also needs another part on (slice 2's three and the colour system sit under daily_rack; the daily Toy Egg under rack_toys).
-Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack",glimmer="colours"})
+Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack",glimmer="colours",pals="rack"})
 -- A part that also needs an Alive switch on (the colour system dresses the Alive `paint` Dress up door).
 Rack.NeedsAlive=table.freeze({colours="paint"})
 -- The egg each slice 2 part opens (Rack.on(Rack.EggSwitch[egg]) is the egg's switch).
-Rack.EggSwitch=table.freeze({outfit="rack",toycolour="toys",deck="deck",toy="toydaily",paint="colours"})
+Rack.EggSwitch=table.freeze({outfit="rack",toycolour="toys",deck="deck",toy="toydaily",paint="colours",pal="pals"})
 -- Angel Wings' days (ROTATION-2-BRIEF 3): day mod 9 == 4, nine so it drifts through the weekdays.
 Rack.WingsEvery=9
 Rack.WingsDay=4
@@ -326,7 +330,7 @@ function Rack.ceiling(env)
 end
 -- Pure: a switch value. Anything but a boolean (missing, malformed) is the feature's shipped default.
 function Rack.resolve(feature,configValue,override,ceiling)
-	if Rack.Attributes[feature]==nil then return false end
+	if Rack.Attributes[feature]==nil or(feature=="pals"and not PalEgg.enabled())then return false end
 	if ceiling==nil then ceiling=Rack.ceiling()end
 	if not ceiling then return false end
 	if type(override)=="boolean"then return override end
@@ -334,7 +338,7 @@ function Rack.resolve(feature,configValue,override,ceiling)
 	return Rack.Defaults[feature]==true
 end
 -- Server only (RackConfig): the resolved values every server check reads. Off until they are set.
-local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false,toydaily=false,colours=false,glimmer=false}
+local switches={rack=false,lookdaily=false,looknopity=false,toys=false,deck=false,wings=false,toydaily=false,colours=false,glimmer=false,pals=false}
 function Rack.setSwitch(feature,value)
 	if not RunService:IsServer()or switches[feature]==nil then return false end
 	switches[feature]=value==true
@@ -351,7 +355,7 @@ end
 -- Is this part on right now? An unknown feature is off; a slice 2 part also needs daily_rack (Rack.Needs).
 function Rack.on(feature)
 	feature=feature or "rack"
-	if Rack.Attributes[feature]==nil then return false end
+	if Rack.Attributes[feature]==nil or(feature=="pals"and not PalEgg.enabled())then return false end
 	local needs=Rack.Needs[feature]
 	if needs and not Rack.on(needs)then return false end
 	local alive=Rack.NeedsAlive[feature]

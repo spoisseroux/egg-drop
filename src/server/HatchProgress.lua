@@ -45,6 +45,7 @@ local GiftEggs=require(ReplicatedStorage.Shared.GiftEggs)
 -- Paint Egg's daily splash / no-pity switches. Off (DailyRack.on false): nothing read, written or published.
 local DailyRack=require(ReplicatedStorage.Shared.DailyRack)
 local RackState=require(script.Parent.RackState)
+local PalEggState=require(script.Parent.PalEggState)
 -- The colour system (DailyRack "colours"): paintWear's rules over rack.paint.
 local PaintRackState=require(script.Parent.PaintRackState)
 -- NEW until tapped (qa-2026-11-29-beta55/PLAN-ONE-ENTRY.md B, "Revised"): rack.fresh, read on its own and tolerantly.
@@ -1667,6 +1668,8 @@ end
 -- InvalidRack), refused NotReady while FeatureFlags.DeckDailyEgg is off; `free` is frozen in the candidate and bound in
 -- the digest. RackState.apply spends the bank instead of Stars (NoFreeEgg when none). An older server answers the price-0
 -- request PriceChanged and charges nothing.
+-- The Pal Egg: `egg` "pal" (RackState.Eggs.pal, switch pals): the price is this save's (PalEgg.price: 0 for the first), read
+-- here and again inside the write; `petId` is "pip" (always owned); the record's item is the pal's account id.
 -- frozen (optional, server-side only, slice R1): {glimmer} read once by the caller, so the announce's odds read
 -- (HatchAnnounceHost.rackBefore) and this candidate see one rack_glimmer value; nil reads the switch here.
 function Hatching.rackEgg(handle, egg, request, frozen)
@@ -1696,12 +1699,14 @@ function Hatching.rackEgg(handle, egg, request, frozen)
 		-- Beta 54 note 5 (architect review 1): the Toy Colour Egg folds into the daily Toy Egg; a new request is refused
 		-- (no charge) while toy_daily is on, a saved one (RackState.find above) or a resumed one still answers.
 		if egg == "toycolour" and DailyRack.on("toydaily") then return false, "NotReady" end
+		-- The Pal Egg opens once the Welcome round is done and a pal's art is in this place (the snapshot's own rule)
+		if egg == "pal" and not PalEggState.open(handle.state) then return false, "NotReady" end
 		if free and bank == nil and not DailyEgg.on() then return false, "NotReady" end
 		if bank == "days" and not Onboard.on("days") and not DaysState.canSpend(handle.state, egg) then return false, "NotReady" end
 		-- slice 10: a banked Friend Egg stays spendable with `invitereward` off (never stranded); none banked: NotReady
 		if bank == "friend" and not Onboard.on("invitereward") and not require(script.Parent.InviteState).canSpend(handle.state) then return false, "NotReady" end
 		if day ~= DailyRack.today(handle.adapter.now()) then return false, "DayChanged" end
-		if not free and price ~= RackState.price(egg) then return false, "PriceChanged" end
+		if not free and price ~= RackState.price(egg, handle.state) then return false, "PriceChanged" end
 		local current = RackState.selectionMode(handle.restricted)
 		if mode ~= current then return false, "PolicyChanged" end
 		candidate = table.freeze({ op = op, egg = egg, petId = petId, day = day, price = price, mode = mode, poolKey = poolKey,
@@ -1793,6 +1798,10 @@ function Hatching.rackPublic(handle)
 	local public = RackState.public(state, DailyRack.today(handle.adapter.now()), isRestricted(handle), statPet(handle) or "pip", pets)
 	-- NEW until tapped (PLAN-ONE-ENTRY B): the saved list, oldest first, minus the keys tapped this session.
 	public.fresh = Fresh.remove(Fresh.read(state.rack), handle.freshSeen or {})
+	-- The Pal Egg (pals): its view (PalEgg.view) once the Welcome round is done and a pal is ready; no key otherwise.
+	if DailyRack.on("pals") and PalEggState.open(state) then
+		public.pal = PalEggState.public(state, public.mode, public.broken)
+	end
 	return public
 end
 

@@ -12,7 +12,7 @@ Cards.Feature="infocard"
 Cards.MinFacts,Cards.MaxFacts=2,4
 -- Every egg that can be on the Hatch eggs list (EggHatchView's liveOrder with the rack tiles, RackShop.order).
 -- paint: the colour system (rack_colours); name: the Names Egg (beta 57, RackShop.NamesTile).
-Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat","paint","name"})
+Cards.EggOrder=table.freeze({"toy","toycolour","outfit","look","deck","stat","paint","name","pal"})
 -- Things to do, in the brief's order (section 5). ThingsPage.InfoOrder is this list.
 Cards.ThingOrder=table.freeze({"gift","deck","customize","dress","stats","dash","park","finds","quests","book","style"})
 -- The garden's activities stand on grass in their hero window; the deck's, the book's and the closet's on a floor.
@@ -50,7 +50,8 @@ end
 --       tile in gift mode), left (toys not owned yet), charms (charms still missing), pity (StatEggCatalog.PityAt),
 --       restricted (paid random items restricted), next ("Next: ..." for a restricted player), shell, daily (the Toy
 --       Egg is the daily Toy Egg: toy_daily). The Names Egg: left (pieces still to find), restricted (fixed mode),
---       (beta 62's refund is gone: beta (63) row 8, a repeat gives nothing back)}
+--       (beta 62's refund is gone: beta (63) row 8, a repeat gives nothing back)}. The Pal Egg: price 0 (the first
+--       pal), all (every pal found).
 function Cards.egg(id,ctx)
 	ctx=type(ctx)=="table"and ctx or {}
 	local price=if ctx.free then {icon="star",text=get("info.free")}else fact("star","info.price",{price=count(ctx.price)or 0})
@@ -103,6 +104,12 @@ function Cards.egg(id,ctx)
 		add(fact("egg","info.egg.stat.per"));add(price);add(fact("bars","info.egg.stat.xp"))
 		-- the random mode's Feast promise; a restricted player's cycle is its own (the Next line says what comes)
 		if not restricted and count(ctx.pity)then add(fact("trophy","info.egg.stat.feast",{count=count(ctx.pity)}))end
+	elseif id=="pal"then
+		-- the Pal Egg: price 0 is the first pal; `all`: none left to find
+		local first=ctx.free~=true and count(ctx.price)==0
+		add(fact("paw","info.egg.pal.per"));add(fact("sparkle","info.egg.pal.never"))
+		if ctx.all==true then status={text=get("info.egg.pal.all")}
+		else add(if first then fact("star","info.egg.pal.first")else price);add(fact("bars","info.egg.pal.price"))end
 	else
 		return nil
 	end

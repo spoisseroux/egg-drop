@@ -169,8 +169,17 @@ function Hub.petCards(state,activeId)
     nest=Hub.palNest(state,petId)})
   end
  end
+ -- The Pal Egg (pals-2026-12-26): the pals still in it, last, as silhouettes (`palEgg`: nothing to adopt, follow or name).
+ -- Only while the snapshot sells the egg; an owned pal is one of the cards above either way.
+ local egg=state and type(state.rack)=="table"and state.rack.pal or nil
+ for _,item in ipairs(if type(egg)=="table"and type(egg.items)=="table"then egg.items else {})do
+  local pet=type(item)=="table"and Pets.byId[item.id]or nil
+  if pet and Pets.isActive(pet)and not Eggs.isOwned(mask,pet.id)then table.insert(cards,{id=pet.id,name=pet.name,palEgg=true})end
+ end
  return cards
 end
+-- Pure: a card whose pet is not yours (an adopt card or a Pal Egg silhouette).
+function Hub.unowned(card)return type(card)=="table"and(card.adopt==true or card.palEgg==true)end
 -- Batch 2 lane A, pet slots part A (FABLE-BRIEFS-2 7.1; PLAN-2 "Pet slots part A"): snapshot-driven. `public.pals` is only
 -- there while Alive `pal_page` is on ({gone = {petId...}, goodbye = the save may say goodbye (graduated)}); without it the
 -- page is exactly as before. Hub.guestShown(petId) (RoomView sets it) says whether a garden guest wears that pal now.
@@ -178,7 +187,15 @@ Hub.guestShown=nil
 Hub.palAudio=nil -- RoomView: its BoardAudio (the goodbye's coo and chime)
 -- The pure rules live in PalChips (the PalServer spec loads them without the hub's screens).
 local PalChips=require(script.Parent.PalChips)
-Hub.pals,Hub.chip,Hub.canGoodbye=PalChips.pals,PalChips.chip,PalChips.canGoodbye
+Hub.pals=PalChips.pals
+-- (a silhouette has no chip, no goodbye, and never counts as another pal here)
+function Hub.chip(card,...)return if type(card)=="table"and card.palEgg then nil else PalChips.chip(card,...)end
+function Hub.canGoodbye(cards,card,...)
+ if type(card)=="table"and card.palEgg then return false end
+ local here={}
+ for _,c in ipairs(cards or {})do if not c.palEgg then table.insert(here,c)end end
+ return PalChips.canGoodbye(here,card,...)
+end
 function Hub:inGarden(petId)
  if type(Hub.guestShown)~="function"then return false end
  local ok,yes=pcall(Hub.guestShown,petId)
@@ -344,7 +361,7 @@ end
 function Hub:cards()
  local cards=Hub.petCards(self.ctx.state,self.ctx.activeId)
  -- Assign mode (a receipt's "Use now") lists only pets you own.
- if self.assign then for i=#cards,1,-1 do if cards[i].adopt then table.remove(cards,i)end end end
+ if self.assign then for i=#cards,1,-1 do if Hub.unowned(cards[i])then table.remove(cards,i)end end end
  return cards
 end
 -- Beta 56 (PLAN-ONE-ENTRY C): the Toys row's roll-up dot (LOOK-ONE-ENTRY 2: 10 px, top right, 4 px in, no count): any
@@ -383,14 +400,18 @@ function Hub:buildWell(parent,x,y,w,h)
  local world=Kit.node("WorldModel",viewport,{});local camera=Kit.node("Camera",viewport,{FieldOfView=30})
  viewport.CurrentCamera=camera
  viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-  if self.viewport==viewport and self.visual and self.visualPet then self.cameraKey=nil;self:paintPreview(self.visualPet)end
+  if self.viewport==viewport and self.visual and self.visualPet then self.cameraKey=nil;self:paintPreview(self.visualPet,self.previewDark)end
  end)
  if self.visual then self.visual:destroy();self.visual=nil end
  self.viewport,self.world,self.camera,self.cameraKey=viewport,world,camera,nil
  return well
 end
-function Hub:paintPreview(petId)
+-- dark: a pal not found yet, its outline only (the card's headshot does the same).
+function Hub:paintPreview(petId,dark)
  if not self.world or not self.visible then return end
+ self.previewDark=dark==true
+ self.viewport.ImageColor3=if dark then Headshot.LockedTint else Color3.new(1,1,1)
+ self.viewport.ImageTransparency=if dark then Headshot.LockedTransparency else 0
  local appearance=self:appearanceOf(petId)
  if not self.visual or self.visualPet~=petId then
   if self.visual then self.visual:destroy()end
@@ -665,20 +686,21 @@ function Hub:buildSelector(body,W,H,phone)
   local side=cardH-20
   local swatch=Kit.frame(b,"Swatch","well",UDim2.fromOffset(10,10),UDim2.fromOffset(side,side),10);Kit.stroke(swatch)
   swatch.ClipsDescendants=true
-  local appearance=if card.adopt then nil else self:appearanceOf(card.id)
-  local backdrop=if card.adopt then Kit.color("tray")else Headshot.backdrop(card.id,appearance)
-  Kit.paint(swatch,"BackgroundColor3",function()return if card.adopt then Kit.color("tray")else backdrop end)
+  local unowned=Hub.unowned(card)
+  local appearance=if unowned then nil else self:appearanceOf(card.id)
+  local backdrop=if unowned then Kit.color("tray")else Headshot.backdrop(card.id,appearance)
+  Kit.paint(swatch,"BackgroundColor3",function()return if unowned then Kit.color("tray")else backdrop end)
   local paw=Kit.icon(swatch,"paw",math.floor(side*.5),"soft");paw.AnchorPoint=Vector2.new(.5,.5);paw.Position=UDim2.fromScale(.5,.5)
-  if card.adopt then
+  if unowned then
    local lock=Kit.icon(b,"lock",14,"soft");lock.Name="Lock";lock.AnchorPoint=Vector2.new(1,1);lock.Position=UDim2.fromOffset(10+side-3,10+side-3);lock.ZIndex=swatch.ZIndex+4
   end
   self.headshots=self.headshots or {}
-  table.insert(self.headshots,{holder=swatch,paw=paw,petId=card.id,appearance=appearance,locked=card.adopt==true})
+  table.insert(self.headshots,{holder=swatch,paw=paw,petId=card.id,appearance=appearance,locked=unowned})
   local tx=10+side+12
   local nameLabel=txt(b,"Name",card.name,"text",tx,cardH/2-20,cardW-tx-8,20,{TextSize=if phone then 14 else 16,TextTruncate=Enum.TextTruncate.AtEnd,AutoLocalize=false})
   local status=txt(b,"Label","","soft",tx,cardH/2+2,cardW-tx-8,18,{Name="Status",TextSize=12})
   -- Slice G2 (FABLE-BRIEFS 1.4): five leaf pips under the name, filled to the pet's stage (no public.grow: none)
-  if not card.adopt then pcall(require(script.Parent.GrowClient).cardPips,b,tx,cardH/2+21,self.ctx.state,card.id)end
+  if not unowned then pcall(require(script.Parent.GrowClient).cardPips,b,tx,cardH/2+21,self.ctx.state,card.id)end
   self.cardButtons[index]={id=card.id,button=b,stroke=stroke,name=nameLabel,status=status}
   b.Activated:Connect(function()
    if self.cardIndex==index then self:act()else self:focusCard(index);Kit.boing(b)end
@@ -786,6 +808,7 @@ function Hub:refresh()
    local text=if following then "FOLLOWING"elseif self.assign then "CHOOSE"else "FOLLOW"
    local tone=if following then "accent"else "soft"
    if card and card.adopt then text,tone=UICopy.get(if card.nest then "companions.adopt.nestStatus"elseif card.free then "v2.adopt.freeStatus"else "v2.adopt.status",{price=card.price}),"accent"end
+   if card and card.palEgg then text,tone=string.upper(UICopy.get("palEgg.card.status")),"soft"end
    -- batch 2 lane A: where each pal is (off: no public.pals, the words above)
    local pals=Hub.pals(self.ctx.state)
    local chip=card and Hub.chip(card,self.ctx.activeId,pals,self:inGarden(card.id))
@@ -822,7 +845,7 @@ function Hub:paintSelectorPane()
  self.focusPet=entry.id
  local card=self:cards()[self.cardIndex]
  -- An adopt card has no bond yet: no hearts until the pet is yours.
- local adopting=card~=nil and card.id==entry.id and card.adopt==true
+ local adopting=card~=nil and card.id==entry.id and Hub.unowned(card)
  if self.pips then self.pips.set(if adopting then nil else BondPips.info(self.ctx.state and self.ctx.state.bond,entry.id))end
  if self.heartChip then self.heartChip.set(if adopting then nil else Hub.heartLevel(self.ctx.state,entry.id))end
  local pet=Pets.byId[entry.id];local following=entry.id==self.ctx.activeId
@@ -834,6 +857,8 @@ function Hub:paintSelectorPane()
   local line,button,enabled=Hub.adoptPane(card,self.ctx.wallet,self.pendingAdopt~=nil,confirming,workspace:GetServerTimeNow())
   self.paneLine.Text=line;Kit.setText(self.action,button);Kit.setEnabled(self.action,enabled and not self.assign)
   Kit.setTappable(self.action,not card.free and not card.nest and not self.assign and self.pendingAdopt==nil and(self.ctx.wallet or 0)<card.price)
+ elseif card and card.id==entry.id and card.palEgg then
+  self.paneLine.Text=UICopy.get("palEgg.card.line");Kit.setText(self.action,UICopy.get("palEgg.card.button"));Kit.setEnabled(self.action,false)
  elseif self.assign then
   self.paneLine.Text=self.assign.line or("Use it on "..pet.name)
   Kit.setText(self.action,self.assign.button or "Choose");Kit.setEnabled(self.action,true)
@@ -847,7 +872,7 @@ function Hub:paintSelectorPane()
  -- Batch 2 lane A (off: no public.pals, nothing below changes the pane): "Bring along", the gone pal's outline line and
  -- "Welcome back", and the small "Say goodbye" under the stats.
  local pals=Hub.pals(self.ctx.state)
- if pals and card and card.id==entry.id and not card.adopt and not self.assign and not self.pendingFollow then
+ if pals and card and card.id==entry.id and not Hub.unowned(card)and not self.assign and not self.pendingFollow then
   local waiting=self.pendingPal~=nil and self.pendingPal.id==entry.id
   if pals.gone[entry.id]then
    self.paneLine.Text=UICopy.get("pal.gone",{name=(NameText.own(self.ctx.state,entry.id))})
@@ -867,7 +892,7 @@ function Hub:paintSelectorPane()
   self.paneGrow.Text=if okGrow and type(line)=="string"and not adopting then line else ""
  end
  self.root:SetAttribute("FocusedPet",entry.id)
- if self.visible then self:paintPreview(entry.id)end
+ if self.visible then self:paintPreview(entry.id,card~=nil and card.id==entry.id and card.palEgg==true)end
 end
 
 function Hub:focusRow(index,instant)
@@ -955,6 +980,7 @@ function Hub:act()
   end
   return self:sendAdopt(card)
  end
+ if card and card.id==entry.id and card.palEgg then return false end -- still in the Pal Egg
  if self.assign then
   local assign=self.assign;self.assign=nil
   local ok=assign.choose and assign.choose(entry.id)==true

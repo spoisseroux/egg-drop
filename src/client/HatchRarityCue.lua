@@ -49,6 +49,8 @@ function Policy.tier(kind,result)
   if k=="charm"then return lookTier.charm end
   return tier(Hues.Items[result.itemId])
  end
+ -- The Pal Egg's pals bring their own tier (PalEgg; a legendary pal is a Rare jackpot with its own stamp).
+ if kind=="companion"and result.palTier then return wearTier[result.palTier]or "Common"end
  if kind=="companion"then return if rarePets[result.petId]then "Rare"elseif basePets[result.petId]then "Common"else "Neutral"end
  -- v2 Stat Egg: the snack's size is its tier (Nibble Common, Snack Uncommon, Feast Rare).
  if kind=="stat"then return statTier[result.size]or "Neutral"end

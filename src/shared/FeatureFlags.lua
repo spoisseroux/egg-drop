@@ -139,7 +139,10 @@
 -- (stats.rounds 5 to 7) and a miss note, the Daily gets an opening note on round 5's card and a NEW! sticker and line on
 -- the picker until the first Daily is finished (snapshot dailyPlayed), and the first V's "Big one!" grows into three
 -- beats once (coach bit jackpotLearn). Nothing blocks input. false = exactly today: no moment, no bit sent.
-return table.freeze({DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,FirstSessionV4=true,ReturnVisit=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
+-- PalEgg (artifacts/pals-2026-12-26/PLAN.md): the build ceiling for the six pals and the Pal Egg (PalEgg.lua). Also needs the
+-- server's switch (RackConfig: rack_pals). false until the commit that adds the pals' mesh ids: no pet joins PetCatalog.active,
+-- no pal rig is loaded, no snapshot key, no tile. Read once at require (PetCatalog, PetRigDefinitions).
+return table.freeze({PalEgg=false,DeckLearn=true,DeckEasyAim=true,DeckHardAim=true,DeckDailyEgg=true,DeckPhoneText=true,DeckDaily=true,DeckBests=true,DeckStars=true,DeckAimGoals=true,DeckDirectHit=true,NestTuckClock=true,PetTrail=true,FirstHelloBonus=true,RoundTwoNudge=true,ToyPillCopy=true,CalmFirstDeck=true,TomorrowStrip=true,GardenTourCut=true,StarterBonus=true,FirstSessionFunnel=true,FirstSessionV4=true,ReturnVisit=true,SimCheck=false,DeckClientSim=true,DeckClientSimTesters=true,WelcomeClientSim=true,Features=false,DayNight=false,Park=true,TestFreshSaves=false,PseudoLocale=false,SecondPet=true,WeeklyShelf=true,
  DeckNetTicks=true,DeckNetStream=true,DeckNetRender=true,DeckNetDrop=true,DeckNetGhost=true,
  AliveSprings=true,AliveMenus=true,AliveClose=true,AliveWind=true,AliveLife=true,AliveScene=true,AliveSnack=true,AliveWindbed=true,
  -- AliveAsmr (ASMR-AND-SCALE-LOOK 1, 2): the ASMR hatch sounds and the vibration (HatchAsmr, Haptics); beta and Studio only.

@@ -91,6 +91,7 @@ end
 -- (the row's own kind when it has one: Deck plate / ball, Paint colour / mat / charm), else `default`.
 function Announce.fromView(view,id,default)
 	if type(view)~="table"or type(id)~="string"or view.mode~="random"then return nil end
+	if view.egg=="pal"then return nil end -- the Pal Egg says nothing in chat in its first build (pals PLAN.md, architect review)
 	local total=tonumber(view.total)
 	if not finite(total)or total<=0 then return nil end
 	local function hit(row,rarity)

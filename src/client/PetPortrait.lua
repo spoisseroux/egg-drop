@@ -80,7 +80,8 @@ end
 function Portrait.create(parent,pet,unit,position,z,locked,appearance)
  local colors,color,definition=colorsFor(pet,locked,appearance)
  -- An earned pet without its own sprite yet (Blip, overnight 2026-11-14) borrows the Bear's rows in its own colours.
- local rows=sprites[pet.id]or sprites.pip
+ -- So do the Pal Egg's pals, whose ids' own rows are the old babies'.
+ local rows=if definition and definition.fitFrom then sprites.pip else sprites[pet.id]or sprites.pip
  local sprite=Art.pixels(parent,"Portrait",rows,colors,unit,position,z)
  sprite.AnchorPoint=Vector2.new(.5,.5)
  local slots={};local nodes=sprite:GetChildren();local index=0

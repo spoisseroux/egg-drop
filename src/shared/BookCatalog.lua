@@ -28,6 +28,7 @@ local Park=require(Shared.ParkActivities)
 -- Customization Egg (slice 5, plan 2026-11-16 §5.6): finish jars on the Toys & finishes page,
 -- and a Charms page.
 local LookEgg=require(Shared.LookEggCatalog)
+local PalEgg=require(Shared.PalEgg)
 local Charms=require(Shared.PetCharmCatalog)
 
 local Book={Version=1}
@@ -44,7 +45,11 @@ Book.MaxBit=30 -- LifetimeState caps `found` at 2^31-1 (architect change 4).
 Book.PetsPageMin=2
 -- Customization Egg (slice 5): "charms" follows "toys"; its milestone ids ("charms.25" ...) are
 -- new and never reused. The Toys page keeps its id ("toys.25" ...) and is named Toys & materials (v816).
-Book.PageOrder=table.freeze(if #Pets.active>=Book.PetsPageMin
+-- The Pal Egg's pals never count (pals-2026-12-26 architect review 2): a page that grew would drop below milestones a save
+-- has reached and not claimed, so they would vanish. They are uncounted `extras` on the Pets page.
+local countedPets,palPets={},{}
+for _,pet in ipairs(Pets.active)do table.insert(if PalEgg.isPal(pet.id)then palPets else countedPets,pet)end
+Book.PageOrder=table.freeze(if #countedPets>=Book.PetsPageMin
 	then {"balls","faceplates","wardrobe","toys","charms","pets","discoveries"}
 	else {"balls","faceplates","wardrobe","toys","charms","discoveries"})
 local names={balls="Balls",faceplates="Faceplates",wardrobe="Wardrobe",toys="Toys & materials",charms="Charms",pets="Pets",discoveries="Discoveries"}
@@ -202,7 +207,7 @@ do
 end
 do
 	local items={}
-	for _,pet in ipairs(Pets.active)do
+	for _,pet in ipairs(countedPets)do
 		-- Recolour variants never count (SYSTEMS-SCOPE 8 #4): each weekly variant would
 		-- move 100% further away. Base items only. `math.huge` lists every released row, so
 		-- the page never depends on the clock.
@@ -256,8 +261,15 @@ do
 end
 do
 	local items={}
-	for _,pet in ipairs(Pets.active)do table.insert(items,{id=pet.id,name=pet.name})end
-	page("pets",items,function(state,item)return Eggs.isOwned(state.inventoryMask or 0,item.id)end)
+	for _,pet in ipairs(countedPets)do table.insert(items,{id=pet.id,name=pet.name})end
+	-- extras: {id, name, pal=true}, in no total, percent or milestone (nil when there are none).
+	local extras=nil
+	if #palPets>0 then
+		extras={}
+		for _,pet in ipairs(palPets)do table.insert(extras,table.freeze({id=pet.id,name=pet.name,pal=true}))end
+		table.freeze(extras)
+	end
+	page("pets",items,function(state,item)return Eggs.isOwned(state.inventoryMask or 0,item.id)end,{extras=extras})
 end
 do
 	local items={}

@@ -33,7 +33,7 @@ end
 function Follow.bob(visual, reduced)
 	if reduced then return 0 end
 	local phase = visual.gaitPhase or 0
-	local amount = if visual.petId == "puddle" then Follow.BobOvelle else Follow.Bob
+	local amount = if visual.petId == "puddle" and not (visual.definition and visual.definition.fitFrom) then Follow.BobOvelle else Follow.Bob
 	local scamper = if (visual.travelSpeed or 0) > Follow.ScamperSpeed then Follow.ScamperBob else 1
 	return require(script.Parent.PetHop).walkBob(phase, amount, scamper, visual.gaitWeight or 0)
 end

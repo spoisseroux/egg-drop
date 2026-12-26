@@ -20,6 +20,7 @@
 --   toys          every ToyCatalog toy into toyUnlocks, and every ToySkins colour into rack.toy.owned (none worn)
 --   name pieces   every NameCatalog piece into names.owned (NameState.OwnedStored 256)
 --   the Bunny     the earned pet's ownership bit (EarnedPets, while it is enabled in this build)
+--   the pals      every Pal Egg pal whose art is in this place (PalEgg.enabled and ready), their closets too
 --   Stars         not granted: `/stars N` already sets the balance (0..100000).
 -- Monotonic only: nothing owned is removed, nothing worn or equipped changes, raised facts never go down.
 --
@@ -42,6 +43,7 @@ local NameCatalog=require(Shared.NameCatalog)
 local Pets=require(Shared.PetCatalog)
 local Eggs=require(Shared.EggCatalog)
 local EarnedPets=require(Shared.EarnedPets)
+local PalEgg=require(Shared.PalEgg)
 local Rack=require(script.Parent.RackState)
 local Guard=require(script.Parent.HatchGuard)
 local BallState=require(script.Parent.BallThemeState)
@@ -115,6 +117,7 @@ function Unlock.targets()
 	t.skins=table.clone(Skins.Order)
 	t.names={};for _,piece in ipairs(NameCatalog.Pieces)do table.insert(t.names,piece.id)end
 	t.earned={};for _,id in ipairs(EarnedPets.Order)do if EarnedPets.enabled(id)then table.insert(t.earned,id)end end
+	t.pals=if PalEgg.enabled()then PalEgg.readyIds()else {}
 	return t
 end
 -- Every wearable id a pet can own in this build (rows, recolours, weekly picks, egg-only bases), in catalogue order.
@@ -161,10 +164,13 @@ function Unlock.apply(state)
 	local got,skipped={},{}
 	local function note(key,a,s)got[key]=(got[key]or 0)+a;if s>0 then skipped[key]=(skipped[key]or 0)+s end end
 
-	-- The Bunny first, so her closet is filled below.
+	-- The Bunny and the pals first, so their closets are filled below.
 	local mask=state.inventoryMask
 	for _,petId in ipairs(t.earned)do
 		if not Eggs.isOwned(mask,petId)then mask=bit32.bor(mask,Eggs.bit(petId));note("pets",1,0)end
+	end
+	for _,petId in ipairs(t.pals)do
+		if not Eggs.isOwned(mask,petId)then mask=bit32.bor(mask,Eggs.bit(petId));note("pals",1,0)end
 	end
 	state.inventoryMask=mask
 
@@ -268,13 +274,17 @@ function Unlock.coverage(state)
 	out.wearables={have,of}
 	local pets=0;for _,id in ipairs(t.earned)do if Eggs.isOwned(state.inventoryMask,id)then pets+=1 end end
 	out.earnedPets={pets,#t.earned}
+	if #t.pals>0 then
+		local pals=0;for _,id in ipairs(t.pals)do if Eggs.isOwned(state.inventoryMask,id)then pals+=1 end end
+		out.pals={pals,#t.pals}
+	end
 	return out
 end
 function Unlock.describe(state)
 	local c=Unlock.coverage(state)
 	local parts={}
-	for _,key in ipairs({"balls","plates","wearables","colours","finishes","charms","toys","skins","names","earnedPets"})do
-		table.insert(parts,key.." "..c[key][1].."/"..c[key][2])
+	for _,key in ipairs({"balls","plates","wearables","colours","finishes","charms","toys","skins","names","earnedPets","pals"})do
+		if c[key]then table.insert(parts,key.." "..c[key][1].."/"..c[key][2])end
 	end
 	return table.concat(parts,", ")
 end

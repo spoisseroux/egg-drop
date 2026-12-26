@@ -43,9 +43,20 @@ def lua_definition(species: str) -> str:
             "-- named in inheritFromBear; anchorDeltaFromBear and earPose are read by PetAttachments / GardenPetVisual.\n" + body)
 
 
+def check_import(species: str, parts: dict) -> None:
+    """Studio's readback against the exported sizes and centres: catches a wrong scale, a swapped piece and a mirrored import."""
+    manifest = json.loads((SOURCE / "pals-export" / f"{species}-export-manifest.json").read_text(encoding="utf-8"))
+    for item in manifest["objects"]:
+        part, (sx, sy, sz), (cx, cy, cz) = parts[item["name"]], item["sizeBlender"], item["centerBlender"]
+        for what, got, want in (("size", part["ms"], (sx, sz, sy)), ("position", part["pos"], (-cx, cz, cy))):
+            off = max(abs(g - w * 100) for g, w in zip(got, want))
+            assert off <= 1, f"{item['name']}: {what} {got} is {off:.1f} off the export's {[round(w * 100, 1) for w in want]} (scale or mirror)"
+
+
 def template(species: str, data: dict) -> str:
     cap, tex, parts = species.capitalize(), data["textures"], data["pets"][species]["parts"]
     assert {f"{cap}__{n}" for n in bunny.BUNNY_PIECES} == set(parts), f"{species}: import pieces differ"
+    check_import(species, parts)
     out = [f"    <Item class=\"Model\" referent=\"Pal{cap}\">\n      <Properties>\n        <string name=\"Name\">{cap}</string>\n"
            "      </Properties>\n", bunny.origin(f"Pal{cap}Origin")]
     for index, name in enumerate(bunny.BUNNY_PIECES):

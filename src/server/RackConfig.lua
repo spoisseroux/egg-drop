@@ -8,7 +8,8 @@
 -- Slice 2 (ROTATION-2-BRIEF 4): rack_toys, rack_deck, rack_wings (missing = on; each also needs daily_rack).
 -- Beta 54 note 5: toy_daily, the daily Toy Egg (missing = on; needs rack_toys).
 -- Slice R1: rack_glimmer, the Paint Egg's Glimmer row (missing = ON since 2026-12-26, Spencer OK'd 1 in 500; needs rack_colours).
--- Owner chat on the beta and in Studio: /rack <rack|lookdaily|looknopity|toys|deck|wings|toydaily|all> <on|off|clear>,
+-- The Pal Egg: rack_pals (missing = on; needs daily_rack and the build flag FeatureFlags.PalEgg).
+-- Owner chat on the beta and in Studio: /rack <rack|lookdaily|looknopity|toys|deck|wings|toydaily|pals|all> <on|off|clear>,
 -- this server only.
 local Rack=require(game:GetService("ReplicatedStorage").Shared.DailyRack)
 local Publisher=require(script.Parent.AliveConfig)

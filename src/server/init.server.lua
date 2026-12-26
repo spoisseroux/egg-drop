@@ -3357,7 +3357,7 @@ nurseryRequest.OnServerEvent:Connect(function(player, action, value, revision)
 		if not called then warn("[DailyRack] "..tostring(ok));ok,reason,record=false,"Unavailable",nil end
 		if ok and reason=="Saved"and type(record)=="table"then
 			-- the daily Toy Egg's Stars-spent label is "ToyEgg" (the flat Toy Egg's was "toyBuy")
-			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg",toy="ToyEgg",paint="PaintEgg"}
+			local names={outfit="OutfitEgg",toycolour="ToyColourEgg",deck="DeckEgg",toy="ToyEgg",paint="PaintEgg",pal="PalEgg"}
 			-- Weekly Daily egg: a free pull is its own label and never Stars spent (the wallet does not move). Read from the
 			-- committed record (rack.last.free), never the request: a resumed paid op is never logged as a free one.
 			local freePull=record.free==true

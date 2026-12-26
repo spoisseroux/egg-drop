@@ -39,6 +39,24 @@ do
  end
  definitions.blip=bunny
 end
+-- The Pal Egg (PalEgg.enabled; artifacts/pals-2026-12-26/PLAN.md): the six dormant account ids render the pals' own rigs,
+-- which wear the Bear's attachment meshes as the Bunny does and keep their own palette (PetBaseColors `ownPalette`). Off:
+-- no pal rig is loaded and the old babies' definitions stay.
+do
+ local PalEgg=require(script.Parent.PalEgg)
+ if PalEgg.enabled()then
+  for _,row in ipairs(PalEgg.Rows)do
+   local rig=require(script.Parent["Pal"..row.template.."Rig"])
+   for _,key in ipairs(rig.inheritFromBear or {})do
+    if rig[key]==nil then rig[key]=definitions.pip[key]end
+   end
+   rig.ownPalette=true
+   -- The Dragon's own meshes have horns and wings: its grown ones are earned, saved and counted but not drawn.
+   if row.id=="eclipse_orbit"then rig.undrawnFeatures=table.freeze({horns=true,wings=true})end
+   definitions[row.id]=rig
+  end
+ end
+end
 local neutral=require(script.Parent.PetBaseColors)
 for _,definition in pairs(definitions)do
  neutral.applyDefinition(definition)

@@ -11,7 +11,8 @@ function Palette.original(petId)
  if not source then return nil end
  local result={};for role,hex in pairs(source)do result[role]=Color3.fromHex(hex)end
  if not def then result.face=Color3.fromHex("#392846");result.mouth=result.face;result.ivory=Color3.fromHex("#FFF6E9");result.blush=Color3.fromHex("#F4D2F5")end
- result.body=BaseColors.body;result.secondary=BaseColors.secondary
+ -- The Pal Egg's pals (`ownPalette`) hatch in their own colours; dyes and worn colours go over them as on any pet.
+ if not(def and def.ownPalette)then result.body=BaseColors.body;result.secondary=BaseColors.secondary end
  return result
 end
 local function linear(c)return if c<=.04045 then c/12.92 else ((c+.055)/1.055)^2.4 end

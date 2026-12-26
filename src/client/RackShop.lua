@@ -13,6 +13,8 @@
 --              Toy Egg's own tile in place (tile id "toy", so the gift chain's pointer is unchanged) and the Toy Colour
 --              Egg's tile goes (it folds in). "toy" is a rack tile only while the snapshot carries `toyEgg`: isTile(id,
 --              state) needs the snapshot.
+--   pal        public.rack.pal  (the Pal Egg, artifacts/pals-2026-12-26/PLAN.md): one new pal per egg, first on the list; a
+--              tile only while its view is there. Its price is by pals owned, 0 for the first; it is never a banked egg.
 -- No egg on a call = the Outfit Egg, exactly as slice 1.
 -- Pure first (scripts/RackShop.spec.lua, RackShop2.spec.lua): the tiles, the request and its id, the answers, the odds
 -- rows, the Today's picks sheet's cards (wearable, toy, plate, ball), the Paint Egg's odds under look_daily /
@@ -24,6 +26,7 @@ local OddsText=require(Shared:WaitForChild("OddsText"))
 local Copy=require(Shared:WaitForChild("UICopy"))
 local Wear=require(Shared:WaitForChild("WearableCatalog"))
 local LookEgg=require(Shared:WaitForChild("LookEggCatalog"))
+local PalEgg=require(Shared:WaitForChild("PalEgg"))
 local Rack={}
 Rack.Egg="outfit"
 Rack.Tile="outfit"   -- the Outfit Egg's Hatch eggs tile id
@@ -39,7 +42,7 @@ Rack.Live=table.freeze({phone=10,desktop=12}) -- previews on cards at once (beta
 -- The eggs, in tile order. Words are UICopy keys: name (the tile), title (the sheet), label / line (the pane's odds),
 -- rest / restButton (every pick owned), full / fullButton (the closet or shelf at its cap), done (a RackDone answer),
 -- use (the reveal's key) and worn (its toast). shell: the machine's drop; press: the buy action that cranks it.
-Rack.Tiles=table.freeze({"outfit","toycolour","deck","toy","paint"})
+Rack.Tiles=table.freeze({"outfit","toycolour","deck","toy","paint","pal"})
 Rack.Kinds=table.freeze({
 	outfit=table.freeze({name="hatch.egg.outfit.name",title="rack.title",label="rack.label",line="rack.line",rest="rack.rest",
 		restButton="rack.restButton",full="rack.answer.full",fullButton="rack.full",done="rack.answer.done",use="rack.reveal.wear",
@@ -57,13 +60,17 @@ Rack.Kinds=table.freeze({
 	paint=table.freeze({name="hatch.egg.paint.name",title="colours.egg.title",label="colours.egg.label",line="colours.egg.line",
 		rest="colours.egg.rest",restButton="colours.egg.restButton",full="colours.egg.full",fullButton="colours.egg.fullButton",
 		done="colours.egg.rest",use="colours.reveal.use",worn="colours.reveal.worn",shell="Hue",press="lookBuy",field="paint"}),
+	-- The Pal Egg, public.rack.pal: never full; the reveal is PalReveal's (GiftStage hands it over), its button is Meet.
+	pal=table.freeze({name="hatch.egg.pal.name",title="palEgg.title",label="palEgg.label",line="palEgg.line",rest="palEgg.rest",
+		restButton="palEgg.restButton",full="palEgg.rest",fullButton="palEgg.restButton",done="palEgg.rest",use="hatch.egg.pal.name",
+		worn="palEgg.saved",shell="Hue",press="lookBuy",field="pal"}),
 })
 -- Is `id` a rack tile in this snapshot (architect review 6: every caller passes `state`)? "toy" is one only while the
 -- snapshot carries the daily Toy Egg (`rack.toyEgg`); without it, "toy" is the flat Toy Egg. The others are rack eggs
--- by id (their tiles only show while their views are there: Rack.tiles).
+-- by id (their tiles only show while their views are there: Rack.tiles). "pal" too only while its view is there.
 function Rack.isTile(id,state)
 	if type(id)~="string"or Rack.Kinds[id]==nil then return false end
-	if id=="toy"then return Rack.eggView(state,"toy")~=nil end
+	if id=="toy"or id=="pal"then return Rack.eggView(state,id)~=nil end
 	return true
 end
 local function kindOf(egg)return if type(egg)=="string"and Rack.Kinds[egg]then egg else Rack.Egg end
@@ -112,6 +119,33 @@ function Rack.price(state,egg)
 	local v=Rack.eggView(state,egg)
 	return v and tonumber(v.price)or nil
 end
+-- The Pal Egg is on sale at price 0 now (the first pal is free): its FREE sticker. Not a bank (Rack.freeBank never names it).
+function Rack.palFree(state)
+	local v=Rack.eggView(state,"pal")
+	return v~=nil and v.rest~=true and v.broken~=true and state.rack.broken~=true and tonumber(v.price)==0
+end
+-- How many pals the egg gives in all: the ones left in it and the ones owned.
+function Rack.palTotal(view)
+	return if type(view)=="table"and type(view.items)=="table"then #view.items+(tonumber(view.owned)or 0)else 0
+end
+-- "6/6" once the egg has nothing left to give, else nil (also for a rack that is only resting).
+function Rack.palFound(state)
+	local view=Rack.eggView(state,"pal")
+	if not view or view.rest~=true or #view.items>0 then return nil end
+	local total=Rack.palTotal(view)
+	return total.."/"..total
+end
+-- May this snapshot's Pal Egg pick itself in Hatch eggs (architect review)? Only its free first pal, for a save that has
+-- graduated (TeachMarks `done`: never in the first session), and never over a gift egg, a hatch or a save.
+function Rack.palAim(state,gift)
+	if gift~=nil or type(state)~="table"or state.lastHatch~=nil or state.status=="Busy"then return false end
+	return Rack.palFree(state)and require(script.Parent.HatchThree).graduated(state)
+end
+-- The guarantee line: "Always a new pal. All 6 in 6 eggs."
+function Rack.palLine(view)
+	local count=Rack.palTotal(view)
+	return if count>1 then Copy.get("palEgg.line",{count=count})else Copy.get("palEgg.lineOne")
+end
 -- Owns a toy (the Toy Colour Egg's tile, ROTATION-2-BRIEF 4)? Any known toy unlocked, the "none" default aside.
 function Rack.ownsToy(state)
 	local unlocks=type(state)=="table"and state.toyUnlocks or nil
@@ -140,6 +174,7 @@ function Rack.tiles(state)
 	if Rack.eggView(state,"deck")and Rack.namesReady(state)then table.insert(out,"deck")end
 	if daily then table.insert(out,"toy")end
 	if Rack.eggView(state,"paint")then table.insert(out,"paint")end
+	if Rack.eggView(state,"pal")then table.insert(out,"pal")end
 	return out
 end
 -- ── The weekly Daily egg (Fable WEEKLY-DAILY-EGG "Revised 12-03"; FeatureFlags.DeckDailyEgg) ───────────────────────
@@ -220,7 +255,7 @@ function Rack.dailyRow(state,gift)return if Rack.dailyOffer(state,gift)then Copy
 function Rack.keepLook(state)return type(state)=="table"and state.pendingHueResult~=nil end
 -- The Hatch eggs list (`base`, EggHatchView's liveOrder) with this snapshot's rack tiles: the Outfit Egg before the
 -- Paint Egg (slice 1), the Toy Colour Egg right after the Toy Egg, the Deck Egg after the Paint Egg (before the Snacks).
-Rack.New=table.freeze({toycolour=true,deck=true,paint=true,name=true}) -- tiles that wear the client-local "New" dot until first opened
+Rack.New=table.freeze({toycolour=true,deck=true,paint=true,name=true,pal=true}) -- tiles that wear the client-local "New" dot until first opened
 -- The rack's part of the list (below, Rack.order adds the Names Egg after it).
 local function rackOrder(base,state)
 	local tiles=Rack.tiles(state)
@@ -242,6 +277,8 @@ local function rackOrder(base,state)
 	after("deck",if table.find(order,"look")then "look"else "paint",1)
 	-- the daily Toy Egg takes the Toy Egg's own place (the same tile id); a list without it gets it first
 	if table.find(tiles,"toy")and not table.find(order,"toy")then table.insert(order,1,"toy")end
+	-- the Pal Egg leads the list
+	if table.find(tiles,"pal")then table.insert(order,1,"pal")end
 	return order
 end
 
@@ -378,6 +415,7 @@ function Rack.pickName(egg,petId,id,fallback)
 		return if type(fallback)=="string"and fallback~=""then fallback else tostring(id)
 	end
 	if type(fallback)=="string"and fallback~=""then return fallback end
+	if egg=="pal"then return if PalEgg.isPal(id)then PalEgg.byId[id].name else tostring(id)end
 	if egg=="paint"then
 		local Colours=shared("ColourCatalog")
 		return if Colours then Colours.name(id)else tostring(id)
@@ -387,8 +425,10 @@ function Rack.pickName(egg,petId,id,fallback)
 	return(row and row.name)or tostring(id)
 end
 -- Slice R1 (architect row 4): a rarity text this build does not know reads as legendary; no rarity at all is common.
-function Rack.rarityName(rarity)
+-- A pal's Legendary is its own word (a legendary item reads "Sparkle").
+function Rack.rarityName(rarity,egg)
 	local known=if Rack.Rank[rarity]then rarity elseif type(rarity)=="string"and rarity~=""then "legendary"else "common"
+	if egg=="pal"and known~="glimmer"then return Copy.get("palEgg.rarity."..known)end
 	return Copy.get("rack.rarity."..known)
 end
 
@@ -435,7 +475,8 @@ function Rack.action(state,egg,gift)
 	if rack.broken==true or view.broken==true then return {text=Copy.get("rack.notReady"),enabled=false}end
 	local dailyBanked=if egg==Rack.DailyTile and not gift then Rack.dailyBanked(state)else 0
 	local banked=dailyBanked+(if not gift then Rack.daysBanked(state,egg)+Rack.friendBanked(state,egg)else 0)
-	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=Copy.get(K.rest),
+	-- (the Pal Egg's odds block already says "You found them all!": no second line)
+	if view.rest==true then return {text=Copy.get(K.restButton),enabled=false,note=if egg~="pal"then Copy.get(K.rest)else nil,
 		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.wait")else nil}end
 	if view.full==true then return {text=Copy.get(K.fullButton),enabled=false,note=Copy.get(K.full),
 		promise=if dailyBanked>0 then Copy.get("deck.daily.egg.saved")else nil}end
@@ -449,6 +490,8 @@ function Rack.action(state,egg,gift)
 		return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,promise=if daysOnly then nil else Copy.get("deck.daily.egg.from"),
 			note=if banked>=2 then Copy.get("deck.daily.egg.more",{count=banked})else nil}
 	end
+	-- the first pal: a price of 0, sent as price 0 (no `free`, no bank)
+	if egg=="pal"and Rack.palFree(state)then return {text=Copy.get("onbGift.shop.hatch"),enabled=true,free=true,note=Copy.get("palEgg.free")}end
 	local text=Copy.get("rack.hatch",{count=price})
 	local missing=price-(tonumber(state.nectar)or 0)
 	if missing>0 then return {text=text,enabled=false,short=missing}end
@@ -604,7 +647,7 @@ end
 -- names itself (view.egg, PaintRack.view).
 local function eggOfView(view,egg)
 	if type(egg)=="string"and Rack.Kinds[egg]then return egg end
-	if type(view)=="table"and view.egg=="paint"then return "paint"end
+	if type(view)=="table"and(view.egg=="paint"or view.egg=="pal")then return view.egg end
 	local first=type(view)=="table"and type(view.items)=="table"and view.items[1]or nil
 	if type(first)=="table"then
 		-- the daily Toy Egg's items say whether their toy is owned (`toyOwned`); the Toy Colour Egg's do not
@@ -642,6 +685,10 @@ function Rack.color(petId,e,egg)
 		local row=Colours and Colours.colour(e.id)
 		return e.hex or(row and row.hex)or Rack.Pill[e.rarity]or Rack.Pill.common
 	end
+	if egg=="pal"then
+		-- the pal's own body colour
+		return if PalEgg.isPal(e.id)then "#"..PalEgg.byId[e.id].color:ToHex()else Rack.Pill[e.rarity]or Rack.Pill.common
+	end
 	local item=Rack.item(petId,e.id)
 	return(item and item.color)or Rack.Pill[e.rarity]or Rack.Pill.common
 end
@@ -671,37 +718,41 @@ function Rack.paintChannels(kind)
 	return nil
 end
 -- The pane's rows: {rows = {{id, name, value, rarity, pill, color, owned, locked, sparkle, tap}}, label, per, note,
--- rounded, restricted, empty, egg}. Every row is a button (tap: the sheet on it).
+-- rounded, restricted, empty, egg}. Every row is a button (tap: the sheet on it), but the Pal Egg's (it has no sheet).
 function Rack.rows(view,egg)
 	egg=eggOfView(view,egg)
 	local K=Rack.Kinds[egg]
 	if type(view)~="table"then return {rows={},label=Copy.get(K.label),per=Copy.get(K.line),empty=Copy.get("rack.notReady"),egg=egg}end
 	local list=entries(view)
 	local petId=view.pet
+	local tap=egg~="pal"
+	local per=Copy.get(if tap then K.line else "hatch.egg.pal.per") -- (the Pal Egg's guarantee is Rack.palLine, by its name)
 	if view.mode=="fixed"then
 		local rows={}
 		for _,e in ipairs(list)do
 			if e.id==view.next then
 				table.insert(rows,{id=e.id,name=Copy.get("hatch.next.line",{item=Rack.pickName(egg,petId,e.id,e.name)}),value="",rarity=e.rarity,
-					pill=Rack.rarityName(e.rarity),color=Rack.color(petId,e,egg),tap=true})
+					pill=Rack.rarityName(e.rarity,egg),color=Rack.color(petId,e,egg),tap=tap})
 			end
 		end
-		return {rows=rows,label=Copy.get("hatch.next.label"),per=Copy.get(K.line),restricted=true,
+		return {rows=rows,label=Copy.get("hatch.next.label"),per=per,restricted=true,
 			empty=if #rows==0 then Copy.get(K.rest)else nil,egg=egg}
 	end
 	local rounded=values(view,list)
 	local rows={}
 	for _,e in ipairs(list)do
-		table.insert(rows,{id=e.id,name=Rack.pickName(egg,petId,e.id,e.name),value=e.value,rarity=e.rarity,pill=Rack.rarityName(e.rarity),
-			color=Rack.color(petId,e,egg),owned=e.owned,locked=e.locked,sparkle=e.sparkle,wings=e.wings,glimmer=e.glimmer,tap=true})
+		table.insert(rows,{id=e.id,name=Rack.pickName(egg,petId,e.id,e.name),value=e.value,rarity=e.rarity,pill=Rack.rarityName(e.rarity,egg),
+			color=Rack.color(petId,e,egg),owned=e.owned,locked=e.locked,sparkle=e.sparkle,wings=e.wings,glimmer=e.glimmer,tap=tap})
 	end
 	-- slice R1: the line under the list while the Glimmer row is on the egg
 	if type(view.glimmer)=="table"and view.glimmer.owned~=true and(tonumber(view.glimmer.units)or 0)>0 then
 		table.insert(rows,{id="glimmerNote",name=Copy.get("colours.glimmer.note"),value="",info=true})
 	end
 	if rounded and #rows>0 then table.insert(rows,{id="rounded",name=Copy.get("hatch.odds.rounded"),value="",info=true})end
-	return {rows=rows,label=Copy.get(K.label),per=Copy.get(K.line),rounded=rounded,
-		note=if view.rest==true then Copy.get(K.rest)else nil,egg=egg}
+	-- every pal found: nothing is left to list, so the line says so where the rows were
+	if egg=="pal"and #rows==0 then return {rows=rows,label=Copy.get(K.label),per="",empty=Copy.get(K.rest),egg=egg}end
+	return {rows=rows,label=Copy.get(K.label),per=per,rounded=rounded,
+		note=if view.rest==true and egg~="pal"then Copy.get(K.rest)else nil,egg=egg}
 end
 -- Beta 54 note 6 ("In onboarding, the hat shows 100%; tapping it shows today's real odds"): while the player is in the
 -- onboarding gift path (options.gift pinned, or options.onboarding), the sheet carries a notice for its top saying the
@@ -855,7 +906,7 @@ function Rack.toyUse(state,petId,toyId,skinId)
 end
 
 -- ── The reveal's record (pure) ──────────────────────────────────────────────────────────────────────────────────────
--- The stage record (GiftStage) for a saved pick: {kind = "rack" | "rackToy" | "rackDeck", id, item, rarity, pet, toy?,
+-- The stage record (GiftStage) for a saved pick: {kind = "rack" | "rackToy" | "rackDeck" | "rackPaint" | "rackPal", id, item, rarity, pet, toy?,
 -- deckKind?}. The Toy Colour Egg's names the toy that wears it; the Deck Egg's says plate or ball (the server's
 -- `last.kind`, else the DeckRack row).
 function Rack.stageRecord(record,egg)
@@ -877,6 +928,9 @@ function Rack.stageRecord(record,egg)
 		-- the server's rack.last.kind ("colour" | "mat" | "charm"), else the catalogue's
 		local Colours=shared("ColourCatalog")
 		r.kind="rackPaint";r.paintKind=if record.kind=="colour"or record.kind=="mat"or record.kind=="charm"then record.kind else(Colours and Colours.kind(record.item))
+	elseif egg=="pal"then
+		-- the new pal: the item is its pet id, the rarity its tier (PalReveal draws the hatch)
+		r.kind="rackPal";r.rarity=PalEgg.tier(record.item)or record.rarity;r.pet=record.item
 	end
 	return r,egg
 end
@@ -913,8 +967,8 @@ function Rack.mount(deps)
 		local options={text=function(key,vars)return Copy.get(key,vars)end,audio=deps.audio,reduceEffects=deps.reduced,reduced=deps.reduced,
 			itemName=name,rarity=record.rarity,eggName=Copy.get(K.name), -- the reveal card's egg pill (LOOK-REVEAL)
 			shell=egg, -- 2026-12-02: the hatching egg wears this egg's own shell (GiftStage.shell)
-			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity),percent=chance.value})
-				else Rack.rarityName(record.rarity),
+			detail=if chance and chance.value and not chance.owned and not chance.locked then Copy.get("rack.reveal.detail",{rarity=Rack.rarityName(record.rarity,egg),percent=chance.value})
+				else Rack.rarityName(record.rarity,egg),
 			closed=function()if deps.closed then pcall(deps.closed)end;if after then pcall(after)end end}
 		-- slice R1 (rare_hatch_share): the Photo pill's offer for an Epic, Sparkle or Glimmer pick (nil: none)
 		do local ok,offer=pcall(function()return require(script.Parent.RarePhoto).forRecord(record)end);if ok then options.photo=offer end end
@@ -943,6 +997,10 @@ function Rack.mount(deps)
 				if channels and deps.paint then deps.paint(petId,channels,record.item)end
 				if deps.toast then deps.toast(Copy.get(if channels then K.worn else "colours.reveal.charm",{item=name}))end
 			end
+		elseif egg=="pal"then
+			-- "Meet" makes the new pal the companion (PalReveal sends it on the existing companion request)
+			options.photo=nil
+			do local ok,look=pcall(function()return deps.appearance and deps.appearance(record.item)end);options.appearance=if ok and type(look)=="table"then look else nil end
 		elseif egg=="deck"then
 			options.resultBuilder=deps.deckArt
 			options.act=function()
@@ -963,7 +1021,7 @@ function Rack.mount(deps)
 		local function open()
 			if deps.show(r,options)then return end
 			if deps.fallback then deps.fallback(r,options);return end
-			if deps.toast then pcall(deps.toast,Copy.get(K.worn,{item=name}))end
+			if deps.toast then pcall(deps.toast,Copy.get(K.worn,{item=name,pet=name}))end
 			if options.closed then pcall(options.closed)end
 		end
 		if not(deps.deliver and deps.deliver(open,K.shell,egg))then open()end
@@ -1022,7 +1080,8 @@ function Rack.mount(deps)
 		egg=kindOf(egg)
 		-- the toy and deck eggs: the server's pet that is out (rack.outfit), else the one the garden shows
 		local state=deps.state()
-		local petId=if egg~="outfit"then Rack.outPet(state,deps.petId and deps.petId()or nil)else nil
+		-- the Pal Egg is for no pet: it binds the Bear, whom every save owns
+		local petId=if egg=="pal"then "pip"elseif egg~="outfit"then Rack.outPet(state,deps.petId and deps.petId()or nil)else nil
 		local gift=type(deps.view)=="table"and deps.view.gift~=nil
 		local ok,request=buyer:press(state,petId,false,egg,gift)
 		if not ok then return false end

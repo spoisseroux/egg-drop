@@ -8,6 +8,7 @@
 --              on every build), refusing ShelfFull at either list's 64 limit
 --   toy        the daily Toy Egg (ToySkins.dailyView, switch toy_daily, beta 54 note 5): a toy in toyUnlocks and/or a skin
 --              in rack.toy.owned (a colour of a toy the save lacks gives both); the snapshot's `toyEgg`
+--   pal        the Pal Egg (PalEgg.view, PalEggState; switch pals): a pal's inventoryMask bit; the snapshot's `pal`
 -- Hatching v11, one optional top-level field, never part of HatchProgress.valid and never repaired at load (the `gifts`
 -- pattern): every read is tolerant and FAILS CLOSED, unknown keys (inside the field or `last`) are newer data and kept.
 --   rack = { v = 1,
@@ -185,7 +186,14 @@ State.Eggs.toy={price=Toys.Cost,switch="toydaily",
 -- The colour system (COLOUR-SYSTEM-PLAN.md, switch "colours"): the Paint Egg over rack.paint (PaintRackState). Its entry
 -- adds kind(c, item) -> "colour" | "mat" | "charm", saved as rack.last.kind (architect review 3).
 State.Eggs.paint=require(script.Parent.PaintRackState).egg
-function State.price(egg)local entry=State.Eggs[egg];return entry and entry.price end
+-- The Pal Egg (artifacts/pals-2026-12-26/PLAN.md). Its price depends on the save: priceOf(state).
+State.Eggs.pal=require(script.Parent.PalEggState).egg
+-- An egg's price for this save (inside the write, the save being written).
+function State.price(egg,state)
+	local entry=State.Eggs[egg]
+	if not entry then return nil end
+	return if entry.priceOf then entry.priceOf(state)else entry.price
+end
 function State.switch(egg)local entry=State.Eggs[egg];return entry and entry.switch end
 
 -- The outfit view for one pet (the snapshot and the specs). `wings` as DailyRack.view.
@@ -219,7 +227,7 @@ function State.apply(state,c)
 	if free and(c.price~=0 or(bank==nil and egg~="paint")or(bank=="days"and not Days.Banks[egg])or(bank=="friend"and egg~="outfit"))then
 		return false,"InvalidRack"
 	end
-	if not free and c.price~=entry.price then return false,"PriceChanged"end
+	if not free and c.price~=State.price(egg,state)then return false,"PriceChanged"end
 	local view,full=entry.view(state,c)
 	if not view then return false,full end
 	if view.poolKey~=c.poolKey then return false,"PoolChanged"end

@@ -22,6 +22,8 @@
 local HttpService=game:GetService("HttpService")
 local Shared=game:GetService("ReplicatedStorage").Shared
 local BookCatalog=require(Shared.BookCatalog)
+local Eggs=require(Shared.EggCatalog)
+local Pets=require(Shared.PetCatalog)
 local BallThemes=require(Shared.BallThemes)
 local DeckThemes=require(Shared.DeckThemes)
 local UICopy=require(Shared.UICopy)
@@ -140,7 +142,9 @@ local function toColor(value)
 end
 -- The items of one page {id, name, owned, color?} (colour dots where they are free:
 -- a ball theme's middle tier, a faceplate's accent).
-function View.items(pageId,ownedIds)
+-- mask (the save's inventoryMask): the Pets page also lists the Pal Egg's pals you own (BookCatalog extras: never counted,
+-- and one you have not found is not shown). `still`: the page's pets then draw themselves, not a name chip.
+function View.items(pageId,ownedIds,mask)
  local page=BookCatalog.Pages[pageId];if not page then return {}end
  local owned={}
  for _,id in ipairs(type(ownedIds)=="table"and ownedIds or {})do owned[id]=true end
@@ -156,6 +160,11 @@ function View.items(pageId,ownedIds)
   table.insert(out,{id=item.id,name=item.name,owned=owned[item.id]==true,color=color,discovery=pageId=="discoveries",
    jar=if item.kind=="finishJar"then item.itemId else nil,toy=if item.kind=="toy"then item.itemId else nil,shape=item.shape,how=item.how})
  end
+ local counted=#out
+ for _,extra in ipairs(page.extras or {})do
+  if type(mask)=="number"and Eggs.isOwned(mask,extra.id)then table.insert(out,{id=extra.id,name=extra.name,owned=true,discovery=false})end
+ end
+ if #out>counted then for _,item in ipairs(out)do item.still=true end end
  return out
 end
 -- Pure: the atlas cell for a book item id, owned (full colour) or not (silhouette), or nil
@@ -187,6 +196,7 @@ function View.thumbKind(pageId,item)
  -- v870 overnight: a toy with no atlas cell (the Pocket Deck, pool 3) draws its own 3D model
  -- (RewardItemArt, as on the hatch receipt) instead of the "P" initial.
  if item.toy then return "toy"end
+ if item.still and Pets.byId[item.id]then return "pet"end
  return nil
 end
 -- Pure: true when every item on the page has a thumbnail (cards), else name chips.
@@ -442,6 +452,13 @@ local function plateThumb(well,plateId,w,h)
  deck.set(DeckThemes.ById[plateId],plateId)
  return deck
 end
+-- A pet's still in its own first look (the companion card's framing); gone with its card.
+local function petThumb(well,petId)
+ local entry=require(script.Parent.CardPreviewCache).buildPet(Pets.byId[petId],{},.9)
+ if not entry then return end
+ entry.viewport.ZIndex=well.ZIndex+1;entry.viewport.Parent=well
+ entry.viewport.Destroying:Connect(function()if entry.visual and not entry.visual.destroyed then entry.visual:destroy()end end)
+end
 local function atlasThumb(well,id,owned,w,h)
  local rect=View.atlasRect(id,owned);if not rect then return nil end
  local size=View.Thumb.size
@@ -470,9 +487,14 @@ function View:buildHintsStrip(entry,items)
  end
  return h+8
 end
+-- The save's owned pets, for the pals the Pets page does not count (the book's own snapshot has only counted items).
+function View:mask()
+ local state=require(script.Parent.OwnerSnapshot).read()
+ return type(state)=="table"and state.inventoryMask or nil
+end
 function View:buildItems(entry)
  self:clearGrid()
- local items=View.items(entry.id,entry.ownedIds)
+ local items=View.items(entry.id,entry.ownedIds,self:mask())
  local top=self:buildHintsStrip(entry,items)
  if View.pageHasThumbs(entry.id,items)then return self:buildCards(entry,items,top)end
  local phone=self.view~=nil
@@ -538,6 +560,7 @@ function View:buildCards(entry,items,top)
   elseif kind=="jar"then require(script.Parent.HueJarArt).create(well,item.jar,UDim2.fromScale(.1,0),UDim2.fromScale(.8,1),well.ZIndex+1)
   elseif kind=="charm"then require(script.Parent.HueJarArt).charmView(well,item.shape,UDim2.fromScale(.1,0),UDim2.fromScale(.8,1),well.ZIndex+1)
   elseif kind=="toy"then require(script.Parent.RewardItemArt).create(well,{toyId=item.toy},UDim2.fromScale(.1,0),UDim2.fromScale(.8,1),well.ZIndex+1)
+  elseif kind=="pet"then petThumb(well,item.id)
   else
    local initial=txt(well,"Small",utf8.char(utf8.codepoint(item.name or "?",1)),if item.owned then "text"else "soft",0,0,wellW,wellH,
     {TextXAlignment=Enum.TextXAlignment.Center,TextSize=math.floor(wellH*.55)})
@@ -700,6 +723,7 @@ function View:paintPane()
  end
  local key=entry.id..":"..table.concat(type(entry.ownedIds)=="table"and entry.ownedIds or {},",")
  if View.hintsOn()then key..=":hints"end
+ if entry.id=="pets"then key..=":"..#View.items("pets",nil,self:mask())end -- a new pal joins the page
  if self.builtPage~=entry.id or self.itemsKey~=key then self:buildItems(entry);self.builtPage=entry.id;self.itemsKey=key end
 end
 

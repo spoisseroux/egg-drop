@@ -49,7 +49,8 @@ end
 local function native(self)
  for _,def in ipairs(self.definition.pieces)do
   local cf,size=authoredFrame(def,self.scale),v(def.size)*self.scale
-  local rule=NativeArt.byPet[self.petId]and NativeArt.byPet[self.petId][def.name]
+  -- (NativeArt's rules are the old babies': a rig that fits the Bear's bones (fitFrom) has its own frames)
+  local rule=not self.definition.fitFrom and NativeArt.byPet[self.petId]and NativeArt.byPet[self.petId][def.name]
   if rule and rule.frameOffset then cf*=CFrame.new(v(rule.frameOffset)*self.scale)end
   local components=rule and rule.fallbackParts or def.fallbackParts
   if components then
@@ -472,7 +473,7 @@ function Visual:update(dt)
   end
   local size=entry.size;local hidden=not Charms.isVisible(self,entry)or entry.suppressed==true
   if channel=="Body"then
-   local squash=if self.petId=="pip"or self.petId=="blip"then math.cos((self.gaitPhase or 0)*2)*gait*.018 else 0
+   local squash=if self.petId=="pip"or self.definition.fitFrom~=nil then math.cos((self.gaitPhase or 0)*2)*gait*.018 else 0
    size=Vector3.new(size.X*(1+squash*.35+boop*.07),size.Y*(1+bodyStretch-squash-boop*.14),size.Z*(1+squash*.35+boop*.07))
   end
   if entry.role=="charm"then

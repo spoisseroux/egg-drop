@@ -89,6 +89,8 @@ local Table={
    -- Rotation slice 2 (ROTATION-2-BRIEF 1 and 2, switches rack_toys / rack_deck): the Toy Colour Egg and the Deck Egg.
    toycolour={name="Toy Colour Egg",line="New colours every day",description="Hatches a new colour for a toy you own. Tap a pick to see it.",per="1 colour per egg"},
    deck={name="Deck Egg",line="New picks every day",description="Hatches one of today's plates or ball themes for your Pocket Deck. Tap a pick to see it.",per="1 deck pick per egg"},
+   -- The Pal Egg (artifacts/pals-2026-12-26/PLAN.md): one new pal per egg.
+   pal={name="Pal Egg",line="A new pal for your garden",description="Someone is wriggling in here.",per="1 new pal per egg"},
   },
   -- v2 Stat Eggs (V2-SCOPE 5, V2-PET-AND-SNACKS 2): the odds card, the button and the reveal.
   stat={
@@ -1020,6 +1022,13 @@ Table.nestReveal={sticker={stars="Stars!",gift="From the Bonus Egg!"},
  wear={description="{pet} is wearing it now!",ok="So cute!"},
  toy={description="A new toy for {pet}!",play="Play!"},
  charm={description="A whole week of Bonus Eggs! It's yours to keep.",ok="Lovely!"}}
+-- The Pal Egg (artifacts/pals-2026-12-26/PLAN.md Part 1): the tile's pane, the reveal and the Pets page's cards for the pals
+-- still in the egg. {count}: the pals this egg gives in all.
+Table.palEgg={title="Pal Egg",label="Who's inside",line="Always a new pal. All {count} in {count} eggs.",lineOne="Always a new pal.",
+ rest="You found them all!",restButton="All pals found",free="Your first pal is free!",saved="{pet} is waiting in Companions!",
+ rarity={common="Common",uncommon="Uncommon",rare="Rare",epic="Epic",legendary="Legendary"},stamp="LEGENDARY!",
+ tag={common="NEW PAL",uncommon="UNCOMMON PAL",rare="RARE PAL",legendary="LEGENDARY PAL"},
+ card={status="In the Pal Egg",line="Hatch from the Pal Egg",button="Not found yet"}}
 -- INFO-CARD-BRIEF (qa-2026-11-29-beta52, Alive `infocard`): the glass info card (InfoCard, Shared.InfoCards). One line per
 -- fact, no full stops; prices, counts and hours always come in as {vars}. No countdowns but the Bonus Egg's own nap.
 Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is this?",price="{price} Stars",free="Free",
@@ -1035,6 +1044,7 @@ Table.info={gotIt="Got it",hatch="Hatch",more="More",close="Close",ask="What is 
   outfit={tagline="Hats, tees and more for your pet.",per="1 outfit from today's picks",see="Tap a pick to see it on"},
   look={tagline="Colours and materials for your pet.",per="1 paint pot or 1 material",charm="Now and then, a rare charm",odds="Pick it to see the odds"},
   deck={tagline="A new look for your Pocket Deck.",per="1 plate or ball theme"},
+  pal={tagline="A new pal for your garden.",per="1 new pal per egg",never="Never one you already have",price="Each pal costs a little more",first="Your first one is free",all="You found them all"},
   stat={tagline="A snack that speeds up training.",per="1 snack per egg",xp="Extra XP in one stat",feast="A Feast within {count} eggs"}},
  thing={
   gift={tagline="A free egg is waiting for you.",where="It's at the egg machine"},
