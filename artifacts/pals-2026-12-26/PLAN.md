@@ -136,4 +136,4 @@ Not started: any game code for Part 1 or Part 2.
 Art: first versions of all six pals are on disk (assets/art-source/pets/pet-<species>.blend, *-rig-proposal.lua, pals-export/),
 uncommitted. The artist was stopped mid-review. Still to do: signature palettes, rounder inner ears on fox and puppy, PALS.md,
 UPLOAD.md, the line-up sheet. assets/garden-babies/mouthTex.png is a stray new file; check it before committing.
-Next: finish the art, build lanes A and B, then Part 2, code reviews, full suite. Needs Spencer: sign in to Studio.
+Update, same night: art done (026b66f8), Part 1 done and reviewed (8eb379c4), Part 2 done and reviewed (this commit). Next: sign in to Studio (Spencer),

@@ -46,6 +46,11 @@ function Tips.blocked(g,started)
 	if g.railEmpty~=true then return "rail"end
 	return nil
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): no line leads to a hidden place. Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 -- ctx: {mask, seen, totalWins, owned, firstEgg, dashOn, raced, playDates, returning, findsNear, shown, lastAt, now, gate, needs}.
 -- The coach id due now and the NoticeCards id it reads from, or nil.
 function Tips.due(ctx)
@@ -54,12 +59,12 @@ function Tips.due(ctx)
 	if ctx.lastAt and(ctx.now or 0)-ctx.lastAt<Tips.Gap then return nil end
 	local id,copy
 	-- Onboarding v3: with the need bubbles on, need 5 (the park) takes the park line's place.
-	if ctx.needs~=true and Coach.wants("parkInvite",ctx)and Coach.has(ctx.mask,"gardenIntro")and Coach.wants("park",ctx)then
+	if ctx.needs~=true and Coach.wants("parkInvite",ctx)and Coach.has(ctx.mask,"gardenIntro")and Coach.wants("park",ctx)and unlocked("park")then
 		id,copy="parkInvite","parkInvite"
 	elseif ctx.dashOn==true and ctx.raced~=true and not Coach.has(ctx.mask,"dashSeen")and Coach.wantsIntro("dashIntro",ctx)
-		and(ctx.returning==true or(ctx.playDates or 0)>=1)then
+		and(ctx.returning==true or(ctx.playDates or 0)>=1)and unlocked("dash")then
 		id,copy="dashIntro",if ctx.returning==true then "dashNew"else "dashIntro"
-	elseif ctx.findsNear==true and Coach.wantsIntro("findsIntro",ctx)then
+	elseif ctx.findsNear==true and Coach.wantsIntro("findsIntro",ctx)and unlocked("finds")then
 		id,copy="findsIntro","findsIntro"
 	end
 	if not id or Tips.blocked(ctx.gate)then return nil end

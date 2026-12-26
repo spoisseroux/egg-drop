@@ -3,6 +3,7 @@
 -- outlives a screen opening, the switch or Reduced Motion, and only a player's own close draws it.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.KitDepart)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Kit=require(client.DeckKit);local Spring=require(client.KitSpring)
  local Alive=require(game:GetService("ReplicatedStorage").Shared.Alive);local Machine=require(client.MachineHub);local Companions=require(client.CompanionsHub)
  local RunService=game:GetService("RunService");local K=Enum.KeyCode
@@ -113,5 +114,6 @@ return function(client,parent)
  Spring.settle(gui);holder:Destroy()
  for _,f in ipairs(Alive.Features)do workspace:SetAttribute(Alive.attribute(f),attrs[f])end
  assert(ok,problem)
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

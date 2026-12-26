@@ -33,6 +33,8 @@ local PlayDate=require(script.Parent.PlayDateState)
 local Coach=require(ReplicatedStorage.Shared.CoachMarks)
 -- The lessons remembered (TEACH-MORE-BRIEF 3, ARCH-REVIEW-TEACH): optional `teachMask` and `teachParked` beside coachMask.
 local TeachMarks=require(ReplicatedStorage.Shared.TeachMarks)
+-- A simpler start (Onboard `unlocks`): the existing-player bit at load, `unlocksAll` in the snapshot.
+local Unlocks=require(ReplicatedStorage.Shared.Unlocks)
 -- Growth cuts (2026-11-25): the Welcome bonus on a new save's first three field rounds (optional `starterRounds`).
 local StarterBonus=require(ReplicatedStorage.Shared.StarterBonus)
 -- G2 (2026-11-25): the first hello, +2 Stars on a new save's first paid pet (optional `firstHello`).
@@ -144,7 +146,7 @@ local Hatching = { LeaseSeconds = 150, RenewSeconds = 45, RetrySeconds = 20, Inv
 -- InvalidData. After a rollback, records the newer build stamped are not repaired by the older one: roll forward rather
 -- than back; a rollback build that must load them has to raise Hatching.Build (and accepts the older repairs).
 -- Bump it with every publish that adds a save field, validator or catalogue id.
-Hatching.Build = 20261223 -- retention slice 10: invite.paid/eggs/got/gotDay (the Friend Egg: the invitee's credit and the inviter's sent mark and claim; an inviter-only `invite` field holds no by/at), rack.last.src "friend" (the rack's friend bank); batch 2 lane A: `gone` (pet slots part A: the pals said goodbye to, data kept); `pot` (the sprout pot: seeds, the planted kind and time, night fruits, today's pot Stars, the first-round seed day); retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
+Hatching.Build = 20261226 -- a simpler start: teachMask `allOpen` for a save an older build wrote (Unlocks.SinceBuild; keep Build >= it); 20261223 retention slice 10: invite.paid/eggs/got/gotDay (the Friend Egg: the invitee's credit and the inviter's sent mark and claim; an inviter-only `invite` field holds no by/at), rack.last.src "friend" (the rack's friend bank); batch 2 lane A: `gone` (pet slots part A: the pals said goodbye to, data kept); `pot` (the sprout pot: seeds, the planted kind and time, night fruits, today's pot Stars, the first-round seed day); retention slice 11 v1: `treats` (today's sent and got user ids, paid count); retention slice 14: `together` (the Together Stars counted per game day); retention slice 9: `away` (the away find paid day, Stars, seen); retention Comeback: days.eggs.outfit (day 14's Outfit Egg, paid bit outfit14); slice G2: `grow` (per pet start day and celebrated stage); retention slice 7: `invite`, TeachMarks inviteAsked (bit 26); slice 6: `days`, nest.gift "pet:<id>", rack.last.src
 -- Petting pays +1 Star up to this many times a day (QA v2 R5.5: 5 -> 10, alongside the faster
 -- PetContact window). Saves written with the old cap (0..5) stay valid.
 Hatching.PetDailyCap = 10
@@ -514,6 +516,13 @@ function Hatching.load(userId, profile, adapter)
 			if ok and type(bits) == "number" and bits > 0 then state.teachMask = TeachMarks.merge(state.teachMask, bits)
 			elseif not ok then warn("Egg Drop: existing-save graduation skipped at load:", bits); note("graduation") end
 		end
+		-- A simpler start (Unlocks): a save that owns a pet and was last written by a build before this one keeps every side
+		-- system (TeachMarks `allOpen`), whatever `teach` and `unlocks` say; before stamp() raises the build. OR-only.
+		if type(state) == "table" then
+			local ok, before = pcall(Unlocks.existing, state)
+			if not ok or before then state.teachMask = TeachMarks.merge(state.teachMask, TeachMarks.bit("allOpen")) end
+			if not ok then warn("Egg Drop: unlock check failed at load, all open:", before); note("unlocks") end
+		end
 		-- Malformed bond XP is repaired (bad entries dropped), never a failed load.
 		if type(state) == "table" and state.bond ~= nil then state.bond = Bond.sanitize(state.bond) end
 		-- v2 stats (S1): malformed stat fields are repaired, never a failed load.
@@ -657,7 +666,7 @@ end
 
 function Hatching.public(handle)
 	local state = handle.state
-	if not state then return { status = handle.status, revision = 0 } end
+	if not state then return { status = handle.status, revision = 0, unlocksAll = true } end
 	local ranks, details = {}, {}
 	for _, family in ipairs(Catalog.Families) do
 		ranks[family] = Mastery.rank(state.mastery[family], state.masteryChallenges[family])
@@ -724,6 +733,8 @@ function Hatching.public(handle)
 	-- The lessons remembered: latched lessons, tips and `done`. No key while nothing is latched (the client reads that as
 	-- 0), so a save that never met the lessons publishes the snapshot it did before.
 	public.teachMask = if TeachMarks.mask(state.teachMask) > 0 then TeachMarks.mask(state.teachMask) else nil
+	-- A simpler start: always a boolean (the client reads a missing one as an older server: everything open).
+	public.unlocksAll = Unlocks.allFor(handle.status, state)
 	-- Bond XP per pet (slice F): {} when the field is missing. Levels come from BondCatalog.
 	public.bond = Bond.public(state).bond
 	-- v2 stats (S1): per owned pet XP, levels and total; Bonus XP left today per stat.

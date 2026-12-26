@@ -31,6 +31,8 @@ return function(_,offline)
 		-- left out of the new tree's snapshots and saves; ExistingSaves spec covers it.
 		local Teach=if tree==new then new.require(new.shared.TeachMarks)else nil
 		local function graduation(m)
+			-- A simpler start (2026-12-26): and it is an existing player's, so `allOpen` is set in the same load (UnlocksCrossVersion)
+			if Teach~=nil and Teach.has(m,"allOpen")then m-=Teach.bit("allOpen")end
 			return Teach~=nil and m~=nil and(m==Teach.doneBits()or m==Teach.with(Teach.doneBits(),"deckTour"))
 		end
 		local function public()
@@ -40,6 +42,8 @@ return function(_,offline)
 			if type(p)=="table"then p.dailyEgg=nil end
 			-- Deck v2 learn (FeatureFlags.DeckLearn): `dailyPlayed` is this build's own too (DeckDailyEgg spec covers it)
 			if type(p)=="table"then p.dailyPlayed=nil end
+			-- A simpler start: `unlocksAll` is this build's own (UnlocksCrossVersion spec covers it)
+			if type(p)=="table"then p.unlocksAll=nil end
 			if type(p)=="table"and type(p.names)=="table"then
 				p.names.remaining=nil;p.names.poolSize=nil;p.names.poolVersion=nil;p.names.quoteKey=nil;p.names.next=nil;p.names.refund=nil
 				p.names.poolWeight=nil

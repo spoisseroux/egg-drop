@@ -9,6 +9,7 @@
 -- host (QuestLogHost). Nothing is sent.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.MachineHub)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Hub=require(client.MachineHub)
  local Pocket=require(client.PocketMenu)
  local Kit=require(client.DeckKit)
@@ -426,5 +427,6 @@ return function(client,parent)
  end,function(e)return tostring(e).." | "..debug.traceback()end)
  gui:Destroy()
  if not ok then error(problem,0)end
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

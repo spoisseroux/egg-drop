@@ -116,6 +116,11 @@ function Stations.hold(id,reason,on)
 	end
 end
 function Stations.held(id)return Stations.Held[id]~=nil end
+-- A simpler start (UnlockClient; Onboard `unlocks`): the Deck style station has no prompt while Deck style is hidden. Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 function Stations:eligible(prompt,state)
 	local lounge=self.lounge
 	local part=prompt.Parent
@@ -126,6 +131,7 @@ function Stations:eligible(prompt,state)
 		and (id~="Eggs" or Stations.canVisitEggs(state.snapshot,state.rank,state.trials))
 		and not Stations.yields(id,state.position,part)
 		and not Stations.held(id)
+		and (id~="Customize" or unlocked("style"))
 end
 function Stations:nearest(state)
 	if not state.position or not Stations.canRoam(state) then return nil end

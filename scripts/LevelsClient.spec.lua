@@ -3,6 +3,7 @@
 -- and the init wiring that depends on it is in the build.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.LevelsClient)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Levels=require(game:GetService("ReplicatedStorage").Shared.Levels)
  local cases={};local function test(name,run)run();table.insert(cases,name)end
  local saved=workspace:GetAttribute(Levels.Attribute)
@@ -57,5 +58,6 @@ return function(client,parent)
  end)
  workspace:SetAttribute(Levels.Attribute,saved)
  assert(ok,problem)
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

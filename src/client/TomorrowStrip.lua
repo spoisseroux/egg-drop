@@ -123,6 +123,11 @@ function Strip.quests(state)
 	end
 	return{left=left,ready=ready,day=tonumber(q.day)}
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): while Quests is hidden the strip has no quests chip and no stamp chip (a tap on either opens Quests). Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 -- ctx = {on = Onboard.on("nest"), nest = NestClient:summary() ({left, view}) or nil, state = the owner snapshot,
 -- now = server time (GetServerTimeNow; specs pass it)}. Answers nil (no strip) or {title, wait, chips}, the chips in
 -- show order (always egg, stamp, quests; FABLE-REVIEW-R4 4: ready never sorts, it shows as the gold outline); each {id, text, short, tiny, gold?, ready?, outline?, soft?, icon}.
@@ -171,7 +176,7 @@ function Strip.model(ctx)
 	else
 		chip={id="quests",text=get("questsDone"),short=get("short.done"),tiny=get("tiny.done"),icon="check",soft=true}
 	end
-	return{title=get("title"),wait=get("wait"),chips={nest,stamp,chip}}
+	return{title=get("title"),wait=get("wait"),chips=if unlocked("quests")then {nest,stamp,chip}else {nest}}
 end
 -- A model's words in one string (the live pass compares it).
 function Strip.signature(model)
@@ -185,7 +190,7 @@ end
 -- Width of a chip: icon, gap, text, padding.
 local function chipWidth(iconSize,textW)return 8+iconSize+6+textW+10 end
 -- Pure: what each chip shows in a strip `width` px wide. Text never truncates: a chip shrinks to 11, then switches to
--- its short value, then its tiny one. measure(text, size) -> px. options.phone (three equal columns), options.short
+-- its short value, then its tiny one. measure(text, size) -> px. options.phone (equal columns, one a chip), options.short
 -- (short at once). Answers {phone, h, title={x,w}, chips={{x, w, text, size, icon}...}}.
 function Strip.fit(model,width,measure,options)
 	options=options or {}
@@ -201,8 +206,8 @@ function Strip.fit(model,width,measure,options)
 	local out={phone=phone,v2=v2,h=if phone then Strip.phoneHeight(v2)else Strip.Height.desktop,chips={}}
 	if phone and not v2 then
 		-- Before v2 (DeckLook off): the title on a tab over the top edge, the chips left-aligned in three columns.
-		local gap=Strip.Gap.phone
-		local colW=math.floor((width-12-gap*2)/3)
+		local gap,cols=Strip.Gap.phone,math.max(1,#model.chips)
+		local colW=math.floor((width-12-gap*(cols-1))/cols)
 		out.title={x=math.floor((width-Strip.TitleW)/2),w=Strip.TitleW}
 		for index,chip in ipairs(model.chips)do
 			local pick=nil
@@ -219,8 +224,8 @@ function Strip.fit(model,width,measure,options)
 		-- centred in each chip. 400 wide or more: the whole words when they fit their column, else short; under 300:
 		-- the tiny forms; under 240: no strip (nil).
 		if width<Strip.PhoneMin then return nil end
-		local gap=Strip.Gap.phone
-		local colW=math.floor((width-12-gap*2)/3)
+		local gap,cols=Strip.Gap.phone,math.max(1,#model.chips)
+		local colW=math.floor((width-12-gap*(cols-1))/cols)
 		out.title={x=25,w=width-25-10,y=Strip.TitleY}
 		for index,chip in ipairs(model.chips)do
 			local list

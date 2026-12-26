@@ -473,6 +473,12 @@ function Attract:paintLabel(entry, shown, dt)
 	entry.label.Enabled = shown
 end
 
+-- A simpler start (UnlockClient; Onboard `unlocks`): a hidden system's station does not beckon, mark or name itself unless a need points at it. Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
+Attract.Unlock = table.freeze({ Customize = "style", Park = "park", Dash = "dash" })
 function Attract:step(dt)
 	if self.destroyed then return end
 	dt = math.clamp(dt or 0, 0, .25)
@@ -487,12 +493,20 @@ function Attract:step(dt)
 	local hop = if reduced then 0 else Attract.hop(self.time) * Data.HopHeight
 	-- Things to do on (options.single): one beckon at a time, none while a coach line shows (options.quiet).
 	local single = self.options.single ~= nil and self.options.single() == true
-	local only = if single and not (self.options.quiet and self.options.quiet() == true) then Attract.nearest(self.stations, self.used, position) else nil
+	local closed, used = nil, self.used
+	for id, needs in pairs(Attract.Unlock) do
+		if self.stations[id] and not unlocked(needs) then
+			if not closed then closed, used = {}, table.clone(self.used) end
+			closed[id], used[id] = true, true
+		end
+	end
+	local only = if single and not (self.options.quiet and self.options.quiet() == true) then Attract.nearest(self.stations, used, position) else nil
 	-- Follow the Bear: the station a need points at beckons alone (learned or not); the others keep the glow breath.
 	local focus = self.options.focus and self.options.focus() or nil
 	if focus ~= nil and not self.stations[focus] then focus = nil end
 	for id, entry in pairs(self.stations) do
 		local shown = visible and not (id == "Journal" and self.options.cradleBusy and self.options.cradleBusy())
+			and not (closed ~= nil and closed[id] and id ~= focus)
 		local distance = position and (position - entry.base).Magnitude or nil
 		local quiet = if focus then id ~= focus else self.used[id] == true or (single and id ~= only)
 		local mode = Attract.state(distance, quiet, shown)

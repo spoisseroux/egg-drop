@@ -223,6 +223,12 @@ function Chain.waitFor(step,f)
 	if step=="paint"or step=="outfit"then return Chain.PaintDelay end
 	return Chain.Free
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): no invite to a hidden place (its step is skipped until it opens; the
+-- gifts themselves never wait for it here). Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 -- The facts from the owner snapshot. live = {returned (Paint was already given when this session began), mask}.
 function Chain.facts(state,live)
 	state=if type(state)=="table"then state else {}
@@ -284,10 +290,10 @@ function Chain.facts(state,live)
 		parkVisited=fetched or Coach.has(mask,"park")or Coach.has(mask,"needPark")or(tonumber(playDate.count)or 0)>0,
 		toysLeft=#Toys.remaining(state.toyUnlocks),
 		nestReady=type(state.nest)=="table"and state.nest.ready==true,
-		dashOn=dash~=nil,raced=raced,
+		dashOn=dash~=nil and unlocked("dash"),raced=raced,
 		veteran=Coach.veteran(tonumber(state.totalWins)or 0),
 		returned=live.returned==true,
-		parkOn=live.park~=false,
+		parkOn=live.park~=false and unlocked("park"),
 		teach=live.teach==true,
 		-- The lessons remembered (ARCH-REVIEW-TEACH 5): graduated (teachMask `done`), read only with `teach` on.
 		graduated=graduated,

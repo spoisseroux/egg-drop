@@ -210,6 +210,9 @@ SPECS += ["WishServer", "GoldenServer"]
 # Retention slice 10 (SLICE7-PLAN 10.1-10.5, architect 10.1-10.7): the Mailbox, InviteState's Friend Egg rules, the
 # credit / send / claim writes, the rack's friend bank, InviteHost's reward path, MailHost; live v1211 keeping them.
 SPECS += ["Invite10Server", "Invite10CrossVersion"]
+# The Pal Egg, lane A (artifacts/pals-2026-12-26/PLAN.md Part 1): the pure rules and live parity with the flag off, the mesh
+# id gate (PalAssetsScan), the save path and its refusals; live v1211's real load, round, egg and save on a save with all six.
+SPECS += ["PalEgg", "PalEggServer", "PalEggCrossVersion"]
 # Client specs: the Dash, Things, Finds, onboarding v3 and garden life modules (with Wind, AmbientAudio and AliveBudget) as they are, small stand-ins for the screens they borrow, and
 # RoomView's hooks cut out of RoomView.lua (the rest of it needs an engine). One realm: the mocks answer IsServer and
 # IsStudio true.
@@ -433,13 +436,23 @@ CLIENT += ["WishClient", "Moments2Client"]
 # the server's /clip host, and the clean feed's ledger.
 SPECS += ["ClipShots", "ClipCamera", "ClipHost"]
 CLIENT += ["ClipFeed", "ClipReplay"]
+# The Pal Egg, lane B: the Hatch eggs tile, its request, the reveal's way out and the words (PalReveal's pure parts).
+CLIENT += ["PalEggClient"]
+# The hatch host as it is in the file (PetArrivalHatch, over a stand-in stage and scene): the Bunny's arrival and the Pal
+# Egg's reveal from GiftStage.show, and what every way out gives back (the lock, the keys, the rail, the cursor).
+CLIENT += ["ArrivalHatchHost"]
 SPECS += CLIENT
+# A simpler start (artifacts/pals-2026-12-26/PLAN.md Part 2): what a new player sees and when, on real saves of three builds.
+SPECS += ["Unlocks", "UnlocksCrossVersion", "UnlockClient"]
+CLIENT += ["UnlockClient"]
 # Client specs that run only when named in DASH_SPECS (not in the default run): the Aero waterfall layers.
 CLIENT_EXTRA = ["AeroFalls"]
 STUBS = {
     "PetFollow": "return{CadenceCap=3,stride=function()return 2 end,bob=function()return 0 end,rest=function(v)v.gaitWeight=0 end,weight=function(s)return math.clamp((s-.03)/1.6,0,1)end}",
-    "PetFactory": "return{}", "DeckKit": "return{focusable=function(object)return object.ok==true end}", "NotificationRail": "return{}",
+    "PetFactory": "return{}", "DeckKit": "return{Tint={},focusable=function(object)return object.ok==true end}", "NotificationRail": "return{}",
     "ConfirmDialog": "return{isOpen=function()return false end}",
+    # The hatch stage and its scene need the engine: empty, filled in by the ArrivalHatchHost spec in its own trees.
+    "RevealStage": "return{}", "HatchDisplayScene": "return{}",
     # The deck net audit's round-end case: RoundEndPresentation's art helpers (observe never draws).
     "DeckArt": "return{Ink=Color3.new(0,0,0),Amber=Color3.new(1,.7,0),Leaf=Color3.new(0,1,0)}",
     # Garden hour E: PetFace reads HollowClock.lastDaylight (the spec sets it); the real clock needs Lighting. GardenLife
@@ -554,6 +567,10 @@ def client_modules():
                     "GiftStage.lua",
                     # The daily rack, lane B: the Outfit Egg's client rules (its sheet's drawing is never required offline).
                     "RackShop.lua",
+                    # The Pal Egg: the reveal (PalEggClient spec; its hatch scene is never required offline).
+                    "PalReveal.lua",
+                    # The hatch host it opens (ArrivalHatchHost spec).
+                    "PetArrivalHatch.lua",
                     # Weekly Daily egg: the pips' models and drawer (the drawer is never called offline).
                     "DailyEggPips.lua",
                     # DECK-FEEL-BRIEF: the feel pass's pure rules, the body press and the fresh reopen gate.
@@ -618,7 +635,10 @@ def client_modules():
                     # Server-wide rare hatch (2026-11-30): the chat line and burst (pure parts; the burst needs the engine).
                     # Batch 2 lane C: Hatch x3's rules and the name's marks (Batch2LaneCClient spec).
                     "HatchThree.lua", "PetNameText.lua",
-                    "HatchAnnounceClient.lua"):
+                    "HatchAnnounceClient.lua",
+                    # A simpler start: the client's unlocks and the screens its spec checks (pure parts; nothing is drawn).
+                    "UnlockClient.lua", "OwnerSnapshot.lua", "MachineHub.lua", "MachineHubArt.lua", "ShelfDeal.lua",
+                    "StatToasts.lua", "ThingsPage.lua"):
         for path in sorted((ROOT / "src/client").glob(pattern)):
             out[f"client/{path.stem}"] = path.read_text(encoding="utf-8")
     room = (ROOT / "src/client/RoomView.lua").read_text(encoding="utf-8")
@@ -666,6 +686,7 @@ def client_modules():
     out["client/ClipSources"] = clip_sources()
     out["client/EggEntryScan"] = egg_entry_scan()
     out["client/EventNameScan"] = event_name_scan()
+    out["client/PalAssetsScan"] = pal_assets_scan()
     out["client/EggHatchPending"] = egg_hatch_pending()
     out["client/WorldGroveFixture"] = grove_fixture()
     out["client/GroveKitMaterials"] = grove_kit_materials()
@@ -705,6 +726,19 @@ def clip_sources():
         eq = "=" * level
         return f"[{eq}[\n{text}]{eq}]"
     return f"return{{host={quote(host)},handler={quote(init[start:stop])}}}"
+
+
+def pal_assets_scan():
+    """The Pal Egg (PalEgg spec): the pals' Models between PetAssets.rbxmx's PALS markers, each MeshPart's name and mesh id."""
+    text = (ROOT / "assets/garden-babies/PetAssets.rbxmx").read_text(encoding="utf-8").replace("\r\n", "\n")
+    block = text[text.index("<!-- BEGIN PALS"):text.index("<!-- END PALS")] if "<!-- BEGIN PALS" in text else ""
+    models = []
+    for model in block.split('<Item class="Model"')[1:]:
+        name = re.search(r'<string name="Name">(\w+)</string>', model).group(1)
+        parts = re.findall(r'<Item class="MeshPart".*?<string name="Name">(\w+)</string>.*?<Content name="MeshId">(.*?)</Content>', model, re.S)
+        rows = ",".join(f'{part}="{"".join(re.findall(r"<url>(.*?)</url>", mesh))}"' for part, mesh in parts)
+        models.append(f"{name}={{{rows}}}")
+    return "return{" + ",".join(models) + "}"
 
 
 def event_name_scan():
@@ -903,6 +937,11 @@ for name in sorted(specs, key=lambda n: -times.get(n, 1.0)):
     least[0] += times.get(name, 1.0)
     least[1].append(name)
 with ThreadPoolExecutor(JOBS) as pool:
+    # DASH_SHUFFLE=<seed> runs each process's specs in another order, to find a spec that leaves something behind.
+    if os.environ.get("DASH_SHUFFLE"):
+        import random
+        for _, some in shards:
+            random.Random(os.environ["DASH_SHUFFLE"]).shuffle(some)
     results = list(pool.map(run_shard, [some for _, some in shards if some]))
 for _, text in results:
     print(text)

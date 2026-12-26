@@ -20,6 +20,11 @@ local Toasts={}
 Toasts.__index=Toasts
 Toasts.Duration=5.5
 
+-- A simpler start (UnlockClient; Onboard `unlocks`): while Stats is hidden the levels are recorded and no ticket is shown. Anything missing or broken is open.
+local function unlocked(id)
+ local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+ return not ok or open~=false
+end
 -- Pure: level-ups between two level maps ({[petId] = {[stat] = level}}), in stat order.
 -- A pet missing from `before` gives none (first sight records only).
 function Toasts.diff(before,after)
@@ -107,7 +112,7 @@ function Toasts.trickUps(seen,state)
   end
   seen.tricks[petId]=math.max(before or 0,now)
  end
- return events
+ return if unlocked("stats")then events else {}
 end
 -- Pure: results strip parts from the round's gains ({power=, energy=, heart=}) and the
 -- pet's XP now. Each part: {id, gain, level, up = levelled this round, text}.
@@ -188,7 +193,7 @@ function Toasts:update(petStats)
   local old=self.seen[petId]
   if old==nil then self.seen[petId]=row else for id,level in pairs(row)do old[id]=math.max(old[id]or 1,level)end end
  end
- if #ups==0 then return end
+ if #ups==0 or not unlocked("stats")then return end
  self.pending=Toasts.merge(self.pending,ups)
  self.pendingFrom=Toasts.mergeFrom(self.pendingFrom,ups)
  self.pendingPet=ups[1].petId

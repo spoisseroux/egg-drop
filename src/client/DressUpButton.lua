@@ -22,6 +22,11 @@ function Button.paintDot(focus)
 	Badges.cornerDot(b,ok and shown==true,Badges.ButtonDot,Badges.Inset)
 	return ok and shown==true
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): no Dress up button while Customize is hidden. Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 local serial=0
 -- Pure: where the button goes, given the Stats button's rect (x, y, w, h); nil when there is no Stats button.
 function Button.place(stats,size)
@@ -43,9 +48,12 @@ function Button.attach(focus)
 	end
 	local function layout()
 		local stats=focus.statsButton
-		local on=DressUp.on()and stats~=nil and stats.Visible
-		local g=on and Button.place({x=stats.Position.X.Offset,y=stats.Position.Y.Offset,w=stats.Size.X.Offset,h=stats.Size.Y.Offset})
-		b.Visible=g~=nil and g~=false
+		local on=DressUp.on()and stats~=nil and unlocked("looks")
+		local slot=focus.dressSlot -- set only while Stats is hidden (PetFocusUI:layoutFocusRow)
+		local g=nil
+		if on and stats.Visible then g=Button.place({x=stats.Position.X.Offset,y=stats.Position.Y.Offset,w=stats.Size.X.Offset,h=stats.Size.Y.Offset})
+		elseif on and slot then g={x=slot.x,y=slot.y,w=math.max(slot.w,Button.Size.X),h=Button.Size.Y}end
+		b.Visible=g~=nil
 		if g then b.AnchorPoint=Vector2.zero;b.Position=UDim2.fromOffset(g.x,g.y);b.Size=UDim2.fromOffset(g.w,g.h)end
 		if b.Visible then Button.paintDot(focus)end
 	end
@@ -64,6 +72,7 @@ function Button.attach(focus)
 		return Enum.ContextActionResult.Sink
 	end,false,Enum.ContextActionPriority.High.Value,Button.Key)
 	b.Destroying:Connect(function()ContextActionService:UnbindAction(action)end)
+	focus.dressLayout=layout
 	layout()
 	return b
 end

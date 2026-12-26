@@ -2063,6 +2063,7 @@ end
 function clientUI.noticeCanGo(target)
  return type(target)=="string"and target~="show"and(board:GetAttribute("OwnedPets")or 0)>0 and board:GetAttribute("Mode")=="Room"
   and roomView.canRoam()==true and not gameMenu:isOpen()
+  and require(script.UnlockClient).open(target) -- a simpler start: no button to a hidden machine (an id it does not list is open)
 end
 function clientUI.noticeGo(target)
  if not clientUI.noticeCanGo(target)then return false end
@@ -2811,7 +2812,7 @@ function clientUI.resultsData(final,runReceipt,score,best,peakChain)
  do
   local Flags=require(ReplicatedStorage.Shared.FeatureFlags)
   -- On the beta the v3 Coming up strip wins while the Sleepy Nest is on (TomorrowChips.live): no live model then.
-  if Flags.TomorrowStrip==true and nurseryState and require(script.TomorrowChips).live()then
+  if Flags.TomorrowStrip==true and nurseryState and require(script.UnlockClient).open("quests")and require(script.TomorrowChips).live()then
    growth.tomorrow={phone=require(script.TomorrowChips).model(nurseryState,{phone=true}),wide=require(script.TomorrowChips).model(nurseryState,{phone=false})}
   end
   if Flags.StarterBonus==true and nurseryState then
@@ -4510,7 +4511,7 @@ clientUI.onQuests=function(state)
  for _,scope in ipairs({"daily","weekly"})do for _,row in ipairs(q[scope]or {})do
   local key=scope..":"..row.id
   ready[key]=row.ready==true or row.claimed==true
-  if clientUI.questReady and row.ready and not clientUI.questReady[key]then
+  if clientUI.questReady and row.ready and not clientUI.questReady[key]and require(script.UnlockClient).open("quests")then
    -- QA v735 H5: a tap on the ticker says what it means and where to claim it.
    clientUI.deck.toaster.show("Quest done: "..row.title,row.reward,nil,require(script.NoticeCards).detail("questReady",{quest=row.title,reward=row.reward}));audio:play("quest_complete",1,.7)
   end
@@ -6776,7 +6777,7 @@ do
      -- beta 60 (Onboard `order3`): at the course's end it is "Tutorial complete!" (four stamps, the +5 welcome gift)
      course=tourEnd==true and Onboard.order3On(),
      copy=function(key,vars)
-      if tourEnd and key=="onbAllSet.sub"then return Copy.get("onbAllSet.things",vars)end
+      if tourEnd and key=="onbAllSet.sub"and require(script.UnlockClient).open("park")then return Copy.get("onbAllSet.things",vars)end
       return Copy.get(key,vars)
      end,
      pet=petName(),petId=shown and shown.id or "pip",
@@ -6995,7 +6996,7 @@ do
     -- Things to do itself, not its tips switch (with tips off the Bear would never start, nor the garden step's clock).
     gate=function()local since=clientUI.coach.roomSince;return Needs.gate(gate(if since then os.clock()-since else 0),Things.on())end,
     greeting=function()return roomView.focusing==true end,inPark=function()return Attract.parkMember(rootPosition())end,
-    nest=function()return nestAt()~=nil end,park=function()return Attract.parkAnchor()~=nil end,
+    nest=function()return nestAt()~=nil end,park=function()return Attract.parkAnchor()~=nil and require(script.UnlockClient).open("park")end,
     petShown=function()return petPart()~=nil end, -- beta (37) note 3: the guide waits for a drawn pet
     -- retention slice 5 (Onboard `handoff`): the switch (a session capture) and the story's hand-off (FirstHatchStory)
     handoff=function()return require(script.OnboardHandoff).session()end,

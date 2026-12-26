@@ -189,7 +189,14 @@ Beta (62), 2026-12-01: all 22 beta (61) notes (row 106; test doc `artifacts/qa-2
 
 ## Built, not on the beta yet
 
-Nothing: everything built is on the beta (91).
+Built 2026-12-26 (`artifacts/pals-2026-12-26/PLAN.md`). Needs the pal models uploaded and a Studio look first.
+
+| # | Piece | What to try | Switch |
+|---|---|---|---|
+| P1 | **Pal Egg: six new pals** (puppy, kitten, fox, fawn, axolotl, dragon) | Hatch eggs > Pal Egg: the first is FREE, odds shown, always a pal you don't own. The machine cranks, then the big reveal; Meet and Later both give you back the camera and movement. Dress, paint, name and play with the new pal. Companions shows silhouettes of the rest. The Bunny's arrival still works | `/rack pals off` |
+| P2 | **A simpler start** | `/freshsave`: only the deck, Hatch eggs and your pal at first; quests, park, colours, clothes, Finds, Dash, the Book and stats appear as you play. Nothing is a locked tile. `/unlockall` opens everything; your own save keeps every menu | `/onboard unlocks off` |
+| P3 | **Glimmer** | On by default: 1 in 500 on colour eggs, in the odds list | `/rack glimmer off` |
+| P4 | **Hatch x3 pass** | The x3 button at the machine; the prompt shows 99 R$ (off sale until live runs this build) | `/store hatch3 off` |
 
 ## Scoped, not built
 

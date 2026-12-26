@@ -1,6 +1,7 @@
 -- W2 station attract: the distance + used-this-session state machine, ping limits
 -- and one instance driven by a fake station context. No prompts are fired.
 return function(client, parent)
+	pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
 	local Attract = require(client.StationAttract)
 	local Data = Attract.Data
 	local cases = {}
@@ -178,5 +179,6 @@ return function(client, parent)
 		assert(Data.Stations.Eggs.iconHeight < Data.Stations.Customize.iconHeight)
 	end)
 
+	pcall(function()require(client.UnlockClient).reset()end)
 	return { passed = #cases, cases = cases }
 end

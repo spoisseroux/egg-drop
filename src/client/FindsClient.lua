@@ -113,6 +113,12 @@ local function bar(parent,name,size,rotation)
 	return f
 end
 
+-- A simpler start (UnlockClient; Onboard `unlocks`): no finds are drawn while Garden finds is hidden. Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
+Client.LookEvery=1 -- s between looks at whether Garden finds is still hidden
 function Client.mount(deps)
 	if not Finds.ceiling()then return nil end
 	local self=setmetatable({d=deps,isOpen=false,connections={},spots={},popping={},gains={},pending={},backoff={},clock=0},Client)
@@ -129,7 +135,7 @@ function Client.mount(deps)
 	return self
 end
 function Client:sync()
-	local on=not self.dead and Finds.on()
+	local on=not self.dead and Finds.on()and unlocked("finds")
 	if on==self.isOpen then return end
 	if on then
 		local ok,problem=pcall(self.open,self)
@@ -331,6 +337,8 @@ end
 -- Per frame -------------------------------------------------------------------------------------------------------
 function Client:step(dt)
 	if self.isOpen and not Finds.on()then self:close()end -- off: gone within the frame, whatever the signal does
+	self.sinceLook=(self.sinceLook or 0)+dt
+	if self.sinceLook>=Client.LookEvery then self.sinceLook=0;self:sync()end
 	if not self.isOpen then return end
 	self.clock+=dt
 	local reduced=self.d.reduced and self.d.reduced()==true

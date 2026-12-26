@@ -1,5 +1,12 @@
 # Egg Drop — remaining work
 
+- [ ] **Now working on (overnight 2026-12-26, Spencer: "finished, fun, and monetizable"):** plan and status `artifacts/pals-2026-12-26/PLAN.md`.
+  - [x] Hatch x3 pass created (2133998554, off sale); Glimmer on at 1 in 500 with odds. Still open: upload `assets/ui/store-icons/store-icon-hatch3-256.png` and add it to `Store.Icons`; put the pass on sale at 99 R$ once live runs this build.
+  - [x] Six new pals modelled (`pals-lineup.png`) and the Pal Egg built behind `FeatureFlags.PalEgg=false`.
+  - [ ] Pal Egg on: upload the six FBX files (`UPLOAD.md`), `scripts/pals_readback.edit.luau`, `scripts/build_pal_assets.py`, flag on, Studio look on phone and desktop.
+  - [x] A simpler start (`unlocks`): built, on in the beta only. Before live turns it on, raise `Unlocks.SinceBuild` and `HatchProgress.Build` (a spec checks the default).
+  - [ ] Studio look, publish the beta, then live. Needs Spencer signed in to Studio.
+
 - [ ] **Now: growth plan (Spencer 2026-12-13: "I agree with everything except the deck is too small on phone. Fix the rest. Skip ads for now. Thousands. Pass [on] new pets for now.")** Plan `artifacts/audit-2026-12-13/PLAN.md`.
   - [x] Slice H: save lockout repair, event names under the cap, write load, money mediums, switch truth. Beta (87) v298, live v1211 (2026-12-13).
   - [x] L1 live ship: live v1211 with V4 funnel, petfirst/giftHere/handoff, order4 50%, mine/come/petcam, pet scale 1.39 (deckfeel2 off until Spencer's phone check). Read the V4 funnel after ~4 days of traffic.
@@ -9,7 +16,7 @@
     - [x] Slice 7 built offline (invites, no reward; SLICE7-PLAN architect table 7.1-7.7): Invite, InviteState, InviteHost, InviteClient, DailyBeat; Invite7Server, Invite7CrossVersion, Invite7 specs. Not committed, not in Studio, not published.
     - [x] Slice 7 on the beta (89) v301 (bb6d2836, 2026-12-13): Studio specs + `/invite from` pass. Still open: Fable render review (pal card, hub button on a phone, Beat line), a real two-account invite, Spencer's Creator Hub invite string.
     - [x] Slice 10 (Friend Egg + Mailbox) built offline 2026-12-17 (see Now working on); not on the beta. Still open: banner line, a second account, the RTBF pattern.
-  - Not doing: deck well zoom (Spencer: the deck is fine), ads, Pal Egg / new pets.
+  - Not doing: deck well zoom (Spencer: the deck is fine), ads. (Pal Egg / new pets: reversed, Spencer 2026-12-26 "Yes, add pals".)
 
 ## ROADMAP after live v1204 (Spencer, 2026-12-01: "Yes, top of the todo, set reminders")
 

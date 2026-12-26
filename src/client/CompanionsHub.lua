@@ -51,6 +51,7 @@ Hub.Cols=2
 Hub.Grid={x=368,y=84,w=456,h=452,gap=12,phoneX=232,phoneY=64,phoneGap=7,disc=56,phoneDisc=37}
 Hub.DefaultRow=5 -- Customize the first time (section 1, Behaviour).
 
+Hub.RowUnlock=table.freeze({stats="stats",name="stats",customize="looks"})
 -- Pure: the tiles this hub shows (Stats / Name drop out when their callback is switched off).
 -- Beta 60 row 8 (Spencer: "make customization and wardrobe different things like they were before"): Wardrobe and
 -- Customize are two tiles whatever the Alive `paint` switch says. While `callbacks.dressUp()` is true the Customize tile
@@ -67,7 +68,14 @@ function Hub.rowsFor(callbacks)
    table.insert(out,{id=row.id,icon=row.icon,name=row.name,line=UICopy.get("rack.closet.hub")})
   elseif not(row.id=="stats"and callbacks.stats==false)and not(row.id=="name"and callbacks.names==false)then table.insert(out,row)end
  end
- return out
+ -- A simpler start (UnlockClient; Onboard `unlocks`): Stats and Names wait for `stats`, Customize for `looks`; Pets,
+ -- Wardrobe and Toys always stay. Anything missing or broken is open.
+ local ok,open=pcall(function()
+  local Unlock,list=require(script.Parent.UnlockClient),{}
+  for _,row in ipairs(out)do if Hub.RowUnlock[row.id]==nil or Unlock.open(Hub.RowUnlock[row.id])then table.insert(list,row)end end
+  return list
+ end)
+ return if ok then open else out
 end
 -- Pure: tile rect {x, y, w, h} for tile `index` of `count` in the hub grid (body size W x H).
 function Hub.tileRect(index,count,W,H,phone)

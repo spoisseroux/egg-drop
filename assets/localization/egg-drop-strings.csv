@@ -189,10 +189,10 @@ ui.colours.reveal.charm,{item} is in your Charm tab!,,Menu text; e.g. Squeaky Bo
 ui.colours.reveal.description,Yours to keep. Change it any time in Customize.,,Menu text
 ui.colours.reveal.use,Use it!,,"Menu text; also ui.rack.deck.use, ui.rack.toy.use"
 ui.colours.reveal.worn,{item} on!,,Menu text; e.g. Squeaky Bone on!; also ui.rack.reveal.worn
-ui.colours.tier.common,Common,,Menu text; also ui.rack.rarity.common
-ui.colours.tier.epic,Epic,,"Menu text; also ui.rack.rarity.epic, ui.rareLook.tier.epic"
+ui.colours.tier.common,Common,,"Menu text; also ui.palEgg.rarity.common, ui.rack.rarity.common"
+ui.colours.tier.epic,Epic,,"Menu text; also ui.palEgg.rarity.epic, ui.rack.rarity.epic, ui.rareLook.tier.epic"
 ui.colours.tier.glimmer,Glimmer,,"Menu text; also ui.rack.rarity.glimmer, ui.rareLook.tier.glimmer, catalog.ColourCatalog.MatById.glimmer.name"
-ui.colours.tier.rare,Rare,,Menu text; also ui.rack.rarity.rare
+ui.colours.tier.rare,Rare,,"Menu text; also ui.palEgg.rarity.rare, ui.rack.rarity.rare"
 ui.colours.tier.sparkle,Sparkle,,"Menu text; also ui.rack.rarity.legendary, ui.rareLook.tier.sparkle"
 ui.comeBack.egg,Your Bonus Egg hatches in {hours} h.,,Menu text; e.g. Your Bonus Egg hatches in 7 h.
 ui.comeBack.eggMinutes,Your Bonus Egg hatches in {minutes} min.,,Menu text; e.g. Your Bonus Egg hatches in 40 min.
@@ -515,6 +515,10 @@ ui.hatch.egg.outfit.name,Outfit Egg,,Hatch eggs screen; also ui.rack.closet.tile
 ui.hatch.egg.outfit.per,1 outfit per egg,,Hatch eggs screen
 ui.hatch.egg.paint.description,"Hatches one of today's colours or materials for your pet. Now and then, a charm. Tap a pick to see it on.",,Hatch eggs screen
 ui.hatch.egg.paint.per,"1 colour, material or charm per egg",,Hatch eggs screen
+ui.hatch.egg.pal.description,Someone is wriggling in here.,,Hatch eggs screen
+ui.hatch.egg.pal.line,A new pal for your garden,,Hatch eggs screen
+ui.hatch.egg.pal.name,Pal Egg,,Hatch eggs screen; also ui.palEgg.title
+ui.hatch.egg.pal.per,1 new pal per egg,,Hatch eggs screen; also ui.info.egg.pal.per
 ui.hatch.egg.stat.description,Hatches one Stat Snack. Feed it to your pet: the next XP it earns in that stat counts extra.,,Hatch eggs screen
 ui.hatch.egg.stat.line,A snack that speeds up training,,Hatch eggs screen
 ui.hatch.egg.stat.name,Stat Egg,,Hatch eggs screen
@@ -716,6 +720,11 @@ ui.info.egg.outfit.see,Tap a pick to see it on,,Menu text; also ui.info.egg.pain
 ui.info.egg.outfit.tagline,"Hats, tees and more for your pet.",,Menu text
 ui.info.egg.paint.per,"1 colour, material or charm",,Menu text
 ui.info.egg.paint.tagline,New colours and materials for your pet.,,Menu text
+ui.info.egg.pal.all,You found them all,,Menu text
+ui.info.egg.pal.first,Your first one is free,,Menu text
+ui.info.egg.pal.never,Never one you already have,,Menu text
+ui.info.egg.pal.price,Each pal costs a little more,,Menu text
+ui.info.egg.pal.tagline,A new pal for your garden.,,Menu text
 ui.info.egg.stat.tagline,A snack that speeds up training.,,Menu text
 ui.info.egg.stat.xp,Extra XP in one stat,,Menu text
 ui.info.egg.toy.leftOne,1 toy left to find,,Menu text
@@ -1266,6 +1275,23 @@ ui.pal.chip.withYou,With you,,Menu text
 ui.pal.gone,{name} is in the garden,,Menu text; e.g. Pet Park is in the garden
 ui.pal.header,Your pals,,Menu text
 ui.pal.hint,Choose,,Menu text
+ui.palEgg.card.button,Not found yet,,Menu text
+ui.palEgg.card.line,Hatch from the Pal Egg,,Menu text
+ui.palEgg.card.status,In the Pal Egg,,Menu text
+ui.palEgg.free,Your first pal is free!,,Menu text
+ui.palEgg.label,Who's inside,,Menu text
+ui.palEgg.line,Always a new pal. All {count} in {count} eggs.,,Menu text; e.g. Always a new pal. All 3 in 3 eggs.
+ui.palEgg.lineOne,Always a new pal.,,Menu text
+ui.palEgg.rarity.legendary,Legendary,,Menu text
+ui.palEgg.rarity.uncommon,Uncommon,,Menu text; also ui.rack.rarity.uncommon
+ui.palEgg.rest,You found them all!,,Menu text
+ui.palEgg.restButton,All pals found,,Menu text
+ui.palEgg.saved,{pet} is waiting in Companions!,,Menu text; e.g. Bear is waiting in Companions!
+ui.palEgg.stamp,LEGENDARY!,,Menu text
+ui.palEgg.tag.common,NEW PAL,,Menu text
+ui.palEgg.tag.legendary,LEGENDARY PAL,,Menu text
+ui.palEgg.tag.rare,RARE PAL,,Menu text
+ui.palEgg.tag.uncommon,UNCOMMON PAL,,Menu text
 ui.park.ballOut,Ball is out,,Pet Park chip
 ui.park.count,Pets playing {count}/{capacity},,Pet Park chip; e.g. Pets playing 3/{capacity}
 ui.park.date.done,Play date done · +{reward} ★,,Pet Park chip; e.g. Play date done · +5 ★
@@ -1502,7 +1528,6 @@ ui.rack.notReady,Not ready,,Menu text
 ui.rack.paintBack,Every colour comes back.,,Menu text
 ui.rack.paintDaily,One colour splashes extra each day,,Menu text
 ui.rack.paintLine,Every colour comes back,,Menu text
-ui.rack.rarity.uncommon,Uncommon,,Menu text
 ui.rack.refuse.broken,Your picks need a moment. Try again later.,,Menu text
 ui.rack.refuse.skin,That colour is not yours yet.,,Menu text
 ui.rack.reveal.description,Yours to keep. Wear it any time in the Wardrobe.,,Menu text
@@ -1583,6 +1608,7 @@ ui.results.inPlace.replay,Replay,,Round results screen
 ui.results.inPlace.total,Total  ★ {count},,Round results screen; e.g. Total  ★ 3
 ui.results.leave.mid,Leave to garden,,Round results screen
 ui.results.leave.wide,Back to the garden,,Round results screen
+ui.results.next.free,{egg}: this one is free!,,Round results screen; e.g. Toy Egg: this one is free!
 ui.results.next.ready,{egg}: you have enough!,,Round results screen; e.g. Toy Egg: you have enough!
 ui.results.next.short,{egg}: {count} more Stars,,Round results screen; e.g. Toy Egg: 3 more Stars
 ui.results.next.shortOne,{egg}: 1 more Star,,Round results screen; e.g. Toy Egg: 1 more Star
@@ -2169,8 +2195,8 @@ catalog.QuestCatalog.ById.w_tier4_hard3.title,Tier IV in 3 Hard rounds,,Catalogu
 catalog.QuestCatalog.ById.w_wins12.title,Win 12 rounds,,Catalogue QuestCatalog (title)
 catalog.StoreCatalog.PassById.2078804439.blurb,+1 Star for every finished round. Thank you!,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.PassById.2078960411.blurb,Double Stars from every round and quest. Forever.,,Catalogue StoreCatalog (blurb)
-catalog.StoreCatalog.PassByKey.hatch3.blurb,"Hatch three eggs in one go. Same eggs, same odds. Yours forever.",,Catalogue StoreCatalog (blurb)
-catalog.StoreCatalog.PassByKey.hatch3.name,Hatch x3,,Catalogue StoreCatalog (name)
+catalog.StoreCatalog.PassById.2133998554.blurb,"Hatch three eggs in one go. Same eggs, same odds. Yours forever.",,Catalogue StoreCatalog (blurb)
+catalog.StoreCatalog.PassById.2133998554.name,Hatch x3,,Catalogue StoreCatalog (name)
 catalog.StoreCatalog.ProductById.3730431023.blurb,40 Stars to get your garden going. One per player.,,Catalogue StoreCatalog (blurb)
 catalog.StoreCatalog.ProductById.3730431023.name,Starter pack,,Catalogue StoreCatalog (name)
 catalog.StoreCatalog.ProductById.3730431114.name,Handful of Stars,,Catalogue StoreCatalog (name)

@@ -3,6 +3,7 @@
 -- Reduced Motion and the switch; slide-ins get none; a phone rises only (beta 14 B1); art pops once, on art only.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.KitArrive)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Kit=require(client.DeckKit);local Spring=require(client.KitSpring);local Budget=require(client.AliveBudget)
  local Alive=require(game:GetService("ReplicatedStorage").Shared.Alive);local Machine=require(client.MachineHub);local Companions=require(client.CompanionsHub)
  local RunService=game:GetService("RunService")
@@ -201,5 +202,6 @@ return function(client,parent)
  Spring.settle(gui);gui:Destroy()
  for _,f in ipairs(Alive.Features)do workspace:SetAttribute(Alive.attribute(f),attrs[f])end
  assert(ok,problem)
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

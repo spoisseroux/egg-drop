@@ -5,6 +5,7 @@
 -- first-visit machine cards, and that no card takes input it does not own.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.CoachCards)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Shared=game:GetService("ReplicatedStorage").Shared
  local Coach=require(Shared.CoachMarks)
  local UICopy=require(Shared.UICopy)
@@ -340,5 +341,6 @@ return function(client,parent)
   How.close("fixture");cards:destroy();gui:Destroy();assert(ok,problem)
  end)
 
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

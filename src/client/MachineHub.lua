@@ -42,6 +42,27 @@ Hub.ThingsTiles=table.clone(Hub.Tiles)
 table.insert(Hub.ThingsTiles,Hub.Count,table.freeze({id="things",icon="target",tint="garden",name="things.title",line="things.tile.line",short="things.tile.short"}))
 table.freeze(Hub.ThingsTiles)
 Hub.ThingsCols=4
+-- A simpler start (UnlockClient; Onboard `unlocks`): a side system a new player has not opened yet has no tile. Anything missing or broken is open.
+local function unlocked(id)
+ local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+ return not ok or open~=false
+end
+Hub.TileUnlock=table.freeze({style="style",quests="quests",book="book"}) -- (Things to do: Hub:thingsOn)
+-- The tiles of `list` that are open: `list` itself when they all are, else one kept list per set (callers compare lists).
+local someOpen={}
+function Hub.openTiles(list)
+ local out,ids={},{}
+ for _,tile in ipairs(list)do
+  local id=Hub.TileUnlock[tile.id]
+  if id==nil or unlocked(id)then table.insert(out,tile);table.insert(ids,tile.id)end
+ end
+ if #out==#list then return list end
+ local key=table.concat(ids,",")
+ someOpen[key]=someOpen[key]or table.freeze(out)
+ return someOpen[key]
+end
+-- Pure: columns for `count` tiles: four for the full seven, two by two for four, else three.
+function Hub.colsFor(count)return if count>Hub.Count then Hub.ThingsCols elseif count==4 then 2 else Hub.Cols end
 Hub.Tint=Kit.Tint.garden -- the hub's own header tint (Toy Shell 3.1: Garden is go), not a machine's
 Hub.DefaultIndex=1
 
@@ -260,8 +281,11 @@ function Hub.geometry(W,H,phone,count,columns)
  count=count or Hub.Count
  local cols=columns or Hub.Cols;local rows=math.ceil(count/cols)
  local w=math.floor((W-2*x0-(cols-1)*gap)/cols)
+ -- A short hub (a new player's three tiles) keeps two rows' tile size, its one row in the middle.
+ local sized=math.max(rows,math.ceil(Hub.Count/Hub.Cols))
  -- (Round 3: on phones Hub.fit sizes the sheet so these fill it; see Hub.phoneHeight.)
- local h=math.floor((bottom-y0-(rows-1)*gap)/rows)
+ local h=math.floor((bottom-y0-(sized-1)*gap)/sized)
+ y0+=math.floor((sized-rows)*(h+gap)/2)
  local tiles={}
  for i=1,count do
   local c,r=(i-1)%cols,(i-1)//cols
@@ -367,11 +391,11 @@ end
 -- The seventh tile comes and goes while the hub is closed; the focus stays on the same machine.
 function Hub:thingsOn()
  local things=self.callbacks.things
- return things~=nil and things.on()==true
+ return things~=nil and things.on()==true and unlocked("park")
 end
 function Hub:syncTiles()
  local on=self:thingsOn()
- local tiles=if on then Hub.ThingsTiles else Hub.Tiles
+ local tiles=Hub.openTiles(if on then Hub.ThingsTiles else Hub.Tiles)
  if tiles==self.tiles then return end
  local function same(index)
   local id=index and self.tiles[index]and self.tiles[index].id
@@ -379,7 +403,7 @@ function Hub:syncTiles()
   return Hub.DefaultIndex
  end
  self.index,self.lastIndex=same(self.index),if self.lastIndex then same(self.lastIndex)else nil
- self.tiles,self.cols=tiles,if on then Hub.ThingsCols else Hub.Cols
+ self.tiles,self.cols=tiles,Hub.colsFor(#tiles)
 end
 function Hub:titleText()
  if self.notice then return self.notice.short end

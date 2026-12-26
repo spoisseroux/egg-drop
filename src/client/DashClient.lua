@@ -1039,6 +1039,11 @@ function Client:fieldNames(seat)
 	return names
 end
 
+-- A simpler start (UnlockClient; Onboard `unlocks`): no race prompt while the Garden Dash is hidden; one who waits keeps "Leave". Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
 -- Four times a second: the prompt, the line at the gate, pings, the saved receipt.
 function Client:slowStep(now)
 	local d,seat=self.d,self.seat
@@ -1054,6 +1059,7 @@ function Client:slowStep(now)
 	if self.lineAsk and(waiting~=self.lineAskKind or self:held())then pcall(self.lineAsk.cancel);self.lineAsk=nil end
 	if self.prompt then
 		local open,key,hold=self:promptNow()
+		if open and not waiting and not unlocked("dash")then open=false end
 		local text=UICopy.get(key)
 		if self.prompt.ActionText~=text then self.prompt.ActionText=text end
 		if self.prompt.HoldDuration~=hold then self.prompt.HoldDuration=hold end

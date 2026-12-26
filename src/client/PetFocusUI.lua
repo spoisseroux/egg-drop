@@ -357,10 +357,25 @@ function Focus:bindPickup(pickup)
  self.carePickupWidth=if pickup then 48 else nil
  self:layoutFocusRow()
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): no Stats and Snacks buttons while Stats is hidden. Anything missing or broken is open.
+local function unlocked(id)
+ local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+ return not ok or open~=false
+end
+-- Dress up opens before Stats does: `dressSlot` is the bottom of the empty column, where it sits meanwhile (DressUpButton).
 function Focus:layoutFocusRow()
  if not self.bondCard then return end
- local row=require(script.Parent.FocusRow).layout(self.root.AbsoluteSize.X,self.bondWidth,self.pickupButton~=nil and self.pickupButton.Visible,self.statsButton~=nil,self.snacksButton~=nil,self.root.AbsoluteSize.Y,self.bondRange)
+ local stats=unlocked("stats")
+ local function layout(shown)
+  return require(script.Parent.FocusRow).layout(self.root.AbsoluteSize.X,self.bondWidth,self.pickupButton~=nil and self.pickupButton.Visible,self.statsButton~=nil and shown,self.snacksButton~=nil and shown,self.root.AbsoluteSize.Y,self.bondRange)
+ end
+ local row=layout(stats)
+ self.dressSlot=nil
+ if not stats then local full=layout(true);self.dressSlot=full.snacks or full.stats end
  self.leftColumn=row.leftColumn
+ if self.dressSlot and self.dressLayout and unlocked("looks")then
+  self.leftColumn=math.max(row.leftColumn or 0,self.dressSlot.x+math.max(self.dressSlot.w,require(script.Parent.DressUpButton).Size.X))
+ end
  if self.statsButton then self.statsButton.Visible=row.stats~=nil end
  if self.snacksButton then self.snacksButton.Visible=row.snacks~=nil end
  self:layoutTray()
@@ -372,6 +387,7 @@ function Focus:layoutFocusRow()
  if self.bondPips and self.bondLevel then
   self.bondLevel.Size=UDim2.fromOffset(math.max(12,row.bond.w-12-self.bondPips.width-6-8),20)
  end
+ if self.dressLayout then self.dressLayout()end
 end
 
 -- Beta (64) row 1: what the controls take from each side of the root (FocusRow.freeReserve), the root's GUI position

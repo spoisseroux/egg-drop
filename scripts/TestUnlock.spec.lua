@@ -121,6 +121,7 @@ return function(server,offline)
 		local Shared=game:GetService("ReplicatedStorage").Shared
 		local Eggs=require(Shared.EggCatalog)
 		assert(Eggs.isOwned(s.inventoryMask,"blip")and Eggs.isOwned(s.inventoryMask,"pip"),"the Bunny and the Bear")
+		assert(require(game:GetService("ReplicatedStorage").Shared.TeachMarks).has(s.teachMask,"allOpen"),"a new save's side systems (Unlocks)")
 		local t=Unlock.targets()
 		assert(#t.balls>=14 and #t.plates>=25 and #t.colours>=55 and #t.mats>=10 and #t.toys==6 and #t.skins==24 and #t.names>=72)
 		assert(table.find(t.plates,"bookworm")and table.find(t.plates,"stargazer")and table.find(t.plates,"storm_glass"),"Book-only and level-goal plates")

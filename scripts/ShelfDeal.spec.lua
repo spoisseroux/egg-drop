@@ -9,6 +9,7 @@
 --    locked tiles and a snapshot without a day keep their usual line.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.ShelfDeal)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Shared=game:GetService("ReplicatedStorage").Shared
  local Deal=require(client.ShelfDeal)
  local Wardrobe=require(client.WardrobeShop)
@@ -189,5 +190,6 @@ return function(client,parent)
  end,function(e)Deal.override=nil;return tostring(e).." | "..debug.traceback()end)
  gui:Destroy()
  if not ok then error(problem,0)end
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

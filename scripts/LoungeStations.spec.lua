@@ -1,5 +1,6 @@
 -- Run in the real game client; isolated geometry never moves a player or changes profile state.
 return function(client)
+	pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
 	local Stations=require(client.LoungeStations)
 	local cases={}
 	local function test(name,body)body();table.insert(cases,name)end
@@ -119,6 +120,22 @@ return function(client)
 			Stations.hold("Eggs","other",true);Stations.hold("Eggs","hop",false);cache:refresh();assert(not eggs.Enabled,"another reason holds")
 			Stations.hold("Eggs","other",false);cache:refresh();assert(eggs.Enabled and not Stations.held("Eggs"),"let go")
 		end)
+		test("a simpler start (UnlockClient): the Deck style station has no prompt while Deck style is hidden",function()
+			local Onboard=require(game:GetService("ReplicatedStorage").Shared.Onboard)
+			local Unlock,Owner=require(client.UnlockClient),require(client.OwnerSnapshot)
+			local before=Owner.read()
+			local style,stylePart=prompt("Customize",Vector3.new(200,5,0),7);task.wait()
+			local function rounds(n)Owner.receive({status="Ready",unlocksAll=false,stats={rounds=n},stamps=0,teachMask=0,coachMask=0})end
+			Onboard.inject({flags={OnboardingV3=true},studio=true,unlocks=true});Unlock.reset();rounds(18)
+			local fine,why=pcall(function()
+				state.position=stylePart.Position;cache:refresh();assert(not style.Enabled and not cache:dispatch(style,player),"hidden")
+				state.position=eggPart.Position;cache:refresh();assert(eggs.Enabled,"the egg machine always")
+				rounds(19);state.position=stylePart.Position;cache:refresh();assert(style.Enabled,"open")
+			end)
+			stylePart:Destroy();state.position=eggPart.Position
+			Onboard.inject(nil);Unlock.reset();if before then Owner.receive(before)end
+			assert(fine,why)
+		end)
 		test("destroy disconnects trigger stream and owner listeners and disables owned prompts",function()
 			cache:refresh();local before=visits.Eggs;cache:destroy()
 			assert(not eggs.Enabled and next(cache.records)==nil and #cache.connections==0)
@@ -127,5 +144,6 @@ return function(client)
 		end)
 	end)
 	cache:destroy();lounge:Destroy();triggered:Destroy();changed:Destroy();assert(ok,problem)
+	pcall(function()require(client.UnlockClient).reset()end)
 	return{passed=#cases,cases=cases}
 end

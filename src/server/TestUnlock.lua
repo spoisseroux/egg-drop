@@ -21,6 +21,7 @@
 --   name pieces   every NameCatalog piece into names.owned (NameState.OwnedStored 256)
 --   the Bunny     the earned pet's ownership bit (EarnedPets, while it is enabled in this build)
 --   the pals      every Pal Egg pal whose art is in this place (PalEgg.enabled and ready), their closets too
+--   side systems  the teach bit `allOpen` (Unlocks: nothing hidden on a new save)
 --   Stars         not granted: `/stars N` already sets the balance (0..100000).
 -- Monotonic only: nothing owned is removed, nothing worn or equipped changes, raised facts never go down.
 --
@@ -43,6 +44,7 @@ local NameCatalog=require(Shared.NameCatalog)
 local Pets=require(Shared.PetCatalog)
 local Eggs=require(Shared.EggCatalog)
 local EarnedPets=require(Shared.EarnedPets)
+local Teach=require(Shared.TeachMarks)
 local PalEgg=require(Shared.PalEgg)
 local Rack=require(script.Parent.RackState)
 local Guard=require(script.Parent.HatchGuard)
@@ -184,6 +186,7 @@ function Unlock.apply(state)
 		end
 	end
 	if Lifetime.claim(state,Unlock.WardrobeClaim)then note("claims",1,0)end
+	if not Teach.has(state.teachMask,"allOpen")then state.teachMask=Teach.merge(state.teachMask,Teach.bit("allOpen"));note("unlocks",1,0)end
 
 	-- Ball themes and faceplates.
 	local balls=copy(if type(state.ballThemes)=="table"then state.ballThemes else BallState.fresh())

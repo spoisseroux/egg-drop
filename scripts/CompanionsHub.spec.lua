@@ -5,6 +5,7 @@
 -- assign mode, chooses a recipient and closes. Desktop and the 812x354 phone sheet.
 -- Usage: require(PlayerScripts.Client.ZZSpecs.CompanionsHub)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Hub=require(client.CompanionsHub)
  local Pets=require(game.ReplicatedStorage.Shared.PetCatalog)
  local cases={};local function test(name,run)run();table.insert(cases,name)end
@@ -207,5 +208,6 @@ return function(client,parent)
  end,function(e)return tostring(e).." | "..debug.traceback()end)
  gui:Destroy()
  if not ok then error(problem,0)end
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

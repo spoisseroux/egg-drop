@@ -162,6 +162,11 @@ function Cards.arrivalReady(ctx,roomFor)
  return ctx.mode=="Room"and Cards.gardenFree(ctx)and not ctx.revealPending and(roomFor or 0)>=Coach.GardenSettle
   and(ctx.awayFor or 0)<Cards.AwaySeconds
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): no card introduces a hidden machine. Anything missing or broken is open.
+local function unlocked(id)
+ local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+ return not ok or open~=false
+end
 -- Which one-time machine card is due? open = {hatch=bool,...}, used = attract.used (station ids).
 function Cards.machineDue(open,used,ctx)
  open=open or {};used=used or {}
@@ -169,10 +174,10 @@ function Cards.machineDue(open,used,ctx)
  -- over it; the card waits for a real visit once the reveal is closed (QA v2 R1.5).
  if ctx and ctx.revealPending then return nil end
  for _,id in ipairs(Cards.Machines)do
-  if open[id]and Coach.wants(id,ctx)then return id end
+  if open[id]and Coach.wants(id,ctx)and unlocked(id)then return id end
  end
  for station,id in pairs(Coach.Stations)do
-  if id~="park"and used[station]and Coach.wants(id,ctx)then return id end
+  if id~="park"and used[station]and Coach.wants(id,ctx)and unlocked(id)then return id end
  end
  return nil
 end
@@ -792,7 +797,7 @@ function Cards:step(now,ctx)
    if action=="hatch"and not self:startArrivalHatch(petId)then action=Cards.arrivalAction(petId,ctx.companionId,false)end
    if action=="mark"then self:mark("petArrived")
    elseif action=="card"then self:showGarden("petArrived","arrival",{pet=Pets.byId[petId].name,petId=petId},now)end
-  elseif self.questToldPending and(ctx.mode~="Board"or ctx.over==true)then
+  elseif self.questToldPending and(ctx.mode~="Board"or ctx.over==true)and unlocked("quests")then
    self.questToldPending=false
    if Coach.wants("questDone",base)then self:showGarden("questDone","once",vars,now)end
   elseif ctx.canRoam and ctx.used and ctx.used.Park and Coach.wants("park",base)then

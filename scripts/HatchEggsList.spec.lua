@@ -7,6 +7,7 @@
 -- unavailable (B falls through to close, touch gets Close).
 -- Usage: require(PlayerScripts.Client.ZZSpecs.HatchEggsList)(PlayerScripts.Client, PlayerGui)
 return function(client,parent)
+ pcall(function()require(client.UnlockClient).reset(nil,false)end) -- a simpler start: every side system open here, whatever this save has
  local Shop=require(client.EggHatchView)
  local OddsText=require(game.ReplicatedStorage.Shared.OddsText);local UICopy=require(game.ReplicatedStorage.Shared.UICopy)
  local Run=game:GetService("RunService")
@@ -269,5 +270,6 @@ return function(client,parent)
  end,function(e)return tostring(e).." | "..debug.traceback()end)
  view.shade:Destroy();root:Destroy()
  if not ok then error(problem,0)end
+ pcall(function()require(client.UnlockClient).reset()end)
  return{passed=#cases,cases=cases}
 end

@@ -98,7 +98,13 @@ View.GiftDim=.4   -- the other tiles at 60%: a veil of the panel over them (neve
 -- The eggs on the list for this snapshot: liveOrder, with the rack tiles while `rack` is there (RackShop.order: the
 -- Outfit Egg before the Paint Egg; slice 2's Toy Colour Egg after the Toy Egg once a toy is owned, the Deck Egg after
 -- the Paint Egg once the Snack gift is recorded).
-function View.orderFor(state)return RackShop.order(liveOrder,state)end
+-- A simpler start (UnlockClient; Onboard `unlocks`): then only the eggs that are open (the Pal, Outfit and Toy Eggs always
+-- are); `order` itself when all are. Anything missing or broken is open.
+function View.openEggs(order)
+ local ok,out=pcall(function()return require(script.Parent.UnlockClient).openEggs(order)end)
+ return if ok then out else order
+end
+function View.orderFor(state)return View.openEggs(RackShop.order(liveOrder,state))end
 -- The client-local "New" dot (ROTATION-2-BRIEF 4): on a new rack tile until it is first opened, this session.
 View.seenTiles={}
 function View:eggOrder()return View.orderFor(self.state)end
@@ -934,7 +940,7 @@ end
 -- Pure: the cheapest egg on the live list (its Stars), for "You're all set!"'s "Hatch one!" (the onboarding fun pass).
 function View.cheapestCost()
  local best=nil
- for _,id in ipairs(liveOrder)do
+ for _,id in ipairs(View.openEggs(liveOrder))do
   local cost=shopRecipe(id).cost
   if type(cost)=="number"and(best==nil or cost<best)then best=cost end
  end
@@ -1852,7 +1858,9 @@ function View:paintEggPane()
  do local ok,problem=pcall(function()require(script.Parent.HatchThree).paint(self,id,phone)end);if not ok and not self.threeWarned then self.threeWarned=true;warn("[HatchThree] "..tostring(problem))end end
  self.shopHeader.setTitle(if self.headerTitle and self.headerTitle~="Hatch eggs"then self.headerTitle else "Hatch eggs")
  if self.shopHeader.wallet then self.shopHeader.wallet.set(self.state.nectar or 0)end
- if self.stampChip then self.stampChip:set(self.state)end
+ -- (it opens Quests: not shown while Quests is hidden, UnlockClient; built invisible, only `set` shows it)
+ local okQuests,questsOpen=pcall(function()return require(script.Parent.UnlockClient).open("quests")end)
+ if self.stampChip and not(okQuests and questsOpen==false)then self.stampChip:set(self.state)end
  self.shopPanel:SetAttribute("SelectedEgg",id);self.shopPanel:SetAttribute("OddsRows",#odds.rows);self.shopPanel:SetAttribute("OddsRestricted",odds.restricted==true)
  self.shopPanel:SetAttribute("GiftMode",self.gift)
 end

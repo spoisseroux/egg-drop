@@ -46,6 +46,9 @@ Teach.Bits=table.freeze({
 	-- Retention slice 7 (SLICE7-PLAN 7.2 offer 1, Onboard `invite`): the "Show a friend your new pal?" card after an arrival
 	-- hatch was shown (InviteClient marks it on show; never when the invite cannot be sent). Once per save, after the course.
 	inviteAsked=26,
+	-- A simpler start (Shared.Unlocks, Onboard `unlocks`): this save sees every side system from the start: a player from
+	-- before it (set once at load, HatchProgress) or a test save (/unlockall). The server's own; never the client's.
+	allOpen=27,
 })
 -- Slice 3 (architect review 5): latches the server takes whatever `teach` says and after `done` (graduation refuses
 -- every other latch): "Egg time!" mostly comes after the course. Each id names the Onboard part that gates it (slice 7,
@@ -118,10 +121,10 @@ function Teach.doneBits()return bit32.bor(Teach.bit("done"),Teach.bit("needs"))e
 -- Latches the server takes only while the board is on the deck (ARCH-REVIEW-SIMPLIFY 6: the tour stands in for a round
 -- in the welcome gift).
 Teach.OnDeck=table.freeze({deckTour=true})
--- A latch the client may ask for by name: a known id, never `done` (asked with a reason), the reserved bit or the
--- server's own tuck waiver.
+-- A latch the client may ask for by name: a known id, never `done` (asked with a reason), the reserved bit, the
+-- server's own waivers or `allOpen`.
 function Teach.validId(id)
-	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"and id~="stampWaived"and id~="tourWaived"
+	return type(id)=="string"and #id<=20 and Teach.Bits[id]~=nil and id~="done"and id~="parked1"and id~="tuckWaived"and id~="stampWaived"and id~="tourWaived"and id~="allOpen"
 end
 -- The teachMark request (a string): "<id>", "done:<finished|skipped>" or "park:<lesson>".
 -- -> {kind = "mark" | "done" | "park", id, reason}, or nil.

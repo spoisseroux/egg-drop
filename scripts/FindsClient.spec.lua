@@ -198,6 +198,23 @@ return function(client)
 		r.at=nil
 		s=r.client:summary();assert(s.waiting==2 and s.nearest~=nil and s.distance==nil,"no character: still a place to show")
 	end)
+	test("a simpler start (UnlockClient): nothing bound or drawn while Garden finds is hidden; on within LookEvery of opening",function()
+		local Onboard=require(game:GetService("ReplicatedStorage").Shared.Onboard)
+		local Unlock,Owner=require(client.UnlockClient),require(client.OwnerSnapshot)
+		local before=Owner.read()
+		local function rounds(n)Owner.receive({status="Ready",unlocksAll=false,stats={rounds=n},stamps=0,teachMask=0,coachMask=0})end
+		Onboard.inject({flags={OnboardingV3=true},studio=true,unlocks=true});Unlock.reset();rounds(21)
+		local ok,why=pcall(function()
+			local r=rig()
+			r.fire({kind="spots",list={spot("a",3,0)}});r.step(5)
+			assert(not r.client.isOpen and #r.sent==0 and #r.event.OnClientEvent.list==0 and r.parts()==0,"hidden")
+			rounds(22);r.step(Client.LookEvery)
+			assert(r.client.isOpen and r.count("sync")==1,"open: asks for the spots")
+			rounds(0);r.step(Client.LookEvery);assert(r.client.isOpen,"and stays")
+		end)
+		Onboard.inject(nil);Unlock.reset();if before then Owner.receive(before)end
+		assert(ok,why)
+	end)
 	for _,r in ipairs(rigs)do r.client:destroy()end
 	Finds.inject(nil)
 	return{passed=#cases,cases=cases}

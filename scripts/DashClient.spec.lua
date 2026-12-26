@@ -19,6 +19,9 @@ return function(client,offline)
 	local Client=require(client.DashClient)
 	local Props=require(client.DashProps)
 	local ON={flags={GardenDash=true},studio=true}
+	-- Every module this spec replaces is shared with the specs after it (DashInput tests the real mount): put back at the end.
+	local PetFactory=require(client.PetFactory)
+	local real={{Hud,"new",Hud.new},{Card,"open",Card.open},{Input,"mount",Input.mount},{Confirm,"ask",Confirm.ask},{PetFactory,"create",PetFactory.create}}
 	local function signal()return offline.signal()end
 	local plain=Instance.new
 	Instance.new=function(class,parent)
@@ -337,6 +340,21 @@ return function(client,offline)
 		card:pick("Done");r.free("done")
 		assert(r.client.props.want==0,"Done: an onlooker now, so the hoops sink")
 		r.done()
+	end)
+	test("a simpler start (UnlockClient): no race prompt while the Garden Dash is hidden; it comes when it opens",function()
+		local Onboard=require(RS.Shared.Onboard)
+		local Unlock,Owner=require(client.UnlockClient),require(client.OwnerSnapshot)
+		local before=Owner.read()
+		local function rounds(n)Owner.receive({status="Ready",unlocksAll=false,stats={rounds=n},stamps=0,teachMask=0,coachMask=0})end
+		Onboard.inject({flags={OnboardingV3=true},studio=true,unlocks=true});Unlock.reset();rounds(24)
+		local ok,why=pcall(function()
+			local r=rig()
+			r.frame(30);assert(r.client.prompt.Enabled==false,"hidden")
+			rounds(25);r.frame(30);assert(r.client.prompt.Enabled==true,"open")
+			r.done()
+		end)
+		Onboard.inject(nil);Unlock.reset();if before then Owner.receive(before)end
+		assert(ok,why)
 	end)
 	test("placeholder race song and finish cues (Spencer 2026-11-25): the song from the lock, GO on bar 1, down at the line, out for the card, off with it; the stings",function()
 		local function named(r,name)local out={};for _,e in ipairs(r.sounds)do if e.name==name then table.insert(out,e)end end;return out end
@@ -700,5 +718,6 @@ return function(client,offline)
 		assert(Client.announced(fake,nil)==nil)
 	end)
 	Dash.inject(nil);Instance.new=plain
+	for _,row in ipairs(real)do row[1][row[2]]=row[3]end
 	return{passed=#cases,cases=cases}
 end

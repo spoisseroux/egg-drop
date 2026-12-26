@@ -93,6 +93,20 @@ function Page.learnRows(learn,keep)
 	for _,row in ipairs(done)do table.insert(undone,row)end
 	return undone
 end
+-- A simpler start (UnlockClient; Onboard `unlocks`): a row leads nowhere hidden (its id: the row's own, or Page.RowUnlock's). Anything missing or broken is open.
+local function unlocked(id)
+	local ok,open=pcall(function()return require(script.Parent.UnlockClient).open(id)end)
+	return not ok or open~=false
+end
+Page.RowUnlock=table.freeze({customize="looks",stats="stats",quests="quests",book="book",style="style",park="park",finds="finds",dash="dash"})
+local function openRows(rows)
+	local out={}
+	for _,row in ipairs(rows)do
+		local id=Page.RowUnlock[row.id]
+		if id==nil or unlocked(id)then table.insert(out,row)end
+	end
+	return if #out==#rows then rows else out
+end
 -- Pure: the rows, in order. ctx: {den (the Play Den is open), park, playDate={count,target}, finds={waiting,count,limit}, dash={phase,count}, prizes,
 -- saved={paid,limit}, new}. Nothing here says Stars unless the race prizes are on. The race stays the last row: paint()
 -- marks it seen only there.
@@ -153,8 +167,8 @@ function Page.rows(ctx)
 			table.insert(rows,if rows[1]and rows[1].id=="gift"then 2 else 1,row)
 		else table.insert(rows,row)end
 	end
-	if ctx.info==true then return Page.infoOrder(rows,ctx)end
-	return rows
+	if ctx.info==true then rows=Page.infoOrder(rows,ctx)end
+	return openRows(rows)
 end
 -- INFO-CARD-BRIEF 5 (Spencer, beta 52 note 3: customization, racing, the parks and stats nearer the top), with the
 -- Alive `infocard` switch (ctx.info): the rows in this order, ticked learn rows staying in place, the Dash lesson still

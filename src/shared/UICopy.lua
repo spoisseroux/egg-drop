@@ -194,7 +194,7 @@ local Table={
   saved={done="Tucked into your wallet",pending="Saving…"},
   -- Growth cuts (2026-11-25): the Welcome bonus payout row and the next-egg nudge under the Star.
   starter={row="Welcome bonus"},
-  next={ready="{egg}: you have enough!",short="{egg}: {count} more Stars",shortOne="{egg}: 1 more Star"},
+  next={ready="{egg}: you have enough!",short="{egg}: {count} more Stars",shortOne="{egg}: 1 more Star",free="{egg}: this one is free!"},
   -- QA Q5: the come-back strip's left cell (Stars earned from rounds today, no cap).
   today={label="TODAY",line="★ {count} earned",short="Today: ★ {count}"},
   nudge={
