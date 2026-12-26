@@ -200,11 +200,11 @@ return function(server)
 		for _=1,8 do
 			local view2=H.public(h).rack.toyEgg
 			if view2.rest then break end
-			local okN,whyN=H.rackEgg(h,"toy",ask(h,"toy"));assert(okN,tostring(whyN))
+			local okN,whyN=H.rackEgg(h,"toy",(ask(h,"toy")));assert(okN,tostring(whyN))
 		end
 		assert(H.public(h).rack.toyEgg.rest)
 		local rest=h.state.nectar
-		local okR,whyR=H.rackEgg(h,"toy",ask(h,"toy"))
+		local okR,whyR=H.rackEgg(h,"toy",(ask(h,"toy")))
 		assert(not okR and whyR=="RackDone"and h.state.nectar==rest)
 		local back=rejoin(h,db,c)
 		assert(back.state.nectar==rest and same(back.state.toyUnlocks,h.state.toyUnlocks)and same(back.state.rack,h.state.rack),"the save loads as written")
@@ -241,7 +241,7 @@ return function(server)
 			local pub=H.public(h).rack
 			assert(pub.toyEgg.rest and pub.toyEgg.broken,"it rests")
 			local stars=h.state.nectar
-			local okB,why=H.rackEgg(h,"toy",ask(h,"toy"))
+			local okB,why=H.rackEgg(h,"toy",(ask(h,"toy")))
 			assert(not okB and why=="RackBroken"and h.state.nectar==stars)
 			assert(same(db.player_1.hatching.rack,bad),"never written over")
 		end
@@ -271,7 +271,7 @@ return function(server)
 		local okA,whyA=H.toyCommand(h,"toyBuy",quote,revision)
 		assert(okA and whyA=="AlreadySaved","its receipt replays")
 		assert(H.toyCommand(h,"toyAck",{id=h.state.revision..":toy-ack",catalogVersion=Toys.CatalogVersion,resultId=h.state.pendingToyResult.id},h.state.revision))
-		local okN,whyN=H.rackEgg(h,"toycolour",ask(h,"toycolour"))
+		local okN,whyN=H.rackEgg(h,"toycolour",(ask(h,"toycolour")))
 		assert(not okN and whyN=="NotReady"and h.state.nectar==stars,"a new Toy Colour Egg: refused, no charge")
 		local now=h.state.revision
 		local fresh2={id=now..":toy-after",catalogVersion=Toys.CatalogVersion,poolVersion=Toys.PoolVersion,eligible=Toys.remaining(h.state.toyUnlocks)}
@@ -291,7 +291,7 @@ return function(server)
 		local stars=h.state.nectar
 		local okD,whyD=H.rackEgg(h,"toy",{requestId="off-1",petId="pip",day=pub.day,price=Toys.Cost,mode="random",poolKey="00000000"})
 		assert(not okD and whyD=="NotReady"and h.state.nectar==stars)
-		local okT,whyT=H.rackEgg(h,"toycolour",ask(h,"toycolour"));assert(okT and whyT=="Saved")
+		local okT,whyT=H.rackEgg(h,"toycolour",(ask(h,"toycolour")));assert(okT and whyT=="Saved")
 		local revision=h.state.revision
 		local quote={id=revision..":toy-off",catalogVersion=Toys.CatalogVersion,poolVersion=Toys.PoolVersion,eligible=Toys.remaining(h.state.toyUnlocks)}
 		assert(H.toyCommand(h,"toyBuy",quote,revision),"the flat Toy Egg sells")
@@ -312,7 +312,7 @@ return function(server)
 			assert(Rack.roll(view,nil)==view.next and view.total==1,"the fixed roll is next, no unit")
 			local units=0;for _,row in ipairs(view.items)do units+=row.units end
 			assert(units==1)
-			local okB,why,rec=H.rackEgg(h,"toy",ask(h,"toy"))
+			local okB,why,rec=H.rackEgg(h,"toy",(ask(h,"toy")))
 			assert(okB and why=="Saved"and rec.item==view.next,"granted what it said: "..tostring(why))
 		end
 		assert(H.public(h).rack.toyEgg.rest)

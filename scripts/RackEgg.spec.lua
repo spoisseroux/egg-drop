@@ -175,7 +175,7 @@ return function(server)
 			assert(not okM and why==case[2],field..": "..tostring(why))
 		end
 		h.restricted=true
-		assert(select(2,H.rackEgg(h,"outfit",ask(h,{mode="random"})))=="PolicyChanged")
+		assert(select(2,H.rackEgg(h,"outfit",(ask(h,{mode="random"}))))=="PolicyChanged")
 		h.restricted=false
 		-- a pick owned since the snapshot (another server, the gift): the key no longer binds the pool
 		local request=ask(h)
@@ -198,17 +198,17 @@ return function(server)
 		local full={};for i=1,128 do full[i]="old_item_"..i end
 		h=rejoin(h,db,c,{petWearables={pip={owned=full,equipped={}}}})
 		assert(H.public(h).rack.pets.pip.full==true)
-		assert(select(2,H.rackEgg(h,"outfit",ask(h)))=="ClosetFull"and #db.player_1.hatching.petWearables.pip.owned==128)
+		assert(select(2,H.rackEgg(h,"outfit",(ask(h))))=="ClosetFull"and #db.player_1.hatching.petWearables.pip.owned==128)
 		h=rejoin(h,db,c,{petWearables={},nectar=24})
-		assert(select(2,H.rackEgg(h,"outfit",ask(h)))=="NeedStars"and h.state.nectar==24)
+		assert(select(2,H.rackEgg(h,"outfit",(ask(h))))=="NeedStars"and h.state.nectar==24)
 		h=rejoin(h,db,c,{nectar=1000,rack={v=1,ops="junk"}})
 		local pub=H.public(h).rack
 		assert(pub.broken and pub.pets.pip.rest,"a broken field rests the egg")
-		assert(select(2,H.rackEgg(h,"outfit",ask(h)))=="RackBroken"and db.player_1.hatching.rack.ops=="junk"and h.state.nectar==1000)
+		assert(select(2,H.rackEgg(h,"outfit",(ask(h))))=="RackBroken"and db.player_1.hatching.rack.ops=="junk"and h.state.nectar==1000)
 		local r,dbr,cr=fresh(true,true)
 		r=rejoin(r,dbr,cr,{nectar=1000})
 		local seq=r.state.operationSeq
-		assert(select(2,H.rackEgg(r,"outfit",ask(r)))=="RevealPending"and r.state.operationSeq==seq,"never under an open reveal")
+		assert(select(2,H.rackEgg(r,"outfit",(ask(r))))=="RevealPending"and r.state.operationSeq==seq,"never under an open reveal")
 	end)
 
 	test("restricted players: the fixed next pick (common first), never the sparkle; ops keep the last 16",function()
@@ -220,7 +220,7 @@ return function(server)
 			local okF,why,record=H.rackEgg(h,"outfit",request)
 			assert(okF and why=="Saved"and record.item==view.next,i..": "..tostring(why))
 		end
-		assert(select(2,H.rackEgg(h,"outfit",ask(h)))=="RackDone")
+		assert(select(2,H.rackEgg(h,"outfit",(ask(h))))=="RackDone")
 		assert(not table.find(owned(h),Rack.sparkle("pip",day).id),"the sparkle is not on the fixed path")
 		local op=0
 		local field=copy(db.player_1.hatching.rack)

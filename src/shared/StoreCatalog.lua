@@ -9,11 +9,11 @@ Store.Passes = table.freeze({
 		blurb = "Double Stars from every round and quest. Forever." }),
 	table.freeze({ key = "supporter", id = 2078804439, price = 99, name = "Supporter",
 		blurb = "+1 Star for every finished round. Thank you!" }),
-	-- Batch 2 lane C (PLAN-2 "Hatch x3", FABLE-BRIEFS-2 8): three ordinary egg buys in a row at the egg machine. id 0 until
-	-- Spencer creates the pass (then the live universe's id here; on the beta and in Studio /unlockall gives it for the session). `gate`:
-	-- listed only while Store.hatch3On() (`store_hatch3`, off everywhere until set) and the player's paid random items are
+	-- Batch 2 lane C (PLAN-2 "Hatch x3", FABLE-BRIEFS-2 8): three ordinary egg buys in a row at the egg machine. Created
+	-- 2026-12-26 in the live universe, off sale until this build is live (on the beta and in Studio /unlockall gives it for the session). `gate`:
+	-- listed only while Store.hatch3On() (`store_hatch3`; missing = on once the id is set) and the player's paid random items are
 	-- not restricted (it buys eggs); an owner keeps it listed and working whatever the switch says.
-	table.freeze({ key = "hatch3", id = 0, price = 99, name = "Hatch x3", gate = "hatch3",
+	table.freeze({ key = "hatch3", id = 2133998554, price = 99, name = "Hatch x3", gate = "hatch3",
 		blurb = "Hatch three eggs in one go. Same eggs, same odds. Yours forever." }),
 })
 
@@ -65,7 +65,7 @@ end
 
 -- ── Batch 2 lane C: the Hatch x3 pass's switch and listing ─────────────────────────────────────────────────────────────
 -- ConfigService `store_hatch3` (StoreConfig; owner chat on the beta and in Studio `/store hatch3 on|off|clear`), workspace
--- attribute Store_hatch3. OFF everywhere when missing (live, beta and Studio alike: Spencer creates the pass first). The
+-- attribute Store_hatch3. Missing = on once the pass has its id (Spencer OK'd selling it, 2026-12-26), off while id is 0. The
 -- build ceiling: FeatureFlags.StoreHatch3 on the beta or live place, or Studio.
 Store.Hatch3Key = "store_hatch3"
 Store.Hatch3Attribute = "Store_hatch3"
@@ -77,12 +77,15 @@ function Store.hatch3Ceiling(env)
 	if studio == nil then studio = game:GetService("RunService"):IsStudio() end
 	return require(script.Parent.Places).on(env.place) or studio == true
 end
--- Pure: the switch value. Anything but a boolean is off (no beta default).
-function Store.resolveHatch3(configValue, override, ceiling)
+-- Pure: the switch value. Anything but a boolean is the default: on once the pass can be bought (created defaults to the
+-- catalogue row's id > 0).
+function Store.resolveHatch3(configValue, override, ceiling, created)
 	if ceiling == nil then ceiling = Store.hatch3Ceiling() end
 	if not ceiling then return false end
 	if type(override) == "boolean" then return override end
-	return configValue == true
+	if type(configValue) == "boolean" then return configValue end
+	if created == nil then created = Store.configured(Store.PassByKey.hatch3) end
+	return created == true
 end
 local hatch3Held = false
 function Store.setHatch3(value)

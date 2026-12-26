@@ -46,8 +46,8 @@
 --                                ceiling); off = the game before (the old Paint Egg, lookBuy, its pots and doses).
 -- Slice R1 (artifacts/handoff-2026-12/PLAN-G2-M1-R1.md, architect table rows 1-3), one more part, needing rack_colours:
 --   DailyRack.on("glimmer")     rack_glimmer: the Glimmer finish, a flat 0.2% (1 in 500) row in every Paint Egg until it
---                                is owned (PaintRack.view's `glimmer`). Missing = OFF everywhere until Spencer OKs the
---                                odds; `/rack glimmer on` opens it on the beta and in Studio; /unlockall grants the finish.
+--                                is owned (PaintRack.view's `glimmer`). Missing = ON since 2026-12-26 (Spencer OK'd the
+--                                odds); `/rack glimmer on` opens it on the beta and in Studio; /unlockall grants the finish.
 local RunService=game:GetService("RunService")
 local Shared=script.Parent
 local Flags=require(Shared.FeatureFlags)
@@ -70,7 +70,7 @@ Rack.Attributes=table.freeze({rack="DailyRack_on",lookdaily="LookDaily_on",lookn
 Rack.Keys=table.freeze({rack="daily_rack",lookdaily="look_daily",looknopity="look_nopity",toys="rack_toys",deck="rack_deck",wings="rack_wings",
 	toydaily="toy_daily",colours="rack_colours",glimmer="rack_glimmer"})
 -- Beta (62) row 9 ("We shouldn't also be guaranteed to get charms after so many hatches etc"): looknopity is on by default.
-Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true,glimmer=false})
+Rack.Defaults=table.freeze({rack=true,lookdaily=false,looknopity=true,toys=true,deck=true,wings=true,toydaily=true,colours=true,glimmer=true})
 -- A part that also needs another part on (slice 2's three and the colour system sit under daily_rack; the daily Toy Egg under rack_toys).
 Rack.Needs=table.freeze({toys="rack",deck="rack",wings="rack",toydaily="toys",colours="rack",glimmer="colours"})
 -- A part that also needs an Alive switch on (the colour system dresses the Alive `paint` Dress up door).

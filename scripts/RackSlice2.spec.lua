@@ -398,9 +398,9 @@ return function(server)
 			local stars,writes=h.state.nectar,c.writes
 			for field,case in pairs({day={Rack.today(c.now)-1,"DayChanged"},price={RackState.price(egg)+1,"PriceChanged"},
 				mode={"fixed","PolicyChanged"},poolKey={"deadbeef","PoolChanged"}})do
-				assert(select(2,H.rackEgg(h,egg,ask(h,egg,{[field]=case[1]})))==case[2],egg.." "..field)
+				assert(select(2,H.rackEgg(h,egg,(ask(h,egg,{[field]=case[1]}))))==case[2],egg.." "..field)
 			end
-			assert(select(2,H.rackEgg(h,egg,ask(h,egg,{petId="puddle"})))=="Unowned")
+			assert(select(2,H.rackEgg(h,egg,(ask(h,egg,{petId="puddle"}))))=="Unowned")
 			assert(h.state.nectar==stars and db.player_1.hatching.rack==nil,"no charge, no write")
 			assert(c.writes>=writes)
 			h.restricted=true
@@ -506,14 +506,14 @@ return function(server)
 		local h,db=fresh({rack=bad})
 		local pub=H.public(h).rack
 		assert(not pub.broken and pub.toy.broken and pub.toy.rest,"the rack is fine, the toy egg rests")
-		assert(select(2,H.rackEgg(h,"toycolour",ask(h,"toycolour")))=="RackBroken")
+		assert(select(2,H.rackEgg(h,"toycolour",(ask(h,"toycolour"))))=="RackBroken")
 		assert(select(2,H.toySkinWear(h,"bw","ball","ball_sky"))=="RackBroken")
-		local okO,whyO=H.rackEgg(h,"outfit",ask(h,"outfit"));assert(okO and whyO=="Saved",tostring(whyO))
-		local okD,whyD=H.rackEgg(h,"deck",ask(h,"deck"));assert(okD and whyD=="Saved",tostring(whyD))
+		local okO,whyO=H.rackEgg(h,"outfit",(ask(h,"outfit")));assert(okO and whyO=="Saved",tostring(whyO))
+		local okD,whyD=H.rackEgg(h,"deck",(ask(h,"deck")));assert(okD and whyD=="Saved",tostring(whyD))
 		assert(db.player_1.hatching.rack.toy.owned=="junk"and db.player_1.hatching.rack.keep=="later","never written over; unknown keys kept")
 		-- a later build's skins and keys survive a toy egg write
 		local g,dbg=fresh({rack={v=1,toy={owned={ball_later=true},worn={wand="wand_x"},next=7}}})
-		assert(H.rackEgg(g,"toycolour",ask(g,"toycolour")))
+		assert(H.rackEgg(g,"toycolour",(ask(g,"toycolour"))))
 		local t=dbg.player_1.hatching.rack.toy
 		assert(t.owned.ball_later and t.worn.wand=="wand_x"and t.next==7)
 		-- a long egg id in `last` is broken (review 9: last.egg <= 16)

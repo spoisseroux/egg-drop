@@ -11,11 +11,13 @@ offline only.
 Live release (2026-11-30): a fourth tree, `v1203` (default hotfix/v1203, what live runs today), for RollbackV1203 and
 ExistingSaves.
 """
+import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -846,35 +848,67 @@ def tree(name, commit):
 specs = ONLY or SPECS
 for name in specs:
     assert (ROOT / f"scripts/{name}.spec.lua").exists(), name
-bundle = "\n".join([
-    "local trees={}",
-    tree("new", None), tree("base", BASE), tree("live", LIVE), tree("v1203", V1203),
-    "local specs={}",
-    "\n".join(f"specs.{name}=function(game,require)\n{(ROOT / f'scripts/{name}.spec.lua').read_text(encoding='utf-8')}\nend"
-              for name in specs),
-    f"local ORDER={{{','.join(repr(name) for name in specs)}}}",
+# The trees are built once; the specs are dealt out to JOBS luau processes (each spec has its own module cache, so the
+# split changes nothing). DASH_JOBS=1 runs them in one process as before.
+JOBS = max(1, min(int(os.environ.get("DASH_JOBS", "0")) or max(1, (os.cpu_count() or 2) - 3), 8, len(specs)))
+TREES = "\n".join(["local trees={}", tree("new", None), tree("base", BASE), tree("live", LIVE), tree("v1203", V1203)])
+TAIL = "\n".join([
     f"local CLIENT={{{','.join(name + '=true' for name in CLIENT + CLIENT_EXTRA)}}}",
-    (ROOT / "scripts/offline_roblox.luau").read_text(encoding="utf-8"),
-])
-lines = bundle.splitlines()
+    (ROOT / "scripts/offline_roblox.luau").read_text(encoding="utf-8")])
 
 
-def where(match):
-    """A bundle line as file:line."""
-    number = int(match.group(1))
-    for at in range(min(number, len(lines)) - 1, -1, -1):
-        start = re.match(r'(?:specs\.(\w+)|trees\.(\w+)\["([\w/]+)"\])=function\(', lines[at])
-        if start:
-            spec, which, path = start.groups()
-            name = f"scripts/{spec}.spec.lua" if spec else f"{which}:src/{path}.lua"
-            return f"{name}:{number - at - 1}"
-    return match.group(0)
+def bundle_of(some):
+    return "\n".join([
+        TREES,
+        "local specs={}",
+        "\n".join(f"specs.{name}=function(game,require)\n{(ROOT / f'scripts/{name}.spec.lua').read_text(encoding='utf-8')}\nend"
+                  for name in some),
+        f"local ORDER={{{','.join(repr(name) for name in some)}}}",
+        TAIL])
 
 
-with tempfile.TemporaryDirectory() as folder:
-    path = os.path.join(folder, "dash_server_specs.luau")
-    Path(path).write_text(bundle, encoding="utf-8")
-    run = subprocess.run([LUAU, "-O1", path], capture_output=True)
+def where_in(lines):
+    def where(match):
+        """A bundle line as file:line."""
+        number = int(match.group(1))
+        for at in range(min(number, len(lines)) - 1, -1, -1):
+            start = re.match(r'(?:specs\.(\w+)|trees\.(\w+)\["([\w/]+)"\])=function\(', lines[at])
+            if start:
+                spec, which, path = start.groups()
+                name = f"scripts/{spec}.spec.lua" if spec else f"{which}:src/{path}.lua"
+                return f"{name}:{number - at - 1}"
+        return match.group(0)
+    return where
+
+
+def run_shard(some):
+    bundle = bundle_of(some)
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "dash_server_specs.luau")
+        Path(path).write_text(bundle, encoding="utf-8")
+        run = subprocess.run([LUAU, "-O1", path], capture_output=True)
     text = (run.stdout + run.stderr).decode("utf-8", "replace")
-    print(re.sub(r"\S*dash_server_specs\.luau:(\d+)", where, text))
-    sys.exit(run.returncode)
+    return run.returncode, re.sub(r"\S*dash_server_specs\.luau:(\d+)", where_in(bundle.splitlines()), text)
+
+
+# Dealt longest first onto the least loaded process, by the seconds each spec took last time (build/spec-times.json).
+TIMES = ROOT / "build/spec-times.json"
+try:
+    times = json.loads(TIMES.read_text())
+except (OSError, ValueError):
+    times = {}
+shards = [[0.0, []] for _ in range(JOBS)]
+for name in sorted(specs, key=lambda n: -times.get(n, 1.0)):
+    least = min(shards, key=lambda s: (s[0], len(s[1])))
+    least[0] += times.get(name, 1.0)
+    least[1].append(name)
+with ThreadPoolExecutor(JOBS) as pool:
+    results = list(pool.map(run_shard, [some for _, some in shards if some]))
+for _, text in results:
+    print(text)
+    times.update({n: float(s) for n, s in re.findall(r"^PASS (\w+) \(\d+ cases, ([\d.]+) s\)", text, re.M)})
+try:
+    TIMES.write_text(json.dumps(times, indent=0, sort_keys=True))
+except OSError:
+    pass
+sys.exit(max((abs(code) for code, _ in results), default=0))

@@ -1,7 +1,7 @@
 -- Slice R1 (artifacts/handoff-2026-12/PLAN-G2-M1-R1.md R1, FABLE-BRIEFS.md 3): the server and shared parts.
 --   Glimmer   the Paint Egg's 1-in-500 finish: exact integer odds (total 500*100*W, Glimmer 100W, the sparkle 499W, each
 --             row 499*99*w), folded into the pool key, rolled where the view says; a restricted (fixed) player, an
---             owner of it, or the switch off: no row, today's odds and key exactly. rack_glimmer off everywhere by default.
+--             owner of it, or the switch off: no row, today's odds and key exactly. rack_glimmer on by default (2026-12-26).
 --   announce  the word `glimmer`, an unknown rarity read as legendary, the Glimmer hit and its chat line.
 --   switches  rare_hatch_party / rare_hatch_share: on in the beta place and Studio, off live; owner chat; the publisher.
 --   photo     rare_photo analytics: the whitelist, the cap, only while share is on.
@@ -76,7 +76,7 @@ return function(server)
 		assert(P.view(day,none(),"fixed",{},true).poolKey==f.poolKey,"one key while the switch holds")
 		assert(Rack.roll(f,.99999)==f.next)
 	end)
-	test("Glimmer in the catalogue: a flat finish, never dealt daily; rack_glimmer off everywhere by default",function()
+	test("Glimmer in the catalogue: a flat finish, never dealt daily; rack_glimmer on by default (2026-12-26)",function()
 		local row=C.mat(C.Glimmer)
 		assert(row and row.tier=="glimmer"and row.flat==true)
 		for day=DAY0,DAY0+60 do
@@ -84,8 +84,9 @@ return function(server)
 				for _,id in ipairs(P.dealt("mat",tier,day))do assert(id~=C.Glimmer)end
 			end
 		end
-		assert(Rack.Keys.glimmer=="rack_glimmer"and Rack.Defaults.glimmer==false)
-		assert(Rack.resolve("glimmer",nil,nil,true)==false and Rack.resolve("glimmer","on",nil,true)==false)
+		assert(Rack.Keys.glimmer=="rack_glimmer"and Rack.Defaults.glimmer==true)
+		assert(Rack.resolve("glimmer",nil,nil,true)==true and Rack.resolve("glimmer","on",nil,true)==true,"missing / malformed: the default")
+		assert(Rack.resolve("glimmer",false,nil,true)==false and Rack.resolve("glimmer",nil,false,true)==false and Rack.resolve("glimmer",nil,nil,false)==false)
 		assert(Rack.resolve("glimmer",true,nil,true)==true and Rack.resolve("glimmer",nil,true,true)==true)
 		local p=RackConfig.parse("/rack glimmer on")
 		assert(p and p.features[1]=="glimmer"and p.value==true)

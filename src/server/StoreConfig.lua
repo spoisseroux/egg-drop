@@ -1,6 +1,6 @@
 -- Batch 2 lane C: the Hatch x3 pass's switch (PLAN-2 "Hatch x3"), AliveConfig's publisher on one key, the LevelsConfig
 -- pattern. ConfigService `store_hatch3`: true lists the pass (for players whose paid random items are not restricted);
--- anything else, missing included, is OFF everywhere (StoreCatalog.resolveHatch3: no beta default). Off until the config
+-- false hides it; missing = on once the pass has its id (StoreCatalog.resolveHatch3). Off until the config
 -- has loaded once (or an owner override). An owner keeps the pass listed and working whatever this says.
 -- Owner chat on the beta and in Studio: /store hatch3 <on|off|clear>, for this server only.
 local Catalog=require(game:GetService("ReplicatedStorage").Shared.StoreCatalog)
