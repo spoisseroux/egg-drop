@@ -102,3 +102,38 @@ Specs: Unlocks, UnlockClient, UnlocksCrossVersion.
 ## Order
 Lanes A and B together (no shared files), then Part 2, code review of each, full suite, commit. In the morning: sign in, upload
 the pals, look at everything in Studio, publish the beta, then live, then put the pass on sale.
+
+## Architect review (2026-12-26): GO WITH CHANGES for both. These win over the text above.
+
+Holds: v1211 keeps all 8 bits, worn items, rack.last egg "pal" and teachMask bit 27; no double free egg or double charge.
+
+Part 1, required:
+1. FeatureFlags.PalEgg = false until the commit that adds the mesh ids, with a spec that every rig piece has one. `active` takes a
+   pal only with the flag on AND definition.fitFrom set (all six ids already have legacy rigs).
+2. BookCatalog:259: pals are uncounted extras on the Pets page (else unclaimed milestones vanish), as on the wardrobe page (:205).
+3. PalEgg must not require DailyRack or WearableCatalog (cycle); poolKey is plain text: owned bits, ready bits, mode.
+4. ready = at least one MeshPart and every named rig piece; no MeshSize on the server.
+5. price(6) returns 220 and the view sets rest (else PriceChanged instead of RackDone).
+6. Auto-select the Pal Egg only when self.gift is nil and the save has graduated (EggHatchView refreshGift).
+Also: PetBaseColors.applyDefinition forces every rig neutral; pals keep their own palette.
+
+Part 2, required:
+1. A claimable stamp opens quests only once teachMask `done` is set (HatchProgress:220).
+2. Quests stays open while order3On() and not stampCardOn(), until graduation (TeachWiring:206).
+3. public.unlocksAll = true unless the status is Ready or Retrying; UnlockClient ignores non-Ready snapshots.
+4. SinceBuild is a literal; raise Hatching.Build (now 20261223) to match. Set the bit in HatchProgress (:512, before stamp() :580).
+5. TeachMarks.validId: refuse "allOpen".
+6. Latch opened tiles for the session; starter name pieces do not count as "used".
+7. Capture `unlocks` once per session, after the config has loaded.
+
+Both: init.client has 218 top-level locals of 219: add none. PalCrossVersion runs v1211's real Hatching.load and valid.
+Cut for the first build: `unlocks` on in the beta only (Onboard.BetaDefaults), stampcard unchanged on live; no pal announcement,
+Book silhouettes, end card button, goal ticket or "New:" lines.
+
+## Status when work stopped (usage limit, 2026-12-26 about 3 AM)
+Done: store slice 7a7fc7ed; scripts/build_pal_assets.py and scripts/pals_readback.edit.luau (dry-run only).
+Not started: any game code for Part 1 or Part 2.
+Art: first versions of all six pals are on disk (assets/art-source/pets/pet-<species>.blend, *-rig-proposal.lua, pals-export/),
+uncommitted. The artist was stopped mid-review. Still to do: signature palettes, rounder inner ears on fox and puppy, PALS.md,
+UPLOAD.md, the line-up sheet. assets/garden-babies/mouthTex.png is a stray new file; check it before committing.
+Next: finish the art, build lanes A and B, then Part 2, code reviews, full suite. Needs Spencer: sign in to Studio.
